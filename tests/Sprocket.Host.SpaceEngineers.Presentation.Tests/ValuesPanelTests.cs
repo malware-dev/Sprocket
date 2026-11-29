@@ -189,7 +189,7 @@ public class ValuesPanelTests
         var sim = Simulation.Fresh();
         sim.Machine.Piston(50, "Arm Piston");
         sim.Tick();
-        const string program = "sprocket 3 alpha 3\n\n"
+        const string program = "sprocket 3 alpha 4\n\n"
             + "let 'Arm Piston' = block 'ExtendedPistonBase/LargePistonBase' [ 50, [ (50 0 0) ], \"Arm Piston\" ]\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Arm\n{\n"
             + "    required slot arm expects ExtendedPistonBase\n"
@@ -267,7 +267,7 @@ public class ValuesPanelTests
     public void AStateIsSetToASettingOfItsType()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 3 alpha 3\n\n"
+        const string program = "sprocket 3 alpha 4\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Home expects side = outside\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -329,6 +329,59 @@ public class ValuesPanelTests
 
         Assert.EndsWith("at 0.3 m/s in total", sim.Editor.Reads(0));
         Assert.EndsWith("at 0.3 m/s", sim.Editor.Reads(1));
+    }
+
+    /// <summary>
+    /// A move that leaves out whether its speed is each piston's stays without it through the panel: Done with nothing
+    /// changed changes nothing, and a new speed is all that is written.
+    /// </summary>
+    [Fact]
+    public void APanelWritesNoValueAStepLeftOut()
+    {
+        var sim = Simulation.Fresh();
+        sim.Machine.Piston(50, "Arm Piston");
+        sim.Tick();
+        const string program = "sprocket 1 alpha 27\n\n"
+            + "let 'Arm Piston' = block 'ExtendedPistonBase/LargePistonBase' [ 50, [ (50 0 0) ], \"Arm Piston\" ]\n\n"
+            + "system \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Arm\n{\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.move_to(10, 0.3) on [ 'Arm Piston' ]\n"
+            + "    }\n"
+            + "}\n";
+        Assert.Equal("", Framework.Language.Reading.ProgramReader.Load(program, sim.Editor.Program, sim.World.Values));
+        var system = sim.Editor.Program.Systems[0];
+        system.Enabled = false;
+        sim.Editor.Program.Edited();
+        sim.Editor.Invalidate();
+        sim.Tick();
+        var sequence = system.Sequences[0];
+        var page = new SequencePage(sim.Editor, sequence);
+        sim.Editor.Push(page);
+        for (var i = 0; i < 5; i++)
+            sim.Tick();
+
+        void Give(string? speed)
+        {
+            sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Options).Opens!.Execute();
+            sim.Tick();
+            sim.Tick();
+            var giving = page.Giving!;
+            if (speed != null)
+                giving.Form.Fields[1].Text = speed;
+            giving.Done();
+            sim.Tick();
+            sim.Tick();
+        }
+
+        Give(null);
+        var move = Assert.IsAssignableFrom<Act>(Assert.Single(sequence.Steps));
+        Assert.Equal(2, move.Arguments.Count);
+        Assert.False(sim.Editor.CanUndo(system, sequence), "Done with nothing changed made a change");
+
+        Give("0.5");
+        move = Assert.IsAssignableFrom<Act>(Assert.Single(sequence.Steps));
+        Assert.Equal(2, move.Arguments.Count);
+        Assert.Equal(0.5, move.Arguments[1].Real, 3);
     }
 
     /// <summary>Slots, chosen on a selector, and text written over several lines are given on a screen of their own, never in a panel.</summary>

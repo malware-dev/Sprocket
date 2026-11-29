@@ -47,9 +47,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>
         /// Asks under <paramref name="mark" />, the mark of the value at <paramref name="at" /> in <paramref name="form" />, where the
         /// value comes from among <paramref name="system" />'s settings; a new setting's panel is handed to <paramref name="making" />,
-        /// and null once it closes.
+        /// and null once it closes, and <paramref name="built" /> is carried out once an expression built for it is put in the form.
         /// </summary>
-        public static void Source(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Element mark, Action<ValuesQuestion> making)
+        public static void Source(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Element mark, Action<ValuesQuestion> making,
+            Action built = null)
         {
             var field = form.Field(at);
             var type = SettingTypes.Of(field);
@@ -58,25 +59,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 (setting, said) => form.Choose(at, setting, said),
                 () => making(New(editor, system, shaped != null ? shaped.Name : type, Read(type, form.ValueAt(at)), () => mark,
                     made => form.Choose(at, made, Default(system, made)), () => making(null))),
-                type == null ? null : (Action)(() => Build(editor, system, form, at, type)), form.HeldAt(at).IsExpression);
+                type == null ? null : (Action)(() => Build(editor, system, form, at, type, built)), form.HeldAt(at).IsExpression);
         }
 
-        /// <summary>Opens the page the expression giving the value at <paramref name="at" /> in <paramref name="form" /> is changed on, as an expression of <paramref name="system" />.</summary>
-        public static void Rebuild(SprocketEditor editor, AutomationSystem system, FieldSet form, int at)
+        /// <summary>Opens the page the expression giving the value at <paramref name="at" /> in <paramref name="form" /> is changed on, as an expression of <paramref name="system" />, carrying out <paramref name="built" /> once it is put back in the form.</summary>
+        public static void Rebuild(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Action built = null)
         {
             var type = SettingTypes.Of(form.Field(at));
             if (type != null)
-                Build(editor, system, form, at, type);
+                Build(editor, system, form, at, type, built);
         }
 
-        /// <summary>Opens the page the value at <paramref name="at" /> in <paramref name="form" />, of <paramref name="type" />, is built on as an expression of <paramref name="system" />.</summary>
-        public static void Build(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, string type)
+        /// <summary>Opens the page the value at <paramref name="at" /> in <paramref name="form" />, of <paramref name="type" />, is built on as an expression of <paramref name="system" />, carrying out <paramref name="built" /> once it is put in the form.</summary>
+        public static void Build(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, string type, Action built = null)
         {
             var held = form.HeldAt(at);
             var setting = form.SettingAt(at);
             var start = held.IsExpression ? held : setting.Length > 0 ? Literal.Setting(setting)
                 : form.ValueAt(at).Trim().Length == 0 ? (Literal?)null : Read(type, form.ValueAt(at));
-            editor.Push(new ExpressionPage(editor, system, type, form.LabelOf(at), start, built => Put(editor, system, form, at, built)));
+            editor.Push(new ExpressionPage(editor, system, type, form.LabelOf(at), start, value =>
+            {
+                Put(editor, system, form, at, value);
+                built?.Invoke();
+            }));
         }
 
         /// <summary>Has the value at <paramref name="at" /> in <paramref name="form" /> be <paramref name="built" />: an expression held, a setting chosen, or a value of its own.</summary>
@@ -97,16 +102,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }
         }
 
-        /// <summary>Shows in <paramref name="form" /> a chip in place of each of <paramref name="fields" /> that <paramref name="given" /> gives one of <paramref name="system" />'s settings.</summary>
+        /// <summary>
+        /// Shows in <paramref name="form" /> a chip in place of each of <paramref name="fields" /> that <paramref name="given" /> gives
+        /// one of <paramref name="system" />'s settings, where there is a system, and holds each expression it gives.
+        /// </summary>
         public static void Given(SprocketEditor editor, FieldSet form, AutomationSystem system, IList<Field> fields, IList<Literal> given)
         {
             var at = 0;
             for (var i = 0; i < fields.Count; i++)
             {
-                if (at < given.Count && given[at].IsSetting)
+                if (system != null && at < given.Count && given[at].IsSetting)
                     form.Choose(i, given[at].Text, Default(system, given[at].Text));
                 else if (at < given.Count && given[at].IsExpression)
-                    form.Hold(i, given[at], ExpressionShown.Of(editor, system, given[at].Tree));
+                    form.Hold(i, given[at], system == null ? given[at].Tree.Written : ExpressionShown.Of(editor, system, given[at].Tree));
 
                 at += fields[i].Covers;
             }

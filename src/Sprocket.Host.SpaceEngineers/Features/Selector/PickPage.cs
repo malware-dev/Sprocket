@@ -225,6 +225,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <inheritdoc />
         public override bool CanPrimary => IsComplete;
 
+        /// <summary>
+        /// Whether what this hands its pick to takes blocks with nothing chosen to do to them yet, as a step does, written with
+        /// its member <c>missing</c>; set by whoever opens it.
+        /// </summary>
+        public bool TakesUnfinished { get; set; }
+
         /// <inheritdoc />
         public override string PrimaryAbout => "";
 
@@ -392,14 +398,45 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 return;
             }
 
-            Give(form.Answer);
+            Give(_arguments.Given(form.Values));
+        }
+
+        /// <inheritdoc />
+        /// <remarks>
+        /// A pick that is whole finishes as Done would, each value still to be given, or that will not do, <c>missing</c>. One
+        /// with nothing yet to be about, no blocks or no member, has nothing to hand on.
+        /// </remarks>
+        public override void StoreUnfinished()
+        {
+            // Blocks chosen and nothing to do to them yet: a step that takes that hands them on with its member missing.
+            if (!IsComplete && TakesUnfinished && _picked.Blocks.Count > 0)
+            {
+                Finish(new PickAnswer(_picked.Blocks, default(MemberKey), _picked.Reading, new List<Literal>(), ReachKind.Action, Facet));
+                return;
+            }
+
+            if (!IsComplete)
+                return;
+
+            var arguments = _strip.Arguments;
+            if (_forEvents && _picked.Form != ReachKind.Value || !_strip.ShowsArguments || arguments == null || arguments.Form.Count == 0)
+            {
+                Finish(new PickAnswer(_picked.Blocks, Written(AnswerId, _picked.Form), _picked.Reading, null, _picked.Form, Facet));
+                return;
+            }
+
+            Give(_arguments.Given(arguments.Form.Unfinished));
         }
 
         /// <summary>Finishes with the values <paramref name="said" /> gives, written as a line of values.</summary>
         public void Give(string said)
         {
-            var arguments = _arguments.Read(said);
+            Give(_arguments.Read(said));
+        }
 
+        /// <summary>Finishes with <paramref name="arguments" />, the values the chosen thing is given.</summary>
+        void Give(List<Literal> arguments)
+        {
             // Toggle on a switch is the game's toggle for it, which takes nothing.
             if (Vocabulary.Toggles(_picked.Form, arguments))
             {

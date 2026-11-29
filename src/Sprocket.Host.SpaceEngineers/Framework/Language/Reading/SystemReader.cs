@@ -645,7 +645,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>Turns the name a <c>run</c> or <c>stop</c> used into the number, or says there is no such sequence.</summary>
         static void Resolve(AutomationSystem system, Run run, Statement statement, ScriptTrouble trouble)
         {
-            if (run == null)
+            if (run == null || run.IsMissing)
                 return;
 
             statement = trouble.Where(run, statement);

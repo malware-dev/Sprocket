@@ -299,6 +299,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _editor.PushNamed(new SequencePage(_editor, sequence));
         }
 
+        /// <summary>Offers the sequences <paramref name="trigger" /> can run or stop instead, in a menu under what was pressed, and points it at the one chosen.</summary>
+        public void Repoint(AutomationSystem system, Trigger trigger)
+        {
+            var stops = trigger.Stops;
+            SequenceMenu.Offer(_editor, system, null, stops, trigger.Runs,
+                number => _editor.Do(system, new PointTrigger(_editor.Program, trigger, new Run(number, stops), null)),
+                delegate
+                {
+                    var sequence = _editor.Program.AddSequence(system);
+                    sequence.Name = _editor.Name(sequence);
+                    _editor.Do(system, new PointTrigger(_editor.Program, trigger, new Run(sequence.Number), sequence));
+                    _editor.PushNamed(new SequencePage(_editor, sequence));
+                });
+        }
+
         /// <summary>Takes a trigger out of a system.</summary>
         public void Forget(AutomationSystem system, Trigger trigger)
         {

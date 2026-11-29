@@ -852,6 +852,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Paused | State.FocusVisible] = { Background = Palette.NoticeWash, Tint = Palette.Ink }
         };
 
+        /// <summary>The mark of an empty place a piece of an expression is set aside in, faint behind what is dropped there.</summary>
+        public static readonly IStyle<Glyph> ExpressionAsideMark = new GlyphStyle
+        {
+            Base = { Font = Symbols.Font, FontSize = 28f, Tint = Palette.Line }
+        };
+
+        /// <summary>The bin drawn large and faint behind the words of the expression builder's bin.</summary>
+        public static readonly IStyle<Glyph> ExpressionBinMark = new GlyphStyle
+        {
+            Base = { Font = Symbols.Font, FontSize = 44f, Tint = Palette.ControlEdge }
+        };
+
         /// <summary>A symbol that throws something away, lit in the color of something wrong under the pointer.</summary>
         public static readonly IStyle<Glyph> Bin = new GlyphStyle(Icon)
         {

@@ -173,7 +173,7 @@ public class WaitTests
     static Simulation Pausing(string step, out AutomationSystem system, out Sequence sequence)
     {
         var sim = Simulation.Fresh();
-        var program = "sprocket 3 alpha 3\n\n"
+        var program = "sprocket 3 alpha 4\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Pause\n{\n"
             + "    optional slot Pause expects duration = 2s\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -333,6 +333,22 @@ public class WaitTests
 
         Assert.False(Panel(screen).InSeconds);
         Assert.Equal("60", Panel(screen).Box.Text);
+    }
+
+    /// <summary>Shift+Escape on a wait's open panel stores the length typed, as Done would.</summary>
+    [Fact]
+    public void ShiftEscapeStoresTheLengthTyped()
+    {
+        var screen = Added();
+        Panel(screen).Box.SelectAll();
+        Panel(screen).Box.Insert("4");
+
+        screen.Scene.Key(MyKeys.Escape, true, false);
+        screen.Run(2);
+
+        Assert.Equal(1, screen.Editor.Depth);
+        var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
+        Assert.Equal(Duration.OfSeconds(4), wait.Length);
     }
 
     /// <summary>Done keeps the length and puts the panel away, and it is drawn as the button Enter presses.</summary>

@@ -49,9 +49,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case JoinKind.Lowest:
                 case JoinKind.Highest:
                     return AllNumbers(join, types) ? KindClass.Number : KindClass.None;
+                case JoinKind.Rounded:
+                    return Decimals(join.Parts[1]) ? first & KindClass.Number : KindClass.None;
                 default:
                     return first & KindClass.Number;
             }
+        }
+
+        // Whether piece can be what a rounding rounds to: an empty place, or a whole number of 0 or more typed as it is.
+        static bool Decimals(DraftPiece piece)
+        {
+            if (piece is DraftHole)
+                return true;
+
+            var operand = (piece as DraftValue)?.Atom as Operand;
+            return operand != null && operand.Value.Kind == ValueKind.Integer && operand.Value.Integer >= 0;
         }
 
         /// <summary>The kinds the language names <paramref name="wanted" /> stands for, or any kind where it is null.</summary>

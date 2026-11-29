@@ -99,7 +99,7 @@ public class AbortEditorTests
     public void AnAbortsMarkChoosesASettingToSayItsMessage()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 3 alpha 3\n\n"
+        const string program = "sprocket 3 alpha 4\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Why expects text = \"Door jammed\"\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -140,54 +140,63 @@ public class AbortEditorTests
     }
 
     /// <summary>
-    /// A message calculated on the expression page is held in the abort's panel as it reads, and Done saves it as the
-    /// expression, never as its words.
+    /// A message calculated on the expression page comes back to the abort's panel, which waits while the page is open, as it
+    /// reads; Done saves it as the expression, never as its words.
     /// </summary>
     [Fact]
     public void AMessageCalculatedIsSavedAsTheExpression()
     {
-        var sim = Simulation.Fresh();
         const string program = "sprocket 3 alpha 1\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Glow expects real = 1.5\n\n"
             + "    sequence 1 {\n        abort saying \"Stuck\" as warning\n    }\n}\n";
-        Assert.Equal("", Framework.Language.Reading.ProgramReader.Load(program, sim.Editor.Program, sim.World.Values));
-        var system = sim.Editor.Program.Systems[0];
-        var sequence = system.Sequences[0];
-        system.Enabled = false;
-        sim.Editor.Program.Edited();
-        sim.Editor.Invalidate();
-        sim.Tick();
-        sim.Editor.Push(new SequencePage(sim.Editor, sequence));
-        for (var i = 0; i < 5; i++)
-            sim.Tick();
+        var screen = StateEditingTests.OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        screen.Run(2);
 
-        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
-        sim.Tick();
-        var form = Assert.IsType<SequencePage>(sim.Editor.Current).Aborting!;
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+        var form = Assert.IsType<SequencePage>(editor.Current).Aborting!;
         form.MarkOf(0)!.Command!.Execute();
-        sim.Tick();
-        sim.Editor.PressAnswer(sim.Editor.Texts.ValueExpression);
-        sim.Tick();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.ValueExpression);
+        screen.Run(2);
 
-        var builder = Assert.IsType<ExpressionPage>(sim.Editor.Current);
+        var builder = Assert.IsType<ExpressionPage>(editor.Current);
         var draft = builder.Panel.Draft;
         draft.Remove(draft.Root);
         draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
         var join = (DraftJoin)draft.Root;
         draft.Fill((DraftHole)join.Parts[0], new DraftValue(new Operand(Literal.Of("Glow "))));
         draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Setting("Glow"))));
+        screen.Run(2);
         Assert.True(builder.Panel.Reads, builder.Panel.Why);
         builder.Primary();
-        sim.Tick();
+        screen.Run(2);
 
-        form = Assert.IsType<SequencePage>(sim.Editor.Current).Aborting!;
+        form = Assert.IsType<SequencePage>(editor.Current).Aborting!;
         Assert.Equal("\"Glow \" + Glow", form.ExpressionAt(0)!.Text);
-        form.Parent!.Within().OfType<Button>().Single(button => button.Text == sim.Editor.Texts.ChromeDone).Command!.Execute();
-        sim.Tick();
+        form.Parent!.Within().OfType<Button>().Single(button => button.Text == editor.Texts.ChromeDone).Command!.Execute();
+        screen.Run(2);
 
         var abort = Assert.IsType<Abort>(Assert.Single(sequence.Steps));
         Assert.Equal("\"Glow \" + Glow", abort.Expression?.Written);
+    }
+
+    /// <summary>Shift+Escape on an abort's open panel stores what it says, as Done would.</summary>
+    [Fact]
+    public void ShiftEscapeStoresWhatTheAbortSays()
+    {
+        var screen = Added();
+        PressPart(screen);
+        Type(screen, "Door jammed");
+
+        screen.Scene.Key(MyKeys.Escape, true, false);
+        screen.Run(2);
+
+        Assert.Equal(1, screen.Editor.Depth);
+        var abort = Assert.IsType<Abort>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
+        Assert.Equal("Door jammed", abort.Message);
     }
 
     static Screen Added()

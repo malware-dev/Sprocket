@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 {
@@ -7,12 +9,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     {
         readonly List<DraftPiece> _parts = new List<DraftPiece>();
 
-        /// <summary>A box of <paramref name="kind" /> with every place it has empty.</summary>
+        /// <summary>A box of <paramref name="kind" /> with every place it has empty, but a rounding's decimals, which start at 0.</summary>
         public DraftJoin(JoinKind kind)
         {
             Kind = kind;
             for (var i = 0; i < Places(kind); i++)
-                Add(new DraftHole());
+                Add(kind == JoinKind.Rounded && i == 1 ? new DraftValue(new Operand(Literal.Of(0L))) : (DraftPiece)new DraftHole());
         }
 
         /// <summary>A box of <paramref name="kind" /> holding <paramref name="parts" />, in order.</summary>
@@ -29,10 +31,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>What stands in the box's places, in order.</summary>
         public IReadOnlyList<DraftPiece> Parts => _parts;
 
-        /// <summary>How many places a new box of <paramref name="kind" /> has: one for a sign, a rounding, a removed sign or a not, else two.</summary>
+        /// <summary>How many places a new box of <paramref name="kind" /> has: one for a sign, a removed sign or a not, else two: a rounding's value and its decimals among them.</summary>
         public static int Places(JoinKind kind)
         {
-            return kind == JoinKind.Negate || kind == JoinKind.Rounded || kind == JoinKind.WithoutSign || kind == JoinKind.Not ? 1 : 2;
+            return kind == JoinKind.Negate || kind == JoinKind.WithoutSign || kind == JoinKind.Not ? 1 : 2;
         }
 
         /// <summary>Puts <paramref name="piece" /> in the place <paramref name="at" />, in place of what stood there.</summary>

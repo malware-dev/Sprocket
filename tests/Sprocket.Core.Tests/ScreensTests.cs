@@ -129,6 +129,28 @@ public class ScreensTests
         Assert.Equal(ContentType.SCRIPT, board.Faces[1].Content);
     }
 
+    /// <summary>
+    /// Text a screen already shows is not written on it again, however often its step runs; other words on it, such as a
+    /// player's, are written over.
+    /// </summary>
+    [Fact]
+    public void TextAScreenShowsIsNotWrittenAgain()
+    {
+        var (ship, board) = Built();
+        var (_, runner, sequence, installation) = Slotted(ship, board, 2, ScreenType.ShowText, Literal.Of("Closed"));
+
+        Run(ship, runner, sequence, installation);
+        Run(ship, runner, sequence, installation);
+        Run(ship, runner, sequence, installation);
+        Assert.Equal("Closed", board.Faces[1].Text);
+        Assert.Equal(1, board.Faces[1].Writes);
+
+        board.Faces[1].Text = "Open";
+        Run(ship, runner, sequence, installation);
+        Assert.Equal("Closed", board.Faces[1].Text);
+        Assert.Equal(2, board.Faces[1].Writes);
+    }
+
     /// <summary>Text on a block named without a slot holding one of its screens is written on its first screen.</summary>
     [Fact]
     public void TextWithNoScreenHeldIsShownOnTheFirst()
@@ -263,7 +285,7 @@ public class ScreensTests
         var (ship, board) = Built();
         var (program, _, _, _) = Slotted(ship, board, 2, ScreenType.ShowText, Literal.Of("Docked"));
         var values = new Values();
-        var text = ProgramWriter.Save(program, values).Replace("sprocket 3 alpha 3", "sprocket 1").Replace("sprocket.get_screen(", "sprocket.screen(");
+        var text = ProgramWriter.Save(program, values).Replace("sprocket 3 alpha 4", "sprocket 1").Replace("sprocket.get_screen(", "sprocket.screen(");
 
         var read = new Automation();
         Assert.Equal("", ProgramReader.Load(text, read, values));

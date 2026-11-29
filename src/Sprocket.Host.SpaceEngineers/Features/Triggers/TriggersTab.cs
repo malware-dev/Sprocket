@@ -397,12 +397,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 return;
             }
 
-            Action<string, List<Literal>, bool> answered = (said, held, cancelled) =>
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
             {
                 if (!cancelled)
-                    apply(FieldSet.Read(said, fields, held));
+                    apply(values);
             };
-            if (ValuesQuestion.Offer(_editor, fields, given, said => answered(said, new List<Literal>(given), false)))
+            if (ValuesQuestion.Offer(_editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
                 return;
 
             if (_values != null)
@@ -501,7 +501,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var sequence = _system.FindSequence(trigger.Runs);
             row.DoesLead = SentenceText.Then(row.Kind, trigger.Stops);
             row.Does.Add(new SequenceSlot(trigger.Runs, sequence == null || !sequence.HasName ? "" : sequence.Name,
-                _changes(CommandKind.TriggerTarget, () => _editor.Starts.ChangeTrigger(_system, trigger, OpeningColumn.Nothing))));
+                _changes(CommandKind.TriggerTarget, () => _editor.Starts.Repoint(_system, trigger))));
         }
 
         /// <summary>Opens what starts <paramref name="trigger" /> at <paramref name="opens" />, while the system may be changed.</summary>

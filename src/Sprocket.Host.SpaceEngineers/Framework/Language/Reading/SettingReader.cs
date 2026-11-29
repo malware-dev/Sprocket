@@ -115,7 +115,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
-            if (ExpressionReader.Is(statement.ValueAt(5)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(5)))
             {
                 trouble.Constant(statement);
                 return;
@@ -141,7 +141,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
-            if (ExpressionReader.Is(statement.ValueAt(1)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(1)))
             {
                 trouble.Constant(statement);
                 return;

@@ -22,6 +22,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         Unanswered,
 
         /// <summary>It comes to a number too large for an integer, a real or a length of time.</summary>
-        Overflowed
+        Overflowed,
+
+        /// <summary>A part of it is missing: the player has not given it yet.</summary>
+        Missing
     }
 }

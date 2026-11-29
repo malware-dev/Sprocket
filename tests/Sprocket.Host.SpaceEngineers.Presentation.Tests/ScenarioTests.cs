@@ -85,6 +85,31 @@ public class ScenarioTests
         Assert.Equal(2, sim.Machine.Log.Count(line => line == "Opened:on"));
     }
 
+    /// <summary>The text count's panel counts to three a second apart, stays there without being written again, and words typed over it are written over.</summary>
+    [Fact]
+    public void TheTextCountCountsToThreeAndStays()
+    {
+        var scenario = new TextCount();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        var shown = new List<string>();
+        for (var i = 0; i < 300; i++)
+        {
+            sim.Tick();
+            if (shown.Count == 0 || shown[shown.Count - 1] != scenario.Panel.Text)
+                shown.Add(scenario.Panel.Text);
+        }
+
+        Assert.Equal(TextCount.Last, scenario.Panel.Text);
+        Assert.Contains("Count: 2", shown);
+        var writes = scenario.Panel.Face.Writes;
+        Run(sim);
+        Assert.Equal(writes, scenario.Panel.Face.Writes);
+
+        scenario.Panel.Text = "Typed";
+        Run(sim);
+        Assert.Equal(TextCount.Last, scenario.Panel.Text);
+    }
+
     /// <summary>The kept count's first logic system is kept to its programmable block, and its second is listed everywhere.</summary>
     [Fact]
     public void TheKeptCountKeepsOneSystemToItsBlock()

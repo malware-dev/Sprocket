@@ -24,8 +24,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>A lexer reading on from where this one is, which moves this one nowhere.</summary>
         public Lexer Ahead()
         {
-            return new Lexer("") { _ptr = _ptr, Earlier = Earlier };
+            return new Lexer("") { _ptr = _ptr, Earlier = Earlier, Version = Version, Draft = Draft };
         }
+
+        /// <summary>The version of the format the script was written for, as its first line says; this build's until it has said.</summary>
+        public int Version { get; set; } = Format.ScriptFormat.Version;
+
+        /// <summary>The draft of <see cref="Version" /> the script was written for, <see cref="Format.ScriptFormat.Finished" /> for a finished one; this build's until it has said.</summary>
+        public int Draft { get; set; } = Format.ScriptFormat.Draft;
 
         /// <summary>The whole script, so trouble can be placed on a line after the fact.</summary>
         public string Script => _ptr.Content;
@@ -419,6 +425,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             _ptr = ptr;
             var word = Since(start);
             var keyword = Keywords.Find(word);
+            if (!Keywords.Knows(keyword, Version, Draft))
+                keyword = Keyword.None;
+
             if (Earlier)
             {
                 return keyword != Keyword.None && !Keywords.ArrivedWithContextual(keyword)

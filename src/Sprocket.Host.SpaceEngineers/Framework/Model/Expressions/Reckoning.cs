@@ -167,6 +167,38 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             return false;
         }
 
+        /// <summary>
+        /// <paramref name="given" /> rounded to <paramref name="decimals" /> decimals, halves away from zero: an integer where they
+        /// are 0, a real otherwise; or why it comes to nothing.
+        /// </summary>
+        public static ExpressionFailure Round(Literal given, int decimals, out Literal value)
+        {
+            value = default(Literal);
+            if (!Expression.IsNumber(given.Kind) || decimals < 0)
+                return ExpressionFailure.Mistyped;
+
+            if (decimals > 0)
+            {
+                value = given.Kind == ValueKind.Integer
+                    ? Literal.Of((double)given.Integer)
+                    : Literal.Of(Math.Round(given.Number, decimals, MidpointRounding.AwayFromZero));
+                return ExpressionFailure.None;
+            }
+
+            if (given.Kind == ValueKind.Integer)
+            {
+                value = given;
+                return ExpressionFailure.None;
+            }
+
+            var rounded = Math.Round(given.Number, MidpointRounding.AwayFromZero);
+            if (double.IsNaN(rounded) || rounded >= 9223372036854775808d || rounded < -9223372036854775808d)
+                return ExpressionFailure.Overflowed;
+
+            value = Literal.Of((long)rounded);
+            return ExpressionFailure.None;
+        }
+
         /// <summary>What <paramref name="function" /> makes of <paramref name="given" />, or why it makes nothing.</summary>
         public static ExpressionFailure Apply(FunctionKind function, IList<Literal> given, out Literal value)
         {
@@ -182,20 +214,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
 
             switch (function)
             {
-                case FunctionKind.Round:
-                    if (integers)
-                    {
-                        value = given[0];
-                        return ExpressionFailure.None;
-                    }
-
-                    var rounded = Math.Round(given[0].Number, MidpointRounding.AwayFromZero);
-                    if (double.IsNaN(rounded) || rounded >= 9223372036854775808d || rounded < -9223372036854775808d)
-                        return ExpressionFailure.Overflowed;
-
-                    value = Literal.Of((long)rounded);
-                    return ExpressionFailure.None;
-
                 case FunctionKind.Abs:
                     if (integers && given[0].Integer == long.MinValue)
                         return ExpressionFailure.Overflowed;
@@ -239,9 +257,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 integers &= given[i] == ValueKind.Integer;
             }
 
-            if (function == FunctionKind.Round)
-                kind = ValueKind.Integer;
-            else if (known)
+            if (known)
                 kind = integers ? ValueKind.Integer : ValueKind.Real;
 
             return true;

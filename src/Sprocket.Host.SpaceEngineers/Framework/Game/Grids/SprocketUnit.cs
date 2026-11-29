@@ -398,6 +398,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
             }
         }
 
+        /// <summary>
+        /// Has the editor's open pages and panels hand on their unfinished work, each part not given yet <c>missing</c>, and
+        /// leaves its home page open; nothing where no editor was made.
+        /// </summary>
+        /// <remarks>Asked as the world saves and before the construct joins or parts, so work left open is stored.</remarks>
+        public void StoreUnfinished()
+        {
+            _editor?.StoreUnfinished();
+        }
+
         /// <summary>The program this Sprocket runs and stores.</summary>
         public Automation Program => _program;
 

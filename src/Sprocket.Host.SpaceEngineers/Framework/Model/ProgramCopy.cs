@@ -166,6 +166,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 var made = new SignalTrigger(signal.EventId);
                 made.Key = signal.Key;
                 made.At = signal.At;
+                made.Unsaid = signal.Unsaid;
                 foreach (var source in signal.Sources)
                     made.Sources.Add(source);
 

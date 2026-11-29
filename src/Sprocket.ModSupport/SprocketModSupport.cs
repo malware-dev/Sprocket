@@ -7,15 +7,16 @@ namespace Sprocket.ModSupport
     /// <code>
     /// _sprocket = SprocketModSupport.Register(new SprocketMod
     ///     {
-    ///         Namespace = "malforge.hover_repulsors",
-    ///         Name = "Hover Repulsors",
+    ///         Namespace = "malware.connector_exchange",
+    ///         Name = "Malware's Connector Exchange",
     ///         Author = "Malware",
     ///     },
     ///     api =>
     ///     {
-    ///         var controller = api.Block("FunctionalBlock", "HoverControllerLarge").InGroup("Hover");
-    ///         controller.Number("ride_height", b => Height(b), (b, v) => SetHeight(b, v))
-    ///                   .Named("ride height", "How high the vehicle rides above the ground.").Unit("m");
+    ///         var connector = api.Block("MyObjectBuilder_ShipConnector").InGroup("Connector Exchange");
+    ///         connector.Flag("is_exchanging", b => IsExchanging(b))
+    ///                  .Named("exchanging", "Whether the connector is moving things right now.")
+    ///                  .Reading("is exchanging", "is not exchanging");
     ///     });
     /// </code>
     /// </example>

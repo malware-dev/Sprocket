@@ -19,8 +19,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly List<string> _actedOn = new List<string>();
         readonly Action _heard;
         readonly List<IDisposable> _listening = new List<IDisposable>();
+        // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
+        readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
         CompiledAct[] _steps = new CompiledAct[0];
         CompiledTest[] _tests = new CompiledTest[0];
+        bool[] _unfinished = new bool[0];
         int _boundAt = -1;
         int _editedAt = -1;
 
@@ -40,6 +43,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _owner = owner;
             _memory = memory;
             _heard = heard;
+        }
+
+        /// <summary>Whether the step at <paramref name="step" /> holds a part not given yet, and so is never carried out.</summary>
+        /// <remarks>Asked as a step is reached; worked out again only once the program is edited or its blocks are bound afresh, so asking reads an array.</remarks>
+        public bool Unfinished(int step, Bindings bindings)
+        {
+            Fresh(bindings);
+            return _unfinished[step];
         }
 
         /// <summary>How many times an act has been worked out.</summary>
@@ -205,7 +216,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         Bindings _evaluating;
 
         /// <summary>Works out <paramref name="tree" /> against this installation and the blocks <paramref name="bindings" /> finds, into <paramref name="value" />.</summary>
-        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined or blocks are read.</remarks>
+        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or blocks are read.</remarks>
         public ExpressionFailure Evaluate(Expression tree, Bindings bindings, out Literal value)
         {
             _evaluating = bindings;
@@ -217,7 +228,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// Works out again the expressions the act at <paramref name="step" /> is given, which is <paramref name="compiled" />, as the
         /// step is reached, and has each block take them in place of the last time's; the failure is left in <paramref name="compiled" />.
         /// </summary>
-        /// <remarks>Nothing where it is given none, and nothing the first time, which making it did.</remarks>
+        /// <remarks>
+        /// Nothing where it is given none, nothing the first time, which making it did, and nothing where every expression comes
+        /// to what the blocks last took: a step reached again and again allocates only once a value it is given changes.
+        /// </remarks>
         public void Refresh(int step, CompiledAct compiled, Bindings bindings)
         {
             var act = (Act)_sequence.Steps[step];
@@ -231,7 +245,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
 
             compiled.Failure = ExpressionFailure.None;
-            var given = Reached(act.Arguments, compiled, bindings);
+            if (!Reworked(act.Arguments, compiled, bindings) || compiled.Failure != ExpressionFailure.None)
+                return;
+
+            var given = Reached(act.Arguments, compiled, bindings, compiled.Worked);
             if (compiled.Failure != ExpressionFailure.None)
                 return;
 
@@ -248,6 +265,43 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 acted.Bound = acted.Action.OwnAction?.Bind(acted.Action.Type == null ? converted : HostType.Arguments(acted.Facet, converted));
                 acted.Order = acted.Entity.Prepare(acted.Action, acted.Bound, acted.Arguments);
             }
+        }
+
+        /// <summary>
+        /// Works out each expression <paramref name="given" /> holds into what <paramref name="compiled" /> last saw them come to,
+        /// and says whether any came to something else; true, and nothing kept, where one has no value, its failure left in
+        /// <paramref name="compiled" />.
+        /// </summary>
+        bool Reworked(IList<Literal> given, CompiledAct compiled, Bindings bindings)
+        {
+            var worked = compiled.Worked;
+            var changed = false;
+            var at = 0;
+            for (var i = 0; i < given.Count; i++)
+            {
+                if (!given[i].IsExpression)
+                    continue;
+
+                var value = WorkedValue(given[i], ref compiled.Failure, bindings);
+                if (at == worked.Count)
+                {
+                    worked.Add(value);
+                    changed = true;
+                }
+                else if (!StateMentions.Same(worked[at], value))
+                {
+                    worked[at] = value;
+                    changed = true;
+                }
+
+                at++;
+            }
+
+            if (compiled.Failure == ExpressionFailure.None)
+                return changed;
+
+            worked.Clear();
+            return true;
         }
 
         /// <summary>
@@ -323,6 +377,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <inheritdoc />
+        JoinedText IExpressionScope.Joining(Arithmetic join)
+        {
+            JoinedText joined;
+            if (!_joins.TryGetValue(join, out joined))
+            {
+                joined = new JoinedText();
+                _joins.Add(join, joined);
+            }
+
+            return joined;
+        }
+
+        /// <inheritdoc />
         bool IExpressionScope.Setting(string name, out Literal value)
         {
             value = default(Literal);
@@ -378,6 +445,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var count = _sequence.Steps.Count;
             _steps = new CompiledAct[count];
             _tests = new CompiledTest[count];
+            _unfinished = new bool[count];
+            for (var i = 0; i < count; i++)
+                _unfinished[i] = MissingParts.In(_sequence.Steps[i]);
+
             _boundAt = bound;
             _editedAt = edited;
 
@@ -466,11 +537,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>
         /// <paramref name="given" /> with each list of slots holding what those slots hold now, and any slot a step needs and cannot have said on
-        /// <paramref name="compiled" />, where it has no problem already.
+        /// <paramref name="compiled" />, where it has no problem already; each expression as it comes to now, or as
+        /// <paramref name="worked" /> says it came to, in order, where it is given.
         /// </summary>
-        IList<Literal> Reached(IList<Literal> given, CompiledAct compiled, Bindings bindings)
+        IList<Literal> Reached(IList<Literal> given, CompiledAct compiled, Bindings bindings, IList<Literal> worked = null)
         {
             List<Literal> reached = null;
+            var expressions = 0;
             for (var i = 0; i < given.Count; i++)
             {
                 if (given[i].IsSetting)
@@ -487,7 +560,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     if (reached == null)
                         reached = new List<Literal>(given);
 
-                    reached[i] = WorkedValue(given[i], ref compiled.Failure, bindings);
+                    reached[i] = worked != null ? worked[expressions++] : WorkedValue(given[i], ref compiled.Failure, bindings);
                     continue;
                 }
 

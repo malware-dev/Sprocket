@@ -1,5 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Lumel.Text;
+using VRage;
+using VRage.Utils;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Text
 {
@@ -49,6 +51,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 case Cause.ModStuck:
                 case Cause.ModConflicted: return trouble.About ?? "";
                 case Cause.ModFailed: return Template.Fill(texts.TroubleModFailed, "reason", trouble.About ?? "");
+                case Cause.ModStuckText:
+                case Cause.ModConflictedText: return ModText(trouble.About);
+                case Cause.ModFailedText: return Template.Fill(texts.TroubleModFailed, "reason", ModText(trouble.About));
                 default: return "";
             }
         }
@@ -89,6 +94,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 case Condition.NotWired: return texts.StatusNotWired;
                 default: return "";
             }
+        }
+
+        // The words of the mod's text name, in the language the game shows this player; the name itself where the mod has none.
+        static string ModText(string name)
+        {
+            return string.IsNullOrEmpty(name) ? "" : MyTexts.GetString(MyStringId.GetOrCompute(name));
         }
     }
 }

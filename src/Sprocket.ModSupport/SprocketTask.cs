@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Sandbox.ModAPI;
+using VRage;
+using VRage.Utils;
 
 namespace Sprocket.ModSupport
 {
@@ -15,10 +17,11 @@ namespace Sprocket.ModSupport
     {
         static readonly ISprocketWiring Wiring = new Key();
         readonly List<Action<SprocketTask>> _ending = new List<Action<SprocketTask>>();
-        Action<string, string, string> _heard;
+        Action<string, string, string, string> _heard;
         Action _poll;
         Action<SprocketCancel> _forward;
         string _stuck;
+        string _stuckKey;
         bool _stopped;
 
         /// <summary>Raised when Sprocket stops the task. Stop it at once, as fast as it can possibly be done.</summary>
@@ -72,11 +75,25 @@ namespace Sprocket.ModSupport
         /// <summary>Says the task is not getting there now, as <paramref name="message" /> says, without giving up; null says it is moving again.</summary>
         public void Stuck(string message)
         {
-            if (IsEnded || _stuck == message)
+            Stuck(message, null);
+        }
+
+        /// <summary>Says the task is not getting there now, as the text <paramref name="message" /> names in the mod's own texts says, without giving up.</summary>
+        /// <remarks>Each player reads it in their own language.</remarks>
+        public void Stuck(MyStringId message)
+        {
+            Stuck(MyTexts.GetString(message), message.String);
+        }
+
+        // Says it is stuck as message says, key naming the mod's text it comes from where it does.
+        void Stuck(string message, string key)
+        {
+            if (IsEnded || _stuck == message && _stuckKey == key)
                 return;
 
             _stuck = message;
-            _heard?.Invoke(SprocketWire.Stuck, null, message);
+            _stuckKey = key;
+            _heard?.Invoke(SprocketWire.Stuck, null, message, key);
         }
 
         /// <summary>A task that runs this one, then the one <paramref name="next" /> makes once this has completed; ending as either fails, conflicts or is cancelled.</summary>
@@ -211,20 +228,20 @@ namespace Sprocket.ModSupport
         {
             return new Dictionary<string, object>
             {
-                { SprocketWire.Hear, (Action<Action<string, string, string>>)Heard },
+                { SprocketWire.Hear, (Action<Action<string, string, string, string>>)Heard },
                 { SprocketWire.Cancel, (Action<bool, string>)((final, cause) => Request(new SprocketCancel(Wiring, Cause(cause)))) },
                 { SprocketWire.Poll, (Action)(() => _poll?.Invoke()) }
             };
         }
 
         /// <summary>Has <paramref name="heard" /> told how the task ends, at once where it has already ended.</summary>
-        void Heard(Action<string, string, string> heard)
+        void Heard(Action<string, string, string, string> heard)
         {
             _heard = heard;
             if (IsEnded)
                 Tell();
             else if (_stuck != null)
-                heard(SprocketWire.Stuck, null, _stuck);
+                heard(SprocketWire.Stuck, null, _stuck, _stuckKey);
         }
 
         /// <summary>Stops the task, through whatever it is waiting on now.</summary>
@@ -303,7 +320,7 @@ namespace Sprocket.ModSupport
         /// <summary>Tells Sprocket how the task ended, where it is listening.</summary>
         void Tell()
         {
-            _heard?.Invoke(Outcome, Failure.Id, Failure.Message);
+            _heard?.Invoke(Outcome, Failure.Id, Failure.Message, Failure.Key);
         }
 
         /// <summary>The cause the word <paramref name="cause" /> names, as Sprocket sends it.</summary>

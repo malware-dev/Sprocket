@@ -341,17 +341,30 @@ namespace Sprocket.Host.SpaceEngineers
             if (place == CalloutPlace.HeaderShare)
                 return _share;
 
+            if (place == CalloutPlace.HeaderClose)
+                return _close;
+
             return _shownPage?.CalloutAnchor(place);
         }
 
         /// <summary>
-        /// Whether the editor decides what <paramref name="key" /> does before anything on the screen is offered it, with
-        /// <paramref name="taken" /> saying whether anything was done.
+        /// Whether the editor decides what <paramref name="key" />, with Shift held where <paramref name="shift" /> says so, does
+        /// before anything on the screen is offered it, with <paramref name="taken" /> saying whether anything was done.
         /// </summary>
-        /// <remarks>Escape is <see cref="Escape" /> whatever is open, closing the editor where that says to; while a question is open it takes Enter as its default answer and no other key.</remarks>
-        public bool Decides(MyKeys key, out bool taken)
+        /// <remarks>
+        /// Escape is <see cref="Escape" /> whatever is open, closing the editor where that says to; Shift+Escape stores the work
+        /// left open on every page and closes the editor. While a question is open it takes Enter as its default answer and no
+        /// other key.
+        /// </remarks>
+        public bool Decides(MyKeys key, bool shift, out bool taken)
         {
             taken = true;
+            if (key == MyKeys.Escape && shift)
+            {
+                LeaveStoring();
+                return true;
+            }
+
             if (key == MyKeys.Escape)
             {
                 if (Escape())
@@ -368,6 +381,27 @@ namespace Sprocket.Host.SpaceEngineers
 
             taken = false;
             return false;
+        }
+
+        /// <summary>Shift+Escape: puts away any question and popup, stores the work left open on every page, each part not given yet <c>missing</c>, and closes the editor.</summary>
+        public void LeaveStoring()
+        {
+            if (IsQuestioning)
+                Dismiss();
+
+            if (_plate != null)
+            {
+                CommitRename();
+                EndRename();
+            }
+
+            Input.Focus(null);
+            _editor.StoreUnfinished();
+            while (_workspace.CloseOverEditor())
+            {
+            }
+
+            Close();
         }
 
         /// <summary>Escape, answering whether the host should close the editor.</summary>
@@ -630,7 +664,7 @@ namespace Sprocket.Host.SpaceEngineers
 
             _share.IsVisible = screen.Shares != null;
             _shares.Offer = screen.Shares;
-            _share.Tip = CodexTip.For(_share.Tip, screen.Shares != null ? texts.Codex.ShareSystemTip : null);
+            _share.Tip = KeptTip.For(_share.Tip, screen.Shares != null ? texts.Codex.ShareSystemTip : null);
 
             // A play button held back keeps its place, as the bin does.
             var doing = screen.Running ? screen.Stops : screen.Runs;

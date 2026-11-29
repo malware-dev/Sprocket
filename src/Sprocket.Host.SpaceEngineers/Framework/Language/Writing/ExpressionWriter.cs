@@ -122,11 +122,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 return;
             }
 
+            var missing = tree as MissingOperand;
+            if (missing != null)
+            {
+                into.Operand(missing, Missing(missing));
+                return;
+            }
+
             var operand = (Operand)tree;
             if (operand.Value.IsSetting)
                 into.Operand(operand, Written(system, operand.Value));
             else
                 into.Words(Written(system, operand.Value));
+        }
+
+        /// <summary><c>missing</c>, with the type <paramref name="missing" /> is written with where it has one: <c>integer(missing)</c>.</summary>
+        static string Missing(MissingOperand missing)
+        {
+            var word = Keywords.Name(Keyword.Missing);
+            if (missing.Type.Length == 0)
+                return word;
+
+            var pen = new ScriptWriter();
+            pen.Kinded("", missing.Type, word);
+            return pen.ToString().Trim();
         }
 
         static string Reading(AutomationSystem system, BlockReading reading)

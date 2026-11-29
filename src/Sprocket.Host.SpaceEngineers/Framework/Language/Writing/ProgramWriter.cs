@@ -422,6 +422,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             // A real state's start is the one value that says its type, so it is written as a real even where it is whole.
             if (state.Kind == ValueKind.Real && state.Start.Kind == ValueKind.Real)
                 pen.RealAlone(state.Start.Real);
+            else if (state.Start.IsExpression)
+                pen.Expression(ExpressionWriter.Text(system, state.Start.Tree));
             else
                 Choice(pen, system, state.Type, state.Start, true);
 
@@ -520,7 +522,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (system != null && Shared(system, type, state, false))
                 pen.Kinded("", Kinds.State, state);
             else
-                pen.Word(state);
+                pen.Part(state);
         }
 
         /// <summary>
@@ -534,7 +536,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             else if (tests)
                 pen.Tested(name);
             else
-                pen.Word(name);
+                pen.Part(name);
         }
 
         /// <summary>The slots <paramref name="names" />, in brackets, each written <c>slot(side)</c> where alone it could also mean another thing.</summary>
@@ -891,7 +893,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         /// <summary><c>sprocket.amount("Ingot/Iron") on [ cargo ]</c>: a member, bare or qualified, with its arguments where it has any, and its blocks.</summary>
         public static void WriteMember(ScriptWriter pen, AutomationSystem system, string provider, string id, IList<Literal> arguments, IList<string> targets)
         {
-            pen.HostQualified(provider, id);
+            // A member not given yet has no id, and is written missing.
+            if (id.Length == 0)
+                pen.Says(Keyword.Missing);
+            else
+                pen.HostQualified(provider, id);
+
             if (arguments.Count > 0)
             {
                 pen.Open();
@@ -952,10 +959,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (needed != null)
             {
                 pen.Start(Keyword.Whenever);
-                if (!needed.IsWritten && system != null && system.FindPart(needed.Part) != null && Meanings(system, needed.Part) > 1)
+                if (needed.Unsaid)
+                    WriteMember(pen, system, "", "", NoArguments, needed.Sources);
+                else if (!needed.IsWritten && needed.Part.Length == 0)
+                    pen.Says(Keyword.Missing);
+                else if (!needed.IsWritten && system != null && system.FindPart(needed.Part) != null && Meanings(system, needed.Part) > 1)
                     pen.Kinded("", Keywords.Name(Keyword.Slot), needed.Part);
                 else if (!needed.IsWritten)
-                    pen.Word(needed.Part);
+                    pen.Part(needed.Part);
                 else if (needed.At != null)
                     pen.Signal(needed.Sources, needed.At);
                 else
@@ -987,7 +998,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (when.IntervalExpression != null)
                     pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, when.IntervalExpression));
                 else if (when.IntervalSetting.Length > 0)
-                    pen.Says(Keyword.Every).Word(when.IntervalSetting);
+                    pen.Says(Keyword.Every).Part(when.IntervalSetting);
                 else if (when.IntervalTicks > 0)
                     Lasting(pen.Says(Keyword.Every), when.Interval);
 
@@ -1004,7 +1015,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (expressed.IntervalExpression != null)
                     pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, expressed.IntervalExpression));
                 else if (expressed.IntervalSetting.Length > 0)
-                    pen.Says(Keyword.Every).Word(expressed.IntervalSetting);
+                    pen.Says(Keyword.Every).Part(expressed.IntervalSetting);
                 else if (expressed.Interval.Ticks > 0)
                     Lasting(pen.Says(Keyword.Every), expressed.Interval);
 
@@ -1021,7 +1032,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (every.IntervalExpression != null)
                 pen.Start(Keyword.Every).Expression(ExpressionWriter.Text(system, every.IntervalExpression));
             else if (every.IntervalSetting.Length > 0)
-                pen.Start(Keyword.Every).Word(every.IntervalSetting);
+                pen.Start(Keyword.Every).Part(every.IntervalSetting);
             else
                 Lasting(pen.Start(Keyword.Every), every.Interval);
             WriteDoes(pen, system, trigger.Does);
@@ -1136,7 +1147,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (abort.Expression != null)
                     pen.Word(AbortWords.Saying).Expression(ExpressionWriter.Text(system, abort.Expression));
                 else if (abort.Setting.Length > 0)
-                    pen.Word(AbortWords.Saying).Word(abort.Setting);
+                    pen.Word(AbortWords.Saying).Part(abort.Setting);
                 else if (abort.Message.Length > 0)
                     pen.Word(AbortWords.Saying).Text(abort.Message);
                 if (abort.Level != AbortLevel.Note)
@@ -1148,7 +1159,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             var sets = step as SetState;
             if (sets != null)
             {
-                Named(pen, system, Kinds.State, sets.State, false);
+                // A state not given yet is written missing.
+                if (sets.State.Length == 0)
+                    pen.Says(Keyword.Missing);
+                else
+                    Named(pen, system, Kinds.State, sets.State, false);
+
                 pen.Says(Keyword.To);
                 if (sets.Expression != null)
                     pen.Expression(ExpressionWriter.Text(system, sets.Expression));
@@ -1186,7 +1202,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (wait.Expression != null)
                     pen.Expression(ExpressionWriter.Text(system, wait.Expression));
                 else if (wait.Setting.Length > 0)
-                    pen.Word(wait.Setting);
+                    pen.Part(wait.Setting);
                 else
                     Lasting(pen, wait.Length);
 
@@ -1194,7 +1210,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             }
 
             var run = step as Run;
-            if (run != null)
+            if (run != null && run.IsMissing)
+                pen.Says(Keyword.Missing);
+            else if (run != null)
                 pen.Integer(run.Number);
         }
 
@@ -1241,7 +1259,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Name)
             {
-                pen.Word(value.Text);
+                pen.Part(value.Text);
                 return;
             }
 
@@ -1284,7 +1302,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Setting)
             {
-                pen.Word(value.Text);
+                pen.Part(value.Text);
                 return;
             }
 

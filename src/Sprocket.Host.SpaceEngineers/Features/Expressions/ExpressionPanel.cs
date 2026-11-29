@@ -11,9 +11,11 @@ using System;
 using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
+using Lumel.Images;
 using Lumel.Input;
 using Lumel.Layout;
 using Lumel.Text;
+using Lumel.Viewing;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 {
@@ -105,6 +107,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             var texts = _editor.Texts;
             _optimize.Text = texts.ExpressionOptimize;
+            _asideHeading.Text = texts.ExpressionAside;
             _optimize.Tip = CodexTip.For(null, texts.Codex.ExpressionOptimizeAbout);
             _tray.Show(texts);
             Reckon();
@@ -159,6 +162,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         void Wire()
         {
             _draft.Changed += Lay;
+            _draft.Retyped += Remark;
             _draft.Retyped += Reckon;
             _draft.Retyped += () => _optimized.Text = "";
             _optimize.Command = new RelayCommand(Optimize);
@@ -178,6 +182,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             _targets.Clear();
             _targetPieces.Clear();
             Target(_tray.Bin, null, true);
+            LayAside();
             _board.Children.Clear();
             _board.Children.Add(Shown(_draft.Root));
             Mark(_draft.Root, Types());
@@ -210,6 +215,22 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 else
                     Mark(join.Parts[i], types);
             }
+        }
+
+        // Marks the pieces again for a value typed in place, without laying them out again, so the box typed in keeps its focus.
+        void Remark()
+        {
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                var piece = _targetPieces[i];
+                if (piece == null || piece is DraftHole)
+                    continue;
+
+                _targets[i].Set(LookStates.Warned, false);
+                _targets[i].Tip = null;
+            }
+
+            Mark(_draft.Root, Types());
         }
 
         // Shows piece warned, with said as its tip, which stays while tips are off: it says what the expression shows nowhere else.
@@ -332,6 +353,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         // in the simulator), in a chip keeping 3 clear inside its edge so a lit edge shows.
         const float NodeHigh = 42f;
 
+        // How wide an empty place set aside is, room for its mark and for a short value dropped in it.
+        const float AsideWide = 120f;
+
         // Shows piece, and every calculation and value inside it, as what the grip under the pointer would take, where pointed;
         // plainly otherwise. A value inside is taken along, quieter than the calculation in view; an empty place has no look of
         // its own for it.
@@ -384,7 +408,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 if (kind == join.Kind || DraftJoin.Places(kind) != join.Parts.Count || !_tests && (JoinKinds.Compares(kind) || JoinKinds.JoinsFlags(kind)))
                     continue;
 
-                if (DraftKinds.Suits(_draft.TriedReplace(join, Rekinded(join, kind)), wanted, types))
+                if (Suits(join, _draft.TriedReplace(join, Rekinded(join, kind)), wanted, types))
                     others.Add(kind);
             }
 
@@ -513,6 +537,44 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             _editor.Invalidate();
         }
 
+        /// <summary>The place set aside at <paramref name="slot" />: the piece set aside there, or the empty place a part can be dropped in.</summary>
+        public Element AsideFor(int slot) => _asides.Children[slot];
+
+        // Shows the places set aside as the draft now has them: an empty one is a place a part of the expression can be dropped
+        // in, and what is set aside is shown as it is on the board, each part of it grabbed, changed and filled alike.
+        void LayAside()
+        {
+            var texts = _editor.Texts;
+            _asides.Children.Clear();
+            for (var slot = 0; slot < ExpressionDraft.AsideCount; slot++)
+            {
+                var piece = _draft.Aside(slot);
+                if (piece is DraftHole)
+                {
+                    var empty = new HStack
+                    {
+                        Style = Styles.ExpressionHole,
+                        Placement = FixedSize.Size(AsideWide, NodeHigh),
+                        Tip = KeptTip.For(null, texts.Codex.ExpressionAsideAbout),
+                        Children = { new Glyph { Style = Styles.ExpressionAsideMark, Symbol = Symbols.SetAside, Placement = Flex.Grow, Align = Align.FillHeight } }
+                    };
+                    Target(empty, piece);
+                    _asides.Children.Add(empty);
+                    continue;
+                }
+
+                // One set aside wider than the row scrolls sideways on its own, kept on one line as the expression is.
+                _asides.Children.Add(new ScrollView
+                {
+                    Style = Styles.ScrollView,
+                    ScrollsVertically = false,
+                    ScrollsHorizontally = true,
+                    FitsContent = true,
+                    Content = Shown(piece)
+                });
+            }
+        }
+
         // What carried does dropped on piece, shown by shown, or in the bin where bin.
         void Dropped(Dragged carried, DraftPiece piece, Element shown, bool bin)
         {
@@ -530,9 +592,24 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             else if (carried.Kind != null)
                 _draft.Wrap(piece, carried.Kind.Value, wrapped => Compared(JoinKinds.JoinsFlags(carried.Kind.Value), wrapped));
             else if (carried.Source == ValueSource.Typed)
-                _draft.Fill(hole, Fixed(carried.Typed));
+            {
+                var made = Fixed(carried.Typed);
+                _draft.Fill(hole, made);
+                Give(made);
+            }
             else
                 Choose(carried.Source, hole, shown);
+        }
+
+        // Gives the keyboard to the box value is typed in, what it holds chosen, so typing replaces it; a switch takes none.
+        void Give(DraftValue value)
+        {
+            var box = TypedFor(value)?.Box;
+            if (box == null)
+                return;
+
+            _editor.Input?.Focus(box);
+            box.SelectAll();
         }
 
         void End()
@@ -568,7 +645,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }
         }
 
-        // Whether what is carried can go on the place showing piece, or in the bin where bin says it is the bin.
+        // Whether what is carried can go on the place showing piece, or in the bin where bin says it is the bin. What is set aside
+        // is not part of the value, so anything goes there that goes in a place at all.
         bool Fits(Dragged carried, DraftPiece piece, bool bin)
         {
             if (bin)
@@ -583,7 +661,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     return false;
 
                 var moved = _draft.TriedMove(carried.Piece, hole);
-                return moved != null && DraftKinds.Suits(moved, wanted, types);
+                return moved != null && Suits(hole, moved, wanted, types);
             }
 
             // A flag set takes one value alone; a comparison or what joins flags only where a condition is built.
@@ -593,7 +671,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (carried.Kind != null)
             {
                 var tried = hole != null ? _draft.TriedFill(hole, new DraftJoin(carried.Kind.Value)) : _draft.TriedWrap(piece, carried.Kind.Value);
-                return DraftKinds.Suits(tried, wanted, types);
+                return Suits(piece, tried, wanted, types);
             }
 
             if (hole == null)
@@ -603,7 +681,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             {
                 case ValueSource.Setting: return Fitting(ExpressionOffers.Settings(_system, KindClass.Any, types), hole, Setting).Count > 0;
                 case ValueSource.State: return Fitting(ExpressionOffers.States(_system, KindClass.Any, types), hole, State).Count > 0;
-                case ValueSource.Typed: return DraftKinds.Suits(_draft.TriedFill(hole, Fixed(carried.Typed)), wanted, types);
+                case ValueSource.Typed: return Suits(hole, _draft.TriedFill(hole, Fixed(carried.Typed)), wanted, types);
                 default: return true;
             }
         }
@@ -616,18 +694,29 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             var fitting = new List<string>();
             foreach (var name in named)
             {
-                if (DraftKinds.Suits(_draft.TriedReplace(place, value(name)), wanted, types))
+                if (Suits(place, _draft.TriedReplace(place, value(name)), wanted, types))
                     fitting.Add(name);
             }
 
             return fitting;
         }
 
+        // Whether tried, the whole expression after a change at place, can still come to the kind wanted; any change set aside
+        // can, as what is set aside is not part of the value.
+        bool Suits(DraftPiece place, DraftPiece tried, KindClass wanted, ITypeScope types)
+        {
+            return _draft.IsAside(place) || DraftKinds.Suits(tried, wanted, types);
+        }
+
         // Whether place stands where a condition does: the whole of what is tested, a side of and or or, or what not turns over.
+        // The whole of what is set aside is not tested, so stands where none does.
         bool Condition(DraftPiece place)
         {
             var join = place.Parent;
-            return join == null ? _tests : JoinKinds.JoinsFlags(join.Kind);
+            if (join == null)
+                return _tests && !_draft.IsAside(place);
+
+            return JoinKinds.JoinsFlags(join.Kind);
         }
 
         // A block value, setting or state that is on or off, put where a condition stands, compared with on: every "is" on the
@@ -733,11 +822,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return new BlockReading(answer.Key, combine, options, named, relation, Operand.Of(compared));
         }
 
-        // The value built is stored as: a fixed value or setting alone as itself, anything else as the expression.
-        static Literal Stored(Expression built)
+        // The value built is stored as: a fixed value or setting alone as itself, anything else as the expression, a name that is
+        // no setting, such as a state, included.
+        Literal Stored(Expression built)
         {
             var operand = built as Operand;
-            return operand != null ? operand.Value : Literal.Worked(built);
+            if (operand == null || operand.Value.IsSetting && Types().Setting(operand.Value.Text) == null)
+                return Literal.Worked(built);
+
+            return operand.Value;
         }
 
         // Why value does not suit the value being built, or empty where it does.

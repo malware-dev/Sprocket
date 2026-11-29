@@ -66,6 +66,25 @@ public class ExpressionDraftTests
         Assert.All(join.Parts, part => Assert.IsType<DraftHole>(part));
     }
 
+    /// <summary>
+    /// A rounding put on a value rounds it to 0 decimals until told more, and its decimals take only a whole number of 0 or
+    /// more typed as it is.
+    /// </summary>
+    [Fact]
+    public void ARoundingStartsAtNoDecimalsAndTakesOnlyATypedWholeNumber()
+    {
+        var draft = new ExpressionDraft(null);
+        draft.Fill((DraftHole)draft.Root, Named("Ratio"));
+        draft.Wrap(draft.Root, JoinKind.Rounded);
+        Assert.Equal("round(Ratio, 0)", draft.Built()!.Written);
+
+        var join = (DraftJoin)draft.Root;
+        Assert.Equal(KindClass.Number, DraftKinds.Of(join, Scope));
+        Assert.Equal(KindClass.None, DraftKinds.Of(new DraftJoin(JoinKind.Rounded, new DraftPiece[] { Named("Ratio"), Named("Count") }), Scope));
+        Assert.Equal(KindClass.None, DraftKinds.Of(new DraftJoin(JoinKind.Rounded, new DraftPiece[] { Named("Ratio"), Number(-1) }), Scope));
+        Assert.Equal(KindClass.Number, DraftKinds.Of(new DraftJoin(JoinKind.Rounded, new DraftPiece[] { Named("Ratio"), new DraftHole() }), Scope));
+    }
+
     /// <summary>Removing a value leaves its place empty, and undo and redo take the removal back and do it again.</summary>
     [Fact]
     public void ARemovalLeavesItsPlaceEmptyAndIsUndone()

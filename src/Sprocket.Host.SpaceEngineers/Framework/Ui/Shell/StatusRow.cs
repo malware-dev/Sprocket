@@ -437,7 +437,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             var shares = Shares != null;
             _share.IsVisible = shares;
             _share.Command = Shares;
-            _share.Tip = CodexTip.For(_share.Tip, shares ? ShareAbout : null);
+            _share.Tip = KeptTip.For(_share.Tip, shares ? ShareAbout : null);
 
             var offers = Offers != null;
             _button.IsVisible = offers;

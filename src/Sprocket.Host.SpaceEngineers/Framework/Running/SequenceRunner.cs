@@ -833,6 +833,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     continue;
                 }
 
+                // A part not given yet: unfinished work, never carried out, which ends the run here.
+                if (_workings.Unfinished(_memory.Step, _bindings))
+                {
+                    IsWaiting = false;
+                    Meet(new SequenceFault(SequenceProblem.Unfilled, _memory.Step, BlockTrouble.None, ""));
+                    return;
+                }
+
                 var act = step as Act;
                 if (act != null)
                 {

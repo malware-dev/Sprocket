@@ -189,9 +189,12 @@ public class StateEditingTests
         Assert.NotEmpty(editor.Pick().Stages[0].Entries());
     }
 
-    /// <summary>A step setting a state reads as the state, "to", and its value, and pressing the state opens the picker on what it sets.</summary>
+    /// <summary>
+    /// A step setting a state reads as the state, "to", and its value; pressing the state offers the logic system's states in a
+    /// menu, the one it sets marked, and another of the same type is set to the same value as one edit.
+    /// </summary>
     [Fact]
-    public void ASetsRowOpensItsPicker()
+    public void ASetsStateIsChosenFromAMenuUnderIt()
     {
         var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
@@ -203,12 +206,61 @@ public class StateEditingTests
 
         row.Slots[0].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal("Set where to outside", editor.Screen.Title());
+        Assert.IsType<SequencePage>(editor.Current);
+        Assert.Equal(new[] { "where", "there", "cycling", "", editor.Texts.PickNewState }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("where", editor.Screen.Default!.Text);
 
-        Give(screen, "inside");
+        editor.PressAnswer("there");
+        screen.Run(1);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("there", set.State);
+        Assert.Equal("outside", set.Value.Text);
+
+        editor.Screen.Undo!.Execute();
+        screen.Run(1);
+        Assert.Equal("where", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
+    }
+
+    /// <summary>A state of another type, chosen from the menu under the state a step sets, is given its value on the picker that made the step.</summary>
+    [Fact]
+    public void AStateOfAnotherTypeIsSetOnItsPicker()
+    {
+        var screen = OnSequence(Setting, out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("cycling");
+        screen.Run(1);
+        Assert.Equal("cycling", Chosen(screen));
+
+        Give(screen, "on");
         editor.PressPrimary();
         screen.Run(1);
-        Assert.Equal("inside", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).Value.Text);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("cycling", set.State);
+        Assert.True(set.Value.Flag);
+    }
+
+    /// <summary>A new state, chosen from the menu under the state a step sets, is made on the picker that made the step, which opens making it.</summary>
+    [Fact]
+    public void ANewStateIsSetFromTheMenu()
+    {
+        var screen = OnSequence(Setting, out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.PickNewState);
+        screen.Run(1);
+        Assert.Equal(editor.Texts.PickNewState, Chosen(screen));
+
+        Page(screen).Head.Fields[0].Text = "alarm";
+        Give(screen, "on");
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.True(screen.Editor.Program.Systems[0].FindState("alarm")!.IsFlag);
+        Assert.Equal("alarm", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
     }
 
     /// <summary>The value a step sets a state to is chosen from a menu under it, the value it has marked, as one edit.</summary>
@@ -323,7 +375,7 @@ public class StateEditingTests
 
         editor.Triggers()[0].Starts[2].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.PickStateValueOf, editor.Texts.ValueSetting }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside", editor.Texts.PickStateValueOf, editor.Texts.ValueSetting, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         editor.PressAnswer("inside");
         screen.Run(1);
         Assert.Equal("inside", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Text);

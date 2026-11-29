@@ -70,6 +70,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (Awaits(triggers[i]))
                     continue;
 
+                // A part not given yet is unfinished work, which never fires.
+                if (MissingParts.In(triggers[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, "");
+
                 // A signal part left unanswered is said by Empty; whether the slots it is given answer is the
                 // construct's to say below. One that names no part yet is somebody still building it.
                 var required = triggers[i] as SignalTrigger;
@@ -488,6 +492,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return unanswered;
             }
 
+            // A state whose starting value is not given yet may be read by any step, so the first is unfinished with it.
+            if (sequence.Steps.Count > 0)
+            {
+                foreach (var state in system.States)
+                {
+                    if (state.Start.IsExpression && MissingParts.Holds(state.Start.Tree))
+                        return new SequenceFault(SequenceProblem.Unfilled, 0, BlockTrouble.None, "");
+                }
+            }
+
             // A state starting at a setting may be read by any step, so its setting is owed by the first.
             settings.Clear();
             SettingMentions.Started(system, settings);
@@ -622,6 +636,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
+                // A part not given yet is unfinished work, which is never carried out.
+                if (MissingParts.In(sequence.Steps[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, i, BlockTrouble.None, "");
+
                 var test = TestOf(sequence.Steps[i]);
                 if (test != null)
                 {

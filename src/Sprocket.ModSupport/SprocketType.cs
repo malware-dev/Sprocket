@@ -29,7 +29,7 @@ namespace Sprocket.ModSupport
         /// <summary>The type's id in its namespace, such as <c>speed_unit</c>.</summary>
         public string Id { get; }
 
-        /// <summary>The type's full name, such as <c>malforge.hover_repulsors.speed_unit</c>.</summary>
+        /// <summary>The type's full name, such as <c>malware.connector_exchange.direction</c>.</summary>
         public string FullName => Namespace + "." + Id;
 
         /// <summary>The type's words as programs write them, in order; empty for a type defined elsewhere.</summary>

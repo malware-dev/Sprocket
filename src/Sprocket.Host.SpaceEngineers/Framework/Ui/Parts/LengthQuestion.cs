@@ -15,7 +15,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     /// Answered once, as it closes: Done or Enter answers with what the panel says, and Escape or a press anywhere else
     /// answers that it was put away.
     /// </remarks>
-    public class LengthQuestion
+    public class LengthQuestion : IPartPanel
     {
         readonly SprocketEditor _editor;
         readonly DurationPanel _panel;
@@ -36,6 +36,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             _editor = editor;
             _answered = answered;
+            Depth = editor.Depth;
+            editor.Opened(this);
 
             // A length that a setting gives is opened on the setting's default, which a fixed length chosen instead starts from.
             var held = string.IsNullOrEmpty(setting) ? null : system?.FindPart(setting);
@@ -110,7 +112,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Finish(false);
         }
 
-        /// <summary>Puts the panel away and answers with what it says, or that it was put away where <paramref name="cancelled" />.</summary>
+        /// <inheritdoc />
+        public int Depth { get; }
+
+        /// <inheritdoc />
         /// <remarks>Answers once, however often it is called.</remarks>
         public void Finish(bool cancelled)
         {
@@ -118,9 +123,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 return;
 
             _done = true;
+            _editor.Closed(this);
             _making?.Finish(true);
             _window.Close();
             _answered(_panel.Length, _panel.Setting, cancelled);
+        }
+
+        /// <inheritdoc />
+        /// <remarks>A length that will not do as it stands is left as it was. Nothing once answered.</remarks>
+        public void StoreUnfinished()
+        {
+            if (_done)
+                return;
+
+            _done = true;
+            _editor.Closed(this);
+            _making?.StoreUnfinished();
+            _window.Close();
+            _answered(_panel.Length, _panel.Setting, false);
         }
     }
 }

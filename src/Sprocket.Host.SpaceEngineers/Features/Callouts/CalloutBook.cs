@@ -20,7 +20,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         {
             new Callout("share", new ModRelease(1, 1), texts => texts.CalloutShare, CalloutPlace.HeaderShare, CalloutPlace.HomeShare, CalloutPlace.LibraryShare),
             new Callout("import", new ModRelease(1, 1), texts => texts.CalloutImport, CalloutPlace.LibraryImport),
-            new Callout("settings", new ModRelease(1, 1), texts => texts.CalloutSettings, CalloutPlace.SlotAdd)
+            new Callout("settings", new ModRelease(1, 1), texts => texts.CalloutSettings, CalloutPlace.SlotAdd),
+            new Callout("exit", new ModRelease(1, 2), texts => texts.CalloutExit, CalloutPlace.HeaderClose)
         };
 
         readonly IList<Callout> _all;

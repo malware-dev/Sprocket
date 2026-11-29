@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades;
 using System.Collections.Generic;
 using VRage.Game.ModAPI.Ingame.Utilities;
 
@@ -243,6 +244,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             var version = first.Integer(0);
             var draft = first.Says(1, Keyword.Alpha) ? first.Integer(2) : int.MaxValue;
+            _lexer.Version = version;
+            _lexer.Draft = draft;
             _lexer.Earlier = version < Keywords.ContextualVersion || (version == Keywords.ContextualVersion && draft < Keywords.ContextualDraft);
             _reading.Earlier = _lexer.Earlier;
         }
@@ -568,7 +571,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         /// <summary>
         /// Whether the operator now standing joins <paramref name="first" /> to another operand: it is a value that can be one,
-        /// and no word that only separates the parts of a statement, such as <c>to</c>; a name spelled like a combining word is one.
+        /// and no word that only separates the parts of a statement, such as <c>to</c>; a name spelled like a combining word is one, and so is <c>missing</c>.
         /// </summary>
         bool Operates(Value first)
         {
@@ -579,7 +582,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             {
                 case ValueForm.Identifier:
                     return first.Keyword == Keyword.None || first.Keyword == Keyword.Sum || first.Keyword == Keyword.Average
-                        || first.Keyword == Keyword.Min || first.Keyword == Keyword.Max;
+                        || first.Keyword == Keyword.Min || first.Keyword == Keyword.Max || first.Keyword == Keyword.Missing;
                 case ValueForm.Qualified:
                 case ValueForm.Reference:
                 case ValueForm.Kinded:
@@ -1024,14 +1027,35 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return term != null ? Function(name, term, arguments) : Kinded(name, arguments);
         }
 
-        /// <summary><c>min(a, b)</c>, <c>max(a, b)</c>, <c>round(a)</c> or <c>abs(a)</c>, having read the arguments: they, then the function.</summary>
+        /// <summary><c>min(a, b)</c>, <c>max(a, b)</c>, <c>round(a, decimals)</c> or <c>abs(a)</c>, having read the arguments: they, then the function.</summary>
         Value Function(Value name, string term, Value arguments)
         {
-            var most = term == ExpressionWords.RoundFunction || term == ExpressionWords.AbsFunction;
-            if (most ? arguments.Count != 1 : arguments.Count < 2)
+            if (term == ExpressionWords.RoundFunction && arguments.Count == 1 && RoundDecimals.Before(_lexer.Version, _lexer.Draft))
+                return Expressed(new List<Value> { _reading.Items[arguments.From], new Value(ValueForm.Integer), Value.Operating(term, 2) });
+
+            if (term == ExpressionWords.RoundFunction)
             {
-                Fail(most ? $"expected one argument for {name.Word}." : $"expected two or more arguments for {name.Word}.");
-                return Value.None;
+                if (arguments.Count != 2)
+                {
+                    Fail($"expected two arguments for {name.Word}: the value, and how many decimals to round it to, like round(x, 0).");
+                    return Value.None;
+                }
+
+                var decimals = _reading.Items[arguments.From + 1];
+                if (decimals.Form != ValueForm.Integer || decimals.Integer < 0)
+                {
+                    Fail($"expected the decimals of {name.Word} as a whole number of 0 or more, written as it is, like round(x, 2).");
+                    return Value.None;
+                }
+            }
+            else
+            {
+                var one = term == ExpressionWords.AbsFunction;
+                if (one ? arguments.Count != 1 : arguments.Count < 2)
+                {
+                    Fail(one ? $"expected one argument for {name.Word}." : $"expected two or more arguments for {name.Word}.");
+                    return Value.None;
+                }
             }
 
             var terms = new List<Value>(arguments.Count + 1);

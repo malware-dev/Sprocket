@@ -94,6 +94,7 @@ optional slot button expects signal
 | **Block** | `block 'Door/LargeBlockDoor' [ … ]` | Concrete hardware block binding descriptor. |
 | **Setting** | `'Open angle'`, `setting('Open angle')` | Stands in for a literal wherever the language takes one: the value of the named setting (§8), which each instance supplies. The setting's type must suit the place, as a literal there would. |
 | **Expression** | `10 + setting(Margin)` | A value worked out, when it is used, from literals, settings, states and readings (§4.4). |
+| **Missing** | `missing`, `integer(missing)` | A part not given yet (§4.5). |
 
 ### 4.1 Identifiers vs. IDs (References)
 
@@ -143,11 +144,25 @@ wait setting(Delay) * 2
 * **Operators**, binding tightest first: `-` and `not` before an operand; `*` and `/`; `+` and `-`; the comparisons; `and`; `or`. Parentheses group. A `-` written against its number, as in `(3 0 -2)`, is part of the number.
 * **Comparisons** give a flag. `==` and `!=` compare two values of one type; `<`, `<=`, `>` and `>=` compare integers, reals and durations. Comparisons do not chain: `a < b < c` is an error.
 * **Flags:** `not`, `and` and `or` take flags and give a flag. `and` and `or` evaluate their right side only where the left side does not already decide the result.
-* **Functions:** `min(<a>, <b>, ...)`, `max(<a>, <b>, ...)`, `round(<a>)` to the nearest integer, `abs(<a>)`.
+* **Functions:** `min(<a>, <b>, ...)`, `max(<a>, <b>, ...)`, `round(<a>, <decimals>)` to that many decimals, `abs(<a>)`. The decimals are an integer literal: `0` gives an integer, more give a real.
 * **Numbers:** an integer with a real gives a real; `/` always gives a real. Dividing by zero fails the step.
 * **Text:** `+` with text on either side joins the two, writing the other side as text.
 * **Durations:** `+` and `-` between durations; `*` and `/` by a number.
 * An expression is evaluated whenever its value is needed: each time its step is reached, and on each check of its `when` or `every`.
+
+### 4.5 Missing Parts
+
+```sprocket
+call gearbox.rotate_to(missing, 2) on [ hinge ]
+set missing on [ lamp ] to on
+wait missing * 2
+let count = integer(missing)
+whenever missing then run missing
+```
+
+* `missing` stands for a part of a statement not given yet, where a value, an operand, a member, a signal, a state or a sequence is written. Where no type is known, as in a state's starting value, it is written with its type as a kind: `integer(missing)`.
+* A statement holding `missing` is an error. `missing` exists only so that unfinished work is stored, and shown where it stands until the part is given; such a statement is never carried out.
+* `missing` is a contextual keyword (§2.3): a name spelled `missing` is quoted only where one of those parts stands, as in `set 'missing' to 3`.
 
 ---
 

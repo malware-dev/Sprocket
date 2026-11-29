@@ -20,6 +20,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A bin, for destroying something.</summary>
         public const string Delete = "d";
 
+        /// <summary>A tray holding a dashed square: a place a piece is set aside in, outside what is being built.</summary>
+        public const string SetAside = "_";
+
         /// <summary>An open arrowhead, leftward.</summary>
         public const string Left = "<";
 

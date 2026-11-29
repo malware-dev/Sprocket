@@ -130,6 +130,25 @@ public class ExpressionRunTests
         Assert.Equal(8.0, p.Radius);
     }
 
+    /// <summary>A step reached again with its expression coming to what it came to before still does it, on blocks changed since.</summary>
+    [Fact]
+    public void AStepReachedAgainWithTheSameValueStillActs()
+    {
+        var p = new Plant();
+        p.SetRadius(new Arithmetic(Operator.Add, Plant.Number(2), Plant.Number(1)));
+        p.Start();
+        Assert.Equal(3.0, p.Radius);
+
+        p.Runner.Call(p.Cycle, p.Cycle.System.First);
+        p.Tick(6);
+        p.Out.Set("Radius", Literal.Of(9.0));
+        Assert.Equal(9.0, p.Radius);
+        p.Runner.Call(p.Cycle, p.Cycle.System.First);
+        p.Tick(6);
+
+        Assert.Equal(3.0, p.Radius);
+    }
+
     /// <summary>A sum over no blocks is 0.</summary>
     [Fact]
     public void ASumOfNoBlocksIsZero()
@@ -238,11 +257,30 @@ public class ExpressionRunTests
     {
         var p = new Plant();
         var sum = new Arithmetic(Operator.Add, new Operand(Literal.Of(2.5)), new Negation(Plant.Number(8)));
-        p.SetRadius(new Function(FunctionKind.Abs, new Expression[] { new Function(FunctionKind.Round, new Expression[] { sum }) }));
+        p.SetRadius(new Function(FunctionKind.Abs, new Expression[] { new Function(FunctionKind.Round, new[] { sum, Plant.Number(0) }) }));
         p.Start();
 
         // 2.5 - 8 is -5.5, which rounds away from nought to -6.
         Assert.Equal(6.0, p.Radius);
+    }
+
+    /// <summary>Round to 0 decimals gives an integer, and to more a real rounded to that many, halves away from nought.</summary>
+    [Theory]
+    [InlineData(2.345, 0, 2.0, ValueKind.Integer)]
+    [InlineData(2.345, 2, 2.35, ValueKind.Real)]
+    [InlineData(12.3456, 3, 12.346, ValueKind.Real)]
+    [InlineData(2.345, 99, 2.345, ValueKind.Real)]
+    public void RoundGivesAsManyDecimalsAsItSays(double given, long decimals, double expected, ValueKind kind)
+    {
+        var rounded = new Function(FunctionKind.Round, new[] { new Operand(Literal.Of(given)), Plant.Number(decimals) });
+        var p = new Plant();
+        p.SetRadius(rounded);
+        p.Start();
+        Assert.Equal(expected, p.Radius, 9);
+
+        ValueKind? typed;
+        Assert.True(rounded.TypeOf(null!, out typed));
+        Assert.Equal(kind, typed);
     }
 
     /// <summary>A wait lasts as long as the expression it holds comes to when the step is reached.</summary>
@@ -402,11 +440,11 @@ public class ExpressionRunTests
         Expression tree;
         switch (which)
         {
-            case 0: tree = new Function(FunctionKind.Round, new[] { (Expression)huge }); break;
+            case 0: tree = new Function(FunctionKind.Round, new[] { huge, Plant.Number(0) }); break;
             case 1: tree = new Negation(Plant.Number(long.MinValue)); break;
             case 2: tree = new Function(FunctionKind.Abs, new[] { Plant.Number(long.MinValue) }); break;
             case 3: tree = new Arithmetic(Operator.Multiply, huge, huge); break;
-            default: tree = new Function(FunctionKind.Round, new[] { (Expression)new Operand(Literal.Of(2.5)) }); break;
+            default: tree = new Function(FunctionKind.Round, new[] { new Operand(Literal.Of(2.5)), Plant.Number(0) }); break;
         }
 
         p.SetRadius(tree);

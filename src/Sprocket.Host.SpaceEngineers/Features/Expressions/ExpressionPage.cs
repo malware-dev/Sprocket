@@ -84,6 +84,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         }
 
         /// <inheritdoc />
+        /// <remarks>An expression with an empty place hands it on with <c>missing</c> there; one that reads is handed on as Done would.</remarks>
+        public override void StoreUnfinished()
+        {
+            if (_panel == null)
+                return;
+
+            var value = _panel.Reads ? _panel.Value : Literal.Worked(_panel.Draft.Unfinished());
+            Editor.Pop();
+            _done(value);
+        }
+
+        /// <inheritdoc />
         public override void Build()
         {
             if (_panel == null)

@@ -16,6 +16,7 @@ namespace Sprocket.ModSupport
             SprocketIds.Check(id, "Failure id");
             Id = id;
             _message = SprocketText.Of(message);
+            Key = null;
         }
 
         /// <summary>The failure <paramref name="id" />, read by players as the text <paramref name="message" /> names in the mod's own texts.</summary>
@@ -24,7 +25,11 @@ namespace Sprocket.ModSupport
             SprocketIds.Check(id, "Failure id");
             Id = id;
             _message = SprocketText.Of(message);
+            Key = message.String;
         }
+
+        /// <summary>The name of the mod's text players read, which Sprocket looks up in each player's language; null for plain words.</summary>
+        public string Key { get; }
 
         /// <summary>The id programs know the failure by, in the mod's namespace.</summary>
         public string Id { get; }

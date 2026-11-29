@@ -36,7 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
         // Whether the values last opened show what the block holds now rather than what anybody gave.
         bool _offering;
-        string _entered;
+        List<Literal> _entered;
         string _shown;
         bool _openedArguments;
         ValuesQuestion _making;
@@ -148,8 +148,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 if (_entered == null)
                     return false;
 
-                // Read as Done reads them, an expression given whole rather than as the words it is written in.
-                var entered = Read(_entered);
+                var entered = Given(_entered);
                 if (entered.Count != _arrivedValues.Count)
                     return true;
 
@@ -172,7 +171,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             if (_form != null)
                 held.AddRange(_form.Holding());
 
-            var arguments = FieldSet.Read(said, fields, held);
+            return Given(FieldSet.Read(said, fields, held));
+        }
+
+        /// <summary><paramref name="values" />, as the form gives them, each one for a list of names given as that name.</summary>
+        public List<Literal> Given(IList<Literal> values)
+        {
+            var fields = Wanted();
+            var arguments = new List<Literal>(values);
             var at = 0;
             for (var f = 0; f < fields.Count && at < arguments.Count; f++)
             {
@@ -234,7 +240,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             var made = strip.Arguments == null;
             var arguments = strip.Restate(shown, chosenName, fields, Filled, new ColorOffer(colors, _editor.Viewer, _editor.Preferred));
             _form = arguments.Form;
-            if (system != null && _arrivedValues.Count > 0 && _picked.Member == _arrived.Member && _picked.Form == _arrived.Form)
+            if (_arrivedValues.Count > 0 && _picked.Member == _arrived.Member && _picked.Form == _arrived.Form)
                 SettingSources.Given(_editor, arguments.Form, system, fields, _arrivedValues);
 
             Target.Reads(arguments.Form);
@@ -249,7 +255,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                     if (_editor.Current != _page)
                         return;
 
-                    _entered = arguments.Form.Answer;
+                    _entered = arguments.Form.Values;
                     arguments.Why = arguments.Form.Wrong;
                 };
 
@@ -281,7 +287,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 };
             }
 
-            _entered = arguments.Form.Answer;
+            _entered = arguments.Form.Values;
 
             // Nowhere to type is nowhere to keep the keyboard. Somebody who came for the values gets it in them, once.
             if (_opensHere && !_openedArguments && arguments.Form.Count > 0)

@@ -18,7 +18,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
     /// Answered once, as it closes: Done or Enter answers with what the panel says, and Escape or a press anywhere else
     /// answers that it was put away.
     /// </remarks>
-    public class AbortQuestion
+    public class AbortQuestion : IPartPanel
     {
         readonly SprocketEditor _editor;
         readonly FieldSet _form;
@@ -39,6 +39,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             _editor = editor;
             _answered = answered;
+            Depth = editor.Depth;
+            editor.Opened(this);
 
             var texts = editor.Texts;
             var level = SentenceText.AbortLevelField(texts.AbortLevel);
@@ -84,8 +86,23 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 }
             };
             _window.FnAnchor = part;
-            _window.Closed += reason => Finish(reason != CloseReason.Accepted);
+            _window.Closed += Closing;
         }
+
+        /// <summary>
+        /// Answers as the popup closes, unless it closed because a page opened over the one it was asked on, such as the page the
+        /// message is built on: then it waits, and hangs again once that page is back.
+        /// </summary>
+        void Closing(CloseReason reason)
+        {
+            if (reason == CloseReason.Closed && _editor.Depth > Depth)
+                return;
+
+            Finish(reason != CloseReason.Accepted);
+        }
+
+        /// <inheritdoc />
+        public int Depth { get; }
 
         /// <summary>The form the message and level are given in.</summary>
         public FieldSet Form => _form;
@@ -116,7 +133,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 Finish(false);
         }
 
-        /// <summary>Puts the panel away and answers with what it says, or that it was put away where <paramref name="cancelled" />.</summary>
+        /// <inheritdoc />
         /// <remarks>Answers once, however often it is called.</remarks>
         public void Finish(bool cancelled)
         {
@@ -124,9 +141,29 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
 
             _done = true;
+            _editor.Closed(this);
             _making?.Finish(true);
             _window.Close();
+            Answer(cancelled);
+        }
 
+        /// <inheritdoc />
+        /// <remarks>Nothing once answered.</remarks>
+        public void StoreUnfinished()
+        {
+            if (_done)
+                return;
+
+            _done = true;
+            _editor.Closed(this);
+            _making?.StoreUnfinished();
+            _window.Close();
+            Answer(false);
+        }
+
+        /// <summary>Answers with what the panel says, or that it was put away where <paramref name="cancelled" />.</summary>
+        void Answer(bool cancelled)
+        {
             var held = _form.HeldAt(0);
             _answered(_form.Fields[0].Text, _form.SettingAt(0), held.IsExpression ? held.Tree : null, SentenceText.AbortLevelOf(_form.Fields[1].Text), cancelled);
         }

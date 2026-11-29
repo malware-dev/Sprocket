@@ -128,12 +128,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             var field = DefaultField(texts, system, null, type, SettingEditor.Find(part.Editor), texts.SettingValue, false);
             var fields = new[] { field };
-            var question = new ValuesQuestion(editor, null, fields, new[] { Shown(type, now) }, mark, (said, held, cancelled) =>
+            var question = new ValuesQuestion(editor, null, fields, new[] { Shown(type, now) }, mark, (values, cancelled) =>
             {
                 if (cancelled)
                     return;
-
-                var values = FieldSet.Read(said, fields);
                 if (values.Count > 0)
                     editor.Do(system, new AnswerSetting(instance, part, true, Held(type, values[0])));
             });
@@ -162,11 +160,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             _about = PartAbout.Composer(_editor, texts.SettingAboutHint, _part != null ? _part.Annotation : "");
             var fields = _fields;
-            _question = new ValuesQuestion(_editor, null, fields, given, mark, (said, held, cancelled) =>
+            _question = new ValuesQuestion(_editor, null, fields, given, mark, (values, cancelled) =>
             {
                 closed();
                 if (!cancelled)
-                    Done(said);
+                    Done(values);
             }, form => form.After(0, texts.SlotPurpose, _about));
             _question.Form.Edited += Chosen;
             Decorate();
@@ -303,9 +301,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>Makes the setting, or changes the one opened, from what the panel says.</summary>
-        void Done(string said)
+        void Done(List<Literal> values)
         {
-            var values = FieldSet.Read(said, _fields);
             var name = values.Count > 0 ? values[0].Text.Trim() : "";
             var hasDefault = values.Count > 2 && (values[2].Kind != ValueKind.Text || values[2].Text.Trim().Length > 0);
             var value = hasDefault ? Held(_type, values[2]) : default(Literal);

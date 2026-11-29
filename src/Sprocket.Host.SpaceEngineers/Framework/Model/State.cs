@@ -49,17 +49,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         {
             get
             {
-                switch (Type)
-                {
-                    case "": return ValueKind.Flag;
-                    case null: return ValueKind.Flag;
-                    case "integer": return ValueKind.Integer;
-                    case "real": return ValueKind.Real;
-                    case "text": return ValueKind.Text;
-                    case "duration": return ValueKind.Duration;
-                }
+                // A state of no type is on or off; one of a type it declares holds a choice.
+                if (string.IsNullOrEmpty(Type))
+                    return ValueKind.Flag;
 
-                return ValueKind.Name;
+                return BuiltInTypes.KindOf(Type) ?? ValueKind.Name;
             }
         }
 

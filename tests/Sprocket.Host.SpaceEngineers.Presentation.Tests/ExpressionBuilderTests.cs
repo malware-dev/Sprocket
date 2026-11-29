@@ -8,6 +8,7 @@ using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using VRageMath;
 using Xunit;
 
@@ -129,6 +130,187 @@ public class ExpressionBuilderTests
         screen.Editor.Screen.Undo!.Execute();
         screen.Run(3);
         Assert.Equal("0", Assert.IsType<DraftValue>(panel.Draft.Root).Atom.Written);
+    }
+
+    /// <summary>A part dragged to a place set aside leaves its place empty and stands there, outside the value, until it is dragged back into an empty place.</summary>
+    [Fact]
+    public void APartSetAsideComesBackIntoAnEmptyPlace()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+
+        Drag(screen, panel.ShownFor(panel.Draft.Root)!, panel.AsideFor(1));
+        Assert.IsType<DraftHole>(panel.Draft.Root);
+        Assert.Equal("Reach", Assert.IsType<DraftValue>(panel.Draft.Aside(1)).Atom.Written);
+        Assert.False(panel.Reads);
+
+        Drag(screen, panel.ShownFor(panel.Draft.Aside(1))!, panel.ShownFor(panel.Draft.Root)!);
+        Assert.Equal("Reach", Assert.IsType<DraftValue>(panel.Draft.Root).Atom.Written);
+        Assert.IsType<DraftHole>(panel.Draft.Aside(1));
+        Assert.True(panel.Reads, panel.Why);
+    }
+
+    /// <summary>A calculation set aside is shown whole, as on the board, and a part of it can be taken out into the expression, leaving its place in it empty.</summary>
+    [Fact]
+    public void APartOfACalculationSetAsideIsTakenOut()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+        var draft = panel.Draft;
+        Drag(screen, panel.Tray.PieceFor(JoinKind.Add), panel.ShownFor(draft.Root)!);
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Setting("Span"))));
+        screen.Run(2);
+
+        Drag(screen, panel.ShownFor(draft.Root)!, panel.AsideFor(0));
+        var aside = Assert.IsType<DraftJoin>(draft.Aside(0));
+        Drag(screen, panel.ShownFor(aside.Parts[1])!, panel.ShownFor(draft.Root)!);
+
+        Assert.Equal("Span", Assert.IsType<DraftValue>(draft.Root).Atom.Written);
+        Assert.IsType<DraftHole>(Assert.IsType<DraftJoin>(draft.Aside(0)).Parts[1]);
+    }
+
+    /// <summary>
+    /// Places set aside that do not fit on one line wrap onto the next, and one set aside wider than the row stays within it,
+    /// scrolling sideways on its own.
+    /// </summary>
+    [Fact]
+    public void WidePlacesSetAsideWrapAndScroll()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var draft = panel.Draft;
+        draft.Fill((DraftHole)draft.Aside(0), ExpressionDraft.From(Sum(6)));
+        draft.Fill((DraftHole)draft.Aside(1), ExpressionDraft.From(Sum(6)));
+        draft.Fill((DraftHole)draft.Aside(2), ExpressionDraft.From(Sum(40)));
+        screen.Run(3);
+
+        var row = panel.AsideFor(0).Parent!;
+        Assert.True(panel.AsideFor(2).Bounds.Y > panel.AsideFor(0).Bounds.Y, "the wide one is on the first line");
+        Assert.True(panel.AsideFor(2).Bounds.Width <= row.Bounds.Width + 0.5f,
+            $"the wide one is {panel.AsideFor(2).Bounds.Width} wide in a row {row.Bounds.Width} wide");
+    }
+
+    // Reach added to itself, terms times over.
+    static Expression Sum(int terms)
+    {
+        Expression sum = new Operand(Reach);
+        for (var i = 1; i < terms; i++)
+            sum = new Arithmetic(Operator.Add, sum, new Operand(Reach));
+
+        return sum;
+    }
+
+    /// <summary>Resting the pointer on an empty place set aside shows its tip, which says what a drop there does.</summary>
+    [Fact]
+    public void APlaceSetAsideHasItsTip()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+
+        Assert.Equal(screen.Editor.Texts.Codex.ExpressionAsideAbout, TipOn(screen, panel.AsideFor(0)));
+    }
+
+    /// <summary>On the builder, with a part set aside, every place or control that is only a mark keeps its tip while tips are off.</summary>
+    [Fact]
+    public void EveryMarkOnTheBuilderKeepsItsTip()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+        Drag(screen, panel.ShownFor(panel.Draft.Root)!, panel.AsideFor(0));
+
+        var unkept = PressableTipTests.MarksWithNoWords(panel)
+            .Where(e => e.Tip != null && e.Tip is not KeptTip)
+            .Select(e => e.GetType().Name + " \"" + e.Tip!.Text + "\"")
+            .ToList();
+
+        Assert.True(unkept.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", unkept));
+    }
+
+    // The text of the tip shown once the pointer has rested on the middle of element.
+    static string? TipOn(Screen screen, Element element)
+    {
+        var at = Middle(element);
+        screen.Do("move", Say(at.X), Say(at.Y), "tick", (Styles.TipDelay * 2).ToString());
+        return screen.Scene.ShownTip?.Text;
+    }
+
+    /// <summary>Setting a part aside is one change Undo takes back, the part back where it stood and the place set aside empty.</summary>
+    [Fact]
+    public void SettingAPartAsideIsTakenBackByUndo()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+
+        Drag(screen, panel.ShownFor(panel.Draft.Root)!, panel.AsideFor(0));
+        screen.Editor.Screen.Undo!.Execute();
+        screen.Run(3);
+
+        Assert.Equal("Reach", Assert.IsType<DraftValue>(panel.Draft.Root).Atom.Written);
+        Assert.IsType<DraftHole>(panel.Draft.Aside(0));
+    }
+
+    /// <summary>A part set aside dragged to the bin is thrown away, and one dragged to another place set aside moves there.</summary>
+    [Fact]
+    public void APartSetAsideMovesOrGoesInTheBin()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+        Drag(screen, panel.ShownFor(panel.Draft.Root)!, panel.AsideFor(0));
+
+        Drag(screen, panel.ShownFor(panel.Draft.Aside(0))!, panel.AsideFor(2));
+        Assert.IsType<DraftHole>(panel.Draft.Aside(0));
+        Assert.IsType<DraftValue>(panel.Draft.Aside(2));
+
+        Drag(screen, panel.ShownFor(panel.Draft.Aside(2))!, panel.Tray.Bin);
+        Assert.IsType<DraftHole>(panel.Draft.Aside(2));
+        Assert.IsType<DraftHole>(panel.Draft.Root);
+    }
+
+    /// <summary>A value dropped in a place holds the keyboard, what it starts with chosen, so what is typed at once replaces it.</summary>
+    [Theory]
+    [InlineData("real", KindClass.Number, "7", "7")]
+    [InlineData("text", KindClass.Text, "hi", "\"hi\"")]
+    public void AValueDroppedIsTypedIntoAtOnce(string wanted, KindClass kind, string typed, string written)
+    {
+        var screen = Builder(null, _ => { }, wanted);
+        var panel = Panel(screen);
+
+        Drag(screen, panel.Tray.PieceFor(kind), panel.ShownFor(panel.Draft.Root)!);
+        var value = Assert.IsType<DraftValue>(panel.Draft.Root);
+        var box = panel.TypedFor(value)!.Box!;
+        Assert.Same(box, screen.Editor.Input!.Focused);
+
+        screen.Do("type", typed);
+        screen.Run(3);
+
+        Assert.Equal(typed, box.Text);
+        Assert.Equal(written, value.Atom.Written);
+    }
+
+    /// <summary>
+    /// A number typed in place is marked again as it is typed: Reach + 0 marks the 0 as changing nothing, and once 1 is typed
+    /// over it, it is marked no more.
+    /// </summary>
+    [Fact]
+    public void ANumberTypedInPlaceIsMarkedAgain()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var draft = panel.Draft;
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[0], new DraftValue(new Operand(Reach)));
+        screen.Run(2);
+        Drag(screen, panel.Tray.PieceFor(KindClass.Number), panel.ShownFor(((DraftJoin)draft.Root).Parts[1])!);
+        var value = Assert.IsType<DraftValue>(((DraftJoin)draft.Root).Parts[1]);
+        Assert.True(panel.ShownFor(value)!.Is(LookStates.Warned));
+
+        var box = Middle(panel.TypedFor(value)!.Box!);
+        screen.Do("drag", Say(box.X), Say(box.Y), Say(box.X), Say(box.Y), "clear", "type", "1");
+        screen.Run(3);
+
+        Assert.Equal("Reach + 1", draft.Built()!.Written);
+        Assert.False(panel.ShownFor(value)!.Is(LookStates.Warned));
+        Assert.Null(panel.ShownFor(value)!.Tip);
     }
 
     /// <summary>The tray offers only what can go somewhere in the value being built: for a number, no text, length of time or text setting.</summary>

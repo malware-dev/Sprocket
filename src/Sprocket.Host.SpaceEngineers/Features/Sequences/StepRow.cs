@@ -299,7 +299,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return texts.Codex.SequenceStateAbout;
 
             if (part is SystemStateSlot)
-                return texts.Codex.SequenceSystemStateAbout;
+                return kind == StepKind.Set ? texts.Codex.PartSetsAbout : texts.Codex.SequenceSystemStateAbout;
 
             return part is DurationSlot ? texts.Codex.SequenceLengthAbout : null;
         }

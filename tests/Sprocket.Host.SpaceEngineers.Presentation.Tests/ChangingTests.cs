@@ -109,14 +109,11 @@ public class ChangingTests
     }
 
     /// <summary>
-    /// Pressing what a trigger runs opens the picker it was made in, on the sequence it runs.
+    /// Pressing what a trigger runs offers the logic system's sequences in a menu under it, the one it runs marked, and runs
+    /// the one chosen instead, the trigger kept.
     /// </summary>
-    /// <remarks>
-    /// Changing which sequence a button runs is what somebody pressing those words almost always
-    /// means, and the sequences are in the column beside what starts it, with no question first.
-    /// </remarks>
     [Fact]
-    public void PressingWhatItRunsOpensThePickerOnIt()
+    public void PressingWhatItRunsOffersTheSequences()
     {
         var screen = WithOne();
 
@@ -127,15 +124,12 @@ public class ChangingTests
 
         Trigger was = System(screen).Triggers[0];
         screen.Editor.PressDoes(0);
+        screen.Run(1);
 
-        Assert.Equal("signal slot 1", screen.Editor.Screen.Title());
-        Assert.Equal("", screen.Editor.Screen.Question);
+        Assert.Equal(new[] { screen.Editor.Texts.PickNewSequence, "", "Sequence 1", "Seal up" }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("Sequence 1", screen.Editor.Screen.Default!.Text);
 
-        var does = screen.Editor.Pick().Stages[2];
-        Assert.Contains(does.Entries(), e => e.Text == "Sequence 1" && e.IsChosen);
-
-        screen.Editor.PressChoice("Seal up");
-        screen.Editor.PressPrimary();
+        screen.Editor.PressAnswer("Seal up");
         screen.Run(2);
 
         Assert.Equal("then run Seal up", screen.Editor.Doing(0));

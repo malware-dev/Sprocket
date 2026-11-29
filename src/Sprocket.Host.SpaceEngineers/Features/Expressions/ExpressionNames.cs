@@ -34,6 +34,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 return reading.Checks ? $"{read} {ComparisonQuestion.Said(reading.Relation)} {ExpressionShown.Of(editor, system, reading.Compared)}" : read;
             }
 
+            if (atom is MissingOperand)
+            {
+                kind = texts.ExpressionKindValue;
+                return texts.ExpressionEmpty;
+            }
+
             var operand = atom as Operand;
             if (operand != null && operand.Value.IsSetting)
             {

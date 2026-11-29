@@ -131,6 +131,150 @@ public class ExpressionEntryTests
         Assert.True(set.Value.Flag);
     }
 
+    /// <summary>
+    /// What a step sets a number state to, built as an expression from Expression… under the mark of its panel, comes back to
+    /// that panel, which waits while the builder is open; the one value it asks given, the builder's Done saves it, with no Done
+    /// left to press on the panel.
+    /// </summary>
+    [Fact]
+    public void WhatANumberStateIsSetToIsBuiltFromItsPanel()
+    {
+        var screen = OnNumberState(out var sequence);
+        var giving = Assert.IsType<SequencePage>(screen.Editor.Current).Giving!;
+        Expression(screen, giving);
+        Fill(screen, true);
+
+        Assert.IsType<ExpressionPage>(screen.Editor.Current).Primary();
+        screen.Run(2);
+        Assert.False(giving.IsOpen, "the panel still waits for a Done");
+        Assert.IsType<SequencePage>(screen.Editor.Current);
+
+        Assert.Equal("'state 1' + 1", Assert.IsType<SetState>(sequence.Steps[0]).Expression?.Written);
+    }
+
+    /// <summary>
+    /// The state a step sets to a calculation is changed in the menu under it, which keeps the calculation for another state of
+    /// the same type; the value, pressed, opens the builder on the calculation at once.
+    /// </summary>
+    [Fact]
+    public void TheStateSetToACalculationIsChangedKeepingIt()
+    {
+        const string program = "sprocket 3 alpha 4\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let 'state 1' = 0\n"
+            + "    let 'state 2' = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set 'state 1' to 'state 1' + 1\n"
+            + "    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots.OfType<SystemStateSlot>().First().Opens!.Execute();
+        screen.Run(2);
+        editor.PressAnswer("state 2");
+        screen.Run(2);
+
+        var set = Assert.IsType<SetState>(sequence.Steps[0]);
+        Assert.Equal("state 2", set.State);
+        Assert.Equal("'state 1' + 1", set.Expression?.Written);
+
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        screen.Run(2);
+        Assert.IsType<ExpressionPage>(editor.Current);
+    }
+
+    /// <summary>The value of a step setting an on or off state to a calculation, pressed, opens the builder on the calculation at once.</summary>
+    [Fact]
+    public void AFlagSetToACalculationOpensItsBuilder()
+    {
+        const string program = "sprocket 3 alpha 4\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let lit = off\n"
+            + "    let count = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set lit to count > 2\n"
+            + "    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out _);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        screen.Run(2);
+
+        Assert.False(editor.Screen.HasQuestion);
+        Assert.IsType<ExpressionPage>(editor.Current);
+    }
+
+    /// <summary>The value an if compares a state of a type with is offered in a menu ending in Expression…, which builds it on its page.</summary>
+    [Fact]
+    public void TheValueAnIfComparesWithIsBuiltFromItsMenu()
+    {
+        const string program = "sprocket 3 alpha 4\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    type side = inside | outside\n\n"
+            + "    let where = inside\n"
+            + "    let there = outside\n\n"
+            + "    sequence 1 {\n"
+            + "        if where == inside then {\n"
+            + "        }\n"
+            + "    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Checked).Opens!.Execute();
+        screen.Run(1);
+        Assert.Equal(editor.Texts.ValueExpression, editor.Screen.Answers.Last().Text);
+
+        editor.PressAnswer(editor.Texts.ValueExpression);
+        screen.Run(2);
+        var builder = Assert.IsType<ExpressionPage>(editor.Current);
+        var draft = builder.Panel.Draft;
+        if (!(draft.Root is DraftHole))
+            draft.Remove(draft.Root);
+        draft.Fill((DraftHole)draft.Root, new DraftValue(new Operand(Literal.Setting("there"))));
+        screen.Run(2);
+        Assert.True(builder.Panel.Reads, builder.Panel.Why);
+        builder.Primary();
+        screen.Run(2);
+
+        var test = Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test);
+        Assert.Equal("there", test.Value.Tree?.Written);
+    }
+
+    /// <summary>A sequence setting the number state <c>'state 1'</c> to 0, open on its page as drawn in the game.</summary>
+    internal static Screen OnNumberState(out Sequence sequence)
+    {
+        const string program = "sprocket 3 alpha 4\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let 'state 1' = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set 'state 1' to 0\n"
+            + "    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out sequence);
+        screen.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        screen.Run(1);
+        return screen;
+    }
+
+    /// <summary>Presses Expression… under the mark of the first value <paramref name="giving" /> asks for, drawing each frame.</summary>
+    internal static void Expression(Screen screen, ValuesQuestion giving)
+    {
+        giving.Form.MarkOf(0)!.Command!.Execute();
+        screen.Run(1);
+        screen.Editor.PressAnswer(screen.Editor.Texts.ValueExpression);
+        screen.Run(2);
+    }
+
+    /// <summary>Builds <c>'state 1' + 1</c> on the expression page open, its 1 left out where <paramref name="whole" /> is false.</summary>
+    internal static void Fill(Screen screen, bool whole)
+    {
+        var draft = Assert.IsType<ExpressionPage>(screen.Editor.Current).Panel.Draft;
+        if (!(draft.Root is DraftHole))
+            draft.Remove(draft.Root);
+
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[0], new DraftValue(new Operand(Literal.Setting("state 1"))));
+        if (whole)
+            draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Of(1L))));
+        screen.Run(2);
+    }
+
     /// <summary>A text calculated for a panel shows on the panel as what it comes to once the step runs.</summary>
     [Fact]
     public void ATextCalculatedForAPanelShowsWhatItComesTo()

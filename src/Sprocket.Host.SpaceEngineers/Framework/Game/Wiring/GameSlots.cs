@@ -299,7 +299,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 kind = ValueKind.Real;
             else if (type == "Color")
                 kind = ValueKind.Color;
-            else if (type != "StringBuilder")
+            else if (type != "StringBuilder" && type != "String")
                 return false;
 
             return true;
@@ -459,6 +459,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 case "StringBuilder":
                     return value.Kind == ValueKind.Text
                         ? new GameTextOrder(block, property.As<StringBuilder>(), value.Text)
+                        : null;
+                case "String":
+                    return value.Kind == ValueKind.Text
+                        ? new GameValueOrder<string>(block, property.As<string>(), value.Text)
                         : null;
             }
 

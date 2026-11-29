@@ -27,7 +27,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         public static int Least(FunctionKind kind, out bool more)
         {
             more = kind == FunctionKind.Min || kind == FunctionKind.Max;
-            return more ? 2 : 1;
+            return more || kind == FunctionKind.Round ? 2 : 1;
+        }
+
+        /// <summary>The most decimals a <c>round</c> rounds to; more are rounded to this many, which a real cannot tell apart.</summary>
+        public const int MostDecimals = 15;
+
+        /// <summary>
+        /// How many decimals this rounds to, where it is a <c>round</c>: its second argument, an integer literal of 0 or more;
+        /// -1 where it is anything else.
+        /// </summary>
+        public int Decimals
+        {
+            get
+            {
+                var given = Kind == FunctionKind.Round && Arguments.Count == 2 ? Arguments[1] as Operand : null;
+                if (given == null || given.Value.Kind != ValueKind.Integer || given.Value.Integer < 0)
+                    return -1;
+
+                // Math.Round rounds a real to at most 15 decimals.
+                return given.Value.Integer > MostDecimals ? MostDecimals : (int)given.Value.Integer;
+            }
         }
 
         /// <summary>How the function <paramref name="kind" /> is written.</summary>
@@ -57,7 +77,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             }
 
             if (failure == ExpressionFailure.None)
-                failure = Reckoning.Apply(Kind, given, out value);
+                failure = Kind == FunctionKind.Round ? Reckoning.Round(given[0], Decimals, out value) : Reckoning.Apply(Kind, given, out value);
 
             scope.Return(given);
             return failure;
@@ -67,6 +87,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         public override bool TypeOf(ITypeScope scope, out ValueKind? kind)
         {
             kind = null;
+            if (Kind == FunctionKind.Round)
+            {
+                ValueKind? rounded;
+                var decimals = Decimals;
+                if (decimals < 0 || !Arguments[0].TypeOf(scope, out rounded) || rounded != null && !IsNumber(rounded.Value))
+                    return false;
+
+                kind = decimals == 0 ? ValueKind.Integer : ValueKind.Real;
+                return true;
+            }
+
             var given = new List<ValueKind?>(Arguments.Count);
             for (var i = 0; i < Arguments.Count; i++)
             {

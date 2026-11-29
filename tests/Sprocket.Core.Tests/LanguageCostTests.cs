@@ -38,13 +38,15 @@ public class LanguageCostTests
         return "[ " + string.Join(", ", names) + " ]";
     }
 
-    // The program: ten shut doors, the system's states, the line given, two whens on the states a set step writes, a first sequence of the steps given, and a second
+    // The program: ten shut doors, a text panel, the system's states, the line given, two whens on the states a set step writes, a first sequence of the steps given, and a second
     // sequence for run and stop to name.
     static string Program(string line, string steps)
     {
-        var text = "sprocket 3 alpha 3\n\n";
+        var text = "sprocket 3 alpha 4\n\n";
         for (var i = 1; i <= Doors; i++)
             text += "let door" + i + " = block 'Door/LargeBlockDoor' [ " + (1000 + i) + " ]\n";
+
+        text += "let panel = block 'TextPanel/LargeTextPanel' [ 2000 ]\n";
 
         return text + "\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Works\n{\n"
             + "    let cycling = off\n"
@@ -61,6 +63,7 @@ public class LanguageCostTests
         var ship = new Rigged();
         for (var i = 1; i <= Doors; i++)
             ship.Door(1000 + i, "Door " + i);
+        ship.Rig.TextPanel(2000, "Panel");
 
         program = new Automation();
         Assert.Equal("", ProgramReader.Load(Program(line, steps), program, Store));
@@ -84,6 +87,51 @@ public class LanguageCostTests
 
         asked = Pretend.Asked - asked;
         return own;
+    }
+
+    /// <summary>
+    /// Two installations of one blueprint each joining text of their own allocate nothing as they run again and again: a join
+    /// remembers what it last made on each installation, though the blueprint's expression is one.
+    /// </summary>
+    [Fact]
+    public void TwoInstallationsJoiningTextAllocateNothing()
+    {
+        var ship = new Rigged();
+        ship.Rig.TextPanel(2001, "Panel A");
+        ship.Rig.TextPanel(2002, "Panel B");
+        const string text = "sprocket 3 alpha 4\n\n"
+            + "let panelA = block 'TextPanel/LargeTextPanel' [ 2001 ]\n"
+            + "let panelB = block 'TextPanel/LargeTextPanel' [ 2002 ]\n\n"
+            + "system blueprint \"5b7d9f1a-3c4e-4a6b-8d0f-2a4c6e8b0d25\" as Works.Sign\n{\n"
+            + "    required slot panel expects TextPanel\n"
+            + "    optional slot label expects text = \"A\"\n\n"
+            + "    every 60t run 1\n\n"
+            + "    sequence 1 {\n        call sprocket.show_text(label + \"!\") on [ panel ]\n    }\n}\n\n"
+            + "instance 1 of Works.Sign {\n    panel = [ panelA ]\n}\n\n"
+            + "instance 2 of Works.Sign {\n    panel = [ panelB ]\n    label = \"B\"\n}\n";
+        var program = new Automation();
+        Assert.Equal("", ProgramReader.Load(text, program, Store));
+        var runner = new AutomationRunner(program, ship.World);
+        var frame = 0;
+        for (; frame < Warm; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame + 1);
+        }
+
+        long own = 0;
+        for (var end = frame + Ticks; frame < end; frame++)
+        {
+            ship.Tick();
+            var tick = frame + 1;
+            own += StandInLedger.Own(() => runner.Tick(tick));
+        }
+
+        var system = program.Systems[0];
+        var fired = runner.Get(system.FindSequence(1)!, system.Uses[1])!.FiredCount;
+        _said.WriteLine($"two installations joining text: {own} bytes of their own over {Ticks} ticks, the second run {fired} times");
+        Assert.True(fired >= (Warm + Ticks) / 120, $"the second installation's sequence ran {fired} times");
+        Assert.Equal(0, own);
     }
 
     /// <summary>A trigger watching blocks or a state that do not change allocates nothing as it looks.</summary>
@@ -116,6 +164,8 @@ public class LanguageCostTests
     [InlineData("call sprocket.open on [ door1 ]\n        await\n        call sprocket.close on [ door1 ]\n        await")]
     [InlineData("set cycling to on")]
     [InlineData("set cycling to count > 3")]
+    [InlineData("call sprocket.show_text(\"Shut\") on [ panel ]")]
+    [InlineData("call sprocket.show_text(\"Count: \" + count) on [ panel ]")]
     [InlineData("if any sprocket.status on [ door1 ] == open then {\n            wait 1t\n        }")]
     [InlineData("if cycling or count > 1 then {\n            wait 1t\n        }\n        else {\n            wait 2t\n        }")]
     [InlineData("run 2")]

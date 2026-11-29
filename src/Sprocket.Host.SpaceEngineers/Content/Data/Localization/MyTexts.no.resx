@@ -2865,6 +2865,9 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   <data name="Sprocket.Callout.Share" xml:space="preserve">
     <value>Del et logikksystem herfra.</value>
   </data>
+  <data name="Sprocket.Callout.Exit" xml:space="preserve">
+    <value>Shift+Escape lukker editoren fra hvilken som helst side og lagrer det alle åpne sider inneholder.</value>
+  </data>
   <data name="Sprocket.Callout.Import" xml:space="preserve">
     <value>Importer et logikksystem fra tekst.</value>
   </data>
@@ -2948,6 +2951,9 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Expression.Bin" xml:space="preserve">
     <value>Slipp her for å fjerne</value>
+  </data>
+  <data name="Sprocket.Expression.Aside" xml:space="preserve">
+    <value>Legg til side</value>
   </data>
   <data name="Sprocket.Expression.Optimize" xml:space="preserve">
     <value>Forenkle</value>

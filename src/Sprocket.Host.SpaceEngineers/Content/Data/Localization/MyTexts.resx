@@ -1726,7 +1726,7 @@
   </data>
   <data name="Sprocket.Expression.Rounded" xml:space="preserve">
     <value>round</value>
-    <comment>Button on the expression page adding the function that rounds a number to the nearest whole number.</comment>
+    <comment>Button on the expression page adding the function that rounds a number to a number of decimals given in its second place, 0 for a whole number.</comment>
   </data>
   <data name="Sprocket.Expression.WithoutSign" xml:space="preserve">
     <value>abs</value>
@@ -3855,6 +3855,10 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <value>Add a setting here.</value>
     <comment>Callout over the plus that adds a slot in the installation panel of a logic system; shown once to a player after an update, until it is pressed.</comment>
   </data>
+  <data name="Sprocket.Callout.Exit" xml:space="preserve">
+    <value>Shift+Escape closes the editor from any page and stores what every open page holds.</value>
+    <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
+  </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**New:** {said}</value>
     <comment>Every callout's words, which point out a function an update brought. {said} is the callout's own sentence. The stars make "New:" bold.</comment>
@@ -3878,6 +3882,10 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
   <data name="Sprocket.Expression.Bin" xml:space="preserve">
     <value>Drop here to remove</value>
     <comment>On the expression builder, under the tray: the place a part of the expression is dragged to remove it.</comment>
+  </data>
+  <data name="Sprocket.Expression.Aside" xml:space="preserve">
+    <value>Set aside</value>
+    <comment>On the expression builder, beside the places a part of the expression is dragged to keep it out of the way while the rest is rearranged.</comment>
   </data>
   <data name="Sprocket.Expression.Optimize" xml:space="preserve">
     <value>Optimize</value>

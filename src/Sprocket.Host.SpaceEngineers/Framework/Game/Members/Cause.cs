@@ -119,6 +119,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         ModConflicted = 37,
 
         /// <summary>A mod's awaitable action went wrong, in the mod's own words.</summary>
-        ModFailed = 38
+        ModFailed = 38,
+
+        /// <summary>A mod's awaitable action is not getting there now, in words of the mod's own texts, which its about names.</summary>
+        ModStuckText = 39,
+
+        /// <summary>Something took a mod's awaitable action out of its hands, in words of the mod's own texts, which its about names.</summary>
+        ModConflictedText = 40,
+
+        /// <summary>A mod's awaitable action went wrong, in words of the mod's own texts, which its about names.</summary>
+        ModFailedText = 41
     }
 }

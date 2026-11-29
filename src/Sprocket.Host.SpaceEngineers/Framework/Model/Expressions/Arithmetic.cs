@@ -37,10 +37,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 Literal right;
                 failure = Right.Evaluate(scope, out right);
                 if (failure == ExpressionFailure.None)
-                    return Reckoning.Apply(Op, left, right, out value);
+                    return Joins(left, right) ? Joined(scope, left, right, out value) : Reckoning.Apply(Op, left, right, out value);
             }
 
             value = default(Literal);
+            return failure;
+        }
+
+        bool Joins(Literal left, Literal right) => Op == Operator.Add && (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text);
+
+        // Worked out each time a step is reached: a join of sides that have not changed on this installation gives the text it
+        // gave, and makes no new one.
+        ExpressionFailure Joined(IExpressionScope scope, Literal left, Literal right, out Literal value)
+        {
+            var last = scope.Joining(this);
+            if (last.Text.Kind == ValueKind.Text && StateMentions.Same(left, last.Left) && StateMentions.Same(right, last.Right))
+            {
+                value = last.Text;
+                return ExpressionFailure.None;
+            }
+
+            var failure = Reckoning.Apply(Op, left, right, out value);
+            last.Left = left;
+            last.Right = right;
+            last.Text = value;
             return failure;
         }
 

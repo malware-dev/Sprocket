@@ -88,7 +88,7 @@ public class ToolbarSlotTests
         sim.Editor.Back();
         Settle(sim);
 
-        sim.Editor.PressDoes(0);
+        sim.Editor.Triggers()[0].Starts.Last().Opens!.Execute();
         sim.Tick();
 
         Assert.Equal(3, sim.Editor.Slots()!.Page);

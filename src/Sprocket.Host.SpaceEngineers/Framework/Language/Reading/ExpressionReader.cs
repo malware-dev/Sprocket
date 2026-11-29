@@ -9,10 +9,47 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
     /// <summary>Reads the expressions a statement holds where it takes a value, out of the terms the parser wrote.</summary>
     public static class ExpressionReader
     {
-        /// <summary>Whether <paramref name="written" /> is read as an expression: operators or functions, or a member read on blocks.</summary>
-        public static bool Is(Value written)
+        /// <summary>
+        /// Whether <paramref name="written" />, in <paramref name="statement" />, is read as an expression: operators or functions,
+        /// a member read on blocks, or <c>missing</c>, alone or with its type.
+        /// </summary>
+        public static bool Is(Statement statement, Value written)
         {
-            return written.Form == ValueForm.Expression || written.Form == ValueForm.Reference;
+            return written.Form == ValueForm.Expression || written.Form == ValueForm.Reference || Missing(statement, written);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="statement" /> compares two values from <paramref name="at" />, <c>count &gt; missing</c>, with
+        /// <c>missing</c> on either side, which only an expression can hold.
+        /// </summary>
+        public static bool ComparesMissing(Statement statement, int at)
+        {
+            Relation relation;
+            return StepReader.Related(statement.ValueAt(at + 1), out relation)
+                && (Missing(statement, statement.ValueAt(at)) || Missing(statement, statement.ValueAt(at + 2)));
+        }
+
+        /// <summary>
+        /// The comparison <see cref="ComparesMissing" /> finds at <paramref name="at" />, as the condition it is, into
+        /// <paramref name="condition" />; false, and trouble, where a side is not a value a statement of <paramref name="system" /> can have.
+        /// </summary>
+        public static bool ComparedMissing(Statement statement, int at, AutomationSystem system, ScriptTrouble trouble, out Expression condition)
+        {
+            condition = null;
+            Relation relation;
+            Expression left, right;
+            StepReader.Related(statement.ValueAt(at + 1), out relation);
+            if (!Tree(statement, statement.ValueAt(at), system, trouble, out left) || !Tree(statement, statement.ValueAt(at + 2), system, trouble, out right))
+                return false;
+
+            condition = new Comparing(relation, left, right);
+            return true;
+        }
+
+        /// <summary>Whether <paramref name="written" />, in <paramref name="statement" />, is <c>missing</c>, alone or with its type: <c>integer(missing)</c>.</summary>
+        public static bool Missing(Statement statement, Value written)
+        {
+            return written.Says(Keyword.Missing) || written.Form == ValueForm.Kinded && statement.ThingOf(written).Says(Keyword.Missing);
         }
 
         /// <summary>
@@ -304,10 +341,37 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return true;
         }
 
+        /// <summary>
+        /// <c>missing</c>, alone or with its type, into <paramref name="tree" />; false, and trouble, where its type is neither
+        /// built in nor one <paramref name="system" /> declares.
+        /// </summary>
+        static bool Unfinished(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out Expression tree)
+        {
+            tree = null;
+            if (written.Form != ValueForm.Kinded)
+            {
+                tree = new MissingOperand();
+                return true;
+            }
+
+            var kind = statement.KindOf(written);
+            if (!kind.IsWord || !BuiltInTypes.Names(kind.Word) && system?.FindType(kind.Word) == null)
+            {
+                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, kind)} before (missing); expected a type, like integer(missing).");
+                return false;
+            }
+
+            tree = new MissingOperand(kind.Word);
+            return true;
+        }
+
         /// <summary>One operand: a state, a setting, or a literal.</summary>
         static bool Single(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out Expression tree)
         {
             tree = null;
+            if (Missing(statement, written))
+                return Unfinished(statement, written, system, trouble, out tree);
+
             var state = StateNamed(statement, written, system);
             if (state != null)
             {

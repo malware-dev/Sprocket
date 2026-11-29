@@ -959,6 +959,7 @@ namespace Sprocket.Host.SpaceEngineers
             if (StandsDown)
                 return base.GetObjectBuilder();
 
+            _roster.StoreUnfinished();
             _roster.Flush();
             Remember();
             Carry();

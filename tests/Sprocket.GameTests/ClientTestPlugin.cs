@@ -301,6 +301,13 @@ namespace Sprocket.GameTests
                     yield return shared.Current;
             }
 
+            if (Wants("textcount"))
+            {
+                var count = new TextCountGameTest(_blueprints, _report).Run();
+                while (count.MoveNext())
+                    yield return count.Current;
+            }
+
             if (Wants("settings"))
             {
                 var settings = new SettingsClientTest(tour, _report, _input).Run();

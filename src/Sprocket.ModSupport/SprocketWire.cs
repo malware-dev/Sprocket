@@ -187,7 +187,7 @@ namespace Sprocket.ModSupport
         /// <summary>In a type: the names players read for its words, a <c>Func&lt;string&gt;[]</c>, one per word.</summary>
         public const string WordNames = "word_names";
 
-        /// <summary>In a task: has Sprocket hear how it ends, an <c>Action&lt;Action&lt;string, string, string&gt;&gt;</c> of the outcome word, failure id and message.</summary>
+        /// <summary>In a task: has Sprocket hear how it ends, an <c>Action&lt;Action&lt;string, string, string, string&gt;&gt;</c> of the outcome word, failure id, message, and the name of the mod's text the message comes from or null.</summary>
         public const string Hear = "hear";
 
         /// <summary>In a task: tells it Sprocket wants it stopped, an <c>Action&lt;bool, string&gt;</c> of whether that is final and the cause.</summary>

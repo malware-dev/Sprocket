@@ -117,7 +117,7 @@ namespace Sprocket.ModSupport
             return this;
         }
 
-        /// <summary>How a flag reads in a sentence: <paramref name="on" /> and <paramref name="off" />, such as "has grip" and "has no grip".</summary>
+        /// <summary>How a flag reads in a sentence: <paramref name="on" /> and <paramref name="off" />, such as "is exchanging" and "is not exchanging".</summary>
         public SprocketMember Reading(string on, string off)
         {
             return Reading(SprocketText.Of(on), SprocketText.Of(off));

@@ -34,6 +34,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             });
         }
 
+        /// <summary>Gives every expression <paramref name="step" /> holds to <paramref name="visit" />, and changes none.</summary>
+        public static void Each(Step step, Action<Expression> visit)
+        {
+            Rewrite(null, step, (tree, wanted) =>
+            {
+                visit(tree);
+                return tree;
+            });
+        }
+
+        /// <summary>Gives every expression <paramref name="trigger" /> holds to <paramref name="visit" />, and changes none.</summary>
+        public static void Each(Trigger trigger, Action<Expression> visit)
+        {
+            Rewrite(trigger, (tree, wanted) =>
+            {
+                visit(tree);
+                return tree;
+            });
+        }
+
         static void Rewrite(AutomationSystem system, Step step, Func<Expression, string, Expression> rewrite)
         {
             var given = step.Arguments;
@@ -61,7 +81,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             var sets = step as SetState;
             if (sets != null)
-                sets.Expression = Of(sets.Expression, system.FindState(sets.State)?.Type ?? "", rewrite);
+                sets.Expression = Of(sets.Expression, system?.FindState(sets.State)?.Type ?? "", rewrite);
         }
 
         static void Rewrite(Trigger trigger, Func<Expression, string, Expression> rewrite)

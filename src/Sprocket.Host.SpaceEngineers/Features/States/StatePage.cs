@@ -1,7 +1,9 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Triggers;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -36,8 +38,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         string _state;
         bool _making;
+        bool _opensNew;
         string _word;
         string _copy;
+        Literal _held;
         string _seenWord;
         Relation _relation;
         string _valueAsked;
@@ -75,7 +79,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             _relation = start?.Relation ?? Relation.Is;
             var state = system.FindState(_state);
             _copy = start?.Other ?? "";
-            _word = start == null || state == null || _copy.Length != 0 ? "" : SettingPanel.Shown(state.Type, start.Value).Said;
+            _held = start != null && _copy.Length == 0 && start.Value.IsExpression ? start.Value : default(Literal);
+            _word = start == null || state == null || _copy.Length != 0 || _held.IsExpression ? "" : SettingPanel.Shown(state.Type, start.Value).Said;
 
             if (aim == null)
                 return;
@@ -97,7 +102,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 if (state == null)
                     return $"{said} {SentenceText.Empty}";
 
-                var word = Copy.Length != 0 ? Copy : Word;
+                var held = Held;
+                var word = Copy.Length != 0 ? Copy : held.IsExpression ? ExpressionShown.Of(Editor, _system, held.Tree) : Word;
                 var value = word.Length == 0 ? SentenceText.Empty : word;
                 var name = state.Name.Length == 0 ? SentenceText.Empty : state.Name;
                 if (_sets)
@@ -114,7 +120,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public override string PrimaryText => Editor.Texts.ChromeDone;
 
         /// <inheritdoc />
-        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Copy.Length != 0);
+        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Copy.Length != 0 || Held.IsExpression);
 
         /// <inheritdoc />
         public override string PrimaryAbout => "";
@@ -167,7 +173,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         int ValueAt => _sets ? 0 : 1;
 
         /// <summary>The word the value is given in: what its field holds, once it is asked.</summary>
-        string Word => _asking == null ? _word : _form.Fields[ValueAt].Text ?? "";
+        string Word => _asking == null ? _word : Held.IsExpression ? "" : _form.Fields[ValueAt].Text ?? "";
+
+        /// <summary>The calculation the value is given by, while the field still says it and the state chosen can hold what it comes to; none otherwise.</summary>
+        Literal Held => _asking == null ? (Takes(Chosen) ? _held : default(Literal)) : _form.HeldAt(ValueAt);
 
         /// <summary>The other state whose value is taken, or empty where a value of its own is.</summary>
         string Copy => _copy;
@@ -189,12 +198,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         {
             var state = Chosen;
             var copy = Copy;
+            var held = Held;
             var value = default(Literal);
-            if (state == null || Why.Length != 0 || copy.Length == 0 && !StateValueQuestion.Read(_system, state, Word, out value, TypeMade))
+            if (state == null || Why.Length != 0 || copy.Length == 0 && !held.IsExpression && !StateValueQuestion.Read(_system, state, Word, out value, TypeMade))
                 return;
 
-            var test = new StateTest { State = state.Name, Relation = Relating, Value = value, Other = copy };
+            var test = new StateTest { State = state.Name, Relation = Relating, Value = copy.Length == 0 && held.IsExpression ? held : value, Other = copy };
             _done(test, _making ? new NewState(state, TypeMade) : null);
+        }
+
+        /// <inheritdoc />
+        /// <remarks>A state and a value both chosen are handed on as Done would; anything less has nothing to hand on.</remarks>
+        public override void StoreUnfinished()
+        {
+            if (CanPrimary)
+                Primary();
         }
 
         /// <inheritdoc />
@@ -252,6 +270,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 }
             }
 
+            if (_opensNew)
+            {
+                _opensNew = false;
+                Choose(NewRow);
+            }
+
             // The columns are laid again on every build: the new state's comes and goes with it.
             _strip.Clear();
             _strip.Add(_states);
@@ -270,6 +294,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _aim.Fill(_does);
 
             _strip.Show();
+        }
+
+        /// <summary>Opens on a new state being made, rather than on the state it was given.</summary>
+        public void OpensNew()
+        {
+            _opensNew = true;
         }
 
         /// <inheritdoc />
@@ -331,9 +361,28 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             Editor.Invalidate();
         }
 
+        /// <summary>Takes the calculation the field still says into the page's own, or lets it go where the field says something else.</summary>
+        void Hold()
+        {
+            if (_asking != null)
+                _held = _form.HeldAt(ValueAt);
+        }
+
+        /// <summary>Whether <paramref name="state" /> can hold what the calculation held comes to.</summary>
+        bool Takes(State state)
+        {
+            if (!_held.IsExpression || state == null || state.IsChoice)
+                return false;
+
+            ValueKind? kind;
+            var types = new ExpressionTypes(_system, Editor.StandIn(_system), Editor.Runner.Bindings);
+            return _held.Tree.TypeOf(types, out kind) && kind != null && State.Takes(state.Kind, kind.Value);
+        }
+
         /// <summary>Takes what the fields hold into the page's own, before they are asked again for another state.</summary>
         void Keep()
         {
+            Hold();
             _word = Word;
             _copy = Copy;
             _relation = Relating;
@@ -391,6 +440,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
             if (_valueAsked != null)
             {
+                Hold();
                 _word = Word;
                 _copy = Copy;
                 _relation = Relating;
@@ -414,6 +464,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
             _asking = asking;
             _form.Show(_asking, filled, null, texts);
+            if (_copy.Length == 0 && Takes(state))
+                _form.Hold(ValueAt, _held, ExpressionShown.Of(Editor, _system, _held.Tree));
+
             _form.Rows.Add(_othersHeading, _othersList, FormLabelPlacement.Above);
             _seenWord = Word;
         }

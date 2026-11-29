@@ -22,7 +22,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
         // The contextual keywords each place reads, which a name standing there and spelled like one is quoted against;
         // immutable tables, read by every write.
-        static readonly Keyword[] Testing = { Keyword.Any, Keyword.All, Keyword.Sum, Keyword.Average, Keyword.Min, Keyword.Max };
+        static readonly Keyword[] Testing = { Keyword.Any, Keyword.All, Keyword.Sum, Keyword.Average, Keyword.Min, Keyword.Max, Keyword.Missing };
+        static readonly Keyword[] Parts = { Keyword.Missing };
         static readonly Keyword[] Expecting = { Keyword.Signal };
 
         readonly StringBuilder _text = new StringBuilder();
@@ -164,10 +165,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>A name where a test starts: quoted also where it is spelled like <c>any</c>, <c>all</c>, <c>sum</c> or <c>average</c>, which a test of blocks starts with.</summary>
+        /// <summary>A name where a test starts: quoted also where it is spelled like <c>any</c>, <c>all</c>, <c>sum</c> or <c>average</c>, which a test of blocks starts with, or <c>missing</c>.</summary>
         public ScriptWriter Tested(string id)
         {
             return Among(id, Testing);
+        }
+
+        /// <summary>A name where a value, a state or a sequence stands: quoted also where it is spelled <c>missing</c>, which a part not given yet is written as there.</summary>
+        public ScriptWriter Part(string id)
+        {
+            return Among(id, Parts);
         }
 
         /// <summary>A name after <c>expects</c>: quoted also where it is spelled <c>signal</c>, which a slot answered by a signal expects.</summary>

@@ -66,7 +66,7 @@ namespace Sprocket.GameTests
             {
                 new[] { "home" },
                 new[] { "library", "Library" },
-                new[] { "logic system", "Kept Here" },
+                new[] { "logic system", "Kept Here", "Triggers" },
                 new[] { "installation panel", "Kept Here", "Installation panel" },
                 new[] { "slots switched off", "Kept Here", "off", "Installation panel" },
                 new[] { "optimize slots asks", "Kept Here", "Installation panel", "Optimize slots" },
@@ -84,7 +84,7 @@ namespace Sprocket.GameTests
                 new[] { "tips switch off", "tip:" + TipsOn, "hover:tip:" + TipsOff },
                 new[] { "tips off home" },
                 new[] { "tips off term", "hover:has:" + Term },
-                new[] { "tips off logic system", "Kept Here" },
+                new[] { "tips off logic system", "Kept Here", "Triggers" },
                 new[] { "tips off sequences", "Kept Here", "Sequences" },
                 new[] { "tips off bin", "Kept Here", "Triggers", "hover:tip:" + TriggerBin },
                 new[] { "tips off strip to library tip", "Library", "hover:Moves.ToLibrary" },

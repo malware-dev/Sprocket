@@ -53,6 +53,30 @@ public class UpgradeTests
         + "}\n";
 
     /// <summary>
+    /// A version 3 alpha 3 program's <c>round(a)</c>, which rounded to a whole number, reads as <c>round(a, 0)</c> and is
+    /// written in the current format; the current format still refuses <c>round</c> with one argument.
+    /// </summary>
+    [Fact]
+    public void ARoundWithoutDecimalsRoundsTo0()
+    {
+        const string body = "\n\nsystem \"4d2b6f8a-1c3e-4a5b-9d7f-2e4a6c8b0d13\" as MalTek.Count {\n"
+            + "    let count = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set count to round(count / 2)\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 3" + body, program, values));
+
+        var written = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, written);
+        Assert.Contains("set count to round(count / 2, 0)", written);
+
+        Assert.NotEqual("", ProgramReader.Load(ScriptFormat.Line + body, new Automation(), new Values()));
+    }
+
+    /// <summary>
     /// An alpha 27 program's members of a block's component are Sprocket's own: a separation charge's Detach, by a slot or a
     /// declaration, and a micro emitter's countdown set, checked and its discharge. A rotor's Detach stays the game's.
     /// </summary>
@@ -435,7 +459,7 @@ public class UpgradeTests
         var text = Switching.Replace("sprocket 1 alpha 14", header);
 
         Assert.Equal("", ProgramReader.Lone(text, new Values(), out var read));
-        Assert.StartsWith("sprocket 3 alpha 3", ProgramWriter.Blueprint(read!));
+        Assert.StartsWith("sprocket 3 alpha 4", ProgramWriter.Blueprint(read!));
     }
 
     /// <summary>Only the formats an upgrade is chosen for are read; every other draft, and any other version, is refused.</summary>

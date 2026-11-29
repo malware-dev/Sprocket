@@ -10,7 +10,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
     {
         // The last value of each, so a number a newer build stored reads as none.
         const int LastProblem = (int)SequenceProblem.Overflowed;
-        const int LastCause = (int)Cause.ModFailed;
+        const int LastCause = (int)Cause.ModFailedText;
 
         /// <summary>The problem <paramref name="number" /> or <paramref name="spelled" /> holds, or none.</summary>
         public static SequenceProblem Problem(int number, string spelled)

@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
@@ -120,10 +121,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// there is one to take, marked where <paramref name="other" /> is not empty, and in a blueprint a setting. <paramref name="chosen" /> is given a value
         /// chosen other than the one it has; <paramref name="picks" /> opens the selector, at once where the state is not the system's.
         /// A state holding a number, a text or a length is given its value in a panel instead, handed to <paramref name="asking" /> to hang.
-        /// Where <paramref name="expression" /> is given, an expression is offered last, which it is carried out for.
+        /// An expression is offered last, built on its own page; a value that is an expression opens that page at once.
         /// </summary>
         public static void Offer(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
-            Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking, Action expression = null)
+            Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking)
         {
             var state = system?.FindState(named);
             if (state == null)
@@ -133,6 +134,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             }
 
             var taken = string.IsNullOrEmpty(other);
+            if (taken && value.IsExpression)
+            {
+                Build(editor, system, state, value, chosen);
+                return;
+            }
+
             if (state.IsBuiltIn)
             {
                 asking(Given(editor, system, state, taken ? value : state.Start, part, chosen, !taken || Others(system, state).Count != 0 ? picks : null));
@@ -160,8 +167,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             if (system.IsBlueprint)
                 Settings(editor, system, type, held, part, chosen);
 
-            if (expression != null)
-                editor.Answer(editor.Texts.ValueExpression, expression);
+            editor.Answer(editor.Texts.ValueExpression, () => Build(editor, system, state, taken ? value : (Literal?)null, chosen));
+        }
+
+        /// <summary>Opens the page the value of <paramref name="state" /> is built on as an expression, from <paramref name="start" /> where there is one, and gives <paramref name="chosen" /> what it is done with.</summary>
+        static void Build(SprocketEditor editor, AutomationSystem system, State state, Literal? start, Action<Literal> chosen)
+        {
+            editor.Push(new ExpressionPage(editor, system, state.IsFlag ? "flag" : state.Type, state.Name, start, chosen));
         }
 
         /// <summary>
@@ -177,12 +189,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             var texts = editor.Texts;
             var fields = new[] { SettingPanel.DefaultField(texts, system, null, state.Type, null, texts.PickStateFixedValue, false) };
             fields[0].About = texts.Codex.PickStateTypedValueAbout;
-            var question = new ValuesQuestion(editor, sourced ? system : null, fields, new[] { SettingPanel.Shown(state.Type, now) }, part, (said, held, cancelled) =>
+            var question = new ValuesQuestion(editor, sourced ? system : null, fields, new[] { SettingPanel.Shown(state.Type, now) }, part, (values, cancelled) =>
             {
                 if (cancelled)
                     return;
-
-                var values = FieldSet.Read(said, fields, held);
                 if (values.Count > 0)
                     chosen(values[0].IsSetting || values[0].IsExpression ? values[0] : SettingPanel.Held(state.Type, values[0]));
             });

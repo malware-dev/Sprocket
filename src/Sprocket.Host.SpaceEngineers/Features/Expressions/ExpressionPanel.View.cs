@@ -11,6 +11,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     {
         ExpressionTray _tray;
         Label _hint;
+        Label _asideHeading;
+        Flow _asides;
         ScrollView _scroll;
         HStack _board;
         Button _optimize;
@@ -19,8 +21,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         Label _now;
 
         /// <summary>
-        /// Makes the page top to bottom: the tray of pieces to drag with the bin beside it, the hint while dragging, the well
-        /// the expression is built in, Optimize, what is wrong with the expression, and what it comes to now.
+        /// Makes the page top to bottom: the tray of pieces to drag with the bin beside it, the hint while dragging, the places
+        /// pieces are set aside in, the well the expression is built in, Optimize, what is wrong with the expression, and what it
+        /// comes to now.
         /// </summary>
         /// <remarks>The tray stands above the expression, so it stays where it is as the expression grows.</remarks>
         void CreateView()
@@ -32,6 +35,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
             Children.Add(new ExpressionTray(Grab).As(out _tray));
             Children.Add(new Label { Style = Styles.Detail }.As(out _hint));
+            Children.Add(new HStack
+            {
+                Base = { Spacing = Gaps.Parts },
+                Children =
+                {
+                    new Label { Style = Styles.Detail, Align = Align.Center }.As(out _asideHeading),
+                    // The places wrap onto the next line where they do not fit on one.
+                    new Flow { Base = { Spacing = Gaps.Parts, LineSpacing = Gaps.Parts }, Placement = Flex.Grow }.As(out _asides)
+                }
+            });
             Children.Add(new HStack
             {
                 Style = Styles.ExpressionLine,

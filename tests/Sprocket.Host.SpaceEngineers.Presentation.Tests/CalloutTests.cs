@@ -57,7 +57,8 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         var texts = screen.Editor.Texts;
 
         Assert.NotEmpty(screen.Editor.Callouts.Due);
-        Assert.Null(screen.Editor.Callouts.Shown);
+        // The home page has the header's close mark, so only the callout hung from it shows there.
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
         Assert.False(screen.Shows(texts.CalloutShare) || screen.Shows(texts.CalloutImport) || screen.Shows(texts.CalloutSettings), screen.Dump);
     }
 
@@ -150,6 +151,17 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
     }
 
+    /// <summary>The callout for Shift+Escape hangs from the close mark in the header, here on the home page.</summary>
+    [Fact]
+    public void TheExitCalloutHangsFromClose()
+    {
+        var screen = Meeting();
+
+        // The bubble wraps its sentence over lines, each drawn on its own.
+        Assert.True(screen.Legible.Any(line => line.Contains("Shift+Escape")), screen.Dump);
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
+    }
+
     /// <summary>What was dismissed is saved as the dismissed ids, and reads back from the global file; the release is recorded as seen only once every callout due is dismissed.</summary>
     [Fact]
     public void WhatIsDismissedIsSaved()
@@ -189,7 +201,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "import", "settings" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "import", "settings", "exit" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Library").Run(3);
         Assert.Equal("import", screen.Editor.Callouts.Shown?.Id);
@@ -197,14 +209,20 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         Assert.True(screen.Player().HasDismissed("import"));
         Assert.Equal(Before, screen.Player().Seen);
 
-        // The last one is met in the installation panel, and the release is then seen.
+        // The next is met in the installation panel.
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "settings" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "settings", "exit" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Airlock").Run(3).Do("press", "Installation panel").Run(3);
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The last one is met at the header's close mark on the home page, and the release is then seen.
+        screen.Do("escape").Run(3);
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
 

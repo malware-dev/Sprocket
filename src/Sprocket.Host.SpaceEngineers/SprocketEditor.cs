@@ -26,6 +26,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Writing;
@@ -52,6 +53,7 @@ namespace Sprocket.Host.SpaceEngineers
         EditorHabits _habits = new EditorHabits();
         PlayerMemory _viewer = new PlayerMemory();
         readonly List<EditorPage> _stack = new List<EditorPage>();
+        readonly List<IPartPanel> _panels = new List<IPartPanel>();
 
         readonly Dictionary<int, int> _standIns = new Dictionary<int, int>();
         readonly PressFilter _gate;
@@ -597,6 +599,70 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>How deep the stack is, for a run of questions to return to.</summary>
         public int Depth => _stack.Count;
 
+        /// <summary>
+        /// Has every open page hand on its unfinished work, the topmost first, so nothing is lost as the editor goes, and leaves
+        /// the home page alone open.
+        /// </summary>
+        /// <remarks>Asked as the editor is dropped, and by Shift+Escape; each page's work is one change, as its Done makes.</remarks>
+        public void StoreUnfinished()
+        {
+            // A page handing on its work may open another page or panel, which is put away in turn; the bound keeps a page that
+            // always opens another from holding the game forever.
+            for (var turns = 0; turns < 256 && (_stack.Count > 1 || _panels.Count > 0); turns++)
+            {
+                // A panel asked on the page now open, or one below it, goes before that page; a page opened from a panel goes first.
+                var panel = Topmost();
+                if (panel != null && panel.Depth >= _stack.Count || _stack.Count <= 1)
+                {
+                    panel?.StoreUnfinished();
+                    _panels.Remove(panel);
+                    continue;
+                }
+
+                var page = Current;
+                page.StoreUnfinished();
+                if (Current == page)
+                    _stack.RemoveAt(_stack.Count - 1);
+            }
+
+            _structureDirty = true;
+        }
+
+        /// <summary>The panel asked last of those still open, or null.</summary>
+        IPartPanel Topmost()
+        {
+            IPartPanel topmost = null;
+            foreach (var panel in _panels)
+            {
+                if (topmost == null || panel.Depth >= topmost.Depth)
+                    topmost = panel;
+            }
+
+            return topmost;
+        }
+
+        /// <summary>Notes that <paramref name="panel" /> is open, so its work is stored should the editor go before it is answered.</summary>
+        public void Opened(IPartPanel panel)
+        {
+            _panels.Add(panel);
+        }
+
+        /// <summary>Puts away, unanswered, every panel waiting on a page no longer open.</summary>
+        void Unasked()
+        {
+            for (var i = _panels.Count - 1; i >= 0; i--)
+            {
+                if (i < _panels.Count && _panels[i].Depth > _stack.Count)
+                    _panels[i].Finish(true);
+            }
+        }
+
+        /// <summary>Notes that <paramref name="panel" /> is answered.</summary>
+        public void Closed(IPartPanel panel)
+        {
+            _panels.Remove(panel);
+        }
+
         /// <summary>Drops every page above <paramref name="depth" />.</summary>
         public void UnwindTo(int depth)
         {
@@ -1035,6 +1101,7 @@ namespace Sprocket.Host.SpaceEngineers
         void Rebuild()
         {
             Rebuilds++;
+            Unasked();
 
             // Before the page is built, which reads what is wrong, so an edit just made is checked now rather than on the next tick.
             _runner.Checking();

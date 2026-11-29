@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel;
+using Lumel.Images;
 using Lumel.Layout;
 using Lumel.Text;
 
@@ -31,7 +32,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             {
                 Style = Styles.ExpressionBin,
                 Align = Align.FillHeight,
-                Children = { new Label { Style = Styles.Detail, Align = Align.Center }.As(out _binWords) }
+                Children =
+                {
+                    // The bin drawn faint behind its words, which say what a drop there does.
+                    new ZStack
+                    {
+                        Placement = Flex.Grow,
+                        Align = Align.FillHeight,
+                        Children =
+                        {
+                            new Glyph { Style = Styles.ExpressionBinMark, Symbol = Symbols.Delete },
+                            new Label { Style = Styles.Detail, Align = Align.Center }.As(out _binWords)
+                        }
+                    }
+                }
             }.As(out _bin));
         }
 

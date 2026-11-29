@@ -21,7 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     /// Answered once, as it closes: Done or Enter answers with what the panel says once every value takes what it holds, and
     /// Escape or a press anywhere else answers that it was put away.
     /// </remarks>
-    public class ValuesQuestion
+    public class ValuesQuestion : IPartPanel
     {
         readonly SprocketEditor _editor;
         readonly AutomationSystem _system;
@@ -33,22 +33,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly Button _useDefault;
         Action _defaulted;
         readonly Popup _window;
-        readonly Action<string, List<Literal>, bool> _answered;
+        readonly Action<List<Literal>, bool> _answered;
 
         bool _done;
+        bool _single;
 
         /// <summary>
         /// A panel asking for <paramref name="fields" />, opening on <paramref name="given" />, hung from what
-        /// <paramref name="part" /> finds, and <paramref name="answered" /> with the values it closes on, written as a line of
-        /// values, the expressions that line still says, to read it back with, and whether it was put away; <paramref name="arranged" />,
-        /// where given, places elements among the values before they are shown.
+        /// <paramref name="part" /> finds, and <paramref name="answered" /> with the values it closes on and whether it was put
+        /// away; <paramref name="arranged" />, where given, places elements among the values before they are shown.
         /// </summary>
         public ValuesQuestion(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Func<Element> part,
-            Action<string, List<Literal>, bool> answered, Action<FieldSet> arranged = null)
+            Action<List<Literal>, bool> answered, Action<FieldSet> arranged = null)
         {
             _editor = editor;
             _system = system;
             _answered = answered;
+            Depth = editor.Depth;
+            _single = fields.Count == 1;
+            editor.Opened(this);
 
             var texts = editor.Texts;
             var filled = new List<string>();
@@ -61,7 +64,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _form.Show(fields, filled, Offered(editor, fields), texts);
             Given(fields, given);
             _form.Sourcing += Source;
-            _form.Expressing += at => SettingSources.Rebuild(_editor, _system, _form, at);
+            _form.Expressing += at => SettingSources.Rebuild(_editor, _system, _form, at, Built);
             _form.Submitted += Done;
             _form.Edited += () => Explain(_form.Wrong);
 
@@ -91,7 +94,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 }
             };
             _window.FnAnchor = part;
-            _window.Closed += reason => Finish(reason != CloseReason.Accepted);
+            _window.Closed += Closing;
+        }
+
+        /// <summary>
+        /// Answers as the popup closes, unless it closed because a page opened over the one it was asked on, such as the page a
+        /// value is built on: then it waits, and hangs again once that page is back.
+        /// </summary>
+        void Closing(CloseReason reason)
+        {
+            if (reason == CloseReason.Closed && _editor.Depth > Depth)
+                return;
+
+            Finish(reason != CloseReason.Accepted);
         }
 
         /// <summary>
@@ -216,7 +231,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 _form.Take(_editor.Input);
         }
 
-        /// <summary>Puts the panel away and answers with what it says, or that it was put away where <paramref name="cancelled" />.</summary>
+        /// <inheritdoc />
         /// <remarks>Answers once, however often it is called.</remarks>
         public void Finish(bool cancelled)
         {
@@ -224,9 +239,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 return;
 
             _done = true;
+            _editor.Closed(this);
             _making?.Finish(true);
             _window.Close();
-            _answered(_form.Answer, _form.Holding(), cancelled);
+            _answered(_form.Values, cancelled);
+        }
+
+        /// <inheritdoc />
+        public int Depth { get; }
+
+        /// <inheritdoc />
+        /// <remarks>Each value still to be given, or that will not do, is <c>missing</c>. Nothing once answered.</remarks>
+        public void StoreUnfinished()
+        {
+            if (_done)
+                return;
+
+            _done = true;
+            _editor.Closed(this);
+            _making?.StoreUnfinished();
+            _window.Close();
+            _answered(_form.Unfinished, false);
         }
 
         /// <summary>Puts the panel away, answering that it was put away, and carries out what was offered by <see cref="Defaults" />.</summary>
@@ -266,7 +299,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// </summary>
         void Source(int at, Element mark)
         {
-            SettingSources.Source(_editor, _system, _form, at, mark, made => _making = made);
+            SettingSources.Source(_editor, _system, _form, at, mark, made => _making = made, Built);
+        }
+
+        /// <summary>Answers at once with an expression just built, where it is the one value asked: there is nothing left to give.</summary>
+        void Built()
+        {
+            if (_single)
+                Done();
         }
 
         /// <summary>The colors offered where any of <paramref name="fields" /> asks for one: those the player paints with, only ever read.</summary>

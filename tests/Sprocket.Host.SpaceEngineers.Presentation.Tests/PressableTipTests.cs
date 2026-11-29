@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Lumel;
 using Lumel.Controls;
 using Xunit;
@@ -24,6 +25,48 @@ public class PressableTipTests
             .ToList();
 
         Assert.True(untold.Count == 0, "pressable with no tip: " + string.Join(", ", untold));
+    }
+
+    /// <summary>
+    /// Everything shown that a press would run or a drag could end on, with only a mark and no words on it, carries a kept tip,
+    /// on each screen of the reference suite: with tips off, nothing else would say what it does.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ControlSoundTests.Screens), MemberType = typeof(ControlSoundTests))]
+    public void EveryMarkWithNoWordsKeepsItsTip(string script)
+    {
+        var screen = Screen.Fresh(script.Length == 0 ? [] : script.Split(' '));
+
+        var unkept = MarksWithNoWords(screen.Scene.View)
+            .Where(e => e.Tip != null && e.Tip is not KeptTip)
+            .Select(e => e.GetType().Name + " \"" + e.Tip!.Text + "\"")
+            .ToList();
+
+        Assert.True(unkept.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", unkept));
+    }
+
+    /// <summary>What is shown within <paramref name="view" /> that a press would run or a drag could end on, with no words on it, only a mark.</summary>
+    internal static IEnumerable<Element> MarksWithNoWords(Element view)
+    {
+        return view.Within().Where(e => (e.Command != null && e.Command.CanExecute || e.DropTarget != null) && Shown(e) && !Worded(e));
+    }
+
+    // Whether element shows any words: its own, or those of anything in it.
+    static bool Worded(Element element)
+    {
+        return element.Within().Any(e => e.IsVisible && Words(e).Length > 0);
+    }
+
+    static string Words(Element element)
+    {
+        switch (element)
+        {
+            case Lumel.Text.Label label: return label.Text ?? "";
+            case Button button: return button.Text ?? "";
+            case Lumel.Text.TextBox box: return box.Text ?? "";
+            case Switch toggle: return toggle.OnText ?? "";
+            default: return "";
+        }
     }
 
     /// <summary>

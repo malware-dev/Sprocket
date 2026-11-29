@@ -4,7 +4,7 @@ using VRage.Utils;
 
 namespace Sprocket.ModSupport
 {
-    /// <summary>A signal a mod raises on its blocks, which players start their automation on, such as "gains grip".</summary>
+    /// <summary>A signal a mod raises on its blocks, which players start their automation on, such as "docked".</summary>
     public sealed class SprocketSignal : ISprocketWired
     {
         readonly ISprocketRegistry _registration;

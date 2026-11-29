@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
 
@@ -118,7 +119,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
-            if (ExpressionReader.Is(statement.ValueAt(2)))
+            var missing = ExpressionReader.Missing(statement, statement.ValueAt(2));
+            if (!missing && ExpressionReader.Is(statement, statement.ValueAt(2)))
             {
                 trouble.Constant(statement);
                 return;
@@ -129,13 +131,36 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             string type;
             Literal start;
-            if (!Starting(statement, 2, system, trouble, out type, out start))
+            if (missing ? !Unstarted(statement, statement.ValueAt(2), system, trouble, out type, out start)
+                : !Starting(statement, 2, system, trouble, out type, out start))
                 return;
 
             var state = new State(name.Word, type, start);
             state.Annotation = statement.Annotation;
             state.Attributes = ScriptAttributes.Unused(statement);
             system.States.Add(state);
+        }
+
+        /// <summary>
+        /// A starting value not given yet, <paramref name="written" />, which says the state's type as a kind,
+        /// <c>integer(missing)</c>; false, and trouble, where it says no type a state can hold.
+        /// </summary>
+        static bool Unstarted(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out string type,
+            out Literal start)
+        {
+            type = "";
+            start = default(Literal);
+            var kind = written.Form == ValueForm.Kinded ? statement.KindOf(written) : Value.None;
+            var word = kind.IsWord ? kind.Word : "";
+            if (word != SettingReader.Flag && !State.IsBuiltInType(word) && system.FindType(word) == null)
+            {
+                trouble.Say(statement, "expected the state's type with missing, like integer(missing), since a starting value not given yet says no type.");
+                return false;
+            }
+
+            type = word == SettingReader.Flag ? "" : word;
+            start = Literal.Worked(new MissingOperand(word));
+            return true;
         }
 
         /// <summary>
@@ -690,6 +715,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary><c>set where to outside</c>: a state given a value, or another state's; or null and trouble where it is not that.</summary>
         public static SetState Set(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
+            if (statement.ValueAt(0).Says(Keyword.Missing))
+                return Unnamed(statement, system, trouble);
+
             var state = Named(statement, 0, system, trouble);
             if (state == null)
                 return null;
@@ -703,7 +731,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (!ScriptQuotes.Ends(statement, 3, trouble))
                 return null;
 
-            if (ExpressionReader.Is(statement.ValueAt(2)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(2)))
             {
                 Literal worked;
                 return ExpressionReader.Read(statement, statement.ValueAt(2), system, trouble, out worked)
@@ -717,6 +745,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return null;
 
             return new SetState { State = state.Name, Value = value, From = other };
+        }
+
+        /// <summary>
+        /// <c>set missing to 3</c>: a set step whose state is not given yet, its value read as any value or expression since no
+        /// state says its type; null, and trouble, where it is not one.
+        /// </summary>
+        static SetState Unnamed(Statement statement, AutomationSystem system, ScriptTrouble trouble)
+        {
+            if (!statement.Says(1, Keyword.To) || statement.Count < 3)
+            {
+                trouble.Say(statement, "expected set <state> to <value>.");
+                return null;
+            }
+
+            Literal value;
+            if (!ScriptQuotes.Ends(statement, 3, trouble) || !ExpressionReader.Read(statement, statement.ValueAt(2), system, trouble, out value))
+                return null;
+
+            return value.IsExpression ? new SetState { State = "", Expression = value.Tree } : new SetState { State = "", Value = value, From = "" };
         }
     }
 }

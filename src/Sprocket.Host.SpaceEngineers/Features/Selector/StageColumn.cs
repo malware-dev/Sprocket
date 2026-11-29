@@ -209,7 +209,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             set
             {
                 _hidden.Symbol = value ? Symbols.HiddenShown : Symbols.HiddenHidden;
-                _hidden.Tip = CodexTip.For(_hidden.Tip, value ? _hideHidden : _showHidden);
+                _hidden.Tip = KeptTip.For(_hidden.Tip, value ? _hideHidden : _showHidden);
             }
         }
 

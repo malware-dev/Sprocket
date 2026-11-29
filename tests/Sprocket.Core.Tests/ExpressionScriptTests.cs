@@ -16,7 +16,7 @@ public class ExpressionScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 3 alpha 3\n\n";
+    const string Version = "sprocket 3 alpha 4\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
         + "    required slot pad expects InteriorLight\n"
@@ -58,7 +58,7 @@ public class ExpressionScriptTests
     [InlineData("set Radius on [ pad ] to 4 * -2")]
     [InlineData("set Radius on [ pad ] to 4 - -2")]
     [InlineData("set Radius on [ pad ] to min(1, 2, 3) + max(1.5, 2)")]
-    [InlineData("set Radius on [ pad ] to round(2.5) * abs(-3)")]
+    [InlineData("set Radius on [ pad ] to round(2.5, 0) * abs(-3)")]
     [InlineData("set Radius on [ pad ] to average Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to min Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to max Radius on [ tanks ] / 2")]
@@ -71,7 +71,7 @@ public class ExpressionScriptTests
     [InlineData("wait setting(Delay) * 2")]
     [InlineData("wait 2s + 30t")]
     [InlineData("wait 1s - 30t / 2")]
-    [InlineData("wait round(sum Radius on [ tanks ]) * 1s")]
+    [InlineData("wait round(sum Radius on [ tanks ], 0) * 1s")]
     public void AnExpressionIsWrittenBackAsItIsRead(string step)
     {
         Assert.Equal(step, Written(step));
@@ -161,7 +161,10 @@ public class ExpressionScriptTests
     [Theory]
     [InlineData("set Radius on [ pad ] to Radius on [ pad, tanks ]")]
     [InlineData("set Radius on [ pad ] to min(1)")]
-    [InlineData("set Radius on [ pad ] to round(1, 2)")]
+    [InlineData("set Radius on [ pad ] to round(1)")]
+    [InlineData("set Radius on [ pad ] to round(1, Radius on [ pad ])")]
+    [InlineData("set Radius on [ pad ] to round(1, -1)")]
+    [InlineData("set Radius on [ pad ] to round(1, 0.5)")]
     [InlineData("set Radius on [ pad ] to abs()")]
     [InlineData("set Radius on [ pad ] to 1 +")]
     [InlineData("set Radius on [ pad ] to (1 + 2")]
@@ -244,10 +247,10 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftBeforeExpressionsIsUpgradedToTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 3", "sprocket 2 alpha 3");
+        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 4", "sprocket 2 alpha 3");
 
         Assert.Equal("", Load(text, program));
-        Assert.StartsWith("sprocket 3 alpha 3\n", ProgramWriter.Save(program, _store));
+        Assert.StartsWith("sprocket 3 alpha 4\n", ProgramWriter.Save(program, _store));
     }
 
     /// <summary>A program written for the first draft of version 3, where expressions arrived, reads with its expression and is written in the current draft.</summary>
@@ -255,11 +258,11 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftWithExpressionsIsReadAndWrittenInTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 3", "sprocket 3 alpha 1");
+        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 4", "sprocket 3 alpha 1");
 
         Assert.Equal("", Load(text, program));
         var written = ProgramWriter.Save(program, _store);
-        Assert.StartsWith("sprocket 3 alpha 3\n", written);
+        Assert.StartsWith("sprocket 3 alpha 4\n", written);
         Assert.Contains("4 * 2", written);
     }
 

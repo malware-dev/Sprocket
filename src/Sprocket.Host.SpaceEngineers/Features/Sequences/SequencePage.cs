@@ -758,7 +758,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>
         void Setting(StepRow row, SetState set)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.ChangeSetState(set));
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Value, set.From,
                 Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue, Shown(set.Expression)));
@@ -908,10 +908,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
             }
 
-            Action<string, List<Literal>, bool> answered = (said, held, cancelled) => _stepwork.Closed(act, FieldSet.Read(said, fields, held), cancelled);
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
+                _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
             _stepwork.Repaired(act, delegate
             {
-                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(said, new List<Literal>(act.Arguments), false)))
+                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(FieldSet.Read(said, fields), false)))
                     return;
 
                 if (_values != null)
@@ -947,12 +948,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
             }
 
-            Action<string, List<Literal>, bool> answered = (said, held, cancelled) =>
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
             {
                 if (!cancelled)
-                    apply(FieldSet.Read(said, fields, held));
+                    apply(values);
             };
-            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(said, new List<Literal>(given), false)))
+            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
                 return;
 
             if (_values != null)

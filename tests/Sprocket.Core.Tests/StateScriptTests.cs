@@ -216,12 +216,12 @@ public class StateScriptTests
     public void AProgramOfTheStateTypesDraftReadsInTheCurrentOne()
     {
         var program = new Automation();
-        Assert.Equal("", Load(Counter.Replace("sprocket 3 alpha 3\n", "sprocket 3 alpha 2\n"), program));
+        Assert.Equal("", Load(Counter.Replace("sprocket 3 alpha 4\n", "sprocket 3 alpha 2\n"), program));
         Assert.StartsWith(Host.SpaceEngineers.Framework.Language.Format.ScriptFormat.Line + "\n", ProgramWriter.Save(program, Store));
     }
 
     /// <summary>A program with states of every built-in type the spec names, set and compared as the spec allows.</summary>
-    const string Counter = "sprocket 3 alpha 3\n\n"
+    const string Counter = "sprocket 3 alpha 4\n\n"
         + "system blueprint \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as MalTek.Counter\n{\n"
         + "    optional slot Limit expects integer = 10\n\n"
         + "    let count = 0\n"
@@ -282,7 +282,7 @@ public class StateScriptTests
     [InlineData("    let count = text(0)\n", "is not written as a value of text")]
     public void AValueABuiltInStateDoesNotHoldIsTrouble(string body, string why)
     {
-        var text = "sprocket 3 alpha 3\n\n"
+        var text = "sprocket 3 alpha 4\n\n"
             + "system blueprint \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as MalTek.Counter\n{\n"
             + body
             + "}\n";

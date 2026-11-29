@@ -165,7 +165,7 @@
     <comment>Tooltip on the back arrow at the left end of the editor's heading bar, shown on every screen except the home screen. Pressing it returns to the screen before.</comment>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
-    <value>Close the editor</value>
+    <value>Close the editor. Shift+Escape closes it from any page and stores what every open page holds, even where it isn't finished.</value>
     <comment>Tooltip on the close cross at the far right of the editor's heading bar, shown only on the home screen, where there is no screen to go back to. Pressing it closes the editor.</comment>
   </data>
   <data name="Sprocket.Chrome.PinHint" xml:space="preserve">
@@ -338,7 +338,7 @@
   </data>
   <data name="Sprocket.Trigger.DoesAbout" xml:space="preserve">
     <value>Select what this [![](mark:trigger)&amp;nbsp;trigger](Term.Trigger class=term) does.</value>
-    <comment>Tooltip on the part of a trigger's sentence, on a logic system's screen, that names the sequence it starts or stops. Pressing the part changes it.</comment>
+    <comment>Tooltip on the part of a trigger's sentence, on a logic system's screen, that names the sequence it starts or stops. Pressing it opens the list of sequences to choose another.</comment>
   </data>
   <data name="Sprocket.Trigger.RateAbout" xml:space="preserve">
     <value>Change how often it should run.</value>
@@ -770,7 +770,11 @@
   </data>
   <data name="Sprocket.Sequence.SystemStateAbout" xml:space="preserve">
     <value>Select another [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term), or another value for it.</value>
-    <comment>Tooltip on the part of a step's sentence on a sequence's screen that names one of the logic system's states; pressing it opens the picker the step was made with.</comment>
+    <comment>Tooltip on the part of an if's sentence on a sequence's screen that names one of the logic system's states; pressing it asks what the if checks.</comment>
+  </data>
+  <data name="Sprocket.Part.SetsAbout" xml:space="preserve">
+    <value>Select which [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) this [step](Term.Step class=term) sets.</value>
+    <comment>Tooltip on the state a set step names, on a sequence's screen, such as door in "set door to open". Pressing it opens the list of the logic system's states to choose another.</comment>
   </data>
   <data name="Sprocket.Admin.EveryWorldAbout" xml:space="preserve">
     <value>Every world follows these settings where its own is left at `Default`. On a dedicated server they cover the worlds it hosts, and in your own game every world you play or host.</value>
@@ -849,7 +853,7 @@
     <comment>Tooltip on the label of what a setting holds, in the panel a setting is made or opened in.</comment>
   </data>
   <data name="Sprocket.Expression.ReadingAbout" xml:space="preserve">
-    <value>Drop it where it goes, then select blocks and one of their [![](mark:value)&amp;nbsp;block values](Term.Value class=term). Several blocks are always combined: as their sum, unless you choose average, lowest or highest.</value>
+    <value>Drop it in an empty place, then select blocks and one of their [![](mark:value)&amp;nbsp;block values](Term.Value class=term). Several blocks are always combined: as their sum, unless you choose average, lowest or highest.</value>
     <comment>Tooltip on the "A reading…" button on the page an expression is built on. Pressing it opens the selector.</comment>
   </data>
   <data name="Sprocket.Expression.LowestAbout" xml:space="preserve">
@@ -861,7 +865,7 @@
     <comment>Tooltip on the "highest of" button on the page an expression is built on.</comment>
   </data>
   <data name="Sprocket.Expression.RoundedAbout" xml:space="preserve">
-    <value>The value rounded to the nearest whole number.</value>
+    <value>The value rounded to a number of decimals: 2 turns 3.14159 into 3.14, and 0 gives a whole number.</value>
     <comment>Tooltip on the "rounded" button on the page an expression is built on.</comment>
   </data>
   <data name="Sprocket.Expression.WithoutSignAbout" xml:space="preserve">
@@ -4120,6 +4124,10 @@
     <value>Drop a value or a calculation here to remove it and leave its place empty.</value>
     <comment>Tip of the expression builder's bin, Sprocket.Expression.Bin.</comment>
   </data>
+  <data name="Sprocket.Expression.AsideAbout" xml:space="preserve">
+    <value>Drop a value or a calculation here to set it aside and leave its place empty. What is set aside is not part of the value.</value>
+    <comment>Tip of an empty place a part of the expression is set aside in, beside Sprocket.Expression.Aside.</comment>
+  </data>
   <data name="Sprocket.Expression.OptimizeAbout" xml:space="preserve">
     <value>Works out the parts made only of fixed values, and drops what changes nothing, such as × 1 or + 0. What the expression comes to stays the same. What it would change is marked in the expression.</value>
     <comment>Tip of Sprocket.Expression.Optimize, the button under the expression being built.</comment>
@@ -4145,11 +4153,11 @@
     <comment>Tip of the name of a block value, setting or state in the expression being built, which opens the choice of another to put where it stands.</comment>
   </data>
   <data name="Sprocket.Expression.SettingAbout" xml:space="preserve">
-    <value>Drop it where it goes, then pick which setting.</value>
+    <value>Drop it in an empty place, then pick which setting.</value>
     <comment>Tip of the expression builder's piece for a setting, Sprocket.Expression.Setting.</comment>
   </data>
   <data name="Sprocket.Expression.StateAbout" xml:space="preserve">
-    <value>Drop it where it goes, then pick which state.</value>
+    <value>Drop it in an empty place, then pick which state.</value>
     <comment>Tip of the expression builder's piece for a state, Sprocket.Expression.State.</comment>
   </data>
   <data name="Sprocket.Expression.TypedAbout" xml:space="preserve">
