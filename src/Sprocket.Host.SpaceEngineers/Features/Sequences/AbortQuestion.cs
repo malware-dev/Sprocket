@@ -18,15 +18,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
     /// Answered once, as it closes: Done or Enter answers with what the panel says, and Escape or a press anywhere else
     /// answers that it was put away.
     /// </remarks>
-    public class AbortQuestion : IPartPanel
+    public class AbortQuestion : PartQuestion
     {
-        readonly SprocketEditor _editor;
         readonly FieldSet _form;
-        readonly Popup _window;
         readonly Action<string, string, Expression, AbortLevel, bool> _answered;
-        ValuesQuestion _making;
-
-        bool _done;
 
         /// <summary>
         /// A panel opening on what <paramref name="abort" />, a step of <paramref name="system" />, says, hung from what
@@ -36,11 +31,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <remarks>A text setting may say the message where <paramref name="system" /> is a blueprint.</remarks>
         public AbortQuestion(SprocketEditor editor, AutomationSystem system, Abort abort, Func<Element> part,
             Action<string, string, Expression, AbortLevel, bool> answered)
+            : base(editor)
         {
-            _editor = editor;
             _answered = answered;
-            Depth = editor.Depth;
-            editor.Opened(this);
 
             var texts = editor.Texts;
             var level = SentenceText.AbortLevelField(texts.AbortLevel);
@@ -59,13 +52,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _form.Sourcing += (at, mark) => SettingSources.Offer(editor, system, type => type == "text", _form.SettingAt(at),
                 (setting, said) => _form.Choose(at, setting, said),
-                () => _making = SettingSources.New(editor, system, "text", Literal.Of(_form.ValueAt(at)), () => mark,
-                    made => _form.Choose(at, made, SettingSources.Default(system, made)), () => _making = null),
+                () => Making = SettingSources.New(editor, system, "text", Literal.Of(_form.ValueAt(at)), () => mark,
+                    made => _form.Choose(at, made, SettingSources.Default(system, made)), () => Making = null),
                 () => SettingSources.Build(editor, system, _form, at, "text"), _form.HeldAt(at).IsExpression);
             _form.Expressing += at => SettingSources.Build(editor, system, _form, at, "text");
             _form.Submitted += Accept;
 
-            _window = new Popup
+            Hangs(new Popup
             {
                 Style = Styles.Panel,
                 Content = new VStack
@@ -84,88 +77,29 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                         }
                     }
                 }
-            };
-            _window.FnAnchor = part;
-            _window.Closed += Closing;
+            }, part, true);
         }
-
-        /// <summary>
-        /// Answers as the popup closes, unless it closed because a page opened over the one it was asked on, such as the page the
-        /// message is built on: then it waits, and hangs again once that page is back.
-        /// </summary>
-        void Closing(CloseReason reason)
-        {
-            if (reason == CloseReason.Closed && _editor.Depth > Depth)
-                return;
-
-            Finish(reason != CloseReason.Accepted);
-        }
-
-        /// <inheritdoc />
-        public int Depth { get; }
 
         /// <summary>The form the message and level are given in.</summary>
         public FieldSet Form => _form;
 
-        /// <summary>Whether it is still waiting for its answer.</summary>
-        public bool IsOpen => !_done;
-
-        /// <summary>Hangs the panel from its part, once the part is on a screen, and follows the part made again; nothing once answered.</summary>
-        /// <remarks>Called every tick: one look for the part.</remarks>
-        public void Hang()
+        /// <inheritdoc />
+        protected override void Shown()
         {
-            if (_done)
-                return;
-
-            _making?.Hang();
-            var opening = !_window.IsOpen;
-            _window.Hang();
-            if (opening && _window.IsOpen)
-                _form.Take(_editor.Input);
-        }
-
-        /// <summary>Answers with what the panel says, closing it as finished with.</summary>
-        void Accept()
-        {
-            if (_window.IsOpen)
-                _window.Accept();
-            else
-                Finish(false);
+            _form.Take(Editor.Input);
         }
 
         /// <inheritdoc />
-        /// <remarks>Answers once, however often it is called.</remarks>
-        public void Finish(bool cancelled)
-        {
-            if (_done)
-                return;
-
-            _done = true;
-            _editor.Closed(this);
-            _making?.Finish(true);
-            _window.Close();
-            Answer(cancelled);
-        }
-
-        /// <inheritdoc />
-        /// <remarks>Nothing once answered.</remarks>
-        public void StoreUnfinished()
-        {
-            if (_done)
-                return;
-
-            _done = true;
-            _editor.Closed(this);
-            _making?.StoreUnfinished();
-            _window.Close();
-            Answer(false);
-        }
-
-        /// <summary>Answers with what the panel says, or that it was put away where <paramref name="cancelled" />.</summary>
-        void Answer(bool cancelled)
+        protected override void Answer(bool cancelled)
         {
             var held = _form.HeldAt(0);
             _answered(_form.Fields[0].Text, _form.SettingAt(0), held.IsExpression ? held.Tree : null, SentenceText.AbortLevelOf(_form.Fields[1].Text), cancelled);
+        }
+
+        /// <inheritdoc />
+        protected override void AnswerUnfinished()
+        {
+            Answer(false);
         }
     }
 }

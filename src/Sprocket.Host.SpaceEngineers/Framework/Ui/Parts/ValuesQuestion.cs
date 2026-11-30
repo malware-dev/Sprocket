@@ -21,21 +21,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     /// Answered once, as it closes: Done or Enter answers with what the panel says once every value takes what it holds, and
     /// Escape or a press anywhere else answers that it was put away.
     /// </remarks>
-    public class ValuesQuestion : IPartPanel
+    public class ValuesQuestion : PartQuestion
     {
-        readonly SprocketEditor _editor;
         readonly AutomationSystem _system;
-        ValuesQuestion _making;
         readonly FieldSet _form;
         readonly Label _why;
         readonly Label _hint;
         readonly VStack _hintRoom;
         readonly Button _useDefault;
         Action _defaulted;
-        readonly Popup _window;
         readonly Action<List<Literal>, bool> _answered;
-
-        bool _done;
         bool _single;
 
         /// <summary>
@@ -45,13 +40,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// </summary>
         public ValuesQuestion(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Func<Element> part,
             Action<List<Literal>, bool> answered, Action<FieldSet> arranged = null)
+            : base(editor)
         {
-            _editor = editor;
             _system = system;
             _answered = answered;
-            Depth = editor.Depth;
             _single = fields.Count == 1;
-            editor.Opened(this);
 
             var texts = editor.Texts;
             var filled = new List<string>();
@@ -64,11 +57,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _form.Show(fields, filled, Offered(editor, fields), texts);
             Given(fields, given);
             _form.Sourcing += Source;
-            _form.Expressing += at => SettingSources.Rebuild(_editor, _system, _form, at, Built);
+            _form.Expressing += at => SettingSources.Rebuild(Editor, _system, _form, at, Built);
             _form.Submitted += Done;
             _form.Edited += () => Explain(_form.Wrong);
 
-            _window = new Popup
+            Hangs(new Popup
             {
                 Style = Styles.Panel,
                 Content = new VStack
@@ -92,21 +85,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                         }
                     }
                 }
-            };
-            _window.FnAnchor = part;
-            _window.Closed += Closing;
-        }
-
-        /// <summary>
-        /// Answers as the popup closes, unless it closed because a page opened over the one it was asked on, such as the page a
-        /// value is built on: then it waits, and hangs again once that page is back.
-        /// </summary>
-        void Closing(CloseReason reason)
-        {
-            if (reason == CloseReason.Closed && _editor.Depth > Depth)
-                return;
-
-            Finish(reason != CloseReason.Accepted);
+            }, part, true);
         }
 
         /// <summary>
@@ -183,9 +162,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return true;
         }
 
-        /// <summary>The panel a new setting for one of the values is asked in while it is open, or null.</summary>
-        public ValuesQuestion Making => _making;
-
         /// <summary>Offers <paramref name="text" /> beside Done, which answers that nothing is chosen of its own and carries out <paramref name="chosen" />, or offers nothing where <paramref name="text" /> is null.</summary>
         public void Defaults(string text, Action chosen)
         {
@@ -205,60 +181,28 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>The button that has the part give no value of its own, shown only where <see cref="Defaults" /> offers it.</summary>
         public Button UsesDefault => _useDefault;
 
-        /// <summary>The popup the panel stands in.</summary>
-        public Popup Window => _window;
-
         /// <summary>The form the values are given in.</summary>
         public FieldSet Form => _form;
 
         /// <summary>Why the values will not do as they stand, or empty.</summary>
         public string Why => _why.Text;
 
-        /// <summary>Whether it is still waiting for its answer.</summary>
-        public bool IsOpen => !_done;
-
-        /// <summary>Hangs the panel from its part, once the part is on a screen, and follows the part made again; nothing once answered.</summary>
-        /// <remarks>Called every tick: one look for the part.</remarks>
-        public void Hang()
+        /// <inheritdoc />
+        protected override void Shown()
         {
-            if (_done)
-                return;
-
-            _making?.Hang();
-            var opening = !_window.IsOpen;
-            _window.Hang();
-            if (opening && _window.IsOpen)
-                _form.Take(_editor.Input);
+            _form.Take(Editor.Input);
         }
 
         /// <inheritdoc />
-        /// <remarks>Answers once, however often it is called.</remarks>
-        public void Finish(bool cancelled)
+        protected override void Answer(bool cancelled)
         {
-            if (_done)
-                return;
-
-            _done = true;
-            _editor.Closed(this);
-            _making?.Finish(true);
-            _window.Close();
             _answered(_form.Values, cancelled);
         }
 
         /// <inheritdoc />
-        public int Depth { get; }
-
-        /// <inheritdoc />
-        /// <remarks>Each value still to be given, or that will not do, is <c>missing</c>. Nothing once answered.</remarks>
-        public void StoreUnfinished()
+        /// <remarks>Each value still to be given, or that will not do, is <c>missing</c>.</remarks>
+        protected override void AnswerUnfinished()
         {
-            if (_done)
-                return;
-
-            _done = true;
-            _editor.Closed(this);
-            _making?.StoreUnfinished();
-            _window.Close();
             _answered(_form.Unfinished, false);
         }
 
@@ -277,20 +221,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Explain(_form.Wrong);
             if (_form.Wrong.Length > 0 || _form.Missing)
             {
-                _form.Take(_editor.Input);
+                _form.Take(Editor.Input);
                 return;
             }
 
-            if (_window.IsOpen)
-                _window.Accept();
-            else
-                Finish(false);
+            Accept();
         }
 
         /// <summary>Shows a chip in place of each of <paramref name="fields" /> that <paramref name="given" /> gives a setting.</summary>
         void Given(IList<Field> fields, IList<Literal> given)
         {
-            SettingSources.Given(_editor, _form, _system, fields, given);
+            SettingSources.Given(Editor, _form, _system, fields, given);
         }
 
         /// <summary>
@@ -299,7 +240,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// </summary>
         void Source(int at, Element mark)
         {
-            SettingSources.Source(_editor, _system, _form, at, mark, made => _making = made, Built);
+            SettingSources.Source(Editor, _system, _form, at, mark, made => Making = made, Built);
         }
 
         /// <summary>Answers at once with an expression just built, where it is the one value asked: there is nothing left to give.</summary>
