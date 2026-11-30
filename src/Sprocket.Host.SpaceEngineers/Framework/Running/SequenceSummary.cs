@@ -492,22 +492,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return unanswered;
             }
 
-            // A state whose starting value is not given yet may be read by any step, so the first is unfinished with it.
-            if (sequence.Steps.Count > 0)
+            // A state whose starting value is not given yet, or starts at a setting left unanswered, holds only the sequences that
+            // read it, at the first step or trigger that does.
+            foreach (var state in system.States)
             {
-                foreach (var state in system.States)
-                {
-                    if (state.Start.IsExpression && MissingParts.Holds(state.Start.Tree))
-                        return new SequenceFault(SequenceProblem.Unfilled, 0, BlockTrouble.None, "");
-                }
-            }
+                var unstarted = state.Start.IsExpression && MissingParts.Holds(state.Start.Tree);
+                settings.Clear();
+                SettingMentions.Started(state, settings);
+                if (!unstarted && settings.Count == 0)
+                    continue;
 
-            // A state starting at a setting may be read by any step, so its setting is owed by the first.
-            settings.Clear();
-            SettingMentions.Started(system, settings);
-            if (sequence.Steps.Count > 0)
-            {
-                var unanswered = Unanswered(through, settings, 0);
+                var at = Reader(system, sequence, state.Name);
+                if (at == NoReader)
+                    continue;
+
+                if (unstarted)
+                    return new SequenceFault(SequenceProblem.Unstarted, at, BlockTrouble.None, state.Name);
+
+                var unanswered = Unanswered(through, settings, at);
                 if (unanswered.Exists)
                     return unanswered;
             }
@@ -531,6 +533,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             return SequenceFault.None;
+        }
+
+        // What Reader answers where nothing in the sequence reads the state.
+        const int NoReader = int.MinValue;
+
+        /// <summary>
+        /// Where <paramref name="sequence" /> first reads the state <paramref name="state" />: the step at that place, a trigger of
+        /// <paramref name="system" /> starting it as <see cref="SequenceFault.Trigger" />, or <see cref="NoReader" /> where nothing does.
+        /// </summary>
+        static int Reader(AutomationSystem system, Sequence sequence, string state)
+        {
+            foreach (var trigger in system.Triggers)
+            {
+                if (trigger.IsAbout(sequence) && StateMentions.Reads(trigger, state))
+                    return SequenceFault.Trigger;
+            }
+
+            for (var i = 0; i < sequence.Steps.Count; i++)
+            {
+                if (StateMentions.Reads(sequence.Steps[i], state))
+                    return i;
+            }
+
+            return NoReader;
         }
 
         /// <summary>

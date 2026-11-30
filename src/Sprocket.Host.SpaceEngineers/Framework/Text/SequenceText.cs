@@ -199,6 +199,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
                 return Template.Fill(texts.ProblemBlockStalled, "block", fault.Which);
 
+            if (fault.Problem == SequenceProblem.Unstarted)
+                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, "state", fault.Which ?? "");
+
             if (fault.Problem == SequenceProblem.Unfilled && !string.IsNullOrEmpty(fault.Which))
                 return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionMissing : texts.ProblemOptionMissing, "name", fault.Which);
 
@@ -334,6 +337,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return Template.Fill(texts.StoppedBlockReplaced, "block", block);
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Unfilled)
                 return Template.Fill(texts.StoppedOptionMissing, "name", block);
+            if (problem == SequenceProblem.Unstarted)
+                return Template.Fill(texts.StoppedUnstarted, "state", block ?? "");
             if (problem == SequenceProblem.Ambiguous)
                 return Template.Fill(texts.StoppedAmbiguous, "name", block);
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Mistyped)
@@ -429,7 +434,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemMissingGate;
             if (problem == SequenceProblem.Unoffered)
                 return texts.ProblemUnoffered;
-            if (problem == SequenceProblem.Unfilled)
+            if (problem == SequenceProblem.Unfilled || problem == SequenceProblem.Unstarted)
                 return texts.ProblemUnfilled;
             if (problem == SequenceProblem.Mistyped)
                 return texts.ProblemMistyped;

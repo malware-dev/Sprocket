@@ -593,6 +593,9 @@
   <data name="Sprocket.State.CanBe" xml:space="preserve">
     <value>kan være én av</value>
   </data>
+  <data name="Sprocket.State.Unstarted" xml:space="preserve">
+    <value>Ingen startverdi ennå</value>
+  </data>
   <data name="Sprocket.State.Starts" xml:space="preserve">
     <value>starter som</value>
   </data>
@@ -793,6 +796,12 @@
   <data name="Sprocket.Problem.PassedOver" xml:space="preserve">
     <value>{block} har ikke det inventaret, så den blir utelatt.</value>
   </data>
+  <data name="Sprocket.Problem.TriggerUnstarted" xml:space="preserve">
+    <value>Denne utløseren leser {state}, som ennå ikke har noen startverdi.</value>
+  </data>
+  <data name="Sprocket.Problem.Unstarted" xml:space="preserve">
+    <value>Dette steget leser {state}, som ennå ikke har noen startverdi.</value>
+  </data>
   <data name="Sprocket.Problem.OptionMissing" xml:space="preserve">
     <value>Dette steget mangler {name}.</value>
   </data>
@@ -867,6 +876,9 @@
   </data>
   <data name="Sprocket.Stopped.Mistyped" xml:space="preserve">
     <value>en verdi det ble satt til, passet ikke til handlingen.</value>
+  </data>
+  <data name="Sprocket.Stopped.Unstarted" xml:space="preserve">
+    <value>{state} hadde ingen startverdi.</value>
   </data>
   <data name="Sprocket.Stopped.OptionMissing" xml:space="preserve">
     <value>{name} manglet.</value>

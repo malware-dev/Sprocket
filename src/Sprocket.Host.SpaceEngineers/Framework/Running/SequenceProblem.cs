@@ -134,6 +134,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>One of its steps works out a number too large for an integer, a real or a length of time.</summary>
         /// <remarks>The run ends there.</remarks>
-        Overflowed = 29
+        Overflowed = 29,
+
+        /// <summary>One of its steps, or a trigger starting it, reads a state whose starting value is not given yet.</summary>
+        /// <remarks>Unfinished work, as <see cref="Unfilled" /> is: the sequence starts nothing until the state is given one.</remarks>
+        Unstarted = 30
     }
 }

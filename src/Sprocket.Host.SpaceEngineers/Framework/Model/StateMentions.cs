@@ -25,6 +25,37 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return Reads(system, state);
         }
 
+        /// <summary>
+        /// Whether <paramref name="step" /> reads the state called <paramref name="state" />: tests it, sets another state from it,
+        /// or works it into an expression. Setting the state itself reads nothing of it.
+        /// </summary>
+        public static bool Reads(Step step, string state)
+        {
+            var test = (step as Branch)?.Test as StateTest;
+            if (test != null && (test.State == state || test.Other == state))
+                return true;
+
+            var sets = step as SetState;
+            if (sets != null && sets.From == state)
+                return true;
+
+            var reads = false;
+            ExpressionSites.Each(step, tree => tree.Walk(e => reads |= (e as StateOperand)?.Name == state));
+            return reads;
+        }
+
+        /// <summary>Whether <paramref name="trigger" /> reads the state called <paramref name="state" />: watches it, or works it into an expression.</summary>
+        public static bool Reads(Trigger trigger, string state)
+        {
+            var watched = (trigger as StateTrigger)?.Test;
+            if (watched != null && (watched.State == state || watched.Other == state))
+                return true;
+
+            var reads = false;
+            ExpressionSites.Each(trigger, tree => tree.Walk(e => reads |= (e as StateOperand)?.Name == state));
+            return reads;
+        }
+
         /// <summary>Whether an expression a step or trigger of <paramref name="system" /> holds reads the state called <paramref name="state" />.</summary>
         static bool Reads(AutomationSystem system, string state)
         {

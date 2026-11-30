@@ -14,6 +14,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
     /// </summary>
     public partial class StateRow : HStack, IReorderable, IDragged
     {
+        bool _unstarted;
+
         /// <summary>A state with no name yet.</summary>
         public StateRow()
         {
@@ -124,11 +126,28 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             set
             {
                 IsDragging = value;
-                RemarkLook.Ground(this, NoticeLevel.Info, value ? Palette.SlotFill : Palette.None);
+                Ground();
+            }
+        }
+
+        /// <summary>Whether its starting value is not given yet, which is shown as a problem on the row.</summary>
+        public bool Unstarted
+        {
+            get { return _unstarted; }
+            set
+            {
+                _unstarted = value;
+                Ground();
             }
         }
 
         /// <inheritdoc />
         public int DraggedWithCount => 0;
+
+        /// <summary>Sets the row's ground: lit while dragged, and a problem's while its starting value is not given yet.</summary>
+        void Ground()
+        {
+            RemarkLook.Ground(this, _unstarted ? NoticeLevel.Problem : NoticeLevel.Info, IsDragging ? Palette.SlotFill : Palette.None);
+        }
     }
 }

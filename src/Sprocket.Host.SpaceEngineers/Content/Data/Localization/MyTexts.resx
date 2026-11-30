@@ -780,6 +780,10 @@
     <value>can be one of</value>
     <comment>Words between a state type's name and its choices, on its row on a logic system's State tab and where a new state type is made in the picker that sets, tests or watches a state.</comment>
   </data>
+  <data name="Sprocket.State.Unstarted" xml:space="preserve">
+    <value>No starting value yet</value>
+    <comment>On a state's row in a logic system's States tab, where its starting value stands, while the starting value is not given yet; pressing it gives one. Shown on the row's problem ground.</comment>
+  </data>
   <data name="Sprocket.State.Starts" xml:space="preserve">
     <value>starts as</value>
     <comment>Words before the value a state starts as, on its row on a logic system's State tab, and the label before it for a new state in the picker that sets, tests or watches one.</comment>
@@ -1032,6 +1036,14 @@
     <value>{block} doesn't have that inventory, so it's left out.</value>
     <comment>Warning on a step or trigger that reads an inventory one of its blocks doesn't have; {block} is that block's name. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen.</comment>
   </data>
+  <data name="Sprocket.Problem.TriggerUnstarted" xml:space="preserve">
+    <value>This trigger reads {state}, which has no starting value yet.</value>
+    <comment>Problem on a trigger that reads a state of the logic system whose starting value is not given yet; {state} is the state. Shown on the sequence's row on a logic system's screen.</comment>
+  </data>
+  <data name="Sprocket.Problem.Unstarted" xml:space="preserve">
+    <value>This step reads {state}, which has no starting value yet.</value>
+    <comment>Problem on a step that reads a state of the logic system whose starting value is not given yet; {state} is the state. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen.</comment>
+  </data>
   <data name="Sprocket.Problem.OptionMissing" xml:space="preserve">
     <value>This step is missing its {name}.</value>
     <comment>Problem on a step that lacks an option its action needs; {name} is the option, such as speed. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
@@ -1139,6 +1151,10 @@
   <data name="Sprocket.Stopped.Mistyped" xml:space="preserve">
     <value>a value it was set to didn't fit the action.</value>
     <comment>Reason a run stopped: a step was given a value its action cannot take, used where the value has no name. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+  </data>
+  <data name="Sprocket.Stopped.Unstarted" xml:space="preserve">
+    <value>{state} had no starting value.</value>
+    <comment>Reason a run stopped: a step read a state whose starting value was not given yet; {state} is the state. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations).</comment>
   </data>
   <data name="Sprocket.Stopped.OptionMissing" xml:space="preserve">
     <value>its {name} was missing.</value>

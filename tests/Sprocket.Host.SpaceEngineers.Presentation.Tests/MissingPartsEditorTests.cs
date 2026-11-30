@@ -30,6 +30,71 @@ public class MissingPartsEditorTests
         + "        }\n"
         + "    }\n}\n";
 
+    const string Unstarted = "sprocket 3 alpha 4\n\n"
+        + "system \"5e7a9c1b-3d5f-4b7a-9c1e-3f5a7c9e1b37\" as Counter\n{\n"
+        + "    let count = integer(missing)\n"
+        + "    let lit = off\n\n"
+        + "    when count > 2 then run 3\n\n"
+        + "    sequence 1 {\n"
+        + "        wait 1s\n"
+        + "        set lit to count > 2\n"
+        + "    }\n\n"
+        + "    sequence 2 {\n"
+        + "        set lit to on\n"
+        + "    }\n\n"
+        + "    sequence 3 {\n"
+        + "        set lit to on\n"
+        + "    }\n}\n";
+
+    /// <summary>
+    /// A state with no starting value yet holds only the sequences that read it, at the first step that does, naming the
+    /// state; a sequence that never reads it is not held.
+    /// </summary>
+    [Fact]
+    public void AStateWithNoStartHoldsOnlyTheSequencesReadingIt()
+    {
+        var screen = StateEditingTests.OnSequence(Unstarted, out var reading);
+        var editor = screen.Editor;
+        var system = editor.Program.Systems[0];
+
+        var held = SequenceSummary.Checked(editor.World, editor.Runner.Bindings, reading, system.First);
+        Assert.Equal(SequenceProblem.Unstarted, held.Problem);
+        Assert.Equal(1, held.Step);
+        Assert.Equal("This step reads count, which has no starting value yet.", SequenceText.Problem(editor.Texts, held, reading));
+
+        var other = system.FindSequence(2)!;
+        Assert.NotEqual(SequenceProblem.Unstarted, SequenceSummary.Checked(editor.World, editor.Runner.Bindings, other, system.First).Problem);
+    }
+
+    /// <summary>A trigger that reads a state with no starting value yet holds the sequence it starts, at the trigger, naming the state.</summary>
+    [Fact]
+    public void ATriggerReadingAStateWithNoStartHoldsItsSequence()
+    {
+        var screen = StateEditingTests.OnSequence(Unstarted, out _);
+        var editor = screen.Editor;
+        var system = editor.Program.Systems[0];
+        var started = system.FindSequence(3)!;
+
+        var held = SequenceSummary.Checked(editor.World, editor.Runner.Bindings, started, system.First);
+        Assert.Equal(SequenceProblem.Unstarted, held.Problem);
+        Assert.Equal(SequenceFault.Trigger, held.Step);
+        Assert.Equal("This trigger reads count, which has no starting value yet.", SequenceText.Problem(editor.Texts, held, started));
+    }
+
+    /// <summary>The state's own row says it has no starting value yet, on a problem's ground.</summary>
+    [Fact]
+    public void TheStatesRowSaysItHasNoStart()
+    {
+        var screen = StateEditingTests.OnSystem(Unstarted, out _);
+        var view = screen.Editor.PressTab(screen.Editor.Texts.SystemState);
+        screen.Run(1);
+
+        var rows = Target.Within(view).OfType<Features.States.StateRow>().ToList();
+        Assert.Equal(screen.Editor.Texts.StateUnstarted, rows[0].Start.Text);
+        Assert.True(rows[0].Unstarted);
+        Assert.False(rows[1].Unstarted);
+    }
+
     /// <summary>The program reads whole, every unfinished part included.</summary>
     [Fact]
     public void TheProgramReads()

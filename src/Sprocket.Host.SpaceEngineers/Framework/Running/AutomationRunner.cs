@@ -612,7 +612,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             // A slot or an option is named as it is; a block by the name it goes by.
             var block = fault.Which == null || fault.Problem == SequenceProblem.EmptySlot
-                || fault.Problem == SequenceProblem.Unfilled || fault.Problem == SequenceProblem.Mistyped || fault.Problem == SequenceProblem.Ambiguous
+                || fault.Problem == SequenceProblem.Unfilled || fault.Problem == SequenceProblem.Unstarted || fault.Problem == SequenceProblem.Mistyped || fault.Problem == SequenceProblem.Ambiguous
                 || fault.Problem == SequenceProblem.AbortedProblem
                 ? fault.Which
                 : _automation.Called(fault.Which, _world.Values);

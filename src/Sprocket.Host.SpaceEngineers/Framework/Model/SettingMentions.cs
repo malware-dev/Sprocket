@@ -23,7 +23,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         public static void Started(AutomationSystem system, List<string> into)
         {
             foreach (var state in system.States)
-                Walk(state.Start, into, null, null);
+                Started(state, into);
+        }
+
+        /// <summary>Adds to <paramref name="into" /> every setting <paramref name="state" /> starts at, each once.</summary>
+        public static void Started(State state, List<string> into)
+        {
+            Walk(state.Start, into, null, null);
         }
 
         /// <summary>Adds to <paramref name="into" /> every setting anything in <paramref name="system" /> names, each once: its states, triggers and steps.</summary>

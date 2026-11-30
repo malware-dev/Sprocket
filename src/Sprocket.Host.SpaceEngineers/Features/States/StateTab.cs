@@ -202,7 +202,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             row.KindAbout = !editable ? locked : held ? texts.Codex.StateKindKept : texts.Codex.StateHoldsAbout;
             row.StartsLead = texts.StateStarts;
             row.StartsAbout = texts.Codex.StateStartsAbout;
-            row.Start.Text = state.Start.Said;
+            var unstarted = state.Start.IsExpression && MissingParts.Holds(state.Start.Tree);
+            row.Start.Text = unstarted ? texts.StateUnstarted : state.Start.Said;
+            row.Unstarted = unstarted;
             row.Start.Command = _changes(CommandKind.ChangeStart, () => Starts(state));
             row.Start.Set(LookStates.Still, row.Start.Command == null);
             row.Start.Tip = KeptTip.For(row.Start.Tip, editable ? null : locked);
