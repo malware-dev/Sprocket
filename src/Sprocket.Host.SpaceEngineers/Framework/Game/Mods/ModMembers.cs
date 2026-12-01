@@ -63,6 +63,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             }
         }
 
+        /// <summary>The host type of the full name <paramref name="fullName" />, with the names players read its words by in <paramref name="words" />; null where none is.</summary>
+        public ChoiceType FindType(string fullName, out string[] words)
+        {
+            ModRegistration from;
+            var type = FindType(fullName, out from);
+            words = type == null ? null : from != null ? from.WordNames(type) : type.Choices;
+            return type;
+        }
+
         /// <summary>The host type of the full name <paramref name="fullName" />: Sprocket's own or a registered mod's; null where none is.</summary>
         public ChoiceType FindType(string fullName, out ModRegistration from)
         {

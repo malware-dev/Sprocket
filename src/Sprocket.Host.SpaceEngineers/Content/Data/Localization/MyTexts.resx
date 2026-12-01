@@ -936,6 +936,14 @@
     <value>Waiting for {block} to work again.</value>
     <comment>Problem while a step waits on a block that is switched off, unpowered or broken, so the run holds; {block} is the block's name. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
   </data>
+  <data name="Sprocket.Problem.ModFailed" xml:space="preserve">
+    <value>{block} failed. {said}</value>
+    <comment>Said as a problem after a run ended because an action a mod adds failed while a step waited for it, as in "Connector 1 failed. The connector isn't docked to another connector."; {block} is the block's name and {said} the mod's own whole sentence for what went wrong, shown as the mod wrote it. Shown under the step's line on a sequence's screen, on the sequence's row on a logic system's screen, and after the step number on the home screen and the installation panel.</comment>
+  </data>
+  <data name="Sprocket.Problem.ModSaid" xml:space="preserve">
+    <value>{block}: {said}</value>
+    <comment>What a mod says about one of its blocks while a step waits for it, or after something else took over its action, as in "Connector 1: Nothing can move right now."; {block} is the block's name and {said} the mod's own whole sentence, shown as the mod wrote it. Shown in the same places as a block's other problems.</comment>
+  </data>
   <data name="Sprocket.Problem.BlockTrouble" xml:space="preserve">
     <value>{block} {trouble}.</value>
     <comment>What a block says is wrong, as a sentence naming it, such as "Airlock Vent cannot fill because the room is not airtight."; {block} is the block's name and {trouble} the block's own words for what is wrong, a phrase beginning with a verb, such as "cannot fill because the room is not airtight". Shown under the step's line on a sequence's screen, on the sequence's row on a logic system's screen, and after the step number on the home screen and the installation panel, as in "Step 3: ..." or "Stopped at step 3: ...".</comment>
@@ -1303,10 +1311,6 @@
   <data name="Sprocket.Trouble.ScriptNotRun" xml:space="preserve">
     <value>did not run - no script, a script that would not compile, or one already running</value>
     <comment>Said when a step told a programmable block to run and its script did not run, which ends the run and switches the logic system off. It follows the block's name to make a sentence, shown under the step's line on a sequence's screen and as the reason in the sentence saying why Sprocket switched off the logic system, such as "Stopped at step 3: ...".</comment>
-  </data>
-  <data name="Sprocket.Trouble.ModFailed" xml:space="preserve">
-    <value>failed: {reason}</value>
-    <comment>Said as a problem after a run ended because an action a mod adds failed while a step waited for it; {reason} is the mod's own words for what went wrong, such as "lost its grip on the ground". It follows the block's name to make a sentence, as in "Lift 1 failed: lost its grip on the ground", shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen.</comment>
   </data>
   <data name="Sprocket.Trouble.DoorToldToOpen" xml:space="preserve">
     <value>stopped closing because something else opened it</value>

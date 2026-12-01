@@ -102,7 +102,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             if (ask == null)
                 return;
 
-            var value = Asking(ModWire.Part<string>(member, SprocketWire.Type), (on, given) => Asked(ask, on, ModFields.Read(options, given)));
+            var value = Asking(ModWire.Part<string>(member, SprocketWire.Type), member, (on, given) => Asked(ask, on, ModFields.Read(options, given)));
             if (value == null)
                 return;
 
@@ -194,20 +194,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 case SprocketWire.TypeDuration:
                     return OwnValue.Length<IMyTerminalBlock>(block => Duration.OfSeconds(As(Read(read, block), TimeSpan.Zero).TotalSeconds));
                 case SprocketWire.TypeChoice:
-                    ModRegistration owner;
-                    var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out owner);
+                    string[] words;
+                    var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
                     if (choices == null)
                         return null;
 
-                    var words = owner != null ? owner.WordNames(choices) : choices.Choices;
                     return OwnValue.OneOf<IMyTerminalBlock>(choices, block => Array.IndexOf(choices.Choices, Read(read, block) as string)).Saying(words);
                 default:
                     return null;
             }
         }
 
-        /// <summary>A function of Sprocket's own of the type word <paramref name="type" />, read through <paramref name="ask" /> with a step's values; null for a type this Sprocket does not know.</summary>
-        static OwnValue Asking(string type, Func<IMyTerminalBlock, IList<Literal>, object> ask)
+        /// <summary>A function of Sprocket's own of the type word <paramref name="type" />, described by <paramref name="member" />, read through <paramref name="ask" /> with a step's values; null for a type this Sprocket does not know.</summary>
+        OwnValue Asking(string type, Dictionary<string, object> member, Func<IMyTerminalBlock, IList<Literal>, object> ask)
         {
             Func<IList<Literal>, IList<Literal>> given = arguments => arguments;
             switch (type)
@@ -222,6 +221,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                     return OwnValue.Text<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => ask(block, arguments) as string ?? "");
                 case SprocketWire.TypeColor:
                     return OwnValue.Color<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => As(ask(block, arguments), Color.White));
+                case SprocketWire.TypeDuration:
+                    return OwnValue.Length<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => Duration.OfSeconds(As(ask(block, arguments), TimeSpan.Zero).TotalSeconds));
+                case SprocketWire.TypeChoice:
+                    string[] words;
+                    var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
+                    if (choices == null)
+                        return null;
+
+                    return OwnValue.OneOf<IMyTerminalBlock, IList<Literal>>(choices, given, (block, arguments) => Array.IndexOf(choices.Choices, ask(block, arguments) as string)).Saying(words);
                 default:
                     return null;
             }
