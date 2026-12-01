@@ -453,6 +453,52 @@ public class ExpressionRunTests
         Assert.Equal(fails, p.State.Fault.Problem == SequenceProblem.Overflowed);
     }
 
+    /// <summary>
+    /// A function with no number for its arguments fails the step as dividing by zero does, and one whose result is too large
+    /// fails it as an overflow.
+    /// </summary>
+    [Theory]
+    [InlineData(FunctionKind.SquareRoot, -1L, SequenceProblem.NoNumber)]
+    [InlineData(FunctionKind.NaturalLogarithm, 0L, SequenceProblem.NoNumber)]
+    [InlineData(FunctionKind.ArcSine, 2L, SequenceProblem.NoNumber)]
+    [InlineData(FunctionKind.Tangent, 90L, SequenceProblem.NoNumber)]
+    [InlineData(FunctionKind.Exponential, 1000L, SequenceProblem.Overflowed)]
+    public void AFunctionWithNoNumberFailsTheStep(FunctionKind kind, long given, SequenceProblem problem)
+    {
+        var p = new Plant();
+        p.SetRadius(new Function(kind, new[] { Plant.Number(given) }));
+        p.Start();
+
+        Assert.Equal(problem, p.State.Fault.Problem);
+        Assert.Equal(1.0, p.Radius);
+    }
+
+    /// <summary>A clamp holds the block's value between its low and its high, and fails the step where its low is above its high.</summary>
+    [Theory]
+    [InlineData(4L, 8L, false, 5.0)]
+    [InlineData(6L, 8L, false, 6.0)]
+    [InlineData(8L, 4L, true, 1.0)]
+    public void AClampFailsWhereItsLowIsAboveItsHigh(long low, long high, bool fails, double radius)
+    {
+        var p = new Plant();
+        p.SetRadius(new Function(FunctionKind.Clamp, new[] { p.Reading(Combination.None, p.Second), Plant.Number(low), Plant.Number(high) }));
+        p.Start();
+
+        Assert.Equal(fails, p.State.Fault.Problem == SequenceProblem.NoNumber);
+        Assert.Equal(radius, p.Radius);
+    }
+
+    /// <summary>A function the blocks give a number for sets the value it works out.</summary>
+    [Fact]
+    public void AFunctionOfABlocksValueIsWorkedOut()
+    {
+        var p = new Plant();
+        p.SetRadius(new Function(FunctionKind.Power, new[] { p.Reading(Combination.None, p.First), Plant.Number(2) }));
+        p.Start();
+
+        Assert.Equal(9.0, p.Radius);
+    }
+
     /// <summary>A length of time too long to count in ticks fails the step.</summary>
     [Fact]
     public void ALengthOfTimeTooLongFailsTheStep()
@@ -747,6 +793,7 @@ public class ExpressionRunTests
     [InlineData(SequenceProblem.DividedByZero)]
     [InlineData(SequenceProblem.NoValue)]
     [InlineData(SequenceProblem.Overflowed)]
+    [InlineData(SequenceProblem.NoNumber)]
     [InlineData(SequenceProblem.ManyBlocks)]
     public void EveryProblemAnExpressionComesToHasWords(SequenceProblem problem)
     {

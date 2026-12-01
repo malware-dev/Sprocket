@@ -159,7 +159,7 @@ public class ExpressionEntryTests
     [Fact]
     public void TheStateSetToACalculationIsChangedKeepingIt()
     {
-        const string program = "sprocket 3 alpha 4\n\n"
+        const string program = "sprocket 3 alpha 5\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let 'state 1' = 0\n"
             + "    let 'state 2' = 0\n\n"
@@ -186,7 +186,7 @@ public class ExpressionEntryTests
     [Fact]
     public void AFlagSetToACalculationOpensItsBuilder()
     {
-        const string program = "sprocket 3 alpha 4\n\n"
+        const string program = "sprocket 3 alpha 5\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let lit = off\n"
             + "    let count = 0\n\n"
@@ -206,7 +206,7 @@ public class ExpressionEntryTests
     [Fact]
     public void TheValueAnIfComparesWithIsBuiltFromItsMenu()
     {
-        const string program = "sprocket 3 alpha 4\n\n"
+        const string program = "sprocket 3 alpha 5\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    type side = inside | outside\n\n"
             + "    let where = inside\n"
@@ -240,7 +240,7 @@ public class ExpressionEntryTests
     /// <summary>A sequence setting the number state <c>'state 1'</c> to 0, open on its page as drawn in the game.</summary>
     internal static Screen OnNumberState(out Sequence sequence)
     {
-        const string program = "sprocket 3 alpha 4\n\n"
+        const string program = "sprocket 3 alpha 5\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let 'state 1' = 0\n\n"
             + "    sequence 1 {\n"

@@ -1748,6 +1748,70 @@
     <value>abs</value>
     <comment>Button on the expression page adding the function that drops a number's minus sign.</comment>
   </data>
+  <data name="Sprocket.Expression.Clamped" xml:space="preserve">
+    <value>clamp</value>
+    <comment>Button on the expression page adding the function that keeps a number between a lowest and a highest number given in its second and third places. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.SignOf" xml:space="preserve">
+    <value>sign</value>
+    <comment>Button on the expression page adding the function that gives -1, 0 or 1 as a number is negative, zero or positive. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedDown" xml:space="preserve">
+    <value>floor</value>
+    <comment>Button on the expression page adding the function that rounds a number down to a whole number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedUp" xml:space="preserve">
+    <value>ceil</value>
+    <comment>Button on the expression page adding the function that rounds a number up to a whole number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.SquareRoot" xml:space="preserve">
+    <value>sqrt</value>
+    <comment>Button on the expression page adding the function that takes the square root of a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Power" xml:space="preserve">
+    <value>pow</value>
+    <comment>Button on the expression page adding the function that raises the number in its first place to the power of the number in its second. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Exponential" xml:space="preserve">
+    <value>exp</value>
+    <comment>Button on the expression page adding the function that raises e to the power of a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithm" xml:space="preserve">
+    <value>log</value>
+    <comment>Button on the expression page adding the function that takes the natural logarithm of a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithm" xml:space="preserve">
+    <value>log10</value>
+    <comment>Button on the expression page adding the function that takes the logarithm of a number to base 10. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Sine" xml:space="preserve">
+    <value>sin</value>
+    <comment>Button on the expression page adding the function that takes the sine of an angle in degrees. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Cosine" xml:space="preserve">
+    <value>cos</value>
+    <comment>Button on the expression page adding the function that takes the cosine of an angle in degrees. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Tangent" xml:space="preserve">
+    <value>tan</value>
+    <comment>Button on the expression page adding the function that takes the tangent of an angle in degrees. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcSine" xml:space="preserve">
+    <value>asin</value>
+    <comment>Button on the expression page adding the function that gives the angle in degrees whose sine is a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcCosine" xml:space="preserve">
+    <value>acos</value>
+    <comment>Button on the expression page adding the function that gives the angle in degrees whose cosine is a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangent" xml:space="preserve">
+    <value>atan</value>
+    <comment>Button on the expression page adding the function that gives the angle in degrees whose tangent is a number. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
+    <value>atan2</value>
+    <comment>Button on the expression page adding the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second. It is the script's own word for the function and stays as it is.</comment>
+  </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>The result of this expression is {kind}, but {target} can only hold {wanted}. You can change the expression to give {wanted}.</value>
     <comment>Under the expression being built where what it comes to does not suit what it is for. {kind} is what it comes to, such as &quot;text&quot; or &quot;a whole number&quot;; {target} is what it is for, such as a state or a setting; {wanted} is what that can hold, such as &quot;whole numbers&quot;.</comment>
@@ -2655,6 +2719,14 @@
   <data name="Sprocket.Stopped.Overflowed" xml:space="preserve">
     <value>it worked out a number that was too large.</value>
     <comment>Reason a run stopped: a step worked out a number too large to hold. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+  </data>
+  <data name="Sprocket.Problem.NoNumber" xml:space="preserve">
+    <value>This step works out a number that does not exist, such as the square root of a negative number.</value>
+    <comment>Problem when a step works out a number that does not exist, such as the square root or the logarithm of a negative number, the arcsine of a number past -1 to 1, the tangent of a right angle, or a clamp whose lowest is greater than its highest, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
+  </data>
+  <data name="Sprocket.Stopped.NoNumber" xml:space="preserve">
+    <value>it worked out a number that does not exist.</value>
+    <comment>Reason a run stopped: a step worked out a number that does not exist, such as the square root of a negative number. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
   </data>
   <data name="Sprocket.Problem.Aborted" xml:space="preserve">
     <value>This step ended the sequence.</value>

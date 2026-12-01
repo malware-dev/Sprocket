@@ -78,7 +78,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 case '#': return Hash();
                 case '/': return Slashes();
                 case '"': return Quoted('"', TokenKind.Text);
-                case '\'': return Quoted('\'', TokenKind.Identifier);
+                case '\'': return Quoted('\'', TokenKind.Identifier).Quoted();
             }
 
             // A dash against its digits is part of the number; any other dash is the operator.

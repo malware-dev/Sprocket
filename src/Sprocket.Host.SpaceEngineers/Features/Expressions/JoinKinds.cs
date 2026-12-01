@@ -18,16 +18,32 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }
         }
 
-        /// <summary>The box the function <paramref name="function" /> is shown as.</summary>
-        public static JoinKind Of(FunctionKind function)
+        // The box each function is shown as, in the order of FunctionKind; an immutable table.
+        static readonly JoinKind[] FunctionBoxes =
         {
-            switch (function)
+            JoinKind.Lowest, JoinKind.Highest, JoinKind.Rounded, JoinKind.WithoutSign, JoinKind.Clamped, JoinKind.SignOf,
+            JoinKind.RoundedDown, JoinKind.RoundedUp, JoinKind.SquareRoot, JoinKind.Power, JoinKind.Exponential,
+            JoinKind.NaturalLogarithm, JoinKind.CommonLogarithm, JoinKind.Sine, JoinKind.Cosine, JoinKind.Tangent,
+            JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint
+        };
+
+        /// <summary>The box the function <paramref name="function" /> is shown as.</summary>
+        public static JoinKind Of(FunctionKind function) => FunctionBoxes[(int)function];
+
+        /// <summary>Whether a box of <paramref name="kind" /> is a function, into <paramref name="function" />.</summary>
+        public static bool IsFunction(JoinKind kind, out FunctionKind function)
+        {
+            for (var i = 0; i < FunctionBoxes.Length; i++)
             {
-                case FunctionKind.Min: return JoinKind.Lowest;
-                case FunctionKind.Max: return JoinKind.Highest;
-                case FunctionKind.Round: return JoinKind.Rounded;
-                default: return JoinKind.WithoutSign;
+                if (FunctionBoxes[i] != kind)
+                    continue;
+
+                function = (FunctionKind)i;
+                return true;
             }
+
+            function = FunctionKind.Min;
+            return false;
         }
 
         /// <summary>The box the comparison <paramref name="relation" /> is shown as.</summary>

@@ -1891,6 +1891,12 @@
   <data name="Sprocket.Stopped.Overflowed" xml:space="preserve">
     <value>det regnet ut et tall som var for stort.</value>
   </data>
+  <data name="Sprocket.Problem.NoNumber" xml:space="preserve">
+    <value>Dette steget regner ut et tall som ikke finnes, for eksempel kvadratroten av et negativt tall.</value>
+  </data>
+  <data name="Sprocket.Stopped.NoNumber" xml:space="preserve">
+    <value>det regnet ut et tall som ikke finnes.</value>
+  </data>
   <data name="Sprocket.Problem.Aborted" xml:space="preserve">
     <value>Dette steget avsluttet sekvensen.</value>
   </data>
@@ -2930,6 +2936,54 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Expression.WithoutSign" xml:space="preserve">
     <value>abs</value>
+  </data>
+  <data name="Sprocket.Expression.Clamped" xml:space="preserve">
+    <value>clamp</value>
+  </data>
+  <data name="Sprocket.Expression.SignOf" xml:space="preserve">
+    <value>sign</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedDown" xml:space="preserve">
+    <value>floor</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedUp" xml:space="preserve">
+    <value>ceil</value>
+  </data>
+  <data name="Sprocket.Expression.SquareRoot" xml:space="preserve">
+    <value>sqrt</value>
+  </data>
+  <data name="Sprocket.Expression.Power" xml:space="preserve">
+    <value>pow</value>
+  </data>
+  <data name="Sprocket.Expression.Exponential" xml:space="preserve">
+    <value>exp</value>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithm" xml:space="preserve">
+    <value>log</value>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithm" xml:space="preserve">
+    <value>log10</value>
+  </data>
+  <data name="Sprocket.Expression.Sine" xml:space="preserve">
+    <value>sin</value>
+  </data>
+  <data name="Sprocket.Expression.Cosine" xml:space="preserve">
+    <value>cos</value>
+  </data>
+  <data name="Sprocket.Expression.Tangent" xml:space="preserve">
+    <value>tan</value>
+  </data>
+  <data name="Sprocket.Expression.ArcSine" xml:space="preserve">
+    <value>asin</value>
+  </data>
+  <data name="Sprocket.Expression.ArcCosine" xml:space="preserve">
+    <value>acos</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangent" xml:space="preserve">
+    <value>atan</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
+    <value>atan2</value>
   </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>Resultatet av dette uttrykket er {kind}, men {target} kan bare ha {wanted}. Du kan endre uttrykket slik at det gir {wanted}.</value>

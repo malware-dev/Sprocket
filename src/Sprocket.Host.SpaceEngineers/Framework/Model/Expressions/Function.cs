@@ -4,9 +4,16 @@ using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
 {
-    /// <summary>A function of the expression language applied to its arguments: <c>min</c>, <c>max</c>, <c>round</c> or <c>abs</c>.</summary>
+    /// <summary>A function of the expression language applied to its arguments, such as <c>min</c>, <c>round</c> or <c>sin</c>.</summary>
     public sealed class Function : Expression
     {
+        // How each function is written, in the order of FunctionKind; an immutable table read as scripts are read and written.
+        static readonly string[] Spellings =
+        {
+            "min", "max", "round", "abs", "clamp", "sign", "floor", "ceil", "sqrt", "pow", "exp", "log", "log10",
+            "sin", "cos", "tan", "asin", "acos", "atan", "atan2"
+        };
+
         /// <summary>The function <paramref name="kind" /> of <paramref name="arguments" />.</summary>
         public Function(FunctionKind kind, IList<Expression> arguments)
         {
@@ -27,7 +34,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         public static int Least(FunctionKind kind, out bool more)
         {
             more = kind == FunctionKind.Min || kind == FunctionKind.Max;
-            return more || kind == FunctionKind.Round ? 2 : 1;
+            if (kind == FunctionKind.Clamp)
+                return 3;
+
+            return more || kind == FunctionKind.Round || kind == FunctionKind.Power || kind == FunctionKind.ArcTangentOfPoint ? 2 : 1;
         }
 
         /// <summary>The most decimals a <c>round</c> rounds to; more are rounded to this many, which a real cannot tell apart.</summary>
@@ -51,22 +61,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         }
 
         /// <summary>How the function <paramref name="kind" /> is written.</summary>
-        public static string Spelling(FunctionKind kind)
+        /// <remarks>Persisted: every program holding the function spells it this way.</remarks>
+        public static string Spelling(FunctionKind kind) => Spellings[(int)kind];
+
+        /// <summary>How many functions there are: every <see cref="FunctionKind" /> from 0 to one below it.</summary>
+        public static int Count => Spellings.Length;
+
+        /// <summary>Whether <paramref name="name" /> is how a function is written, into <paramref name="kind" />.</summary>
+        public static bool Named(string name, out FunctionKind kind)
         {
-            switch (kind)
+            for (var i = 0; i < Spellings.Length; i++)
             {
-                case FunctionKind.Min: return "min";
-                case FunctionKind.Max: return "max";
-                case FunctionKind.Round: return "round";
+                if (Spellings[i] != name)
+                    continue;
+
+                kind = (FunctionKind)i;
+                return true;
             }
 
-            return "abs";
+            kind = FunctionKind.Min;
+            return false;
         }
 
         /// <inheritdoc />
         public override ExpressionFailure Evaluate(IExpressionScope scope, out Literal value)
         {
-            var given = scope.Borrow();
+            // Folding works out a function of fixed values once, with no scope, so it takes a list of its own.
+            var given = scope != null ? scope.Borrow() : new List<Literal>(Arguments.Count);
             var failure = ExpressionFailure.None;
             value = default(Literal);
             for (var i = 0; i < Arguments.Count && failure == ExpressionFailure.None; i++)
@@ -79,7 +100,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             if (failure == ExpressionFailure.None)
                 failure = Kind == FunctionKind.Round ? Reckoning.Round(given[0], Decimals, out value) : Reckoning.Apply(Kind, given, out value);
 
-            scope.Return(given);
+            scope?.Return(given);
             return failure;
         }
 

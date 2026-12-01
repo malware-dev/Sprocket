@@ -209,6 +209,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             var operands = stack.GetRange(stack.Count - count, count);
             stack.RemoveRange(stack.Count - count, count);
+            FunctionKind function;
+            if (ExpressionWords.IsFunctionTerm(term.Word, out function))
+            {
+                stack.Add(new Function(function, operands));
+                return true;
+            }
+
             switch (term.Word)
             {
                 case ExpressionWords.Negate:
@@ -225,18 +232,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     return true;
                 case ExpressionWords.Divide:
                     stack.Add(new Arithmetic(Operator.Divide, operands[0], operands[1]));
-                    return true;
-                case ExpressionWords.MinFunction:
-                    stack.Add(new Function(FunctionKind.Min, operands));
-                    return true;
-                case ExpressionWords.MaxFunction:
-                    stack.Add(new Function(FunctionKind.Max, operands));
-                    return true;
-                case ExpressionWords.RoundFunction:
-                    stack.Add(new Function(FunctionKind.Round, operands));
-                    return true;
-                case ExpressionWords.AbsFunction:
-                    stack.Add(new Function(FunctionKind.Abs, operands));
                     return true;
                 case ExpressionWords.Not:
                     stack.Add(new Inversion(operands[0]));

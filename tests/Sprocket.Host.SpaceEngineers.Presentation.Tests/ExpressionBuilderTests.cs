@@ -433,6 +433,83 @@ public class ExpressionBuilderTests
         Assert.True(draft.CanUndo);
     }
 
+    /// <summary>The tray offers every function, named as a script writes it, and each group of functions starts a line of its own.</summary>
+    [Fact]
+    public void TheTrayOffersEveryFunctionInItsGroup()
+    {
+        var screen = Builder(null, _ => { });
+        var tray = Panel(screen).Tray;
+
+        for (var i = 0; i < Function.Count; i++)
+        {
+            var kind = (FunctionKind)i;
+            var piece = (HStack)tray.PieceFor(JoinKinds.Of(kind));
+            Assert.True(piece.IsVisible, $"{kind} is not offered");
+            Assert.Equal(Function.Spelling(kind), ((Label)piece.Children[1]).Text);
+            Assert.True(screen.Shows(Function.Spelling(kind)), $"{Function.Spelling(kind)} is not on the screen");
+        }
+
+        var edge = Left(tray.PieceFor(ExpressionOffers.CalculationGroups[0][0]));
+        foreach (var group in ExpressionOffers.CalculationGroups)
+        {
+            Assert.Equal(edge, Left(tray.PieceFor(group[0])));
+            for (var i = 1; i < group.Count; i++)
+                Assert.True(Top(tray.PieceFor(group[i])) >= Top(tray.PieceFor(group[0])));
+        }
+
+        Assert.True(Top(tray.PieceFor(JoinKind.Sine)) > Top(tray.PieceFor(JoinKind.SquareRoot)));
+    }
+
+    static float Left(Element element) => element.ToScreen(new Vector2(element.Bounds.X, element.Bounds.Y)).X;
+
+    static float Top(Element element) => element.ToScreen(new Vector2(element.Bounds.X, element.Bounds.Y)).Y;
+
+    /// <summary>A function dropped on the empty place opens its box with a place for each of its arguments, and once they are filled the builder works it out.</summary>
+    [Fact]
+    public void AFunctionDroppedTakesAValueInEachOfItsPlaces()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+
+        Drag(screen, panel.Tray.PieceFor(JoinKind.Clamped), panel.ShownFor(panel.Draft.Root)!);
+        var join = Assert.IsType<DraftJoin>(panel.Draft.Root);
+        Assert.Equal(JoinKind.Clamped, join.Kind);
+        Assert.Equal(3, join.Parts.Count);
+        Assert.All(join.Parts, part => Assert.IsType<DraftHole>(part));
+
+        var given = new[] { 12L, 0L, 10L };
+        for (var i = 0; i < given.Length; i++)
+            panel.Draft.Fill((DraftHole)((DraftJoin)panel.Draft.Root).Parts[i], new DraftValue(new Operand(Literal.Of(given[i]))));
+
+        screen.Run(3);
+        Assert.True(panel.Reads, panel.Why);
+        Assert.Equal("clamp(12, 0, 10)", panel.Draft.Built()!.Written);
+        Assert.Equal(Template.Fill(screen.Editor.Texts.ExpressionNow, "value", "10"), panel.Now);
+    }
+
+    /// <summary>Pressing a function's name asks which other function of as many places goes in its place, and the one picked takes what it held.</summary>
+    [Fact]
+    public void AFunctionIsChangedByPressingItsName()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var draft = panel.Draft;
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.SquareRoot));
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[0], new DraftValue(new Operand(Literal.Of(90L))));
+        screen.Run(3);
+        var texts = screen.Editor.Texts;
+        var name = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<Button>().Single(button => button.Text == ExpressionWords.Symbol(texts, JoinKind.SquareRoot) + "(");
+
+        var at = Middle(name);
+        screen.Do("drag", Say(at.X), Say(at.Y), Say(at.X), Say(at.Y));
+        screen.Run(3);
+        screen.Editor.PressAnswer(ExpressionWords.Symbol(texts, JoinKind.Sine));
+        screen.Run(3);
+
+        Assert.Equal("sin(90)", draft.Built()!.Written);
+        Assert.Equal(Template.Fill(texts.ExpressionNow, "value", "1"), panel.Now);
+    }
+
     /// <summary>Pressing how a reading combines its blocks, such as average, asks which other way goes in its place: sum, lowest or highest.</summary>
     [Fact]
     public void HowAReadingCombinesIsChangedByPressingIt()

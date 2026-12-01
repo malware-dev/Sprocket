@@ -34,6 +34,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 case ExpressionFailure.NoValue: return new SequenceFault(SequenceProblem.NoValue, step);
                 case ExpressionFailure.ManyBlocks: return new SequenceFault(SequenceProblem.ManyBlocks, step);
                 case ExpressionFailure.Overflowed: return new SequenceFault(SequenceProblem.Overflowed, step);
+                case ExpressionFailure.NoNumber: return new SequenceFault(SequenceProblem.NoNumber, step);
                 case ExpressionFailure.Unanswered: return new SequenceFault(SequenceProblem.Unfilled, step);
                 case ExpressionFailure.Missing: return new SequenceFault(SequenceProblem.Unfilled, step);
             }

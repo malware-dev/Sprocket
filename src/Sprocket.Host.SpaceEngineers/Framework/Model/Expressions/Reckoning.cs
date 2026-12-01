@@ -199,7 +199,32 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             return ExpressionFailure.None;
         }
 
+        // A real with no fraction as an integer; overflowed where an integer cannot hold it, and no number where it is none.
+        static ExpressionFailure Integral(double whole, out Literal value)
+        {
+            value = default(Literal);
+            if (double.IsNaN(whole))
+                return ExpressionFailure.NoNumber;
+
+            if (whole >= 9223372036854775808d || whole < -9223372036854775808d)
+                return ExpressionFailure.Overflowed;
+
+            value = Literal.Of((long)whole);
+            return ExpressionFailure.None;
+        }
+
+        // A real a function gives, as a value: no number where it is none, overflowed where it is too large for a real.
+        static ExpressionFailure Real(double number, out Literal value)
+        {
+            value = Literal.Of(number);
+            if (double.IsNaN(number))
+                return ExpressionFailure.NoNumber;
+
+            return double.IsInfinity(number) ? ExpressionFailure.Overflowed : ExpressionFailure.None;
+        }
+
         /// <summary>What <paramref name="function" /> makes of <paramref name="given" />, or why it makes nothing.</summary>
+        /// <remarks>A <c>round</c> is worked out by <see cref="Round" />, which takes its decimals.</remarks>
         public static ExpressionFailure Apply(FunctionKind function, IList<Literal> given, out Literal value)
         {
             value = default(Literal);
@@ -212,20 +237,97 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 integers &= given[i].Kind == ValueKind.Integer;
             }
 
-            switch (function)
-            {
-                case FunctionKind.Abs:
-                    if (integers && given[0].Integer == long.MinValue)
-                        return ExpressionFailure.Overflowed;
-
-                    value = integers ? Literal.Of(Math.Abs(given[0].Integer)) : Literal.Of(Math.Abs(given[0].Number));
-                    return ExpressionFailure.None;
-            }
-
             if (given.Count == 0)
                 return ExpressionFailure.NoValue;
 
-            var largest = function == FunctionKind.Max;
+            var first = given[0];
+            switch (function)
+            {
+                case FunctionKind.Abs:
+                    if (integers && first.Integer == long.MinValue)
+                        return ExpressionFailure.Overflowed;
+
+                    value = integers ? Literal.Of(Math.Abs(first.Integer)) : Literal.Of(Math.Abs(first.Number));
+                    return ExpressionFailure.None;
+                case FunctionKind.Min:
+                case FunctionKind.Max:
+                    return Extreme(function == FunctionKind.Max, given, integers, out value);
+                case FunctionKind.Clamp:
+                    return Clamped(first, given[1], given[2], integers, out value);
+                case FunctionKind.Sign:
+                    return Signed(first, out value);
+                case FunctionKind.Floor:
+                case FunctionKind.Ceiling:
+                    if (first.Kind == ValueKind.Integer)
+                    {
+                        value = first;
+                        return ExpressionFailure.None;
+                    }
+
+                    return Integral(function == FunctionKind.Floor ? Math.Floor(first.Number) : Math.Ceiling(first.Number), out value);
+                case FunctionKind.Power:
+                    return Real(Math.Pow(first.Number, given[1].Number), out value);
+                case FunctionKind.ArcTangentOfPoint:
+                    return Real(Math.Atan2(first.Number, given[1].Number) * DegreesPerRadian, out value);
+                case FunctionKind.Sine:
+                case FunctionKind.Cosine:
+                case FunctionKind.Tangent:
+                    return Turned(function, first.Number, out value);
+            }
+
+            return Real(OfOne(function, first.Number), out value);
+        }
+
+        // The number of degrees in a radian, and of radians in a degree, each worked out from Math.PI once.
+        const double DegreesPerRadian = 180 / Math.PI;
+        const double RadiansPerDegree = Math.PI / 180;
+
+        // What a function of one number that gives a real makes of it; NaN where the number is outside what it takes.
+        static double OfOne(FunctionKind function, double x)
+        {
+            switch (function)
+            {
+                case FunctionKind.SquareRoot: return x < 0 ? double.NaN : Math.Sqrt(x);
+                case FunctionKind.Exponential: return Math.Exp(x);
+                case FunctionKind.NaturalLogarithm: return x <= 0 ? double.NaN : Math.Log(x);
+                case FunctionKind.CommonLogarithm: return x <= 0 ? double.NaN : Math.Log10(x);
+                case FunctionKind.ArcSine: return x < -1 || x > 1 ? double.NaN : Math.Asin(x) * DegreesPerRadian;
+                case FunctionKind.ArcCosine: return x < -1 || x > 1 ? double.NaN : Math.Acos(x) * DegreesPerRadian;
+                case FunctionKind.ArcTangent: return Math.Atan(x) * DegreesPerRadian;
+            }
+
+            return double.NaN;
+        }
+
+        // The sine, cosine or tangent of an angle in degrees. The angle is brought within one turn first, which a remainder does
+        // exactly, so a whole number of right angles gives its exact value, and the tangent of a right angle no number.
+        static ExpressionFailure Turned(FunctionKind function, double degrees, out Literal value)
+        {
+            var turn = degrees % 360;
+            if (turn < 0)
+                turn += 360;
+
+            if (turn % 90 != 0)
+            {
+                var radians = turn * RadiansPerDegree;
+                var worked = function == FunctionKind.Sine ? Math.Sin(radians) : function == FunctionKind.Cosine ? Math.Cos(radians) : Math.Tan(radians);
+                return Real(worked, out value);
+            }
+
+            // Right angles counted from 0: the sine runs 0, 1, 0, -1, and the cosine is the sine a right angle on.
+            var quarter = (long)(turn / 90) % 4;
+            if (function == FunctionKind.Tangent)
+                return Real(quarter % 2 == 0 ? 0d : double.NaN, out value);
+
+            if (function == FunctionKind.Cosine)
+                quarter = (quarter + 1) % 4;
+
+            return Real(quarter == 1 ? 1d : quarter == 3 ? -1d : 0d, out value);
+        }
+
+        // The smallest or largest of given: an integer where all of them are.
+        static ExpressionFailure Extreme(bool largest, IList<Literal> given, bool integers, out Literal value)
+        {
             var best = given[0];
             for (var i = 1; i < given.Count; i++)
             {
@@ -234,6 +336,43 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             }
 
             value = integers ? best : Literal.Of(best.Number);
+            return ExpressionFailure.None;
+        }
+
+        // held kept between low and high, as integers where all three are; no number where low is above high.
+        static ExpressionFailure Clamped(Literal held, Literal low, Literal high, bool integers, out Literal value)
+        {
+            value = default(Literal);
+            if (integers)
+            {
+                if (low.Integer > high.Integer)
+                    return ExpressionFailure.NoNumber;
+
+                value = Literal.Of(Math.Min(Math.Max(held.Integer, low.Integer), high.Integer));
+                return ExpressionFailure.None;
+            }
+
+            if (low.Number > high.Number)
+                return ExpressionFailure.NoNumber;
+
+            return Real(Math.Min(Math.Max(held.Number, low.Number), high.Number), out value);
+        }
+
+        // -1, 0 or 1 as given is below, at or above zero; no number where it is none.
+        static ExpressionFailure Signed(Literal given, out Literal value)
+        {
+            value = default(Literal);
+            var number = given.Number;
+            if (given.Kind == ValueKind.Integer)
+            {
+                value = Literal.Of(Math.Sign(given.Integer));
+                return ExpressionFailure.None;
+            }
+
+            if (double.IsNaN(number))
+                return ExpressionFailure.NoNumber;
+
+            value = Literal.Of(number > 0 ? 1L : number < 0 ? -1L : 0L);
             return ExpressionFailure.None;
         }
 
@@ -257,9 +396,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 integers &= given[i] == ValueKind.Integer;
             }
 
-            if (known)
-                kind = integers ? ValueKind.Integer : ValueKind.Real;
+            switch (function)
+            {
+                case FunctionKind.Sign:
+                case FunctionKind.Floor:
+                case FunctionKind.Ceiling:
+                    kind = ValueKind.Integer;
+                    return true;
+                case FunctionKind.Abs:
+                case FunctionKind.Min:
+                case FunctionKind.Max:
+                case FunctionKind.Clamp:
+                    if (known)
+                        kind = integers ? ValueKind.Integer : ValueKind.Real;
 
+                    return true;
+            }
+
+            kind = ValueKind.Real;
             return true;
         }
 

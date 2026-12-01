@@ -16,7 +16,7 @@ public class ExpressionScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 3 alpha 4\n\n";
+    const string Version = "sprocket 3 alpha 5\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
         + "    required slot pad expects InteriorLight\n"
@@ -59,6 +59,11 @@ public class ExpressionScriptTests
     [InlineData("set Radius on [ pad ] to 4 - -2")]
     [InlineData("set Radius on [ pad ] to min(1, 2, 3) + max(1.5, 2)")]
     [InlineData("set Radius on [ pad ] to round(2.5, 0) * abs(-3)")]
+    [InlineData("set Radius on [ pad ] to clamp(Radius on [ tanks ], 0, 10) * sign(-2)")]
+    [InlineData("set Radius on [ pad ] to floor(2.5) + ceil(2.5) + round(2.5, 1)")]
+    [InlineData("set Radius on [ pad ] to sqrt(2) * pow(2, 3) + exp(1) - log(2) / log10(2)")]
+    [InlineData("set Radius on [ pad ] to sin(30) + cos(60) * tan(45) + asin(0.5) + acos(0.5) + atan(1) + atan2(1, -1)")]
+    [InlineData("set Radius on [ pad ] to -sqrt(setting(Margin))")]
     [InlineData("set Radius on [ pad ] to average Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to min Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to max Radius on [ tanks ] / 2")]
@@ -166,6 +171,11 @@ public class ExpressionScriptTests
     [InlineData("set Radius on [ pad ] to round(1, -1)")]
     [InlineData("set Radius on [ pad ] to round(1, 0.5)")]
     [InlineData("set Radius on [ pad ] to abs()")]
+    [InlineData("set Radius on [ pad ] to clamp(1, 2)")]
+    [InlineData("set Radius on [ pad ] to sin()")]
+    [InlineData("set Radius on [ pad ] to sqrt(1, 2)")]
+    [InlineData("set Radius on [ pad ] to pow(1)")]
+    [InlineData("set Radius on [ pad ] to atan2(1, 2, 3)")]
     [InlineData("set Radius on [ pad ] to 1 +")]
     [InlineData("set Radius on [ pad ] to (1 + 2")]
     [InlineData("set Radius on [ pad ] to 1 + 2)")]
@@ -178,6 +188,17 @@ public class ExpressionScriptTests
 
         Assert.NotEqual("", trouble);
         Assert.Contains("Line ", trouble);
+    }
+
+    /// <summary>A function given the wrong number of arguments says how many it takes.</summary>
+    [Theory]
+    [InlineData("clamp(1, 2)", "expected three arguments for clamp.")]
+    [InlineData("sin(1, 2)", "expected one argument for sin.")]
+    [InlineData("atan2(1)", "expected two arguments for atan2.")]
+    [InlineData("min(1)", "expected two or more arguments for min.")]
+    public void AFunctionSaysHowManyArgumentsItTakes(string call, string said)
+    {
+        Assert.Contains(said, Load(Program("set Radius on [ pad ] to " + call), new Automation()));
     }
 
     /// <summary>A watcher, a clock and a watcher's look interval take expressions as a step does, and are written back as they were.</summary>
@@ -247,10 +268,10 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftBeforeExpressionsIsUpgradedToTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 4", "sprocket 2 alpha 3");
+        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 5", "sprocket 2 alpha 3");
 
         Assert.Equal("", Load(text, program));
-        Assert.StartsWith("sprocket 3 alpha 4\n", ProgramWriter.Save(program, _store));
+        Assert.StartsWith("sprocket 3 alpha 5\n", ProgramWriter.Save(program, _store));
     }
 
     /// <summary>A program written for the first draft of version 3, where expressions arrived, reads with its expression and is written in the current draft.</summary>
@@ -258,11 +279,11 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftWithExpressionsIsReadAndWrittenInTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 4", "sprocket 3 alpha 1");
+        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 5", "sprocket 3 alpha 1");
 
         Assert.Equal("", Load(text, program));
         var written = ProgramWriter.Save(program, _store);
-        Assert.StartsWith("sprocket 3 alpha 4\n", written);
+        Assert.StartsWith("sprocket 3 alpha 5\n", written);
         Assert.Contains("4 * 2", written);
     }
 

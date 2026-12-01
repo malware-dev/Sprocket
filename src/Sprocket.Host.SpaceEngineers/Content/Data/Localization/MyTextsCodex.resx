@@ -73,7 +73,7 @@
     <comment>Codex page on "Setting", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Expression" xml:space="preserve">
-    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions min, max, round and abs. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
+    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
     <comment>Codex page on "Expression", shown in a tip on the line an expression is built in. It says what the term is, naming it in bold.</comment>
   </data>
   <data name="Sprocket.Term.Task" xml:space="preserve">
@@ -871,6 +871,70 @@
   <data name="Sprocket.Expression.WithoutSignAbout" xml:space="preserve">
     <value>The value without its minus sign, so -5 becomes 5.</value>
     <comment>Tooltip on the "without sign" button on the page an expression is built on.</comment>
+  </data>
+  <data name="Sprocket.Expression.ClampedAbout" xml:space="preserve">
+    <value>The first value kept between the second, the lowest it may be, and the third, the highest: 12 between 0 and 10 gives 10. A lowest above the highest fails the step.</value>
+    <comment>Tip of the expression builder's clamp piece, the function that keeps a number between a lowest and a highest number given in its second and third places.</comment>
+  </data>
+  <data name="Sprocket.Expression.SignOfAbout" xml:space="preserve">
+    <value>-1 where the value is below zero, 0 at zero and 1 above it.</value>
+    <comment>Tip of the expression builder's sign piece, the function that gives -1, 0 or 1 as a number is negative, zero or positive.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedDownAbout" xml:space="preserve">
+    <value>The value rounded down to a whole number: 2.7 gives 2, and -2.3 gives -3.</value>
+    <comment>Tip of the expression builder's floor piece, the function that rounds a number down to a whole number.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedUpAbout" xml:space="preserve">
+    <value>The value rounded up to a whole number: 2.3 gives 3, and -2.7 gives -2.</value>
+    <comment>Tip of the expression builder's ceil piece, the function that rounds a number up to a whole number.</comment>
+  </data>
+  <data name="Sprocket.Expression.SquareRootAbout" xml:space="preserve">
+    <value>The square root of the value: 9 gives 3. The square root of a negative number fails the step.</value>
+    <comment>Tip of the expression builder's sqrt piece, the function that takes the square root of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.PowerAbout" xml:space="preserve">
+    <value>The first value to the power of the second: 2 to the power of 3 gives 8.</value>
+    <comment>Tip of the expression builder's pow piece, the function that raises the number in its first place to the power of the number in its second.</comment>
+  </data>
+  <data name="Sprocket.Expression.ExponentialAbout" xml:space="preserve">
+    <value>e, about 2.718, to the power of the value.</value>
+    <comment>Tip of the expression builder's exp piece, the function that raises e to the power of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithmAbout" xml:space="preserve">
+    <value>The natural logarithm of the value, to base e. Zero or a negative number fails the step.</value>
+    <comment>Tip of the expression builder's log piece, the function that takes the natural logarithm of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithmAbout" xml:space="preserve">
+    <value>The logarithm of the value to base 10: 1000 gives 3. Zero or a negative number fails the step.</value>
+    <comment>Tip of the expression builder's log10 piece, the function that takes the logarithm of a number to base 10.</comment>
+  </data>
+  <data name="Sprocket.Expression.SineAbout" xml:space="preserve">
+    <value>The sine of an angle in degrees: 90 gives 1.</value>
+    <comment>Tip of the expression builder's sin piece, the function that takes the sine of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.CosineAbout" xml:space="preserve">
+    <value>The cosine of an angle in degrees: 0 gives 1.</value>
+    <comment>Tip of the expression builder's cos piece, the function that takes the cosine of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.TangentAbout" xml:space="preserve">
+    <value>The tangent of an angle in degrees: 45 gives 1. The tangent of 90 or 270 fails the step.</value>
+    <comment>Tip of the expression builder's tan piece, the function that takes the tangent of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcSineAbout" xml:space="preserve">
+    <value>The angle in degrees whose sine is the value: 1 gives 90. A value below -1 or above 1 fails the step.</value>
+    <comment>Tip of the expression builder's asin piece, the function that gives the angle in degrees whose sine is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcCosineAbout" xml:space="preserve">
+    <value>The angle in degrees whose cosine is the value: 1 gives 0. A value below -1 or above 1 fails the step.</value>
+    <comment>Tip of the expression builder's acos piece, the function that gives the angle in degrees whose cosine is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentAbout" xml:space="preserve">
+    <value>The angle in degrees whose tangent is the value: 1 gives 45.</value>
+    <comment>Tip of the expression builder's atan piece, the function that gives the angle in degrees whose tangent is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPointAbout" xml:space="preserve">
+    <value>The angle in degrees of the point the first value up and the second value along: 1 and 1 give 45, and 1 and -1 give 135.</value>
+    <comment>Tip of the expression builder's atan2 piece, the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second.</comment>
   </data>
   <data name="Sprocket.Category.Open" xml:space="preserve">
     <value>Rename this category, or have its [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) run one at a time.</value>

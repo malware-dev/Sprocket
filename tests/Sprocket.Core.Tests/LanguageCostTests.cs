@@ -42,7 +42,7 @@ public class LanguageCostTests
     // sequence for run and stop to name.
     static string Program(string line, string steps)
     {
-        var text = "sprocket 3 alpha 4\n\n";
+        var text = "sprocket 3 alpha 5\n\n";
         for (var i = 1; i <= Doors; i++)
             text += "let door" + i + " = block 'Door/LargeBlockDoor' [ " + (1000 + i) + " ]\n";
 
@@ -99,7 +99,7 @@ public class LanguageCostTests
         var ship = new Rigged();
         ship.Rig.TextPanel(2001, "Panel A");
         ship.Rig.TextPanel(2002, "Panel B");
-        const string text = "sprocket 3 alpha 4\n\n"
+        const string text = "sprocket 3 alpha 5\n\n"
             + "let panelA = block 'TextPanel/LargeTextPanel' [ 2001 ]\n"
             + "let panelB = block 'TextPanel/LargeTextPanel' [ 2002 ]\n\n"
             + "system blueprint \"5b7d9f1a-3c4e-4a6b-8d0f-2a4c6e8b0d25\" as Works.Sign\n{\n"
@@ -164,6 +164,10 @@ public class LanguageCostTests
     [InlineData("call sprocket.open on [ door1 ]\n        await\n        call sprocket.close on [ door1 ]\n        await")]
     [InlineData("set cycling to on")]
     [InlineData("set cycling to count > 3")]
+    [InlineData("set count to clamp(count + 1, 0, 5) + sign(count) + abs(min(count, 3) - max(count, 1))")]
+    [InlineData("set count to round(sqrt(count + 4) * 2, 0) + floor(pow(count, 0.5)) - ceil(exp(1))")]
+    [InlineData("set count to round(log(count + 1) + log10(count + 10), 0)")]
+    [InlineData("set count to round(sin(count * 10) + cos(count) + tan(45) + asin(0.5) + acos(0.5) + atan(count) + atan2(1, count + 1), 0)")]
     [InlineData("call sprocket.show_text(\"Shut\") on [ panel ]")]
     [InlineData("call sprocket.show_text(\"Count: \" + count) on [ panel ]")]
     [InlineData("if any sprocket.status on [ door1 ] == open then {\n            wait 1t\n        }")]

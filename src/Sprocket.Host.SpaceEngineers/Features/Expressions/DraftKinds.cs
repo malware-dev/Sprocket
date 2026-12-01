@@ -46,13 +46,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     return Both(first, second, KindClass.Number) | Scaled(first, second) | Scaled(second, first);
                 case JoinKind.Divide:
                     return Both(first, second, KindClass.Number) | Scaled(first, second);
-                case JoinKind.Lowest:
-                case JoinKind.Highest:
-                    return AllNumbers(join, types) ? KindClass.Number : KindClass.None;
                 case JoinKind.Rounded:
                     return Decimals(join.Parts[1]) ? first & KindClass.Number : KindClass.None;
                 default:
-                    return first & KindClass.Number;
+                    return Numbers(join, first, second, types);
             }
         }
 
@@ -135,15 +132,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return (length & KindClass.Duration) != 0 && (by & KindClass.Number) != 0 ? KindClass.Duration : KindClass.None;
         }
 
-        static bool AllNumbers(DraftJoin join, ITypeScope types)
+        // A number where every place of join, a sign or a function, can be one: the first two as worked out already, the rest worked out here.
+        static KindClass Numbers(DraftJoin join, KindClass first, KindClass second, ITypeScope types)
         {
-            foreach (var part in join.Parts)
-            {
-                if ((Of(part, types) & KindClass.Number) == 0)
-                    return false;
-            }
+            var numbers = (first & KindClass.Number) != 0 && (join.Parts.Count < 2 || (second & KindClass.Number) != 0);
+            for (var i = 2; i < join.Parts.Count && numbers; i++)
+                numbers = (Of(join.Parts[i], types) & KindClass.Number) != 0;
 
-            return true;
+            return numbers ? KindClass.Number : KindClass.None;
         }
     }
 }

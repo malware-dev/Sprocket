@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -555,11 +556,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>Writes <paramref name="thing" /> with its kind, a keyword such as <c>type</c> written bare as the kind it is.</summary>
+        /// <summary>
+        /// Writes <paramref name="thing" /> with its kind, a keyword such as <c>type</c> written bare as the kind it is, and a
+        /// kind spelled like a built-in function quoted, as a bare one would read as the function.
+        /// </summary>
         static void Kind(StringBuilder into, string space, string kind, string thing)
         {
+            FunctionKind function;
             if (string.IsNullOrEmpty(space) && Kinds.IsKeyword(Keywords.Find(kind)))
                 into.Append(kind);
+            else if (string.IsNullOrEmpty(space) && Function.Named(kind, out function))
+                Quote(into, kind, '\'');
             else
                 SpellHost(into, space, kind);
 

@@ -42,7 +42,7 @@ public class StateEditingTests
     const string Setting = Head + "    sequence 1 {\n        set where to outside\n    }\n}\n";
 
     /// <summary>A blueprint with a flag setting and a sequence with no steps yet.</summary>
-    const string Armed = "sprocket 3 alpha 4\n\n"
+    const string Armed = "sprocket 3 alpha 5\n\n"
         + "system blueprint \"6d1e4b2a-8c3f-4a7e-9b15-2e7c9a4f1d63\" as Malware.Alarm\n{\n"
         + "    optional slot Armed expects flag = on\n\n"
         + "    sequence 1 {\n    }\n}\n";

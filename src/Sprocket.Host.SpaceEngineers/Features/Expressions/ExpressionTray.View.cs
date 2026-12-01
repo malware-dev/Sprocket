@@ -9,7 +9,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     public partial class ExpressionTray
     {
         Label _calculations;
-        Flow _operators;
+        VStack _calculationGroups;
         Label _conditionsHeading;
         Flow _conditions;
         Label _typedHeading;
@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             Base.Spacing = Gaps.Items;
             Align = Align.FillWidth;
-            Children.Add(Shelf(out _calculations, out _operators));
+            Children.Add(Shelf(out _calculations, new VStack { Base = { Spacing = Gaps.Parts }, Align = Align.FillWidth }.As(out _calculationGroups)));
             Children.Add(Shelf(out _conditionsHeading, out _conditions));
             Children.Add(Shelf(out _typedHeading, out _typed));
             Children.Add(Shelf(out _values, out _sources));
@@ -49,8 +49,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }.As(out _bin));
         }
 
-        // A shelf: its heading over the pieces it holds, sharing the tray's width with the others.
+        // A shelf: its heading over the pieces it holds, in a flow, sharing the tray's width with the others.
         static VStack Shelf(out Label heading, out Flow pieces)
+        {
+            return Shelf(out heading, Pieces().As(out pieces));
+        }
+
+        // A shelf: its heading over what holds its pieces, sharing the tray's width with the others.
+        static VStack Shelf(out Label heading, Element holding)
         {
             return new VStack
             {
@@ -60,9 +66,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 Children =
                 {
                     new Label { Style = Styles.Detail }.As(out heading),
-                    new Flow { Base = { Spacing = Gaps.Parts, LineSpacing = Gaps.Parts }, Align = Align.FillWidth }.As(out pieces)
+                    holding
                 }
             };
         }
+
+        // A flow of pieces, wrapping onto as many lines as they need.
+        static Flow Pieces() => new Flow { Base = { Spacing = Gaps.Parts, LineSpacing = Gaps.Parts }, Align = Align.FillWidth };
     }
 }

@@ -7,12 +7,22 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     /// <summary>What the expression builder's tray offers: its calculations and kinds of value, and which of them can go somewhere in the value being built.</summary>
     public static class ExpressionOffers
     {
-        /// <summary>The calculations, in the order the tray shows them.</summary>
-        public static readonly IReadOnlyList<JoinKind> Calculations = new[]
+        /// <summary>
+        /// The calculations in their groups, in the order the tray shows them: the operators, then the functions grouped as the
+        /// language groups them (docs/Language.md §4.4).
+        /// </summary>
+        public static readonly IReadOnlyList<IReadOnlyList<JoinKind>> CalculationGroups = new IReadOnlyList<JoinKind>[]
         {
-            JoinKind.Add, JoinKind.Subtract, JoinKind.Multiply, JoinKind.Divide, JoinKind.Negate,
-            JoinKind.Lowest, JoinKind.Highest, JoinKind.Rounded, JoinKind.WithoutSign
+            new[] { JoinKind.Add, JoinKind.Subtract, JoinKind.Multiply, JoinKind.Divide, JoinKind.Negate },
+            new[] { JoinKind.WithoutSign, JoinKind.Lowest, JoinKind.Highest, JoinKind.Clamped },
+            new[] { JoinKind.SignOf },
+            new[] { JoinKind.Rounded, JoinKind.RoundedDown, JoinKind.RoundedUp },
+            new[] { JoinKind.SquareRoot, JoinKind.Power, JoinKind.Exponential, JoinKind.NaturalLogarithm, JoinKind.CommonLogarithm },
+            new[] { JoinKind.Sine, JoinKind.Cosine, JoinKind.Tangent, JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint }
         };
+
+        /// <summary>The calculations, in the order the tray shows them.</summary>
+        public static readonly IReadOnlyList<JoinKind> Calculations = Flattened(CalculationGroups);
 
         /// <summary>The comparisons and what joins and turns over flags, in the order the tray shows them, offered only where a condition is built.</summary>
         public static readonly IReadOnlyList<JoinKind> Conditions = new[]
@@ -99,6 +109,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 named.Add(made.Name);
 
             return named;
+        }
+
+        static IReadOnlyList<JoinKind> Flattened(IReadOnlyList<IReadOnlyList<JoinKind>> groups)
+        {
+            var all = new List<JoinKind>();
+            foreach (var group in groups)
+                all.AddRange(group);
+
+            return all;
         }
 
         // Every box the tray can offer: the calculations, then the comparisons and what joins flags.

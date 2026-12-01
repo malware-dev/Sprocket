@@ -31,10 +31,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>What stands in the box's places, in order.</summary>
         public IReadOnlyList<DraftPiece> Parts => _parts;
 
-        /// <summary>How many places a new box of <paramref name="kind" /> has: one for a sign, a removed sign or a not, else two: a rounding's value and its decimals among them.</summary>
+        /// <summary>How many places a new box of <paramref name="kind" /> has: one for a sign or a not, as many as its function takes at least for a function, else two.</summary>
         public static int Places(JoinKind kind)
         {
-            return kind == JoinKind.Negate || kind == JoinKind.WithoutSign || kind == JoinKind.Not ? 1 : 2;
+            FunctionKind function;
+            bool more;
+            if (JoinKinds.IsFunction(kind, out function))
+                return Function.Least(function, out more);
+
+            return kind == JoinKind.Negate || kind == JoinKind.Not ? 1 : 2;
         }
 
         /// <summary>Puts <paramref name="piece" /> in the place <paramref name="at" />, in place of what stood there.</summary>

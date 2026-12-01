@@ -77,6 +77,38 @@ public class UpgradeTests
     }
 
     /// <summary>
+    /// A version 3 alpha 4 program has none of the functions alpha 5 adds: a type spelled like one and written as a kind,
+    /// <c>sign(left)</c>, reads as the type, and is written in the current format quoted, <c>'sign'(left)</c>, which reads
+    /// back as it was. The current format reads <c>sign(left)</c> as the function.
+    /// </summary>
+    [Fact]
+    public void ATypeSpelledLikeALaterFunctionStaysAType()
+    {
+        const string body = "\n\nsystem \"6e4c2a8b-3d5f-4b7a-8c9e-1f3a5c7e9b24\" as MalTek.Turn {\n"
+            + "    type sign = left | right\n"
+            + "    type side = left | right\n\n"
+            + "    let way = sign(left)\n\n"
+            + "    sequence 1 {\n"
+            + "        set way to right\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 4" + body, program, values));
+        Assert.Equal("sign", program.Systems[0].FindState("way")!.Type);
+
+        var written = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, written);
+        Assert.Contains("    let way = 'sign'(left)\n", written);
+
+        var again = new Automation();
+        Assert.Equal("", ProgramReader.Load(written, again, values));
+        Assert.Equal(written, ProgramWriter.Save(again, values));
+
+        Assert.NotEqual("", ProgramReader.Load(ScriptFormat.Line + body, new Automation(), new Values()));
+    }
+
+    /// <summary>
     /// An alpha 27 program's members of a block's component are Sprocket's own: a separation charge's Detach, by a slot or a
     /// declaration, and a micro emitter's countdown set, checked and its discharge. A rotor's Detach stays the game's.
     /// </summary>
@@ -459,7 +491,7 @@ public class UpgradeTests
         var text = Switching.Replace("sprocket 1 alpha 14", header);
 
         Assert.Equal("", ProgramReader.Lone(text, new Values(), out var read));
-        Assert.StartsWith("sprocket 3 alpha 4", ProgramWriter.Blueprint(read!));
+        Assert.StartsWith("sprocket 3 alpha 5", ProgramWriter.Blueprint(read!));
     }
 
     /// <summary>Only the formats an upgrade is chosen for are read; every other draft, and any other version, is refused.</summary>

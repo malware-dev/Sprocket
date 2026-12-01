@@ -144,7 +144,13 @@ wait setting(Delay) * 2
 * **Operators**, binding tightest first: `-` and `not` before an operand; `*` and `/`; `+` and `-`; the comparisons; `and`; `or`. Parentheses group. A `-` written against its number, as in `(3 0 -2)`, is part of the number.
 * **Comparisons** give a flag. `==` and `!=` compare two values of one type; `<`, `<=`, `>` and `>=` compare integers, reals and durations. Comparisons do not chain: `a < b < c` is an error.
 * **Flags:** `not`, `and` and `or` take flags and give a flag. `and` and `or` evaluate their right side only where the left side does not already decide the result.
-* **Functions:** `min(<a>, <b>, ...)`, `max(<a>, <b>, ...)`, `round(<a>, <decimals>)` to that many decimals, `abs(<a>)`. The decimals are an integer literal: `0` gives an integer, more give a real.
+* **Functions**, on numbers:
+  * `abs(<a>)`, `min(<a>, <b>, ...)`, `max(<a>, <b>, ...)` and `clamp(<a>, <low>, <high>)` give an integer where every argument is an integer, and a real otherwise. `clamp` fails the step where `<low>` is above `<high>`.
+  * `sign(<a>)` gives the integer -1, 0 or 1.
+  * `round(<a>, <decimals>)` rounds to that many decimals. The decimals are an integer literal: `0` gives an integer, more give a real. `floor(<a>)` and `ceil(<a>)` give the integer at or below, and at or above, `<a>`.
+  * `sqrt(<a>)`, `pow(<a>, <b>)`, `exp(<a>)`, `log(<a>)` (natural) and `log10(<a>)` give a real.
+  * `sin(<a>)`, `cos(<a>)` and `tan(<a>)` take an angle in degrees. `asin(<a>)`, `acos(<a>)`, `atan(<a>)` and `atan2(<y>, <x>)` give one in degrees. All of them give a real.
+  * A function whose result is no number fails the step, as dividing by zero does: the square root or logarithm of a negative number, `asin` or `acos` outside -1 to 1, a result too large to hold.
 * **Numbers:** an integer with a real gives a real; `/` always gives a real. Dividing by zero fails the step.
 * **Text:** `+` with text on either side joins the two, writing the other side as text.
 * **Durations:** `+` and `-` between durations; `*` and `/` by a number.

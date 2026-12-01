@@ -30,6 +30,54 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>The value without its minus sign.</summary>
         WithoutSign,
 
+        /// <summary>The first value kept between the second and the third.</summary>
+        Clamped,
+
+        /// <summary>-1, 0 or 1 as the value is below, at or above zero.</summary>
+        SignOf,
+
+        /// <summary>The value rounded down to an integer.</summary>
+        RoundedDown,
+
+        /// <summary>The value rounded up to an integer.</summary>
+        RoundedUp,
+
+        /// <summary>The square root of the value.</summary>
+        SquareRoot,
+
+        /// <summary>The first value to the power of the second.</summary>
+        Power,
+
+        /// <summary>e to the power of the value.</summary>
+        Exponential,
+
+        /// <summary>The natural logarithm of the value.</summary>
+        NaturalLogarithm,
+
+        /// <summary>The logarithm of the value to base 10.</summary>
+        CommonLogarithm,
+
+        /// <summary>The sine of an angle in degrees.</summary>
+        Sine,
+
+        /// <summary>The cosine of an angle in degrees.</summary>
+        Cosine,
+
+        /// <summary>The tangent of an angle in degrees.</summary>
+        Tangent,
+
+        /// <summary>The angle in degrees whose sine is the value.</summary>
+        ArcSine,
+
+        /// <summary>The angle in degrees whose cosine is the value.</summary>
+        ArcCosine,
+
+        /// <summary>The angle in degrees whose tangent is the value.</summary>
+        ArcTangent,
+
+        /// <summary>The angle in degrees of the point the first value up and the second along.</summary>
+        ArcTangentOfPoint,
+
         /// <summary>On where the two values are the same.</summary>
         Is,
 

@@ -258,11 +258,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case JoinKind.Multiply: return new Arithmetic(Operator.Multiply, parts[0], parts[1]);
                 case JoinKind.Divide: return new Arithmetic(Operator.Divide, parts[0], parts[1]);
                 case JoinKind.Negate: return new Negation(parts[0]);
-                case JoinKind.Lowest: return new Function(FunctionKind.Min, parts);
-                case JoinKind.Highest: return new Function(FunctionKind.Max, parts);
-                case JoinKind.Rounded: return new Function(FunctionKind.Round, parts);
-                default: return new Function(FunctionKind.Abs, parts);
             }
+
+            // Every other box is a function.
+            FunctionKind function;
+            JoinKinds.IsFunction(join.Kind, out function);
+            return new Function(function, parts);
         }
 
         /// <summary>The draft piece <paramref name="expression" /> is shown as: its boxes, and its values within them.</summary>

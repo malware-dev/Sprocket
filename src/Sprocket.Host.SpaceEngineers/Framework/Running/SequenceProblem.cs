@@ -138,6 +138,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>One of its steps, or a trigger starting it, reads a state whose starting value is not given yet.</summary>
         /// <remarks>Unfinished work, as <see cref="Unfilled" /> is: the sequence starts nothing until the state is given one.</remarks>
-        Unstarted = 30
+        Unstarted = 30,
+
+        /// <summary>One of its steps works out a number that does not exist, such as the square root of a negative number.</summary>
+        /// <remarks>The run ends there.</remarks>
+        NoNumber = 31
     }
 }

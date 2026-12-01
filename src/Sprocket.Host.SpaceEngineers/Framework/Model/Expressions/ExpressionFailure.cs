@@ -25,6 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         Overflowed,
 
         /// <summary>A part of it is missing: the player has not given it yet.</summary>
-        Missing
+        Missing,
+
+        /// <summary>
+        /// It comes to no number: the square root or logarithm of a negative number, the logarithm of 0, an arcsine or arccosine
+        /// of a number past -1 to 1, the tangent of a right angle, or a clamp whose low is above its high.
+        /// </summary>
+        NoNumber
     }
 }

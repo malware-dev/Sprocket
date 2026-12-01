@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System.Collections.Generic;
 using VRage.Game.ModAPI.Ingame.Utilities;
 
@@ -792,7 +793,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
                     // A <c>(</c> after <c>to</c> opens a group: <c>to</c> is no function.
                     if (_token.Kind == TokenKind.VectorOpen && token.Keyword != Keyword.To)
-                        return Called(name);
+                        return Called(name, token.IsQuoted);
 
                     return token.Keyword != Keyword.To && Referencing() ? Referenced(name, Value.Listed(0, 0)) : name;
 
@@ -1011,9 +1012,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         /// <summary>
         /// <c>name(...)</c>, having read the name: a member and its arguments where <c>on</c> and its names follow, or else a
-        /// thing with the name as its kind, <c>side(inside)</c>.
+        /// thing with the name as its kind, <c>side(inside)</c>. A <paramref name="quoted" /> name is never a function:
+        /// <c>'sign'(left)</c> is a kind.
         /// </summary>
-        Value Called(Value name)
+        Value Called(Value name, bool quoted)
         {
             var failures = _failures;
             var arguments = Arguments();
@@ -1023,17 +1025,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (_token.Keyword == Keyword.On)
                 return Referenced(name, arguments);
 
-            var term = name.Form == ValueForm.Identifier ? ExpressionWords.FunctionTerm(name.Word) : null;
-            return term != null ? Function(name, term, arguments) : Kinded(name, arguments);
+            FunctionKind function;
+            if (!quoted && name.Form == ValueForm.Identifier && Model.Expressions.Function.Named(name.Word, out function)
+                && MathFunctions.Reads(function, _lexer.Version, _lexer.Draft))
+                return Function(name, function, arguments);
+
+            return Kinded(name, arguments);
         }
 
-        /// <summary><c>min(a, b)</c>, <c>max(a, b)</c>, <c>round(a, decimals)</c> or <c>abs(a)</c>, having read the arguments: they, then the function.</summary>
-        Value Function(Value name, string term, Value arguments)
+        /// <summary><c>min(a, b)</c>, <c>round(a, decimals)</c>, <c>sin(a)</c> or another function, having read the arguments: they, then the function.</summary>
+        Value Function(Value name, FunctionKind function, Value arguments)
         {
-            if (term == ExpressionWords.RoundFunction && arguments.Count == 1 && RoundDecimals.Before(_lexer.Version, _lexer.Draft))
+            var term = ExpressionWords.FunctionTerm(function);
+            if (function == FunctionKind.Round && arguments.Count == 1 && RoundDecimals.Before(_lexer.Version, _lexer.Draft))
                 return Expressed(new List<Value> { _reading.Items[arguments.From], new Value(ValueForm.Integer), Value.Operating(term, 2) });
 
-            if (term == ExpressionWords.RoundFunction)
+            if (function == FunctionKind.Round)
             {
                 if (arguments.Count != 2)
                 {
@@ -1050,10 +1057,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
             else
             {
-                var one = term == ExpressionWords.AbsFunction;
-                if (one ? arguments.Count != 1 : arguments.Count < 2)
+                bool more;
+                var least = Model.Expressions.Function.Least(function, out more);
+                if (more ? arguments.Count < least : arguments.Count != least)
                 {
-                    Fail(one ? $"expected one argument for {name.Word}." : $"expected two or more arguments for {name.Word}.");
+                    Fail($"expected {Counted(least)}{(more ? " or more" : "")} argument{(least == 1 ? "" : "s")} for {name.Word}.");
                     return Value.None;
                 }
             }
@@ -1065,6 +1073,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             terms.Add(Value.Operating(term, arguments.Count));
             return Expressed(terms);
         }
+
+        // How a script error says the number count, from one to three.
+        static string Counted(int count) => count == 1 ? "one" : count == 2 ? "two" : "three";
 
         /// <summary>The name <paramref name="token" />, an identifier, spells, remembering the contextual keyword a bare one is spelled as.</summary>
         /// <remarks>A name spelled like a keyword takes the keyword's own spelling, so it makes no string.</remarks>

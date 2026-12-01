@@ -3843,7 +3843,7 @@
     <value>Velg hvem du vil dele denne plantegningen med.</value>
   </data>
   <data name="Sprocket.Term.Expression" xml:space="preserve">
-    <value>En **formel** er en verdi som regnes ut fra [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term), [![](mark:setting)&amp;nbsp;innstillinger](Term.Setting class=term) og [![](mark:state)&amp;nbsp;tilstander](Term.LogicSystemStates class=term), med +, -, × og ÷ og funksjonene min, max, round og abs. Den bygges på sin egen side ved å dra utregninger og verdier på plass. En blokkverdi som leses fra flere blokker settes sammen som summen, gjennomsnittet, den laveste eller den høyeste av dem. Den regnes ut hver gang [steget](Term.Step class=term) som bruker den, kjøres. Lag en med «Formel…», fra en verdis ![](mark:link)&amp;nbsp;lenkemerke eller fra menyen under verdien et steg setter en tilstand til. En formel kan også være betingelsen et hvis eller et `when` sjekker: velg «Formel…» i kildemenyen under hvis, `otherwise if` eller `when`, ved siden av «Blokker…», «Eksisterende plass…» og «Tilstander…». En betingelse bygges av sammenligningene is, is not, is above, is at least, is below og is at most, og av not, and og or, som bare tilbys der. En blokkverdi, innstilling eller tilstand som er på eller av, satt der en betingelse står, sammenlignes med på, og den sammenligningen kan endres som alle andre. I en betingelse kan en blokkverdi som leses fra flere blokker også sjekkes på noen av dem eller på alle. Der på eller av settes i stedet for å sjekkes, som verdien et steg setter en tilstand til, er det én verdi alene: på, av, eller en blokkverdi, innstilling eller tilstand som er på eller av. Ingenting regnes ut der. En verdi som må være fastsatt på forhånd, får ingen: en tilstands startverdi, en innstillings standardverdi og svaret til en [installasjon](Term.Installation class=term).</value>
+    <value>En **formel** er en verdi som regnes ut fra [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term), [![](mark:setting)&amp;nbsp;innstillinger](Term.Setting class=term) og [![](mark:state)&amp;nbsp;tilstander](Term.LogicSystemStates class=term), med +, -, × og ÷ og funksjonene abs, min, max, clamp og sign; round, floor og ceil; sqrt, pow, exp, log og log10; og sin, cos, tan, asin, acos, atan og atan2, som regner i grader. Den bygges på sin egen side ved å dra utregninger og verdier på plass. En blokkverdi som leses fra flere blokker settes sammen som summen, gjennomsnittet, den laveste eller den høyeste av dem. Den regnes ut hver gang [steget](Term.Step class=term) som bruker den, kjøres. Lag en med «Formel…», fra en verdis ![](mark:link)&amp;nbsp;lenkemerke eller fra menyen under verdien et steg setter en tilstand til. En formel kan også være betingelsen et hvis eller et `when` sjekker: velg «Formel…» i kildemenyen under hvis, `otherwise if` eller `when`, ved siden av «Blokker…», «Eksisterende plass…» og «Tilstander…». En betingelse bygges av sammenligningene is, is not, is above, is at least, is below og is at most, og av not, and og or, som bare tilbys der. En blokkverdi, innstilling eller tilstand som er på eller av, satt der en betingelse står, sammenlignes med på, og den sammenligningen kan endres som alle andre. I en betingelse kan en blokkverdi som leses fra flere blokker også sjekkes på noen av dem eller på alle. Der på eller av settes i stedet for å sjekkes, som verdien et steg setter en tilstand til, er det én verdi alene: på, av, eller en blokkverdi, innstilling eller tilstand som er på eller av. Ingenting regnes ut der. En verdi som må være fastsatt på forhånd, får ingen: en tilstands startverdi, en innstillings standardverdi og svaret til en [installasjon](Term.Installation class=term).</value>
   </data>
   <data name="Sprocket.Expression.ReadingAbout" xml:space="preserve">
     <value>Slipp den på en tom plass, og velg så blokker og en av blokkenes [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term). Flere blokker settes alltid sammen: som summen, med mindre du velger gjennomsnitt, laveste eller høyeste.</value>
@@ -3859,6 +3859,54 @@
   </data>
   <data name="Sprocket.Expression.WithoutSignAbout" xml:space="preserve">
     <value>Verdien uten minustegn, så -5 blir 5.</value>
+  </data>
+  <data name="Sprocket.Expression.ClampedAbout" xml:space="preserve">
+    <value>Den første verdien, holdt mellom den andre som laveste og den tredje som høyeste: 12 mellom 0 og 10 gir 10. Er det laveste over det høyeste, får det steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.SignOfAbout" xml:space="preserve">
+    <value>-1 når verdien er under null, 0 når den er null, og 1 når den er over null.</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedDownAbout" xml:space="preserve">
+    <value>Verdien rundet ned til et helt tall: 2,7 gir 2, og -2,3 gir -3.</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedUpAbout" xml:space="preserve">
+    <value>Verdien rundet opp til et helt tall: 2,3 gir 3, og -2,7 gir -2.</value>
+  </data>
+  <data name="Sprocket.Expression.SquareRootAbout" xml:space="preserve">
+    <value>Kvadratroten av verdien: 9 gir 3. Kvadratroten av et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.PowerAbout" xml:space="preserve">
+    <value>Den første verdien opphøyd i den andre: 2 opphøyd i 3 gir 8.</value>
+  </data>
+  <data name="Sprocket.Expression.ExponentialAbout" xml:space="preserve">
+    <value>Tallet e, omtrent 2,718, opphøyd i verdien.</value>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithmAbout" xml:space="preserve">
+    <value>Den naturlige logaritmen til verdien, altså med grunntall e. Null eller et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithmAbout" xml:space="preserve">
+    <value>Logaritmen til verdien med grunntall 10: 1000 gir 3. Null eller et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.SineAbout" xml:space="preserve">
+    <value>Sinus av en vinkel i grader: 90 gir 1.</value>
+  </data>
+  <data name="Sprocket.Expression.CosineAbout" xml:space="preserve">
+    <value>Cosinus av en vinkel i grader: 0 gir 1.</value>
+  </data>
+  <data name="Sprocket.Expression.TangentAbout" xml:space="preserve">
+    <value>Tangens av en vinkel i grader: 45 gir 1. Tangens av 90 eller 270 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcSineAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har sinus lik verdien: 1 gir 90. En verdi under -1 eller over 1 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcCosineAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har cosinus lik verdien: 1 gir 0. En verdi under -1 eller over 1 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har tangens lik verdien: 1 gir 45.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPointAbout" xml:space="preserve">
+    <value>Vinkelen i grader til punktet der den første verdien er hvor langt opp og den andre hvor langt bortover: 1 og 1 gir 45, og 1 og -1 gir 135.</value>
   </data>
   <data name="Sprocket.Expression.AddAbout" xml:space="preserve">
     <value>Legger sammen de to verdiene. Hvis en av dem er en tekst, settes de sammen som tekst.</value>

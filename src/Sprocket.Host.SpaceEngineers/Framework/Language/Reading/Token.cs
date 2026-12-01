@@ -39,5 +39,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         /// <summary>Which of the format's words this is: for a <see cref="TokenKind.Keyword" />, and for a bare identifier spelled like a contextual keyword.</summary>
         public Keyword Keyword { get; private set; }
+
+        /// <summary>Whether this is a name written in single quotes, which is never read as one of the format's words.</summary>
+        public bool IsQuoted { get; private set; }
+
+        /// <summary>This piece, written in single quotes.</summary>
+        public Token Quoted()
+        {
+            var quoted = this;
+            quoted.IsQuoted = true;
+            return quoted;
+        }
     }
 }
