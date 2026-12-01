@@ -162,6 +162,14 @@ sealed class Screen
 
     public bool Shows(string text) => Legible.Contains(text);
 
+    /// <summary>Whether a label on show says <paramref name="text" />, whatever lines it wraps onto.</summary>
+    public bool ShowsLabel(string text) =>
+        Editor.Current.View!.Within().OfType<Lumel.Text.Label>().Any(label => label.IsVisible && label.Text == text);
+
+    /// <summary>Whether a remark on show says <paramref name="plain" />, which writes each name a player gave in quotes: a remark is drawn in pieces, so it is read as the one sentence it is.</summary>
+    public bool ShowsRemark(string plain) =>
+        Editor.Current.View!.Within().OfType<Lumel.Text.RichText>().Any(text => text.IsVisible && Framework.Text.NamedText.Plain(text.Markdown).Contains(plain));
+
     public Drawn Text(string text) => Drawings.First(d => d.IsText && d.Text == text);
 
     /// <summary>Every drawn mark of one kind that is on show, in the order they were asked for.</summary>

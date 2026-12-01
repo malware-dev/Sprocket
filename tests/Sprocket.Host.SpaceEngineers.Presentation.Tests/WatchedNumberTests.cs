@@ -221,12 +221,12 @@ public class WatchedNumberTests
         var missing = SequenceSummary.Checked(rig.Editor.World, rig.Editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Unfilled, missing.Problem);
         Assert.Equal(SequenceFault.Trigger, missing.Step);
-        Assert.Equal("This trigger is missing its by.", SequenceText.Problem(rig.Editor.Texts, missing, sequence));
+        Assert.Equal("This trigger is missing its by.", NamedText.Plain(SequenceText.Problem(rig.Editor.Texts, missing, sequence)));
 
         when.Arguments.Add(Literal.Of("three"));
         var wrong = SequenceSummary.Checked(rig.Editor.World, rig.Editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Mistyped, wrong.Problem);
-        Assert.Equal("This trigger's by doesn't fit.", SequenceText.Problem(rig.Editor.Texts, wrong, sequence));
+        Assert.Equal("This trigger's by doesn't fit.", NamedText.Plain(SequenceText.Problem(rig.Editor.Texts, wrong, sequence)));
     }
 
     /// <summary>A new logic system's trigger picker, with both of the airlock's lights picked and read as <paramref name="reading" /> says.</summary>

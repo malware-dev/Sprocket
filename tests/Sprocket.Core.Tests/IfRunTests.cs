@@ -489,7 +489,7 @@ public class IfRunTests
             Assert.True(a.State.RefusedCount > 0);
             Assert.Null(a.Runner.Watches.Poller(clock, self));
             Assert.Equal("This step needs a mod that isn't installed: malforge.hover_repulsors. The sequence waits for it.",
-                SequenceText.Problem(new Texts(), fault, a.Cycle));
+                NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.Cycle)));
 
             // The refusal says why in the run log, with a reason of its own.
             var lines = new List<string>();

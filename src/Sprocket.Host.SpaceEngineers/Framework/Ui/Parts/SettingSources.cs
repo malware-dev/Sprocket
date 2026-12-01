@@ -71,7 +71,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>Opens the page the value at <paramref name="at" /> in <paramref name="form" />, of <paramref name="type" />, is built on as an expression of <paramref name="system" />, carrying out <paramref name="built" /> once it is put in the form.</summary>
-        public static void Build(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, string type, Action built = null)
+        public static void Build(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, string type, Action built = null, State made = null)
         {
             var held = form.HeldAt(at);
             var setting = form.SettingAt(at);
@@ -81,7 +81,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             {
                 Put(editor, system, form, at, value);
                 built?.Invoke();
-            }));
+            }, made: made));
         }
 
         /// <summary>Has the value at <paramref name="at" /> in <paramref name="form" /> be <paramref name="built" />: an expression held, a setting chosen, or a value of its own.</summary>

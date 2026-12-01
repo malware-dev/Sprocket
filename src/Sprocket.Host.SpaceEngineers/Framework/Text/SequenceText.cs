@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
@@ -167,71 +168,72 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var step = Row(sequence, state.StoppedAt).ToString(CultureInfo.InvariantCulture);
             if (state.StoppedBy == StopCause.Hand)
-                return Template.Fill(texts.SequenceStoppedByHand, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedByHand, NamedText.Value("step", step));
 
             if (state.StoppedBy == StopCause.Trigger)
-                return Template.Fill(texts.SequenceStoppedByTrigger, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedByTrigger, NamedText.Value("step", step));
 
             if (state.StoppedBy == StopCause.Switch)
-                return Template.Fill(texts.SequenceStoppedBySwitch, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedBySwitch, NamedText.Value("step", step));
 
             var system = sequence.System;
             var from = system?.FindSequence(state.StoppedFrom);
-            return Fill(texts.SequenceStoppedBySequence, "step", step, "sequence",
-                from == null ? DefaultName(texts, state.StoppedFrom) : Called(texts, from));
+            return NamedText.Fill(texts.SequenceStoppedBySequence, NamedText.Value("step", step),
+                NamedText.Name("sequence", MarkImages.Sequence, from == null ? DefaultName(texts, state.StoppedFrom) : Called(texts, from)));
         }
 
         /// <summary>What is wrong with <paramref name="sequence" />, letting whatever is at fault speak for itself where it can.</summary>
         public static string Problem(Texts texts, SequenceFault fault, Sequence sequence)
         {
+            var system = sequence?.System;
             if (fault.Problem == SequenceProblem.EmptySlot)
-                return Template.Fill(texts.ProblemEmptySlot, "slot", fault.Which);
+                return NamedText.Fill(texts.ProblemEmptySlot, NamedText.Name("slot", SlotMark(system, fault.Which), fault.Which));
 
             if (fault.AwaitsNamespace)
-                return Template.Fill(texts.ProblemUninstalled, "namespace", fault.Which);
+                return NamedText.Fill(texts.ProblemUninstalled, NamedText.Value("namespace", fault.Which));
 
             if (fault.Problem == SequenceProblem.NeverTriggered)
                 return Unstarted(texts, fault.Unwired, fault.Which);
 
             if (fault.Problem == SequenceProblem.Unable && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockOff, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockOff, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockStalled, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockStalled, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if (fault.Problem == SequenceProblem.Unstarted)
-                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, "state", fault.Which ?? "");
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, NamedText.Name("state", MarkImages.State, fault.Which));
 
             if (fault.Problem == SequenceProblem.Unfilled && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionMissing : texts.ProblemOptionMissing, "name", fault.Which);
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionMissing : texts.ProblemOptionMissing, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.Ambiguous)
-                return Template.Fill(texts.ProblemAmbiguous, "name", fault.Which);
+                return NamedText.Fill(texts.ProblemAmbiguous, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.Mistyped && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionWrong : texts.ProblemOptionWrong, "name", fault.Which);
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionWrong : texts.ProblemOptionWrong, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.PassedOver)
-                return Template.Fill(texts.ProblemPassedOver, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemPassedOver, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if (fault.Problem == SequenceProblem.MissingFacet)
-                return Template.Fill(texts.ProblemMissingScreen, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemMissingScreen, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             // An abort says what its player wrote, and only where nothing was written that it ended the run.
             if (fault.Problem == SequenceProblem.Aborted || fault.Problem == SequenceProblem.AbortedWarning || fault.Problem == SequenceProblem.AbortedProblem)
-                return string.IsNullOrEmpty(fault.Which) ? texts.ProblemAborted : fault.Which;
+                return NamedText.Words(string.IsNullOrEmpty(fault.Which) ? texts.ProblemAborted : fault.Which);
 
             var repair = ProgramRepairs.Of(fault.Problem);
             if (repair != null)
                 return repair.Warning(texts, fault);
 
             if (fault.Problem == SequenceProblem.MissingSource && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemSourceLost, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemSourceLost, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if ((fault.Problem == SequenceProblem.MissingTarget || fault.Problem == SequenceProblem.MissingGate) && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockLost, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockLost, NamedText.Name("block", MarkImages.Block, fault.Which));
 
-            return fault.Because.Exists ? TroubleText.Of(texts, fault.Because, fault.Which) : Problem(texts, fault.Problem);
+            return fault.Because.Exists ? TroubleText.Of(texts, fault.Because, fault.Which) : NamedText.Words(Problem(texts, fault.Problem));
         }
 
         /// <summary>What is wrong with <paramref name="sequence" /> and where, for a line about the whole of its logic system.</summary>
@@ -253,28 +255,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (!string.IsNullOrEmpty(sequence))
             {
                 return row > 0
-                    ? Fill(texts.ProblemAtNamedStep, "step", step, "problem", problem, "sequence", sequence)
-                    : Fill(texts.ProblemInSequence, "problem", problem, "sequence", sequence);
+                    ? NamedText.Fill(texts.ProblemAtNamedStep, NamedText.Value("step", step), NamedText.Inner("problem", problem),
+                        NamedText.Name("sequence", MarkImages.Sequence, sequence))
+                    : NamedText.Fill(texts.ProblemInSequence, NamedText.Inner("problem", problem), NamedText.Name("sequence", MarkImages.Sequence, sequence));
             }
 
-            return row > 0 ? Fill(texts.ProblemAtStep, "step", step, "problem", problem) : problem;
+            return row > 0 ? NamedText.Fill(texts.ProblemAtStep, NamedText.Value("step", step), NamedText.Inner("problem", problem)) : problem;
         }
 
         /// <summary>Why nothing can start a sequence, naming the block whose button it is where that is known.</summary>
         static string Unstarted(Texts texts, Unwired why, string block)
         {
             if (why == Unwired.NoBlock)
-                return texts.ProblemNoBlock;
+                return NamedText.Words(texts.ProblemNoBlock);
             if (why == Unwired.NoMoment)
                 return string.IsNullOrEmpty(block)
-                    ? texts.ProblemNoMoment
-                    : Template.Fill(texts.ProblemNoMomentOf, "block", block);
+                    ? NamedText.Words(texts.ProblemNoMoment)
+                    : NamedText.Fill(texts.ProblemNoMomentOf, NamedText.Name("block", MarkImages.Block, block));
             if (string.IsNullOrEmpty(block))
-                return texts.ProblemNeverTriggered;
+                return NamedText.Words(texts.ProblemNeverTriggered);
             if (why == Unwired.Cleared || why == Unwired.Taken)
-                return Template.Fill(texts.ProblemButtonChanged, "block", block);
+                return NamedText.Fill(texts.ProblemButtonChanged, NamedText.Name("block", MarkImages.Block, block));
 
-            return Template.Fill(texts.ProblemUnset, "block", block);
+            return NamedText.Fill(texts.ProblemUnset, NamedText.Name("block", MarkImages.Block, block));
         }
 
         /// <summary>How <paramref name="fault" /> is marked where it is shown.</summary>
@@ -296,102 +299,107 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var sequence = halt == null ? null : system?.FindSequence(halt.Sequence);
             return Stopped(texts, halt, sequence != null && sequence.HasName ? sequence.Name : "", halt == null ? 0 : Row(sequence, halt.Step),
-                restored);
+                restored, system);
         }
 
         /// <summary>
         /// Why Sprocket switched a logic system off, or one of it, as <paramref name="halt" /> recorded it: in the sequence
         /// called <paramref name="sequence" />, or one with no name where it is empty, at the step whose row is
-        /// <paramref name="row" />, or none where it is 0, and that a lost block is back where <paramref name="restored" />.
+        /// <paramref name="row" />, or none where it is 0, and that a lost block is back where <paramref name="restored" />; a
+        /// slot of <paramref name="system" />, where it is given, is named with the mark of what it holds.
         /// </summary>
-        public static string Stopped(Texts texts, Halt halt, string sequence, int row, bool restored)
+        public static string Stopped(Texts texts, Halt halt, string sequence, int row, bool restored, AutomationSystem system = null)
         {
             if (halt == null || halt.Problem == SequenceProblem.None)
-                return texts.StoppedUnknown;
+                return NamedText.Words(texts.StoppedUnknown);
 
             var step = row.ToString(CultureInfo.InvariantCulture);
             var reason = restored && Lost(halt)
-                ? Template.Fill(texts.StoppedBlockRestored, "block", halt.Block)
+                ? NamedText.Fill(texts.StoppedBlockRestored, NamedText.Name("block", MarkImages.Block, halt.Block))
                 : halt.Because.Exists
                     ? TroubleText.Of(texts, halt.Because, halt.Block)
-                    : Because(texts, halt.Problem, halt.Block);
+                    : Because(texts, halt.Problem, halt.Block, system);
 
             if (string.IsNullOrEmpty(sequence))
-                return row > 0 ? Fill(texts.StoppedAtStep, "step", step, "reason", reason) : Template.Fill(texts.StoppedPlain, "reason", reason);
+                return row > 0
+                    ? NamedText.Fill(texts.StoppedAtStep, NamedText.Value("step", step), NamedText.Inner("reason", reason))
+                    : NamedText.Fill(texts.StoppedPlain, NamedText.Inner("reason", reason));
 
+            var named = NamedText.Name("sequence", MarkImages.Sequence, sequence);
             return row > 0
-                ? Fill(texts.StoppedAtStepOf, "step", step, "reason", reason, "sequence", sequence)
-                : Fill(texts.StoppedIn, "reason", reason, "sequence", sequence);
+                ? NamedText.Fill(texts.StoppedAtStepOf, NamedText.Value("step", step), NamedText.Inner("reason", reason), named)
+                : NamedText.Fill(texts.StoppedIn, NamedText.Inner("reason", reason), named);
         }
 
-        static string Because(Texts texts, SequenceProblem problem, string block)
+        /// <summary>Why a run stopped for <paramref name="problem" />, naming <paramref name="block" />, a block, slot, state or message, where the problem has one.</summary>
+        static string Because(Texts texts, SequenceProblem problem, string block, AutomationSystem system)
         {
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.EmptySlot)
-                return Template.Fill(texts.StoppedEmptySlot, "slot", block);
+                return NamedText.Fill(texts.StoppedEmptySlot, NamedText.Name("slot", SlotMark(system, block), block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.NeverTriggered)
-                return Template.Fill(texts.StoppedButtonFailed, "block", block);
+                return NamedText.Fill(texts.StoppedButtonFailed, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && (problem == SequenceProblem.MissingTarget || problem == SequenceProblem.MissingGate
                     || problem == SequenceProblem.MissingSource))
-                return Template.Fill(texts.StoppedBlockGone, "block", block);
+                return NamedText.Fill(texts.StoppedBlockGone, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Adrift)
-                return Template.Fill(texts.StoppedBlockReplaced, "block", block);
+                return NamedText.Fill(texts.StoppedBlockReplaced, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Unfilled)
-                return Template.Fill(texts.StoppedOptionMissing, "name", block);
+                return NamedText.Fill(texts.StoppedOptionMissing, NamedText.Value("name", block));
             if (problem == SequenceProblem.Unstarted)
-                return Template.Fill(texts.StoppedUnstarted, "state", block ?? "");
+                return NamedText.Fill(texts.StoppedUnstarted, NamedText.Name("state", MarkImages.State, block ?? ""));
             if (problem == SequenceProblem.Ambiguous)
-                return Template.Fill(texts.StoppedAmbiguous, "name", block);
+                return NamedText.Fill(texts.StoppedAmbiguous, NamedText.Value("name", block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Mistyped)
-                return Template.Fill(texts.StoppedOptionWrong, "name", block);
+                return NamedText.Fill(texts.StoppedOptionWrong, NamedText.Value("name", block));
             if (problem == SequenceProblem.MissingFacet)
-                return Template.Fill(texts.StoppedMissingScreen, "block", block);
+                return NamedText.Fill(texts.StoppedMissingScreen, NamedText.Name("block", MarkImages.Block, block));
             if (problem == SequenceProblem.AbortedProblem)
-                return string.IsNullOrEmpty(block) ? texts.StoppedAborted : block;
+                return NamedText.Words(string.IsNullOrEmpty(block) ? texts.StoppedAborted : block);
 
             if (problem == SequenceProblem.NeverTriggered)
-                return texts.StoppedNeverTriggered;
+                return NamedText.Words(texts.StoppedNeverTriggered);
             if (problem == SequenceProblem.MissingSource)
-                return texts.StoppedMissingSource;
+                return NamedText.Words(texts.StoppedMissingSource);
             if (problem == SequenceProblem.MissingTarget)
-                return texts.StoppedMissingTarget;
+                return NamedText.Words(texts.StoppedMissingTarget);
             if (problem == SequenceProblem.MissingGate)
-                return texts.StoppedMissingGate;
+                return NamedText.Words(texts.StoppedMissingGate);
             if (problem == SequenceProblem.Unoffered)
-                return texts.StoppedUnoffered;
+                return NamedText.Words(texts.StoppedUnoffered);
             if (problem == SequenceProblem.Unfilled)
-                return texts.StoppedUnfilled;
+                return NamedText.Words(texts.StoppedUnfilled);
             if (problem == SequenceProblem.Mistyped)
-                return texts.StoppedMistyped;
+                return NamedText.Words(texts.StoppedMistyped);
             if (problem == SequenceProblem.Circular)
-                return texts.StoppedCircular;
+                return NamedText.Words(texts.StoppedCircular);
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Unable)
-                return Template.Fill(texts.StoppedBlockOff, "block", block);
+                return NamedText.Fill(texts.StoppedBlockOff, NamedText.Name("block", MarkImages.Block, block));
             if (problem == SequenceProblem.Unable)
-                return texts.StoppedUnable;
+                return NamedText.Words(texts.StoppedUnable);
             if (problem == SequenceProblem.Adrift)
-                return texts.StoppedAdrift;
+                return NamedText.Words(texts.StoppedAdrift);
             if (problem == SequenceProblem.NothingToAverage)
-                return texts.StoppedNothingToAverage;
+                return NamedText.Words(texts.StoppedNothingToAverage);
             if (problem == SequenceProblem.DividedByZero)
-                return texts.StoppedDividedByZero;
+                return NamedText.Words(texts.StoppedDividedByZero);
             if (problem == SequenceProblem.NoValue)
-                return texts.StoppedNoValue;
+                return NamedText.Words(texts.StoppedNoValue);
             if (problem == SequenceProblem.ManyBlocks)
-                return texts.StoppedManyBlocks;
+                return NamedText.Words(texts.StoppedManyBlocks);
             if (problem == SequenceProblem.Overflowed)
-                return texts.StoppedOverflowed;
+                return NamedText.Words(texts.StoppedOverflowed);
 
-            return texts.StoppedFailed;
+            return NamedText.Words(texts.StoppedFailed);
         }
 
-        static string Fill(string template, string name, string value, string other, string said)
+        /// <summary>The mark of what the slot <paramref name="slot" /> of <paramref name="system" /> holds: a setting's, or a block's; none where the system is not known.</summary>
+        public static string SlotMark(AutomationSystem system, string slot)
         {
-            return Template.Fill(Template.Fill(template, name, value), other, said);
-        }
+            var part = system?.FindPart(slot ?? "");
+            if (part == null)
+                return null;
 
-        static string Fill(string template, string name, string value, string other, string said, string last, string lastSaid)
-        {
-            return Template.Fill(Fill(template, name, value, other, said), last, lastSaid);
+            return part.IsSetting ? MarkImages.Setting : MarkImages.Block;
         }
 
         /// <summary>The number a step's row shows, or 0 where there is none.</summary>

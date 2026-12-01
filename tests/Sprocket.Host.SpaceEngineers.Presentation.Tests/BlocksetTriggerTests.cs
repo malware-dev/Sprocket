@@ -43,7 +43,7 @@ public class BlocksetTriggerTests
 
         var sequence = SystemSummary.Failing(sim.Editor.Runner, system, system.Instances[1], out var fault);
         Assert.Equal(SequenceProblem.EmptySlot, fault.Problem);
-        Assert.EndsWith("Fill it on the installation panel.", SequenceText.Failing(new Texts(), fault, sequence!));
+        Assert.EndsWith("Fill it on the installation panel.", NamedText.Plain(SequenceText.Failing(new Texts(), fault, sequence!)));
     }
 
     /// <summary>

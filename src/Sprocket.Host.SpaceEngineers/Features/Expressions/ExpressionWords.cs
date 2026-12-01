@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 {
@@ -38,6 +39,36 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }
 
             return type;
+        }
+
+        /// <summary>What a value of the type the language names <paramref name="type" /> is, as a sentence says it: "a whole number", "text".</summary>
+        public static string KindIs(Texts texts, string type)
+        {
+            switch (type)
+            {
+                case "flag": return texts.ExpressionIsFlag;
+                case "integer": return texts.ExpressionIsInteger;
+                case "real": return texts.ExpressionIsReal;
+                case "duration": return texts.ExpressionIsDuration;
+                case "text": return texts.ExpressionIsText;
+            }
+
+            return Template.Fill(texts.ExpressionIsChoice, "type", type);
+        }
+
+        /// <summary>What a place holding the type the language names <paramref name="type" /> can hold, as a sentence says it: "whole numbers", "text".</summary>
+        public static string KindsHeld(Texts texts, string type)
+        {
+            switch (type)
+            {
+                case "flag": return texts.ExpressionHoldsFlag;
+                case "integer": return texts.ExpressionHoldsInteger;
+                case "real": return texts.ExpressionHoldsReal;
+                case "duration": return texts.ExpressionHoldsDuration;
+                case "text": return texts.ExpressionHoldsText;
+            }
+
+            return Template.Fill(texts.ExpressionHoldsChoice, "type", type);
         }
 
         /// <summary>What a box of <paramref name="kind" /> and its piece in the tray are written with.</summary>

@@ -52,5 +52,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
 
             return level == NoticeLevel.Warning ? Styles.WarningLine : plain;
         }
+
+        /// <summary>The style of a remark written as rich text at <paramref name="level" /> on a line of its own, on its ground, or <paramref name="plain" /> for a note.</summary>
+        public static IStyle<RichText> Line(NoticeLevel level, IStyle<RichText> plain)
+        {
+            if (level == NoticeLevel.Problem)
+                return Styles.ProblemRemarkLine;
+
+            return level == NoticeLevel.Warning ? Styles.WarningRemarkLine : plain;
+        }
     }
 }

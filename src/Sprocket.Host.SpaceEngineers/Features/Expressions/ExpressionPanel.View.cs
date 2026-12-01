@@ -17,7 +17,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         HStack _board;
         Button _optimize;
         Label _optimized;
-        Label _why;
+        RichText _why;
         Label _now;
 
         /// <summary>
@@ -72,7 +72,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     new Label { Style = Styles.Detail, Align = Align.Center }.As(out _optimized)
                 }
             });
-            Children.Add(new Label { Style = Styles.Problem, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _why));
+            Children.Add(new RichText { Style = Styles.ProblemRemark, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _why));
             Children.Add(new Label { Style = Styles.ValueLabel }.As(out _now));
         }
     }

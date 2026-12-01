@@ -57,7 +57,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             _typedHeading.Text = texts.ExpressionTyped;
             _values.Text = texts.ExpressionCurrentValues;
             _binWords.Text = texts.ExpressionBin;
-            _bin.Tip = CodexTip.For(null, texts.Codex.ExpressionBinAbout);
+            _bin.Tip = CodexTip.For(null, texts.Codex.ExpressionBinAbout, true);
             for (var i = 0; i < ExpressionOffers.Calculations.Count; i++)
                 Word(_operators, i, ExpressionWords.Symbol(texts, ExpressionOffers.Calculations[i]), ExpressionWords.About(texts, ExpressionOffers.Calculations[i]));
 
@@ -77,7 +77,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// says a condition is built, no box at all where <paramref name="single" /> says the value is one alone, and a shelf
         /// only while it holds a piece.
         /// </summary>
-        public void Offer(AutomationSystem system, KindClass usable, ITypeScope types, bool tests, bool single)
+        public void Offer(AutomationSystem system, KindClass usable, ITypeScope types, bool tests, bool single, State made = null)
         {
             for (var i = 0; i < ExpressionOffers.Calculations.Count; i++)
                 _operators.Children[i].IsVisible = !single && ExpressionOffers.Offers(ExpressionOffers.Calculations[i], usable, types);
@@ -89,7 +89,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 _typed.Children[i].IsVisible = (ExpressionOffers.Typables[i] & usable) != KindClass.None;
 
             PieceFor(ValueSource.Setting).IsVisible = ExpressionOffers.Settings(system, usable, types).Count > 0;
-            PieceFor(ValueSource.State).IsVisible = ExpressionOffers.States(system, usable, types).Count > 0;
+            PieceFor(ValueSource.State).IsVisible = ExpressionOffers.States(system, usable, types, made).Count > 0;
             _operators.Parent.IsVisible = AnyShown(_operators);
             _conditions.Parent.IsVisible = AnyShown(_conditions);
             _typed.Parent.IsVisible = AnyShown(_typed);
@@ -100,7 +100,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             var piece = (HStack)pieces.Children[at];
             ((Label)piece.Children[1]).Text = words;
-            piece.Tip = CodexTip.For(null, tip);
+            piece.Tip = CodexTip.For(null, tip, true);
         }
 
         static bool AnyShown(Flow pieces)

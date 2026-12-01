@@ -97,7 +97,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (asks)
             {
                 _runs.IsOn = !Stops;
-                _runs.Tip = CodexTip.For(null, Stops ? texts.Codex.PickStopAbout : texts.Codex.PickRunAbout);
+                _runs.Tip = CodexTip.For(null, Stops ? texts.Codex.PickStopAbout : texts.Codex.PickRunAbout, true);
             }
 
             _keys.Clear();

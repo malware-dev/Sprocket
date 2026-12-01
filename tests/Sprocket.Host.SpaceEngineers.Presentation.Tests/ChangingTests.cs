@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -187,7 +188,7 @@ public class ChangingTests
         var screen = WithOne();
 
         // Only the trigger it was made with so far, and nothing to walk forward.
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(screen.Editor.Says(0))), screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(screen.Editor.Says(0))), NamedText.Plain(screen.Editor.Steps().UndoText));
         Assert.Null(screen.Editor.Steps().Redo);
 
         screen.Editor.PressWhen(0);
@@ -198,7 +199,7 @@ public class ChangingTests
         screen.Run(2);
 
         var changed = Filled.With(screen.Editor.Texts.ChangeWhen, "thing", SentenceText.Short(screen.Editor.Says(0)));
-        Assert.Equal(changed, screen.Editor.Steps().UndoText);
+        Assert.Equal(changed, NamedText.Plain(screen.Editor.Steps().UndoText));
 
         screen.Editor.Steps().Undo!.Execute();
         screen.Run(2);
@@ -208,7 +209,7 @@ public class ChangingTests
         Assert.Equal("When signal slot 1 button 1 is pressed", screen.Editor.Says(0));
 
         // And forward again, into the same change rather than a rebuilt one that reads the same.
-        Assert.Equal(changed, screen.Editor.Steps().RedoText);
+        Assert.Equal(changed, NamedText.Plain(screen.Editor.Steps().RedoText));
         screen.Editor.Steps().Redo!.Execute();
         screen.Run(2);
 
@@ -239,7 +240,7 @@ public class ChangingTests
         screen.Run(2);
 
         Assert.Single(screen.Editor.Triggers());
-        Assert.Equal(deleted, screen.Editor.Steps().UndoText);
+        Assert.Equal(deleted, NamedText.Plain(screen.Editor.Steps().UndoText));
 
         screen.Editor.Steps().Undo!.Execute();
         screen.Run(2);
@@ -279,7 +280,7 @@ public class ChangingTests
         screen.Run(2);
 
         // The way back goes on from the step before it.
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeRenameSystem, "was", "Logic system 1", "now", "Airlock"), screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeRenameSystem, "was", "\"Logic system 1\"", "now", "\"Airlock\""), NamedText.Plain(screen.Editor.Steps().UndoText));
 
         // And the trigger is left as the game left it.
         Assert.Same(trigger, System(screen).Triggers[0]);
@@ -440,8 +441,8 @@ public class ChangingTests
 
         Assert.Single(System(screen).Triggers);
         Assert.Equal("When signal slot 1 button 1 is pressed", screen.Editor.Says(0));
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeTakeOver, "thing", SentenceText.Short(screen.Editor.Says(0)), "place", "Airlock"),
-            screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeTakeOver, "thing", SentenceText.Short(screen.Editor.Says(0)), "place", "\"Airlock\""),
+            NamedText.Plain(screen.Editor.Steps().UndoText));
 
 
         screen.Editor.Steps().Undo!.Execute();

@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using VRageMath;
 using Xunit;
@@ -16,7 +17,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </remarks>
 public class ParkedTests
 {
-    const string Why = "Stopped at step 1 of Sequence 1: Airlock Inner Door was lost but is now restored.";
+    const string Why = "Stopped at step 1 of \"Sequence 1\": \"Airlock Inner Door\" was lost but is now restored.";
 
     static Screen WithOneStopped()
     {
@@ -47,9 +48,9 @@ public class ParkedTests
         var screen = WithOneStopped();
         var row = screen.Editor.RootRows()[0];
 
-        Assert.Equal(Why, row.Problem);
+        Assert.Equal(Why, NamedText.Plain(row.Problem));
         Assert.True(row.Parked);
-        Assert.True(screen.Shows(Why), "the row does not say why it was switched off");
+        Assert.True(screen.ShowsRemark(Why), "the row does not say why it was switched off");
         Assert.True(Washed(screen, Palette.NoticeWash), "a system Sprocket switched off has no ground");
     }
 
@@ -71,7 +72,7 @@ public class ParkedTests
         screen.Editor.PressRow(0);
         screen.Run(120);
 
-        Assert.True(screen.Shows(Why), "the logic system screen does not say why it was switched off");
+        Assert.True(screen.ShowsRemark(Why), "the logic system screen does not say why it was switched off");
     }
 
     /// <summary>Switching it on takes the ground and the words away.</summary>
@@ -86,7 +87,7 @@ public class ParkedTests
         Assert.Null(screen.Editor.Program.Systems[0].First!.Halt);
         Assert.False(screen.Editor.RootRows()[0].Parked);
         Assert.Equal("", screen.Editor.RootRows()[0].Problem);
-        Assert.False(screen.Shows(Why), "the words stayed after it was switched on");
+        Assert.False(screen.ShowsRemark(Why), "the words stayed after it was switched on");
     }
 
     /// <summary>A system Sprocket did not switch off says nothing about it: its switch already does.</summary>

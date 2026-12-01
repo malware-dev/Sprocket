@@ -43,6 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             BannerIcon = Fours(body * 1.25f);
 
             Sentence = Line(body);
+            Said = Rich(body);
             Name = Line(big);
             Label = Line(small);
             Mark = new GlyphStyle { Base = { Font = Symbols.Font, FontSize = big } };
@@ -90,6 +91,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A sentence, from the top of its capitals to its baseline.</summary>
         public IStyle<Label> Sentence { get; }
 
+        /// <summary>A sentence with names a player gave in it, each after its mark and in bold, its line as <see cref="Sentence" /> pads it.</summary>
+        public IStyle<RichText> Said { get; }
+
         /// <summary>A name, from the top of its capitals to its baseline.</summary>
         public IStyle<Label> Name { get; }
 
@@ -136,6 +140,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             var top = Fours(size * TextSizes.CapTop);
             var bottom = Fours(size * (1f - TextSizes.Baseline));
             return new LabelStyle { Base = { Font = MyFontEnum.White, FontSize = size, Padding = new Thickness(0f, -top, 0f, -bottom) } };
+        }
+
+        static IStyle<RichText> Rich(float size)
+        {
+            var top = Fours(size * TextSizes.CapTop);
+            var bottom = Fours(size * (1f - TextSizes.Baseline));
+            return new RichTextStyle { Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, FontSize = size, Padding = new Thickness(0f, -top, 0f, -bottom) } };
         }
 
         static float Fours(float size)

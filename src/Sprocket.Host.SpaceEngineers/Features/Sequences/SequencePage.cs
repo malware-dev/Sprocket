@@ -18,7 +18,6 @@ using System.Collections.Generic;
 using Lumel;
 using Lumel.Input;
 using Lumel.Layout;
-using Lumel.Text;
 using Run = Sprocket.Host.SpaceEngineers.Framework.Model.Run;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Sequences
@@ -155,10 +154,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         public string LockedText => Editable
             ? ""
             : Editor.Holder != null
-                ? Template.Fill(Editor.Texts.SequenceHeld, "holder", Editor.Holder)
+                ? NamedText.Fill(Editor.Texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
                 : _cleaning
-                    ? Editor.Texts.SequenceCleaning
-                    : Template.Fill(Editor.Texts.SystemLocked, "name", _sequence.System.Name);
+                    ? NamedText.Words(Editor.Texts.SequenceCleaning)
+                    : NamedText.Fill(Editor.Texts.SystemLocked, NamedText.Name("name", MarkImages.LogicSystem, _sequence.System.Name));
 
         /// <summary>The line saying what the sequence is doing.</summary>
         public SequenceBar Bar => _bar;
@@ -189,6 +188,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return null;
 
             return _sequence.System == null ? expression.Written : ExpressionShown.Of(Editor, _sequence.System, expression);
+        }
+
+        IList<Mention> Pieces(Expression expression)
+        {
+            return expression == null || _sequence.System == null ? null : ExpressionShown.Pieces(Editor, _sequence.System, expression);
         }
 
         /// <inheritdoc />
@@ -303,7 +307,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             }
 
             var status = SequenceSummary.Status(_sequence, state);
-            _bar.Status = status == SequenceStatus.Stopped ? _account.CalledOff(texts, state) : SequenceText.Status(texts, status);
+            _bar.Status = status == SequenceStatus.Stopped ? _account.CalledOff(texts, state) : NamedText.Words(SequenceText.Status(texts, status));
             _bar.JustRan = state != null && state.LastFiredTick >= 0 && tick - state.LastFiredTick < JustRanTicks;
             _bar.LastRun = Editor.Ago.Said(SequenceSummary.TicksSinceRun(state, tick));
             _bar.Skipped = _account.Skips(texts, state?.SkippedCount ?? 0, state?.RefusedCount ?? 0, state?.HeldBy);
@@ -376,14 +380,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var editable = Editable;
             _add.Show(new AddOption(texts.SequenceStep, null, Last(texts)));
             _locked.IsVisible = !editable;
-            _locked.Text = LockedText;
+            _locked.Markdown = LockedText;
 
             var locked = editable
                 ? ""
                 : Editor.Holder != null
-                    ? Template.Fill(texts.SequenceHeld, "holder", Editor.Holder)
+                    ? NamedText.Fill(texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
                     : _cleaning
-                        ? texts.SequenceCleaning
+                        ? NamedText.Words(texts.SequenceCleaning)
                         : texts.Codex.SystemTurnOffToEdit;
 
             var ends = new Dictionary<Step, object>();
@@ -455,7 +459,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 row.Slots.Clear();
                 Word(row, step);
                 foreach (var slot in row.Slots)
-                    (slot as ArgumentsSlot)?.ShowExpressions(Shown);
+                    (slot as ArgumentsSlot)?.ShowExpressions(Shown, Pieces);
 
                 row.Deletes = closes ? null : Changes(CommandKind.DeleteStep, () => _stepwork.Remove(index));
                 row.Copies = closes || handler || branch && Kind(step) != StepKind.OtherwiseIf
@@ -646,7 +650,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 // A condition that is an expression reads as it does, and opens its builder.
                 var worked = branch.Test as ExpressionTest;
                 if (worked != null)
-                    row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What))));
+                    row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What)), worked.Condition));
 
                 return;
             }

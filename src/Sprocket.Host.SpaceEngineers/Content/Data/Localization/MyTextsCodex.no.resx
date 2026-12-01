@@ -180,7 +180,7 @@
     <value>Start et nytt [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) på denne [konstruksjonen](Term.Construct class=term).</value>
   </data>
   <data name="Sprocket.Systems.OpenInstanceAbout" xml:space="preserve">
-    <value>Åpne [installasjonspanelet](Term.InstallationPanel class=term) for **{name}**.</value>
+    <value>Åpne [installasjonspanelet](Term.InstallationPanel class=term) for {name}.</value>
   </data>
   <data name="Sprocket.Systems.MakeBlueprintAbout" xml:space="preserve">
     <value>Lagre en kopi av dette [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) i [biblioteket](Term.Library class=term) som en [![](mark:blueprint)&amp;nbsp;plantegning](Term.Blueprint class=term).</value>
@@ -195,10 +195,10 @@
     <value>Oppdater [![](mark:blueprint)&amp;nbsp;plantegningen](Term.Blueprint class=term) fra [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) på denne [konstruksjonen](Term.Construct class=term).</value>
   </data>
   <data name="Sprocket.Systems.EditBlueprint" xml:space="preserve">
-    <value>Åpner editoren for [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) **{name}**.</value>
+    <value>Åpner editoren for [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) {name}.</value>
   </data>
   <data name="Sprocket.Systems.AddAnotherAbout" xml:space="preserve">
-    <value>Installer [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) **{name}** på et annet sett med blokker.</value>
+    <value>Installer [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) {name} på et annet sett med blokker.</value>
   </data>
   <data name="Sprocket.Slot.UseBlockAbout" xml:space="preserve">
     <value>Blokken denne plassen hadde, er borte, og denne har samme navn. Velger du den, blir den plassens blokk.</value>
@@ -242,7 +242,7 @@
     <value>Kopier denne sekvensen. Kopien starter avslått.</value>
   </data>
   <data name="Sprocket.System.OpenSequence" xml:space="preserve">
-    <value>Åpne **{name}** for å se og endre [stegene](Term.Step class=term).</value>
+    <value>Åpne {name} for å se og endre [stegene](Term.Step class=term).</value>
   </data>
   <data name="Sprocket.Trigger.Delete" xml:space="preserve">
     <value>Slett denne utløseren</value>

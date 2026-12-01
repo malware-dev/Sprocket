@@ -60,7 +60,7 @@ public class MissingPartsEditorTests
         var held = SequenceSummary.Checked(editor.World, editor.Runner.Bindings, reading, system.First);
         Assert.Equal(SequenceProblem.Unstarted, held.Problem);
         Assert.Equal(1, held.Step);
-        Assert.Equal("This step reads count, which has no starting value yet.", SequenceText.Problem(editor.Texts, held, reading));
+        Assert.Equal("This step reads \"count\", which has no starting value yet.", NamedText.Plain(SequenceText.Problem(editor.Texts, held, reading)));
 
         var other = system.FindSequence(2)!;
         Assert.NotEqual(SequenceProblem.Unstarted, SequenceSummary.Checked(editor.World, editor.Runner.Bindings, other, system.First).Problem);
@@ -78,7 +78,7 @@ public class MissingPartsEditorTests
         var held = SequenceSummary.Checked(editor.World, editor.Runner.Bindings, started, system.First);
         Assert.Equal(SequenceProblem.Unstarted, held.Problem);
         Assert.Equal(SequenceFault.Trigger, held.Step);
-        Assert.Equal("This trigger reads count, which has no starting value yet.", SequenceText.Problem(editor.Texts, held, started));
+        Assert.Equal("This trigger reads \"count\", which has no starting value yet.", NamedText.Plain(SequenceText.Problem(editor.Texts, held, started)));
     }
 
     /// <summary>The state's own row says it has no starting value yet, on a problem's ground.</summary>
@@ -114,7 +114,7 @@ public class MissingPartsEditorTests
         var system = editor.Program.Systems[0];
         var fault = SequenceSummary.Checked(editor.World, editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Unfilled, fault.Problem);
-        Assert.Equal("This step is missing something it needs.", SequenceText.Problem(editor.Texts, fault, sequence));
+        Assert.Equal("This step is missing something it needs.", NamedText.Plain(SequenceText.Problem(editor.Texts, fault, sequence)));
     }
 
     /// <summary>Every trigger opens on the logic system's page.</summary>

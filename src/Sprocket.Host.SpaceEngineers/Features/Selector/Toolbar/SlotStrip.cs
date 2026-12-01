@@ -32,7 +32,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
         readonly Texts _texts;
         readonly HStack _pages;
         readonly HStack _row;
-        readonly Label _says;
+        readonly RichText _says;
         readonly List<Button> _tabs = new List<Button>();
         readonly List<ZStack> _squares = new List<ZStack>();
         readonly List<Image> _pictures = new List<Image>();
@@ -58,7 +58,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
             Content = line;
             body.Children.Add(new HStack { Base = { Spacing = Gaps.Within } }.As(out _pages));
             body.Children.Add(new HStack { Base = { Spacing = Gaps.Within } }.As(out _row));
-            body.Children.Add(new Label { Style = Styles.ValueLabel, TextWrapping = TextWrapping.Wrap }.As(out _says));
+            body.Children.Add(new RichText { Style = Styles.ValueRemark }.As(out _says));
             IsOpen = true;
         }
 
@@ -68,8 +68,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
         /// <summary>The page whose slots are on show, counted from 1.</summary>
         public int Page => _page;
 
-        /// <summary>The line under the slots, saying which is chosen and what it holds.</summary>
-        public string Line => _says.Text;
+        /// <summary>The line under the slots as Markdown, saying which is chosen and what it holds.</summary>
+        public string Line => _says.Markdown ?? "";
 
         /// <summary>What the slot at <paramref name="page" /> and <paramref name="slot" /> holds, each counted from 1.</summary>
         public SlotHeld HeldAt(int page, int slot) => Held(page, slot);
@@ -187,25 +187,24 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
 
             if (_chosenSlot < 1)
             {
-                _says.Text = "";
+                _says.Markdown = "";
                 return;
             }
 
             var chosen = Held(_chosenPage, _chosenSlot);
-            var says = !chosen.Holds ? _texts.SlotFree
-                : chosen.Lines.Count > 1 ? $"{chosen.Says} {Template.Fill(_texts.SlotMore, "count", Number(chosen.Lines.Count - 1))}"
+            var says = !chosen.Holds ? NamedText.Words(_texts.SlotFree)
+                : chosen.Lines.Count > 1 ? chosen.Says + " " + NamedText.Fill(_texts.SlotMore, NamedText.Value("count", Number(chosen.Lines.Count - 1)))
                 : chosen.Says;
-            var line = _pageCount > 1
-                ? Template.Fill(Template.Fill(_texts.SlotOnPage, "page", Number(_chosenPage)), "slot", Number(_chosenSlot))
-                : Template.Fill(_texts.SlotAlone, "slot", Number(_chosenSlot));
-            _says.Text = Template.Fill(line, "held", says);
+            _says.Markdown = _pageCount > 1
+                ? NamedText.Fill(_texts.SlotOnPage, NamedText.Value("page", Number(_chosenPage)), NamedText.Value("slot", Number(_chosenSlot)), NamedText.Inner("held", says))
+                : NamedText.Fill(_texts.SlotAlone, NamedText.Value("slot", Number(_chosenSlot)), NamedText.Inner("held", says));
         }
 
         /// <summary>A slot's tip: its label where somebody gave it one, over what it holds on each block, a line each.</summary>
         string Tipped(SlotHeld held)
         {
             var tip = string.Join("\n", held.Lines);
-            return held.Label.Length == 0 ? tip : $"{Template.Fill(_texts.SlotLabel, "label", held.Label)}\n{tip}";
+            return held.Label.Length == 0 ? tip : NamedText.Fill(_texts.SlotLabel, NamedText.Name("label", null, held.Label)) + "\n" + tip;
         }
 
         SlotHeld Held(int page, int slot)

@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
@@ -39,6 +40,81 @@ public class StateEditingTests
 
     /// <summary>The airlock with a sequence that sets where.</summary>
     const string Setting = Head + "    sequence 1 {\n        set where to outside\n    }\n}\n";
+
+    /// <summary>A blueprint with a flag setting and a sequence with no steps yet.</summary>
+    const string Armed = "sprocket 3 alpha 4\n\n"
+        + "system blueprint \"6d1e4b2a-8c3f-4a7e-9b15-2e7c9a4f1d63\" as Malware.Alarm\n{\n"
+        + "    optional slot Armed expects flag = on\n\n"
+        + "    sequence 1 {\n    }\n}\n";
+
+    /// <summary>
+    /// In a blueprint, what a state made new in the selector is set to has the mark a value has there, offering the settings
+    /// that hold what it holds; the one chosen is what the step sets it to.
+    /// </summary>
+    [Fact]
+    public void ANewStateInABlueprintIsSetToASetting()
+    {
+        var screen = OnSequence(Armed, out var sequence);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, editor.Texts.PickNewState);
+        Page(screen).Head.Fields[0].Text = "alarm";
+        screen.Run(1);
+        var form = Page(screen).Form;
+        var at = form.Count - 1;
+        form.MarkOf(at)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("Armed");
+        screen.Run(1);
+        Assert.Equal("Armed", form.SettingAt(at));
+        Assert.Equal("Set alarm to Armed", editor.Screen.Title());
+        editor.PressPrimary();
+        screen.Run(1);
+
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("alarm", set.State);
+        Assert.True(set.Value.IsSetting);
+        Assert.Equal("Armed", set.Value.Text);
+    }
+
+    /// <summary>A state made new in the selector can be used in the expression it is set to, before it is made.</summary>
+    [Fact]
+    public void ANewStateIsOfferedInItsOwnExpression()
+    {
+        var screen = OnSequence(Armed, out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, editor.Texts.PickNewState);
+        Page(screen).Head.Fields[0].Text = "alarm";
+        screen.Run(1);
+        var form = Page(screen).Form;
+        form.MarkOf(form.Count - 1)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.ValueExpression);
+        screen.Run(2);
+
+        var panel = Assert.IsType<ExpressionPage>(editor.Current).Panel;
+        Assert.Empty(editor.Program.Systems[0].States);
+        Assert.True(panel.Tray.PieceFor(ValueSource.State).IsVisible, "the state being made is not offered");
+    }
+
+    /// <summary>What a state of choices is set to in the selector has no mark, as an action's option of words has none.</summary>
+    [Fact]
+    public void AStateOfChoicesIsSetToOneOfThem()
+    {
+        var screen = OnSequence(Program, out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, "where");
+        var form = Page(screen).Form;
+        Assert.Null(form.MarkOf(form.Count - 1));
+    }
 
     /// <summary>Set state asks which state and what to set it to, and adds the step, which reads as the script says it.</summary>
     [Fact]

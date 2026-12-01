@@ -50,7 +50,7 @@ public class DescriptionTests
         var fields = Fields(Channels("a-kind-nobody-has-drawn"));
 
         Assert.Equal("", fields[0].Refuses(new Texts(), "Red", "255"));
-        Assert.Equal("Red must be between 0 and 255.", fields[0].Refuses(new Texts(), "Red", "256"));
+        Assert.Equal("This value is 256, but Red can only hold a value between 0 and 255. You can give a value within that.", fields[0].Refuses(new Texts(), "Red", "256"));
     }
 
     /// <summary>A group of the kind <paramref name="kind" /> over three channels, each from 0 to 255.</summary>

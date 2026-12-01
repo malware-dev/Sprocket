@@ -81,8 +81,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return named;
         }
 
-        /// <summary>The names of the states of <paramref name="system" /> whose values are of one of <paramref name="usable" />.</summary>
-        public static List<string> States(AutomationSystem system, KindClass usable, ITypeScope types)
+        /// <summary>
+        /// The names of the states of <paramref name="system" /> whose values are of one of <paramref name="usable" />, and of
+        /// <paramref name="made" />, a state being made that the system does not have yet, where it is given.
+        /// </summary>
+        public static List<string> States(AutomationSystem system, KindClass usable, ITypeScope types, State made = null)
         {
             var named = new List<string>();
             foreach (var state in system.States)
@@ -90,6 +93,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 if ((DraftKinds.Of(new DraftValue(new StateOperand(state.Name)), types) & usable) != KindClass.None)
                     named.Add(state.Name);
             }
+
+            if (made != null && system.FindState(made.Name) == null
+                && (DraftKinds.Of(new DraftValue(new StateOperand(made.Name)), types) & usable) != KindClass.None)
+                named.Add(made.Name);
 
             return named;
         }

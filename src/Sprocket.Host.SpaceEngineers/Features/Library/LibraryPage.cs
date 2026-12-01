@@ -129,7 +129,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                 here++;
                 var system = systems[i];
                 var row = new StatusRow { Mark = Symbols.LogicSystem, Summary = system.Name, Depth = 1 };
-                row.Status = Installations(texts, system.Instances.Count);
+                row.Status = NamedText.Words(Installations(texts, system.Instances.Count));
                 row.Renames = plate => Editor.Act(CommandKind.Rename, () => Editor.Rename(plate, new Naming
                 {
                     Name = system.Name,
@@ -233,7 +233,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                 Mark = Symbols.Blueprint,
                 Summary = backup.Name,
                 Depth = 1,
-                Status = Template.Fill(texts.LibraryLost, "time", Time(backup.Lost)),
+                Status = NamedText.Fill(texts.LibraryLost, NamedText.Value("time", Time(backup.Lost))),
                 Deletes = Editor.Act(CommandKind.ForgetBackup, () => Editor.Holdings.ForgetBackup(backup)),
                 DeleteText = texts.Codex.LibraryForgetBackup
             }, into);
@@ -279,7 +279,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
                 if (entry.Read == null)
                 {
-                    row.Problem = NoBlueprint(volume, texts);
+                    row.Problem = NamedText.Words(NoBlueprint(volume, texts));
                     row.Problems = 1;
                 }
                 else
@@ -321,7 +321,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                     Mark = Symbols.Blueprint,
                     Summary = line.Name,
                     Depth = 1,
-                    Status = Template.Fill(line.IsNew ? texts.LibrarySharedNew : texts.LibrarySharedBy, "name", line.SharerName)
+                    Status = NamedText.Fill(line.IsNew ? texts.LibrarySharedNew : texts.LibrarySharedBy, NamedText.Name("name", null, line.SharerName))
                 };
 
                 Add(entry, row, shared);
@@ -487,12 +487,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
             var own = volume.Namespace.Length == 0 || volume.Namespace == Editor.Author;
             if (!volume.Changed.HasValue)
-                return own ? "" : Template.Fill(texts.LibraryBy, "name", volume.Namespace);
+                return own ? "" : NamedText.Fill(texts.LibraryBy, NamedText.Name("name", null, volume.Namespace));
 
             var time = Time(volume.Changed.Value);
             return own
-                ? Template.Fill(texts.LibrarySaved, "time", time)
-                : Template.Fill(Template.Fill(texts.LibrarySavedBy, "name", volume.Namespace), "time", time);
+                ? NamedText.Fill(texts.LibrarySaved, NamedText.Value("time", time))
+                : NamedText.Fill(texts.LibrarySavedBy, NamedText.Name("name", null, volume.Namespace), NamedText.Value("time", time));
         }
 
         /// <summary>Why <paramref name="volume" /> gave no blueprint.</summary>

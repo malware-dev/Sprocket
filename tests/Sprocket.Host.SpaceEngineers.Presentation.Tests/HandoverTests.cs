@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -243,7 +244,7 @@ public class HandoverTests : IDisposable
 
             var sentence = copy.Editor.Sentence();
             Assert.False(sentence.Editable);
-            Assert.Equal("Read only while Bert edits it.", sentence.LockedText);
+            Assert.Equal("Read only while \"Bert\" edits it.", NamedText.Plain(sentence.LockedText));
             Assert.Null(copy.Editor.Screen.Flip);
             Assert.Null(copy.Editor.Screen.Runs);
             Assert.Null(copy.Editor.Screen.Deletes);

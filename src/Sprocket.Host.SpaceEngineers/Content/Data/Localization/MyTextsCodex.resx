@@ -241,7 +241,7 @@
     <comment>Tooltip on the home screen's button that adds a new logic system to the construct.</comment>
   </data>
   <data name="Sprocket.Systems.OpenInstanceAbout" xml:space="preserve">
-    <value>Open the [installation panel](Term.InstallationPanel class=term) for **{name}**.</value>
+    <value>Open the [installation panel](Term.InstallationPanel class=term) for {name}.</value>
     <comment>Tooltip on an installation's row on the home screen, under its logic system; pressing the row opens that installation's installation panel. {name} is filled with the installation's name.</comment>
   </data>
   <data name="Sprocket.Systems.MakeBlueprintAbout" xml:space="preserve">
@@ -261,11 +261,11 @@
     <comment>Tooltip on the button on a logic system's heading row on the home screen, and in the library on the right-pointing arrow in the strip between its panes, that brings the library's blueprint up to date from the logic system; shown once the library holds a blueprint and the logic system was changed after it.</comment>
   </data>
   <data name="Sprocket.Systems.EditBlueprint" xml:space="preserve">
-    <value>Opens the editor for the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) **{name}**.</value>
+    <value>Opens the editor for the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) {name}.</value>
     <comment>Tooltip on a logic system's heading row on the home screen, and on the logic system's name in the editor's heading bar on the installation panel; pressing either opens the logic system's screen. {name} is filled with the logic system's name.</comment>
   </data>
   <data name="Sprocket.Systems.AddAnotherAbout" xml:space="preserve">
-    <value>Install the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) **{name}** on another set of blocks.</value>
+    <value>Install the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) {name} on another set of blocks.</value>
     <comment>Tooltip on the home screen's button under a logic system's installations that adds another installation. {name} is filled with the logic system's name.</comment>
   </data>
   <data name="Sprocket.Slot.UseBlockAbout" xml:space="preserve">
@@ -321,7 +321,7 @@
     <comment>Tooltip on the copy mark of a sequence's row on a logic system's screen, for a sequence that no trigger starts.</comment>
   </data>
   <data name="Sprocket.System.OpenSequence" xml:space="preserve">
-    <value>Open **{name}** to see and change its [steps](Term.Step class=term).</value>
+    <value>Open {name} to see and change its [steps](Term.Step class=term).</value>
     <comment>Tooltip on a sequence's row on a logic system's screen; pressing the row opens the sequence's screen. {name} is filled with the sequence's name.</comment>
   </data>
   <data name="Sprocket.Trigger.Delete" xml:space="preserve">

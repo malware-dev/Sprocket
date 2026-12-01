@@ -56,7 +56,7 @@ public class ValuesPanelTests
 
         var giving = Page(screen).Giving;
         Assert.NotNull(giving);
-        Assert.Equal("Falloff must be between 0 and 2.", giving.Why);
+        Assert.Equal("This value is 5, but Falloff can only hold a value between 0 and 2. You can give a value within that.", giving.Why);
         Assert.Equal(2, Assert.Single(Step(screen).Arguments).Integer);
     }
 

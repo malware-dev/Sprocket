@@ -3,16 +3,16 @@ using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Tips
 {
-    /// <summary>A tip that stays while the player has turned tips off, since it says what the screen shows nowhere else: what a button of only a mark does, or why something cannot be used.</summary>
+    /// <summary>A tip that stays while the player has turned tips off, since it says what the screen shows nowhere else: what a button of only a mark does, or why something cannot be used. Names in it are read as spans of their kind's class.</summary>
     public class KeptTip : CodexTip
     {
         /// <summary>A kept tip read from <paramref name="markdown" />, in markdown-lite.</summary>
-        public KeptTip(string markdown) : base(markdown)
+        public KeptTip(string markdown) : base(markdown, true)
         {
         }
 
         /// <summary>A kept tip read from <paramref name="template" />, markdown-lite with <c>{slots}</c>, whose slots <paramref name="arguments" /> say.</summary>
-        public KeptTip(string template, Arguments arguments) : base(template, arguments)
+        public KeptTip(string template, Arguments arguments) : base(template, arguments, true)
         {
         }
 
@@ -25,7 +25,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Tips
             get
             {
                 if (_plain == null)
-                    _plain = Arguments == null ? new Tip(Unlinked(Text)) : new Tip(Unlinked(Text), Arguments);
+                    _plain = Arguments == null ? new Tip(Unlinked(Text), true) : new Tip(Unlinked(Text), Arguments, true);
 
                 return _plain;
             }

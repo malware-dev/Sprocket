@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Sim.Machine;
@@ -33,7 +34,7 @@ public class ToolbarSlotTests
         sim.Tick();
 
         var slots = sim.Editor.Slots()!;
-        Assert.Equal("Page 1, slot 3: free", slots.Line);
+        Assert.Equal("Page 1, slot 3: free", NamedText.Plain(slots.Line));
     }
 
     /// <summary>A slot holding the game's own action says which block and action, and carries that block's picture.</summary>
@@ -47,7 +48,7 @@ public class ToolbarSlotTests
 
         var held = sim.Editor.Slots()!.HeldAt(1, 1);
         Assert.True(held.Taken);
-        Assert.Equal("Landing Lights: Toggle block On/Off", held.Says);
+        Assert.Equal("Landing Lights: Toggle block On/Off", NamedText.Plain(held.Says));
         Assert.StartsWith("MyObjectBuilder_InteriorLight/", held.Picture);
         Assert.False(sim.Editor.Slots()!.HeldAt(1, 2).Holds);
     }
@@ -66,7 +67,7 @@ public class ToolbarSlotTests
         sim.Tick();
 
         Assert.Equal(2, sim.Editor.Slots()!.Page);
-        Assert.Equal("Page 2, slot 4: free", sim.Editor.Slots()!.Line);
+        Assert.Equal("Page 2, slot 4: free", NamedText.Plain(sim.Editor.Slots()!.Line));
 
         sim.Editor.PressPrimary();
         Settle(sim);
@@ -92,7 +93,7 @@ public class ToolbarSlotTests
         sim.Tick();
 
         Assert.Equal(3, sim.Editor.Slots()!.Page);
-        Assert.StartsWith("Page 3, slot 7: ", sim.Editor.Slots()!.Line);
+        Assert.StartsWith("Page 3, slot 7: ", NamedText.Plain(sim.Editor.Slots()!.Line));
     }
 
     /// <summary>A slot a trigger of the automation already answers is marked as answering, saying what it starts.</summary>
@@ -115,8 +116,8 @@ public class ToolbarSlotTests
 
         var held = sim.Editor.Slots()!.HeldAt(1, 1);
         Assert.True(held.Answering);
-        Assert.Equal("Used by Installation 1 of Airlock: Sequence 1", held.Says);
-        Assert.Equal("Page 1, slot 2: free", sim.Editor.Slots()!.Line);
+        Assert.Equal("Used by \"Installation 1\" of \"Airlock\": \"Sequence 1\"", NamedText.Plain(held.Says));
+        Assert.Equal("Page 1, slot 2: free", NamedText.Plain(sim.Editor.Slots()!.Line));
     }
 
     /// <summary>A slot answering a trigger on one block picked and holding the game's own action on another answers, and says both.</summary>
@@ -142,8 +143,8 @@ public class ToolbarSlotTests
 
         var held = sim.Editor.Slots()!.HeldAt(1, 1);
         Assert.True(held.Answering);
-        Assert.Equal(new[] { "Cockpit: Used by Installation 1 of Airlock: Sequence 1", "Copilot Seat: Landing Lights: Toggle block On/Off" },
-            held.Lines);
+        Assert.Equal(new[] { "\"Cockpit\": Used by \"Installation 1\" of \"Airlock\": \"Sequence 1\"", "\"Copilot Seat\": Landing Lights: Toggle block On/Off" },
+            held.Lines.ConvertAll(NamedText.Plain));
     }
 
     /// <summary>With several blocks picked, a slot holding something on any of them is taken, said with the block it is on.</summary>
@@ -165,8 +166,8 @@ public class ToolbarSlotTests
 
         var held = sim.Editor.Slots()!.HeldAt(1, 1);
         Assert.True(held.Taken);
-        Assert.Equal("Copilot Seat: Landing Lights: Toggle block On/Off", held.Says);
-        Assert.Equal("Page 1, slot 2: free", sim.Editor.Slots()!.Line);
+        Assert.Equal("\"Copilot Seat\": Landing Lights: Toggle block On/Off", NamedText.Plain(held.Says));
+        Assert.Equal("Page 1, slot 2: free", NamedText.Plain(sim.Editor.Slots()!.Line));
     }
 
     /// <summary>
@@ -193,8 +194,8 @@ public class ToolbarSlotTests
         sim.Tick();
 
         var held = sim.Editor.Slots()!.HeldAt(1, 1);
-        Assert.Equal(new[] { "Cockpit: Hangar Door: Open/Closed", "Copilot Seat: Landing Lights: Toggle block On/Off" }, held.Lines);
-        Assert.Equal("Page 1, slot 1: Cockpit: Hangar Door: Open/Closed and 1 more", sim.Editor.Slots()!.Line);
+        Assert.Equal(new[] { "\"Cockpit\": Hangar Door: Open/Closed", "\"Copilot Seat\": Landing Lights: Toggle block On/Off" }, held.Lines.ConvertAll(NamedText.Plain));
+        Assert.Equal("Page 1, slot 1: \"Cockpit\": Hangar Door: Open/Closed and 1 more", NamedText.Plain(sim.Editor.Slots()!.Line));
     }
 
     /// <summary>A button panel is one line too, its buttons the slots of its one page.</summary>
@@ -209,7 +210,7 @@ public class ToolbarSlotTests
         sim.Editor.PressChoice("button is pressed");
         sim.Tick();
 
-        Assert.Equal("Slot 1: free", sim.Editor.Slots()!.Line);
+        Assert.Equal("Slot 1: free", NamedText.Plain(sim.Editor.Slots()!.Line));
     }
 
     /// <summary>A toolbar whose slots are things that happen keeps a line of its own words for them, with no slots under it.</summary>

@@ -9,10 +9,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
     partial class SequenceBar
     {
         Glyph _light;
-        Label _status;
-        Label _problem;
+        RichText _status;
+        RichText _problem;
         Label _lastRun;
-        Label _skipped;
+        RichText _skipped;
 
         /// <summary>Makes the state on the left and the news of what was skipped after it.</summary>
         void CreateView()
@@ -25,8 +25,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 Children =
                 {
                     new Glyph { Symbol = Symbols.Disc, Style = Styles.Light, Placement = FixedSize.Size(16f, 16f) }.As(out _light),
-                    new Label { Style = Styles.Status }.As(out _status),
-                    new Label { Style = Styles.Status, IsVisible = false }.As(out _problem),
+                    new RichText { Style = Styles.StatusRemark }.As(out _status),
+                    new RichText { Style = Styles.StatusRemark, IsVisible = false }.As(out _problem),
                     new Label { Style = Styles.Aside }.As(out _lastRun)
                 }
             });
@@ -34,7 +34,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             Children.Add(new HStack
             {
                 Placement = Flex.Grow,
-                Children = { new Label { Style = Styles.Status, IsVisible = false }.As(out _skipped) }
+                Children = { new RichText { Style = Styles.StatusRemark, IsVisible = false }.As(out _skipped) }
             });
         }
     }

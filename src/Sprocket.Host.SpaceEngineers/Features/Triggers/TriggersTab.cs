@@ -160,11 +160,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         void Readable(List<SentenceSlot> slots)
         {
             foreach (var slot in slots)
-                (slot as ArgumentsSlot)?.ShowExpressions(Shown);
+                (slot as ArgumentsSlot)?.ShowExpressions(Shown, Pieces);
         }
 
         // How expression reads where it stands in a trigger, or null where there is none.
         string Shown(Expression expression) => expression == null ? null : ExpressionShown.Of(_editor, _system, expression);
+
+        IList<Mention> Pieces(Expression expression) => expression == null ? null : ExpressionShown.Pieces(_editor, _system, expression);
 
         /// <summary>Opens the panel the rate of <paramref name="every" /> is given in, which changes it as it closes.</summary>
         void OpenRate(EveryTrigger every)
@@ -267,7 +269,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             // A condition that is an expression reads as it does, and opens its builder.
             var expressed = trigger as ExpressionTrigger;
             if (expressed != null)
-                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What)));
+                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition));
 
             Doing(row, trigger);
 

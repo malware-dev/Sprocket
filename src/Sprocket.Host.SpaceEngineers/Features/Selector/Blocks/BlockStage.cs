@@ -282,7 +282,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             var every = limit ?? texts.PickAnything;
             var current = _kindRows.Show(texts, every, _listing);
             var anything = _kindRows[""];
-            anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit));
+            anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit), true);
 
             _blocks.Kind = current;
             _blocks.KindText = _kinds.Search;
@@ -330,7 +330,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
                 for (var i = 0; i < offered.Count; i++)
                     words.Add(SentenceText.Quantified(offered[i]));
 
-                _reads = new ListField(words) { Tip = CodexTip.For(null, _editor.Texts.Codex.SequenceReadAbout) };
+                _reads = new ListField(words) { Tip = CodexTip.For(null, _editor.Texts.Codex.SequenceReadAbout, true) };
                 _reads.Edited += delegate
                 {
                     var reads = _editor.Act(CommandKind.ReadBlocks, () =>

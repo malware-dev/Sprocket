@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             var asks = !string.IsNullOrEmpty(question);
             _question.IsVisible = asks;
-            _question.Document = !asks ? null : arguments == null ? Markdown.Parse(question) : Template.Parse(question);
+            _question.Document = !asks ? null : arguments == null ? Markdown.Parse(question, true) : Template.Parse(question, true);
             _question.Arguments = arguments;
 
             while (Items.Count > 1)

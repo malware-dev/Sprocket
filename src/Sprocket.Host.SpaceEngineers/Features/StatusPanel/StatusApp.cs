@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 using System.Collections.Generic;
 using Lumel.Drawing;
+using Lumel.Images;
 using TextPanel = Lumel.Screens.TextPanel;
 using Lumel.Text;
 using Sandbox.Game.GameSystems.TextSurfaceScripts;
@@ -79,7 +80,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         public StatusApp(IMyTextSurface surface, IngameBlock block, Vector2 size)
             : base(surface, block, size)
         {
-            _panel = new TextPanel(surface) { Content = _picture.Root };
+            _panel = new TextPanel(surface, new MarkImages(new MaterialImages(new GameScreenSpace().TextureSize))) { Content = _picture.Root };
             _status = _none;
             _heard = Heard;
             _ready = delegate { _answered = true; };

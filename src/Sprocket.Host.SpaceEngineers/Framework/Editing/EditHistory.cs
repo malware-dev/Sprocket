@@ -1,10 +1,10 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Editing
 {
@@ -239,7 +239,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
                     names.Add(name);
             }
 
-            return names.Count == 0 ? label : Template.Fill(Template.Fill(_texts.UndoAlso, "screens", string.Join(", ", names.ToArray())), "change", label);
+            return names.Count == 0 ? label : NamedText.Fill(_texts.UndoAlso, NamedText.Inner("screens", string.Join(", ", names.ToArray())), NamedText.Inner("change", label));
         }
 
         /// <summary><paramref name="change" /> to the program as a whole in the words <paramref name="wording" /> keeps, put together again only where they are out of date.</summary>
@@ -253,23 +253,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
             return wording.Text;
         }
 
-        /// <summary>What the screen of <paramref name="screen" /> is called: the sequence's, slot's, installation's or logic system's name.</summary>
+        /// <summary>What the screen of <paramref name="screen" /> is called: the sequence's, slot's, installation's or logic system's name, after its mark and in bold, as Markdown.</summary>
         string ScreenName(object screen)
         {
             var sequence = screen as Sequence;
             if (sequence != null)
-                return SequenceText.Called(_texts, sequence);
+                return NamedText.Name("screen", MarkImages.Sequence, SequenceText.Called(_texts, sequence)).Markdown;
 
             var part = screen as Part;
             if (part != null)
-                return part.Id;
+                return NamedText.Name("screen", part.IsSetting ? MarkImages.Setting : MarkImages.Block, part.Id).Markdown;
 
             var instance = screen as SystemInstance;
             if (instance != null)
-                return instance.Name ?? "";
+                return NamedText.Name("screen", MarkImages.Installation, instance.Name ?? "").Markdown;
 
             var system = screen as AutomationSystem;
-            return system != null ? SystemSummary.Describe(_texts, _runner.Bindings, system) : "";
+            return system != null ? NamedText.Name("screen", MarkImages.LogicSystem, SystemSummary.Describe(_texts, _runner.Bindings, system)).Markdown : "";
         }
 
         /// <summary>

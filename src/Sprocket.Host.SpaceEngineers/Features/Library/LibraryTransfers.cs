@@ -7,6 +7,8 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
 using System.Collections.Generic;
@@ -62,7 +64,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         /// <summary>Asks before deleting <paramref name="volume" /> from the library.</summary>
         public void Unshelve(LibraryEntry volume)
         {
-            _editor.Deleting(_editor.Texts.LibraryForgetQuestion, volume.State == LibraryEntryState.Read ? volume.Name : volume.File, _editor.Texts.DeleteFinal, null, delegate
+            _editor.Deleting(_editor.Texts.LibraryForgetQuestion, volume.State == LibraryEntryState.Read ? volume.Name : volume.File, MarkImages.Blueprint, _editor.Texts.DeleteFinal, null, delegate
             {
                 _editor.Shelf.Forget(volume);
                 _editor.Invalidate();
@@ -72,7 +74,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         /// <summary>Asks before forgetting <paramref name="backup" />, a logic system stored of a construct that lost its automation.</summary>
         public void ForgetBackup(Backup backup)
         {
-            _editor.Deleting(_editor.Texts.LibraryForgetBackupQuestion, backup.Name, _editor.Texts.DeleteFinal, null, delegate
+            _editor.Deleting(_editor.Texts.LibraryForgetBackupQuestion, backup.Name, MarkImages.Blueprint, _editor.Texts.DeleteFinal, null, delegate
             {
                 _editor.Backups.Forget(backup);
                 _editor.Invalidate();
@@ -232,8 +234,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                 if (newer)
                     wanted.Add(system);
 
-                var line = had == null ? "**{name}**" : newer ? texts.LibraryImportUpdates : texts.LibraryImportHave;
-                lines += "\n" + line.Replace("{name}", "{" + slot + "}");
+                var line = had == null ? "{name}" : newer ? texts.LibraryImportUpdates : texts.LibraryImportHave;
+                lines += "\n" + NamedText.Placed(line, "name", MarkImages.Blueprint).Replace("{name}", "{" + slot + "}");
             }
 
             if (readable.Count < found.Count)
@@ -299,13 +301,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
             if (!ChangedSince(system))
             {
-                _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryTakeOffKept}", arguments);
+                _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryTakeOffKept}", arguments);
                 _editor.Answer(_editor.Texts.LibraryTakeOffKeep, () => { }, true);
                 _editor.Answer(_editor.Texts.LibraryTakeOffConfirm, () => TakeOff(system, false));
                 return;
             }
 
-            _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryTakeOffGoes}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryTakeOffGoes}", arguments);
             _editor.Answer(_editor.Texts.LibraryTakeOffKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryTakeOffConfirm, () => AskTakeOffBlueprint(system));
         }
@@ -319,7 +321,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask(_editor.Texts.LibraryTakeOffChanged, arguments);
+            _editor.Ask(NamedText.Placed(_editor.Texts.LibraryTakeOffChanged, "named", MarkImages.LogicSystem), arguments);
             _editor.Answer(_editor.Texts.LibraryTakeOffUpdate, () => TakeOff(system, true));
             _editor.Answer(_editor.Texts.LibraryTakeOffLeave, () => TakeOff(system, false), true);
         }
@@ -332,7 +334,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryUpdateQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryUpdateReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryUpdateQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryUpdateReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryUpdateKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryUpdateConfirm, delegate
             {
@@ -417,7 +419,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", named);
 
-            _editor.Ask($"{question}\n\n**{{named}}**\n\n{says}", arguments);
+            _editor.Ask($"{question}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{says}", arguments);
             _editor.Answer(leave, () => { }, true);
             _editor.Answer(confirm, act);
         }
@@ -440,7 +442,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", backed.Name);
 
-            _editor.Ask($"{_editor.Texts.LibrarySaveBackupQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibrarySaveBackupLinked}", arguments);
+            _editor.Ask($"{_editor.Texts.LibrarySaveBackupQuestion}\n\n{NamedText.Place("named", MarkImages.Blueprint)}\n\n{_editor.Texts.LibrarySaveBackupLinked}", arguments);
             _editor.Answer(_editor.Texts.LibrarySaveBackupLeave, () => { }, true);
             _editor.Answer(_editor.Texts.LibrarySaveBackupUpdate, () => Shelve(backed));
             _editor.Answer(_editor.Texts.LibrarySaveBackupNew, delegate
@@ -459,7 +461,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryRenewQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryRenewReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryRenewQuestion}\n\n{NamedText.Place("named", MarkImages.Blueprint)}\n\n{_editor.Texts.LibraryRenewReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryRenewKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryRenewConfirm, () => Renew(system, ChangeKind.UpdateFromLibrary));
         }
@@ -472,7 +474,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryResetQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryResetReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryResetQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryResetReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryRenewKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryResetConfirm, () => Renew(system, ChangeKind.ResetToBlueprint));
         }

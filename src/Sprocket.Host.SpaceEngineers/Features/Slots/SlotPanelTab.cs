@@ -16,7 +16,6 @@ using System.Collections.Generic;
 using Lumel;
 using Lumel.Input;
 using Lumel.Layout;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Slots
 {
@@ -178,7 +177,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             add.Text = StatusRow.Plus + texts.CategoryAdd;
             // A category just added opens its name for typing once its row stands.
             add.Command = _changes(CommandKind.AddCategory, () => _naming = _arranger.Add(_editor.Texts));
-            add.Tip = CodexTip.For(add.Tip, texts.Codex.TermCategory);
+            add.Tip = CodexTip.For(add.Tip, texts.Codex.TermCategory, true);
             _panel.AddSlot.IsVisible = editable && shown != null;
             if (shown != null)
                 _panel.AddSlot.Show(Adds(texts, shown, "", null, () => _panel.AddSlot));
@@ -186,7 +185,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             optimize.IsVisible = _parts.Count > 0;
             optimize.Text = texts.SlotOptimize;
             optimize.Command = _changes(CommandKind.OptimizeSlots, () => _optimizing.Ask(_system));
-            optimize.Tip = editable ? CodexTip.For(optimize.Tip, texts.Codex.SlotOptimizeAbout) : KeptTip.For(optimize.Tip, locked);
+            optimize.Tip = editable ? CodexTip.For(optimize.Tip, texts.Codex.SlotOptimizeAbout, true) : KeptTip.For(optimize.Tip, locked);
             _slotRows.Show(_slotKeys);
             if (shown == null)
                 return;
@@ -233,8 +232,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 row.Take(_editor.Runner.Bindings, shown.FilledWith(part.Id), part.IsSignal ? shown.Positions(part.Id) : null);
                 var replaced = unused ? null : Replaced(shown, part);
                 row.Problem = unused
-                    ? texts.SlotUnused
-                    : replaced == null ? null : Template.Fill(texts.StoppedBlockReplaced, "block", replaced[0].Name);
+                    ? NamedText.Words(texts.SlotUnused)
+                    : replaced == null ? null : NamedText.Fill(texts.StoppedBlockReplaced, NamedText.Name("block", MarkImages.Block, replaced[0].Name));
                 row.Level = NoticeLevel.Warning;
                 row.Accepts(replaced == null ? null : _changes(CommandKind.FillPart, () => Accept(shown, part, replaced)));
                 row.Removable = true;
@@ -352,7 +351,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 var said = mark == SlotMark.Changed ? texts.SlotMarkChanged
                     : mark == SlotMark.Lost ? texts.SlotMarkLost
                     : mark == SlotMark.Replaced ? texts.SlotMarkReplaced : texts.SlotMarkNew;
-                _marks.Add(Template.Fill(said, "installation", SystemSummary.DescribeInstance(texts, _editor.Runner.Bindings, _system, instances[i])));
+                _marks.Add(NamedText.Fill(said, NamedText.Name("installation", MarkImages.Installation, SystemSummary.DescribeInstance(texts, _editor.Runner.Bindings, _system, instances[i]))));
             }
 
             return _marks.Count == 0 ? null : string.Join("; ", _marks.ToArray());

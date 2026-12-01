@@ -11,6 +11,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Sim.Machine;
 using VRage.Game.GUI.TextPanel;
 using VRageMath;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -268,8 +269,8 @@ public class ScreenChoiceTests
 
         screen.Editor.PressStepSlot(0, 0);
         screen.Run(2);
-        Assert.Equal($"{old} holds blocks, but this step uses its screen. Picking the screen makes {old} a screen slot, for every step that uses it.",
-            screen.Editor.Question());
+        Assert.Equal($"\"{old}\" holds blocks, but this step uses its screen. Picking the screen makes \"{old}\" a screen slot, for every step that uses it.",
+            NamedText.Plain(screen.Editor.Screen.Question));
         screen.Editor.PressAnswer("Pick the screen");
         screen.Run(2);
 
@@ -326,8 +327,8 @@ public class ScreenChoiceTests
 
         screen.Editor.PressStepSlot(0, 0);
         screen.Run(2);
-        Assert.Equal($"{old} holds blocks, but this step uses its screen. Other steps use {old} for the block itself, so picking the screen gives every step that uses the screen a new screen slot, and {old} stays for the block.",
-            screen.Editor.Question());
+        Assert.Equal($"\"{old}\" holds blocks, but this step uses its screen. Other steps use \"{old}\" for the block itself, so picking the screen gives every step that uses the screen a new screen slot, and \"{old}\" stays for the block.",
+            NamedText.Plain(screen.Editor.Screen.Question));
         screen.Editor.PressAnswer("Pick the screen");
         screen.Run(2);
 
@@ -374,7 +375,7 @@ public class ScreenChoiceTests
         screen.Run(2);
 
         var heading = screen.Editor.RootHeadings()[0];
-        Assert.Contains("This step is outdated and now needs a screen slot.", heading.Problem);
+        Assert.Contains("This step is outdated and now needs a screen slot.", NamedText.Plain(heading.Problem));
         Assert.Equal(NoticeLevel.Warning, heading.Level);
         Assert.Equal(1, heading.Remarks);
         Assert.Equal(0, heading.Problems);
@@ -664,7 +665,7 @@ public class ScreenChoiceTests
 
         var row = screen.Editor.StepRows()[0];
         var tip = row.ChipOf(row.Slots.OfType<EntitiesSlot>().Single())!.Tip!.Text;
-        Assert.Contains("- Status Board: Back\n", tip);
+        Assert.Contains("[Status Board]{.block}: Back\n", tip);
     }
 
     /// <summary>Writes <paramref name="text" /> as the text to show and finishes the pick.</summary>

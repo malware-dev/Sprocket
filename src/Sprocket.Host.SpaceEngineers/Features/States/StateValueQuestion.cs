@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
@@ -173,7 +174,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>Opens the page the value of <paramref name="state" /> is built on as an expression, from <paramref name="start" /> where there is one, and gives <paramref name="chosen" /> what it is done with.</summary>
         static void Build(SprocketEditor editor, AutomationSystem system, State state, Literal? start, Action<Literal> chosen)
         {
-            editor.Push(new ExpressionPage(editor, system, state.IsFlag ? "flag" : state.Type, state.Name, start, chosen));
+            editor.Push(new ExpressionPage(editor, system, state.IsFlag ? "flag" : state.Type, state.Name, start, chosen, mark: MarkImages.State));
         }
 
         /// <summary>

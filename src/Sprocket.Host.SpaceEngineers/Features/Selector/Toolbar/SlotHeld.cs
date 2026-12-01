@@ -14,10 +14,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
         /// <summary>The picture the game draws for what the slot holds, or empty for none.</summary>
         public string Picture = "";
 
-        /// <summary>What the slot holds in words, on the first of the blocks it holds anything on, or empty where it holds nothing.</summary>
+        /// <summary>What the slot holds in words as Markdown, on the first of the blocks it holds anything on, or empty where it holds nothing.</summary>
         public string Says = "";
 
-        /// <summary>What the slot holds on each of the blocks it holds anything on, one line each, the first being <see cref="Says" />.</summary>
+        /// <summary>What the slot holds on each of the blocks it holds anything on, as Markdown, one line each, the first being <see cref="Says" />.</summary>
         public readonly List<string> Lines = new List<string>();
 
         /// <summary>The label a player gave the slot or its button, or empty for none.</summary>

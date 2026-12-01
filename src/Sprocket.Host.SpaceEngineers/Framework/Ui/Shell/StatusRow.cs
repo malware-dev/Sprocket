@@ -33,10 +33,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         readonly Label _summary;
         readonly HStack _title;
         NamePlate _plate;
-        readonly Label _status;
+        readonly RichText _status;
         readonly Glyph _run;
         readonly Label _lastRun;
-        readonly Label _problem;
+        readonly RichText _problem;
         readonly Switch _switch;
         readonly Glyph _duplicate;
         readonly Glyph _share;
@@ -98,8 +98,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                                         Placement = FixedSize.Height(16f),
                                         Children =
                                         {
-                                            new Label { Style = Styles.Detail }.As(out _status),
-                                            new Label { Style = Styles.Detail, TextWrapping = TextWrapping.Trim }.As(out _problem),
+                                            new RichText { Style = Styles.Remark, TextWrapping = TextWrapping.NoWrap }.As(out _status),
+                                            new RichText { Style = Styles.Remark, TextWrapping = TextWrapping.Trim }.As(out _problem),
                                             new Label { Style = Styles.Detail }.As(out _lastRun)
                                         }
                                     }.As(out _detail)
@@ -200,7 +200,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>Whether it ran a moment ago.</summary>
         public bool JustRan { get; set; }
 
-        /// <summary>What it is doing, in a word or two, or empty.</summary>
+        /// <summary>What it is doing, in a word or two, or empty, as Markdown.</summary>
         public string Status { get; set; }
 
         /// <summary>When it last ran, or empty.</summary>
@@ -352,7 +352,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             var pressable = Opens != null;
             _opens.CanExecute = pressable;
-            Tip = CodexTip.For(Tip, About, AboutArguments);
+            Tip = CodexTip.For(Tip, About, AboutArguments, true);
             var wrong = Problems > 0;
 
             // A row is off where its own switch is, or where the logic system above it holds its switch.
@@ -387,9 +387,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             _light.Tip = wrong
                 ? KeptTip.For(_light.Tip, texts.Codex.RowBroken)
-                : CodexTip.For(_light.Tip, JustRan ? texts.Codex.RowRan : texts.Codex.RowIdle);
+                : CodexTip.For(_light.Tip, JustRan ? texts.Codex.RowRan : texts.Codex.RowIdle, true);
 
-            _status.Text = Status;
+            _status.Markdown = Status ?? "";
             _lastRun.Text = LastRun;
 
             // A play button held back keeps its place, so nothing beside it moves when a switch is flipped.
@@ -407,7 +407,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             _status.IsVisible = !saying;
 
-            _problem.Text = Problem;
+            _problem.Markdown = Problem ?? "";
             _problem.IsVisible = saying;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 
@@ -426,7 +426,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _flips.CanExecute = switches && !held;
             _switch.Tip = switches && held
                 ? KeptTip.For(_switch.Tip, SwitchLocked)
-                : CodexTip.For(_switch.Tip, !switches ? null : SwitchAbout ?? Switching(texts, SwitchGovernsAll, SwitchIsOn));
+                : CodexTip.For(_switch.Tip, !switches ? null : SwitchAbout ?? Switching(texts, SwitchGovernsAll, SwitchIsOn), true);
 
             var locked = !string.IsNullOrEmpty(Locked);
             var copies = Copies != null;
@@ -442,7 +442,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             var offers = Offers != null;
             _button.IsVisible = offers;
             _offers.CanExecute = offers;
-            _button.Tip = CodexTip.For(_button.Tip, offers ? ButtonAbout : null);
+            _button.Tip = CodexTip.For(_button.Tip, offers ? ButtonAbout : null, true);
 
             if (offers)
                 _button.Text = ButtonText;

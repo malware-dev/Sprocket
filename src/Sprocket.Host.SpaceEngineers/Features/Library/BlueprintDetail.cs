@@ -55,8 +55,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (system == null)
                 return;
 
-            _line.Text = Made(texts, system);
-            _line.IsVisible = _line.Text.Length > 0;
+            var made = Made(texts, system);
+            _line.Markdown = made;
+            _line.IsVisible = made.Length > 0;
             _about.Markdown = system.Annotation;
             _about.IsVisible = system.Annotation.Length > 0;
 
@@ -130,10 +131,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (line != null)
             {
                 _saveCopy.Text = texts.LibrarySaveCopy;
-                _saveCopy.Tip = CodexTip.For(null, Template.Fill(texts.LibrarySaveCopyAbout, "sharer", line.SharerName));
+                _saveCopy.Tip = CodexTip.For(null, NamedText.Fill(texts.LibrarySaveCopyAbout, NamedText.Name("sharer", null, line.SharerName)), true);
                 _saveCopy.Command = _editor.Act(CommandKind.Shelve, () => _editor.Holdings.SaveCopy(line));
                 _block.Text = Template.Fill(texts.LibraryBlock, "name", line.SharerName);
-                _block.Tip = CodexTip.For(null, Template.Fill(texts.LibraryBlockAbout, "name", line.SharerName));
+                _block.Tip = CodexTip.For(null, NamedText.Fill(texts.LibraryBlockAbout, NamedText.Name("name", null, line.SharerName)), true);
                 _block.Command = _editor.Act(CommandKind.Expand, () => board?.Block(line.Sharer));
             }
 
@@ -200,12 +201,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         {
             var by = system.Namespace;
             if (!system.Changed.HasValue)
-                return by.Length == 0 ? "" : Template.Fill(texts.LibraryBy, "name", by);
+                return by.Length == 0 ? "" : NamedText.Fill(texts.LibraryBy, NamedText.Name("name", null, by));
 
             var time = LibraryPage.Time(system.Changed.Value);
             return by.Length == 0
-                ? Template.Fill(texts.LibraryChanged, "time", time)
-                : Template.Fill(Template.Fill(texts.LibraryByChanged, "name", by), "time", time);
+                ? NamedText.Fill(texts.LibraryChanged, NamedText.Value("time", time))
+                : NamedText.Fill(texts.LibraryByChanged, NamedText.Name("name", null, by), NamedText.Value("time", time));
         }
     }
 }

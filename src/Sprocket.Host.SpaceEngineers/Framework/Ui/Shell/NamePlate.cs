@@ -90,7 +90,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             {
                 _about = value;
                 if (!_renaming)
-                    Tip = CodexTip.For(Tip, value);
+                    Tip = CodexTip.For(Tip, value, true);
             }
         }
 
@@ -120,7 +120,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _name.IsVisible = true;
             _box.IsVisible = false;
             Refuse(null);
-            Tip = CodexTip.For(Tip, _about);
+            Tip = CodexTip.For(Tip, _about, true);
         }
 
         /// <summary>Marks the box as holding a name that cannot be given, saying <paramref name="why" /> on the box and the plate, or clears the mark for null.</summary>

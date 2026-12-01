@@ -16,6 +16,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Versioning;
 using System;
@@ -608,7 +609,9 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Shows this machine's player <paramref name="tiding" />, and refreshes what the library shows where the editor is open.</summary>
         void Told(ShareTiding tiding)
         {
-            var said = Template.Fill(Template.Fill(tiding.IsUpdate ? _texts.ShareUpdated : _texts.ShareArrived, "name", tiding.Name), "sharer", tiding.Sharer);
+            // The game's own notification draws no Markdown, so each name shows in quotes.
+            var said = NamedText.Plain(NamedText.Fill(tiding.IsUpdate ? _texts.ShareUpdated : _texts.ShareArrived,
+                NamedText.Name("name", MarkImages.Blueprint, tiding.Name), NamedText.Name("sharer", null, tiding.Sharer)));
             MyAPIGateway.Utilities?.ShowNotification(said, Telling);
             if (_shown != null)
                 _shares.Board.Ask();

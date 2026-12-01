@@ -69,7 +69,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _box.Minimum = 0;
             _box.Widest = Widest;
             _box.Submit = new RelayCommand(() => Raise(Submitted));
-            _box.Tip = CodexTip.For(null, texts.Codex.SequenceWaitTypedAbout);
+            _box.Tip = CodexTip.For(null, texts.Codex.SequenceWaitTypedAbout, true);
             number.Children.Add(_spin);
             number.Children.Add(new SettingChip { Placement = Flex.Grow, IsVisible = false }.As(out _chip));
             // At the right end, across from the number it is the unit of.
@@ -77,7 +77,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             number.Children.Add(new Switch
             {
                 Style = Styles.Switch,
-                Tip = CodexTip.For(null, texts.Codex.TermTick),
+                Tip = CodexTip.For(null, texts.Codex.TermTick, true),
                 Command = new RelayCommand(() => Unit(!_inSeconds))
             }.As(out _unit));
             _unit.OnText = texts.WaitInSeconds;
@@ -87,7 +87,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Style = Styles.Source,
                 Symbol = Symbols.Link,
                 IsVisible = false,
-                Tip = CodexTip.For(null, texts.ValueSourceAbout),
+                Tip = CodexTip.For(null, texts.ValueSourceAbout, true),
                 Command = new RelayCommand(() => Sourcing?.Invoke(_mark))
             }.As(out _mark));
             Children.Add(number);

@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -29,6 +30,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         readonly SprocketEditor _editor;
         readonly AutomationSystem _system;
         readonly string _wanted;
+        readonly NamedPart _target;
+        readonly State _made;
         readonly ExpressionDraft _draft;
 
         // Whether the value is a condition tested, and whether it is a flag set rather than tested, which takes one value alone.
@@ -47,11 +50,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// A panel building a value of <paramref name="system" /> of the type the language names <paramref name="wanted" />,
         /// or of any type where it is null, starting from <paramref name="start" />, or from one empty place where it is null;
         /// a condition an if or a when tests where <paramref name="tests" />, and otherwise, where it is on or off, one value
-        /// alone, as on and off are set and never worked out.
+        /// alone, as on and off are set and never worked out. What it is for is <paramref name="target" />, a name after
+        /// the mark <paramref name="mark" /> where one is given, as its refusals name it. <paramref name="made" /> is a state
+        /// being made that the system does not have yet, offered as one, which reads as its starting value.
         /// </summary>
-        public ExpressionPanel(SprocketEditor editor, AutomationSystem system, string wanted, Literal? start, bool tests = false)
+        public ExpressionPanel(SprocketEditor editor, AutomationSystem system, string wanted, Literal? start, bool tests = false, string target = null, string mark = null,
+            State made = null)
         {
             _editor = editor;
+            _made = made;
+            _target = string.IsNullOrEmpty(target) ? NamedText.Value("target", editor.Texts.ExpressionHere)
+                : mark != null ? NamedText.Name("target", mark, target) : NamedText.Value("target", target);
             _system = system;
             _wanted = wanted;
             _tests = tests;
@@ -77,7 +86,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         public string Now => _now.Text;
 
         /// <summary>What is wrong with the expression, or empty.</summary>
-        public string Why => _why.IsVisible ? _why.Text : "";
+        public string Why => _why.IsVisible ? NamedText.Plain(_why.Markdown) : "";
 
         /// <summary>Whether something is being dragged.</summary>
         public bool IsDragging => _carried != null;
@@ -108,7 +117,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             var texts = _editor.Texts;
             _optimize.Text = texts.ExpressionOptimize;
             _asideHeading.Text = texts.ExpressionAside;
-            _optimize.Tip = CodexTip.For(null, texts.Codex.ExpressionOptimizeAbout);
+            _optimize.Tip = CodexTip.For(null, texts.Codex.ExpressionOptimizeAbout, true);
             _tray.Show(texts);
             Reckon();
         }
@@ -119,7 +128,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             var texts = _editor.Texts;
             var built = _draft.Built();
-            var why = texts.ExpressionUnfinished;
+            var why = NamedText.Words(texts.ExpressionUnfinished);
             if (built != null)
             {
                 var value = Stored(built);
@@ -128,7 +137,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }
 
             _reads = built != null && why.Length == 0;
-            _why.Text = why;
+            _why.Markdown = why;
             _why.IsVisible = why.Length > 0;
             _now.Text = Template.Fill(texts.ExpressionNow, "value", _reads ? Worked(_value) : texts.ExpressionNoValue);
             _editor.Invalidate();
@@ -173,7 +182,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             var types = Types();
             var wanted = DraftKinds.Wanted(_wanted);
-            _tray.Offer(_system, _single ? wanted : ExpressionOffers.Usable(wanted, types), types, _tests, _single);
+            _tray.Offer(_system, _single ? wanted : ExpressionOffers.Usable(wanted, types), types, _tests, _single, _made);
         }
 
         // Shows the draft on the board again, as it now is, and says again what it comes to.
@@ -250,7 +259,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 {
                     Style = Styles.ExpressionHole,
                     Placement = FixedSize.Height(NodeHigh),
-                    Tip = CodexTip.For(null, texts.Codex.ExpressionEmptyAbout),
+                    Tip = CodexTip.For(null, texts.Codex.ExpressionEmptyAbout, true),
                     Children = { new Label { Style = Styles.Detail, Text = texts.ExpressionEmpty } }
                 };
                 Target(hole, piece);
@@ -288,7 +297,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     Style = Styles.ExpressionName,
                     Text = name,
                     Align = Align.Center,
-                    Tip = CodexTip.For(null, texts.Codex.ExpressionChangeAbout),
+                    Tip = CodexTip.For(null, texts.Codex.ExpressionChangeAbout, true),
                     Command = new RelayCommand(() => Choose(SourceOf(value.Atom), value, shown))
                 });
                 return shown;
@@ -387,7 +396,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 Style = Styles.ExpressionName,
                 Text = words,
                 Align = Align.Center,
-                Tip = CodexTip.For(null, _editor.Texts.Codex.ExpressionChangeAbout),
+                Tip = CodexTip.For(null, _editor.Texts.Codex.ExpressionChangeAbout, true),
                 Command = new RelayCommand(() => Rekind(join, others, shown))
             };
         }
@@ -450,7 +459,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 Style = Styles.ExpressionKind,
                 Text = kind,
                 Align = Align.Center,
-                Tip = CodexTip.For(null, _editor.Texts.Codex.ExpressionChangeAbout),
+                Tip = CodexTip.For(null, _editor.Texts.Codex.ExpressionChangeAbout, true),
                 Command = new RelayCommand(() => Recombine(value, reading, shown))
             };
         }
@@ -680,7 +689,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             switch (carried.Source)
             {
                 case ValueSource.Setting: return Fitting(ExpressionOffers.Settings(_system, KindClass.Any, types), hole, Setting).Count > 0;
-                case ValueSource.State: return Fitting(ExpressionOffers.States(_system, KindClass.Any, types), hole, State).Count > 0;
+                case ValueSource.State: return Fitting(ExpressionOffers.States(_system, KindClass.Any, types, _made), hole, State).Count > 0;
                 case ValueSource.Typed: return Suits(hole, _draft.TriedFill(hole, Fixed(carried.Typed)), wanted, types);
                 default: return true;
             }
@@ -753,7 +762,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
             var setting = source == ValueSource.Setting;
             var types = Types();
-            var named = setting ? ExpressionOffers.Settings(_system, KindClass.Any, types) : ExpressionOffers.States(_system, KindClass.Any, types);
+            var named = setting ? ExpressionOffers.Settings(_system, KindClass.Any, types) : ExpressionOffers.States(_system, KindClass.Any, types, _made);
             Func<string, DraftValue> value = setting ? (Func<string, DraftValue>)Setting : State;
             _editor.AskUnder("", shown);
             foreach (var name in Fitting(named, place, value))
@@ -857,13 +866,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 return "";
 
             var texts = _editor.Texts;
-            return Template.Fill(Template.Fill(texts.ExpressionWrongKind, "kind", ExpressionWords.KindSaid(texts, type)), "wanted", ExpressionWords.KindSaid(texts, _wanted));
+            if (type == "real" && _wanted == "integer")
+                return NamedText.Fill(texts.ExpressionDecimals, _target);
+
+            return NamedText.Fill(texts.ExpressionWrongKind, NamedText.Value("kind", ExpressionWords.KindIs(texts, type)), _target,
+                NamedText.Value("wanted", ExpressionWords.KindsHeld(texts, _wanted)));
         }
 
         // What the settings, states and readings of the system hold, on the installation being edited.
         ExpressionTypes Types()
         {
-            return new ExpressionTypes(_system, _editor.StandIn(_system), _editor.Runner.Bindings);
+            return new ExpressionTypes(_system, _editor.StandIn(_system), _editor.Runner.Bindings, _made);
         }
 
         // What value comes to now on the installation being edited, as a script writes a value.
@@ -872,7 +885,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (!value.IsExpression)
                 return value.IsSetting ? Worked(Literal.Worked(new Operand(value))) : value.Said;
 
-            var scope = new WatchScope(_system, _editor.StandIn(_system), _editor.Runner, () => { });
+            var scope = new WatchScope(_system, _editor.StandIn(_system), _editor.Runner, () => { }) { Made = _made };
             var trees = new List<Expression> { value.Tree };
             scope.Prepare(trees, _editor.Runner.Bindings, false);
             Literal worked;

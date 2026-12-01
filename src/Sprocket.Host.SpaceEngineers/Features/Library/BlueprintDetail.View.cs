@@ -10,7 +10,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 {
     public partial class BlueprintDetail
     {
-        Label _line;
+        RichText _line;
         RichText _about;
         Label _trouble;
         Section _firstSection;
@@ -42,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                         Base = { Spacing = Gaps.Parts },
                         Children =
                         {
-                            new Label { Style = Styles.Detail, Placement = Flex.Grow, Align = Align.Center }.As(out _line),
+                            new RichText { Style = Styles.Remark, Placement = Flex.Grow, Align = Align.Center }.As(out _line),
                             new Glyph { Symbol = Symbols.Share, Style = Styles.Icon, Align = Align.Center, Placement = FixedSize.Size(32f, 32f) }.As(out _share)
                         }
                     },

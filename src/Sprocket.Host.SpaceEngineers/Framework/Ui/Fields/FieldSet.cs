@@ -762,16 +762,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             if (words != null && !string.IsNullOrEmpty(about))
                 words.Explain(about);
             else if (!string.IsNullOrEmpty(about))
-                element.Tip = CodexTip.For(element.Tip, about);
+                element.Tip = CodexTip.For(element.Tip, about, true);
 
             if (field is SliderField)
-                ((SliderField)field).Keyboard.Tip = CodexTip.For(((SliderField)field).Keyboard.Tip, _wanted[at].Takes(_language).Trim('(', ')'));
+                ((SliderField)field).Keyboard.Tip = CodexTip.For(((SliderField)field).Keyboard.Tip, _wanted[at].Takes(_language).Trim('(', ')'), true);
 
             if (label.Length > 0)
             {
                 var named = new Label { Style = Styles.ValueLabel, Text = label };
                 if (!string.IsNullOrEmpty(about))
-                    named.Tip = CodexTip.For(named.Tip, about);
+                    named.Tip = CodexTip.For(named.Tip, about, true);
 
                 Rows.Add(named, Sourceable(at, element), field is TypedField || field is LinesField || field is SliderField || _wanted[at].Stacked || IsLong(at, field) ? FormLabelPlacement.Above : FormLabelPlacement.Auto);
                 return;
@@ -801,9 +801,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             }
 
             var chip = new SettingChip { IsVisible = false };
-            var expression = new Button { Style = Styles.HeldExpression, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout) };
+            var expression = new Button { Style = Styles.HeldExpression, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
             expression.Command = new RelayCommand(() => Expressing?.Invoke(at));
-            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout) };
+            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
             mark.Command = new RelayCommand(() => Sourcing?.Invoke(at, mark));
 
             // The field, or the chip in its place, takes the room the mark leaves, as the field alone took the whole row.

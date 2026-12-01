@@ -91,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Tips
             if (text == null)
                 return null;
 
-            page = new CodexTip(text);
+            page = new CodexTip(text, true);
             _read[id] = page;
             return page;
         }

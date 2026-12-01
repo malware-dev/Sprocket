@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel.Text;
 using VRage;
 using VRage.Utils;
@@ -58,11 +59,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             }
         }
 
-        /// <summary>The words for <paramref name="trouble" /> as a sentence about <paramref name="block" />, by its name, or the words alone where no block is named.</summary>
+        /// <summary>
+        /// The words for <paramref name="trouble" /> as a sentence about <paramref name="block" />, named as <see cref="NamedText" />
+        /// names a block, or the words alone where no block is named; written as Markdown.
+        /// </summary>
         public static string Of(Texts texts, BlockTrouble trouble, string block)
         {
-            var words = Of(texts, trouble);
-            return string.IsNullOrEmpty(block) || words.Length == 0 ? words : Template.Fill(Template.Fill(texts.ProblemBlockTrouble, "block", block), "trouble", words);
+            var words = NamedText.Words(Of(texts, trouble));
+            return string.IsNullOrEmpty(block) || words.Length == 0
+                ? words
+                : NamedText.Fill(texts.ProblemBlockTrouble, NamedText.Name("block", MarkImages.Block, block), NamedText.Inner("trouble", words));
         }
 
         /// <summary>The words for <paramref name="status" /> in <paramref name="texts" />, or empty where there is nothing to say.</summary>

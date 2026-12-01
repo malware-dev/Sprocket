@@ -153,13 +153,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return _instance != null && _instance.Gives(name, out value);
         }
 
+        /// <summary>A state being made that the system does not have yet, read as its starting value; null where there is none.</summary>
+        public State Made { get; set; }
+
         /// <inheritdoc />
         public bool State(string name, out Literal value)
         {
             value = default(Literal);
             var state = _system.FindState(name);
             if (state == null)
-                return false;
+            {
+                if (Made == null || Made.Name != name)
+                    return false;
+
+                value = Made.Start;
+                return true;
+            }
 
             value = _owner.States.Read(_system, _instance, state);
             return true;

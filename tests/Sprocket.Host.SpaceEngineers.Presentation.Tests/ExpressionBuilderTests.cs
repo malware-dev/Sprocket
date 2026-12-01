@@ -661,8 +661,19 @@ public class ExpressionBuilderTests
         var panel = Panel(screen);
 
         Assert.False(panel.Reads);
-        Assert.NotEqual("", panel.Why);
+        Assert.Equal("The result of this expression is text, but Reach can only hold numbers. You can change the expression to give numbers.", panel.Why);
         Assert.False(Assert.IsType<ExpressionPage>(screen.Editor.Current).CanPrimary);
+    }
+
+    /// <summary>A value that can have decimals, where only a whole number fits, says it can be rounded, and cannot be done.</summary>
+    [Fact]
+    public void DecimalsWhereAWholeNumberFitsSayRoundIt()
+    {
+        var screen = Builder(Reach, _ => { }, "integer");
+        var panel = Panel(screen);
+
+        Assert.False(panel.Reads);
+        Assert.Equal("The result of this expression can hold decimals, but Reach can only hold whole numbers. You can round it to choose which whole number it gets.", panel.Why);
     }
 
     /// <summary>

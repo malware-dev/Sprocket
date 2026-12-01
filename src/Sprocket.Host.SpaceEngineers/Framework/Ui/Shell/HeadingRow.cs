@@ -50,7 +50,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
                 shown.Plate.About = part.CanRename || part.Opens != null ? part.About : null;
 
-                shown.Mark.Tip = CodexTip.For(shown.Mark.Tip, part.MarkAbout);
+                shown.Mark.Tip = CodexTip.For(shown.Mark.Tip, part.MarkAbout, true);
                 shown.Lead.Text = part.Lead;
                 shown.After.Text = part.After;
             }

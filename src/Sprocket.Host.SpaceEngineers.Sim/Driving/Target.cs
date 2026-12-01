@@ -524,7 +524,7 @@ namespace Sprocket.Sim.Driving
         {
             var arguments = editor.Screen.QuestionArguments;
             var question = editor.Screen.Question;
-            var document = arguments == null ? Markdown.Parse(question) : Template.Parse(question);
+            var document = arguments == null ? Markdown.Parse(question, true) : Template.Parse(question, true);
 
             var said = new System.Text.StringBuilder();
             Block last = null;

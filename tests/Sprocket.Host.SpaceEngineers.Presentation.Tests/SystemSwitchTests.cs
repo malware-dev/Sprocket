@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -26,7 +27,7 @@ public class SystemSwitchTests
         sim.Tick();
 
         Assert.False(page.Editable);
-        Assert.Equal("Airlock must be turned off in order to be edited safely.", page.LockedText);
+        Assert.Equal("\"Airlock\" must be turned off in order to be edited safely.", NamedText.Plain(page.LockedText));
         Assert.Null(sim.Editor.Triggers()[0].Deletes);
         Assert.False(page.CanUndo);
 

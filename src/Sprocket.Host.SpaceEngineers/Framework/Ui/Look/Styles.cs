@@ -61,6 +61,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink }
         };
 
+        /// <summary>A name or a sentence with names in it written as rich text, in the bright ink, each name a player gave in it after its mark and in bold.</summary>
+        public static readonly IStyle<RichText> NameRemark = NameSpans.Dress(new RichTextStyle
+        {
+            Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Body, Color = Palette.Ink }
+        });
+
+        /// <summary>A name a player gave as a part of a sentence shows it, in the words' own font, size and color, which the part sets.</summary>
+        public static readonly IStyle<RichText> ChipName = NameSpans.Dress(new RichTextStyle());
+
         /// <summary>The name of something listed inside a group, a size under the group's own.</summary>
         public static readonly IStyle<Label> InnerName = new LabelStyle(Name)
         {
@@ -80,7 +89,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>The words of a codex tip: quiet words, strong ones bold and emphasized ones italic, under a title in the bright ink.</summary>
-        public static readonly IStyle<RichText> Tip = new RichTextStyle
+        public static readonly IStyle<RichText> Tip = NameSpans.Dress(new RichTextStyle
         {
             Base =
             {
@@ -104,10 +113,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
                 BlockSpacing = 8f,
                 Indent = 20f
             }
-        };
+        });
 
         /// <summary>What the author of a blueprint wrote about it, read by whoever fills it in, its callouts <c>warning</c> for what can go wrong and <c>player</c> for table-talk, in italics.</summary>
-        public static readonly IStyle<RichText> Description = new RichTextStyle
+        public static readonly IStyle<RichText> Description = NameSpans.Dress(new RichTextStyle
         {
             Base =
             {
@@ -137,7 +146,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
                     ["player"] = { BarColor = Palette.Accent, Background = Palette.Panel, IsEmphasized = true }
                 }
             }
-        };
+        });
 
         /// <summary>A page of words read on its own, as the guide to rich text and the paused screen are: a description given room round it.</summary>
         public static readonly IStyle<RichText> Reading = new RichTextStyle(Description)
@@ -177,7 +186,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>What a dialog asks.</summary>
-        public static readonly IStyle<RichText> Question = new RichTextStyle
+        public static readonly IStyle<RichText> Question = NameSpans.Dress(new RichTextStyle
         {
             Base =
             {
@@ -196,7 +205,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
                 BlockSpacing = 8f,
                 Indent = 24f
             }
-        };
+        });
 
         /// <summary>A screen's heading, in the largest words on it.</summary>
         public static readonly IStyle<Label> Title = new LabelStyle
@@ -294,7 +303,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>The name of one of a page's own sections, in capitals, where the name is a term in the codex; the term in the heading's own color while tips are off.</summary>
-        public static readonly IStyle<RichText> H1Term = new RichTextStyle
+        public static readonly IStyle<RichText> H1Term = NameSpans.Dress(new RichTextStyle
         {
             Base =
             {
@@ -309,7 +318,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
                 Links = { [CodexPages.TermClass] = { Underline = UnderlineStyle.Dotted, UnderlineThickness = TermLine, Presses = false } }
             },
             [LookStates.Plain] = { LinkColor = Palette.Faint, Links = { [CodexPages.TermClass] = { UnderlineThickness = 0f } } }
-        };
+        });
 
         /// <summary>The name of a section inside one of a page's sections or inside a tab, a size down, where the name is a term in the codex.</summary>
         public static readonly IStyle<RichText> H2Term = new RichTextStyle(H1Term)
@@ -379,6 +388,51 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Color = Palette.Problem }
         };
 
+        /// <summary>A remark in small words under what it is about, each name a player gave in it after its mark and in bold, in the bright ink.</summary>
+        public static readonly IStyle<RichText> Remark = NameSpans.Dress(new RichTextStyle(GameTheme.RichText)
+        {
+            Base =
+            {
+                Font = MyFontEnum.White,
+                StrongFont = TextSizes.Bold,
+                StrongColor = Palette.Ink,
+                FontSize = TextSizes.Tiny,
+                Color = Palette.Faint
+            }
+        });
+
+        /// <summary>A problem said as a remark under what it is about, in the problem's red, each name in it after its mark and in bold.</summary>
+        public static readonly IStyle<RichText> ProblemRemark = new RichTextStyle(Remark)
+        {
+            Base = { Color = Palette.Problem }
+        };
+
+        /// <summary>A problem said as a remark on a line of its own, on its red ground.</summary>
+        public static readonly IStyle<RichText> ProblemRemarkLine = new RichTextStyle(Remark)
+        {
+            Base = { Color = Palette.Problem, Background = Palette.ProblemWash, Pattern = ProblemStripes, Padding = new Thickness(8f, 4f) }
+        };
+
+        /// <summary>A warning said as a remark on a line of its own, on its amber ground.</summary>
+        public static readonly IStyle<RichText> WarningRemarkLine = new RichTextStyle(Remark)
+        {
+            Base = { Color = Palette.Notice, Background = Palette.NoticeWash, Pattern = NoticeStripes, Padding = new Thickness(8f, 4f) }
+        };
+
+        /// <summary>What a whole screen's subject is doing, in a line of its own at its top, on a warning's or a problem's ground while it says one.</summary>
+        public static readonly IStyle<RichText> StatusRemark = NameSpans.Dress(new RichTextStyle
+        {
+            Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Small, Color = Palette.Muted },
+            [LookStates.Warned] = { Color = Palette.Notice, Background = Palette.NoticeWash, Pattern = NoticeStripes, Padding = new Thickness(16f, 8f) },
+            [LookStates.Broken] = { Color = Palette.Problem, Background = Palette.ProblemWash, Pattern = ProblemStripes, Padding = new Thickness(16f, 8f) }
+        });
+
+        /// <summary>The quieter words beside a status, written as rich text, each name a player gave in them after its mark and in bold.</summary>
+        public static readonly IStyle<RichText> AsideRemark = new RichTextStyle(StatusRemark)
+        {
+            Base = { Color = Palette.Faint }
+        };
+
         /// <summary>What an answer does that somebody should know before giving it, on its own line under it.</summary>
         public static readonly IStyle<Label> Caution = new LabelStyle(Detail)
         {
@@ -415,13 +469,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Paused] = { Color = Palette.Dim }
         };
 
+        /// <summary>The words of a sentence around the names in it, written as rich text, each name a player gave after its mark and in bold; dim on a paused step.</summary>
+        public static readonly IStyle<RichText> PhraseRemark = NameSpans.Dress(new RichTextStyle
+        {
+            Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Body, Color = Palette.Muted },
+            [LookStates.Paused] = { Color = Palette.Dim }
+        });
+
         /// <summary>The words a sentence opens with, where they may be a term in the codex; the term in the words' own color while tips are off, and all of it dim on a paused step.</summary>
-        public static readonly IStyle<RichText> PhraseTerm = new RichTextStyle
+        public static readonly IStyle<RichText> PhraseTerm = NameSpans.Dress(new RichTextStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Muted, LinkColor = Palette.Link, CodeBackground = CodeWash, CodePadding = CodeRoom, Links = { [CodexPages.TermClass] = { Underline = UnderlineStyle.Dotted, UnderlineThickness = TermLine, Presses = false } } },
             [LookStates.Plain] = { LinkColor = Palette.Muted, Links = { [CodexPages.TermClass] = { UnderlineThickness = 0f } } },
             [LookStates.Paused] = { Color = Palette.Dim, LinkColor = Palette.Dim }
-        };
+        });
 
         /// <summary>A part of a sentence: the game's button in a name's size, its words in the warning color while nothing fills it, a quiet box where it cannot be pressed, and quieter on a paused step.</summary>
         public static readonly IStyle<SlotChip> Slot = new SlotStyle
@@ -941,6 +1002,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Small, Color = Palette.Muted }
         };
 
+        /// <summary>The words of a value, written as rich text, each name a player gave in them after its mark and in bold.</summary>
+        public static readonly IStyle<RichText> ValueRemark = NameSpans.Dress(new RichTextStyle
+        {
+            Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Small, Color = Palette.Muted }
+        });
+
         /// <summary>Why a form cannot be finished as it stands, beside the way to finish it.</summary>
         public static readonly IStyle<Label> Refusal = new LabelStyle
         {
@@ -1221,10 +1288,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>The quiet line under a block's name that says the grid it is on, the grid's name a step brighter than the rest.</summary>
-        public static readonly IStyle<RichText> ColumnNoteOnGrid = new RichTextStyle
+        public static readonly IStyle<RichText> ColumnNoteOnGrid = NameSpans.Dress(new RichTextStyle
         {
             Base = { Font = MyFontEnum.White, StrongFont = MyFontEnum.White, FontSize = TextSizes.Tiny, Color = Palette.Muted, StrongColor = Palette.Ink }
-        };
+        });
 
         /// <summary>A box a list is narrowed by typing into, sunk and dim while the list cannot be used.</summary>
         public static readonly IStyle<TextBox> Search = new TextBoxStyle(Value)

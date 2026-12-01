@@ -1,6 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using System.Collections.Generic;
 using System.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Expressions
@@ -18,12 +21,46 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         public static string Of(SprocketEditor editor, AutomationSystem system, Expression expression)
         {
             var said = new StringBuilder();
-            Write(editor, system, expression, 0, said);
+            Write(editor, system, expression, 0, said, null);
             return said.ToString();
         }
 
-        // Writes expression into said, in brackets where it binds more loosely than needed.
-        static void Write(SprocketEditor editor, AutomationSystem system, Expression expression, int needed, StringBuilder said)
+        /// <summary>
+        /// <paramref name="expression" /> of <paramref name="system" /> as the pieces of a part of a sentence: each state and
+        /// setting it names under its mark, as its own part shows it, and the words around them.
+        /// </summary>
+        public static List<Mention> Pieces(SprocketEditor editor, AutomationSystem system, Expression expression)
+        {
+            var pieces = new List<Mention>();
+            var said = new StringBuilder();
+            Write(editor, system, expression, 0, said, pieces);
+            Flush(said, pieces);
+            return pieces;
+        }
+
+        // Adds the words said holds to pieces as one piece, and empties it.
+        static void Flush(StringBuilder said, List<Mention> pieces)
+        {
+            if (said.Length == 0)
+                return;
+
+            pieces.Add(new Mention(said.ToString(), null));
+            said.Clear();
+        }
+
+        // The mark expression is said under where it names a state or a setting, or null.
+        static string MarkOf(Expression expression)
+        {
+            if (expression is StateOperand)
+                return Symbols.State;
+
+            var operand = expression as Operand;
+            return operand != null && operand.Value.IsSetting ? Symbols.Setting : null;
+        }
+
+        // Writes expression into said, in brackets where it binds more loosely than needed; where pieces is given, each state and
+        // setting goes into it under its mark, after the words before it.
+        static void Write(SprocketEditor editor, AutomationSystem system, Expression expression, int needed, StringBuilder said, List<Mention> pieces)
         {
             var arithmetic = expression as Arithmetic;
             if (arithmetic != null)
@@ -33,9 +70,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 if (binds < needed)
                     said.Append('(');
 
-                Write(editor, system, arithmetic.Left, binds, said);
+                Write(editor, system, arithmetic.Left, binds, said, pieces);
                 said.Append(' ').Append(ExpressionWords.Symbol(editor.Texts, kind)).Append(' ');
-                Write(editor, system, arithmetic.Right, binds + 1, said);
+                Write(editor, system, arithmetic.Right, binds + 1, said, pieces);
                 if (binds < needed)
                     said.Append(')');
 
@@ -46,7 +83,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (negation != null)
             {
                 said.Append('-');
-                Write(editor, system, negation.Operand, Tightest, said);
+                Write(editor, system, negation.Operand, Tightest, said, pieces);
                 return;
             }
 
@@ -59,7 +96,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     if (i > 0)
                         said.Append(", ");
 
-                    Write(editor, system, function.Arguments[i], 0, said);
+                    Write(editor, system, function.Arguments[i], 0, said, pieces);
                 }
 
                 said.Append(')');
@@ -75,7 +112,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             }
 
             string kindWord;
-            said.Append(ExpressionNames.Of(editor, system, expression, out kindWord));
+            var name = ExpressionNames.Of(editor, system, expression, out kindWord);
+            var mark = pieces == null ? null : MarkOf(expression);
+            if (mark == null)
+            {
+                said.Append(name);
+                return;
+            }
+
+            Flush(said, pieces);
+            pieces.Add(Mention.Name(name, mark));
         }
     }
 }

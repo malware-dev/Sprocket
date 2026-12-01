@@ -19,6 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly List<Field> _fields = new List<Field>();
         readonly List<string> _filled = new List<string>();
         readonly ArgumentRole _holds;
+        Expression _condition;
 
         /// <summary>
         /// The arguments <paramref name="arguments" />, asked for by <paramref name="fields" />, pressed to <paramref name="opens" />,
@@ -59,6 +60,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>What the arguments are to what holds them.</summary>
         public ArgumentRole Holds => _holds;
+
+        /// <summary>
+        /// The pieces the one expression it holds is said in, each state and setting under its mark; null where it holds anything
+        /// else.
+        /// </summary>
+        public IList<Mention> Pieces { get; private set; }
+
+        /// <summary>
+        /// Has each field given an expression show it in the words <paramref name="shows" /> gives it, rather than the script's,
+        /// and where it holds one expression alone, show it in the pieces <paramref name="pieces" /> gives it.
+        /// </summary>
+        public void ShowExpressions(Func<Expression, string> shows, Func<Expression, IList<Mention>> pieces)
+        {
+            var alone = _condition ?? (_arguments.Count == 1 && _arguments[0].IsExpression ? _arguments[0].Tree : null);
+            Pieces = alone == null ? null : pieces(alone);
+            ShowExpressions(shows);
+        }
 
         /// <summary>Has each field given an expression show it in the words <paramref name="shows" /> gives it, rather than the script's.</summary>
         public void ShowExpressions(Func<Expression, string> shows)
@@ -183,9 +201,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>What an if or a when tests where it is an expression, <paramref name="condition" /> as it reads, pressed to <paramref name="opens" /> where that is given.</summary>
-        public static ArgumentsSlot Testing(string condition, ICommand opens)
+        public static ArgumentsSlot Testing(string condition, ICommand opens, Expression tree = null)
         {
-            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked);
+            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked) { _condition = tree };
         }
 
         /// <summary>

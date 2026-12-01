@@ -97,8 +97,8 @@ public class ReplacedBlockTests
         screen.Run(2);
         screen.Do("press", "Airlock").Run(2);
         screen.Do("press", editor.Texts.SystemInstallationPanel).Run(2);
-        var problem = Template.Fill(editor.Texts.StoppedBlockReplaced, "block", "Airlock Inner Door");
-        Assert.True(screen.Shows(problem), screen.Dump);
+        var problem = Template.Fill(editor.Texts.StoppedBlockReplaced, "block", "\"Airlock Inner Door\"");
+        Assert.True(screen.ShowsRemark(problem), screen.Dump);
 
         // Changing a logic system waits for it to be switched off.
         editor.SwitchSystem(false);

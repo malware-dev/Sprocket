@@ -33,7 +33,7 @@ public class TriggerRowTests
         row.Restyle();
 
         Assert.Equal(Palette.ProblemWash, row.Background);
-        Assert.Contains(row.Within().OfType<Label>(), label => label.IsVisible && label.Text == "Nothing can start this.");
+        Assert.Contains(row.Within().OfType<RichText>(), text => text.IsVisible && text.Markdown == "Nothing can start this.");
     }
 
     /// <summary>The badge saying what it watches for is true shows only while it is.</summary>

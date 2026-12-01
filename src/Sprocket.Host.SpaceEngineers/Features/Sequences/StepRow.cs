@@ -160,7 +160,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _sentence.Base.Padding = new Thickness(Depth * Sizes.Indent, 0f, 0f, 0f);
             _problem.Base.Padding = _sentence.Base.Padding;
-            _problem.Text = HasProblem ? Problem : "";
+            _problem.Markdown = HasProblem ? Problem : "";
             _problem.IsVisible = HasProblem && Problem.Length != 0;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 
@@ -182,7 +182,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             foreach (var chip in _chips)
                 chip.Glow = MarksLit && !IsOff ? Glow : Palette.None;
 
-            _sentence.Tip = CodexTip.For(_sentence.Tip, Kind == StepKind.Run ? texts.Codex.MemberWaits : Kind == StepKind.Await ? texts.Codex.SequenceAwaitRow : null);
+            _sentence.Tip = CodexTip.For(_sentence.Tip, Kind == StepKind.Run ? texts.Codex.MemberWaits : Kind == StepKind.Await ? texts.Codex.SequenceAwaitRow : null, true);
 
             var adds = Kind == StepKind.End || Kind == StepKind.Adds;
             var branch = adds || Kind == StepKind.OtherwiseIf || Kind == StepKind.Otherwise || Kind == StepKind.Catch || Kind == StepKind.Finally;

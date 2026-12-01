@@ -940,14 +940,14 @@ namespace Sprocket.Host.SpaceEngineers
             Invalidate();
         }
 
-        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
+        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, a name of the kind marked by <paramref name="mark" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
         /// <remarks><paramref name="arguments" /> fills the warning's slots and may be null.</remarks>
-        public void Deleting(string question, string named, string warning, Arguments arguments, Action delete)
+        public void Deleting(string question, string named, string mark, string warning, Arguments arguments, Action delete)
         {
             arguments = arguments ?? new Arguments();
             arguments.Set("named", named ?? "");
 
-            Ask($"{question}\n\n**{{named}}**{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
+            Ask($"{question}\n\n{NamedText.Place("named", mark)}{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
             Answer(Texts.DeleteKeep, () => { }, true);
             Answer(Texts.DeleteConfirm, delete);
         }
@@ -1455,9 +1455,9 @@ namespace Sprocket.Host.SpaceEngineers
         public void RemoveAll()
         {
             var systems = new List<AutomationSystem>(_program.Systems);
-            var question = Template.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion, "construct",
-                _world.Name);
-            Ask(Template.Fill(question, "count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Ask(NamedText.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion,
+                NamedText.Name("construct", null, _world.Name),
+                NamedText.Value("count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             Answer(Texts.PausedRemoveAll, delegate
             {
                 foreach (var doomed in systems)
@@ -1512,7 +1512,7 @@ namespace Sprocket.Host.SpaceEngineers
             var listed = Bullets(instances.Count,
                 i => SystemSummary.DescribeInstance(Texts, _runner.Bindings, system, instances[i]), arguments);
             var running = SystemSummary.IsRunning(system, _runner, null);
-            Ask($"{Texts.BlueprintSwitchOffQuestion}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
+            Ask($"{NamedText.Placed(Texts.BlueprintSwitchOffQuestion, "name", MarkImages.LogicSystem)}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
 
             Answer(Texts.BlueprintKeepRunning, () => { }, true);
             Answer(Texts.BlueprintSwitchThemOff, delegate

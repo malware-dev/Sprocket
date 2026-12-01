@@ -206,8 +206,8 @@ public class AirlockTests
         Assert.Equal(Cause.VentNowhere, fault.Because.Cause);
         Assert.Equal(2, fault.Step);
         Assert.Equal("Airlock Vent", fault.Which);
-        Assert.Equal("Airlock Vent cannot empty because there is nowhere to put the air.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Airlock Vent\" cannot empty because there is nowhere to put the air.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
     /// <summary>A door opened by something else while the cycle waits for it to close ends the run, and says so at its step, naming it.</summary>
@@ -231,8 +231,8 @@ public class AirlockTests
         Assert.Equal(SequenceProblem.Conflicted, fault.Problem);
         Assert.Equal(Cause.DoorToldToOpen, fault.Because.Cause);
         Assert.Equal(0, fault.Step);
-        Assert.Equal("Inner Door stopped closing because something else opened it.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Inner Door\" stopped closing because something else opened it.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
     /// <summary>A forced door reversed by something else is told again, and the cycle goes on when it arrives.</summary>
@@ -429,8 +429,8 @@ public class AirlockTests
         Assert.Equal(Cause.VentToldToFill, fault.Because.Cause);
         Assert.Equal(2, fault.Step);
         Assert.Equal("Airlock Vent", fault.Which);
-        Assert.Equal("Airlock Vent stopped because something else told this vent to fill the room.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Airlock Vent\" stopped because something else told this vent to fill the room.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
     /// <summary>A room told to carry on where its air has nowhere to go counts as empty, and the outer door opens.</summary>

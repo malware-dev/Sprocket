@@ -29,11 +29,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             Entry = offer.Entry;
             EntryChanged += () => offer.Entry = Entry;
 
-            Panel.SpectrumTip = CodexTip.For(null, texts.Codex.ColorPlaneAbout);
-            Panel.HueTip = CodexTip.For(null, texts.Codex.ColorHue);
-            Panel.SaturationTip = CodexTip.For(null, texts.Codex.ColorSaturation);
-            Panel.ValueTip = CodexTip.For(null, texts.Codex.ColorBrightness);
-            Panel.CodeTip = CodexTip.For(null, texts.Codex.ColorCodeAbout);
+            Panel.SpectrumTip = CodexTip.For(null, texts.Codex.ColorPlaneAbout, true);
+            Panel.HueTip = CodexTip.For(null, texts.Codex.ColorHue, true);
+            Panel.SaturationTip = CodexTip.For(null, texts.Codex.ColorSaturation, true);
+            Panel.ValueTip = CodexTip.For(null, texts.Codex.ColorBrightness, true);
+            Panel.CodeTip = CodexTip.For(null, texts.Codex.ColorCodeAbout, true);
 
             ColorChanged += delegate
             {
@@ -88,7 +88,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Has the code of the color it holds said under the pointer, where it holds one.</summary>
         void Shown()
         {
-            Tip = CodexTip.For(Tip, _text.Length > 0 ? _text : null);
+            Tip = CodexTip.For(Tip, _text.Length > 0 ? _text : null, true);
         }
     }
 }

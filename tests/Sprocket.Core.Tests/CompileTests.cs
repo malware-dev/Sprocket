@@ -268,7 +268,7 @@ public class CompileTests
         var field = Field.Between("count", "0", "10");
         field.Entry = FieldInput.Integer;
 
-        Assert.Equal("count must be a whole number.", field.Refuses(new Texts(), "count", "2.5"));
+        Assert.Equal("This value has decimals, but count can only hold whole numbers. You can round it to choose which whole number it gets.", field.Refuses(new Texts(), "count", "2.5"));
         Assert.Equal("", field.Refuses(new Texts(), "count", "2"));
     }
 

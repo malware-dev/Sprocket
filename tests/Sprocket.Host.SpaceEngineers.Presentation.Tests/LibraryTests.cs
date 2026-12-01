@@ -9,6 +9,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Lumel.Text;
 using Sprocket.Sim.Machine;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -960,7 +961,7 @@ public class LibraryTests
         Assert.NotNull(page.View);
         var row = page.Rows.OfType<StatusRow>().Last();
         Assert.Equal("gone.cog", row.Summary);
-        Assert.Equal(rig.Texts.LibraryMissing, row.Problem);
+        Assert.Equal(rig.Texts.LibraryMissing, NamedText.Plain(row.Problem));
     }
 
     /// <summary>A file a player named and listed reads, keeps its name when updated, and leaves their comments where they were.</summary>
@@ -1111,7 +1112,7 @@ public class LibraryTests
         arrived.Enabled = false;
         rig.Tick();
 
-        Assert.Equal(Filled.With(rig.Texts.ChangePutOnSystem, "thing", "Airlock"), rig.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(rig.Texts.ChangePutOnSystem, "thing", "\"Airlock\""), NamedText.Plain(rig.Editor.Screen.UndoText));
         rig.Editor.Screen.Undo!.Execute();
         rig.Tick();
         Assert.Empty(rig.Editor.Program.Systems);
@@ -1262,7 +1263,7 @@ public class LibraryTests
         Assert.Empty(rig.Editor.Program.Systems);
 
         // Taken off, it comes back with undo; the library's copy stays either way.
-        Assert.Equal(Filled.With(rig.Texts.ChangeTakeOffSystem, "thing", "Airlock"), rig.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(rig.Texts.ChangeTakeOffSystem, "thing", "\"Airlock\""), NamedText.Plain(rig.Editor.Screen.UndoText));
         rig.Editor.Screen.Undo!.Execute();
         rig.Tick();
         Assert.Same(blueprint, Assert.Single(rig.Editor.Program.Systems));
@@ -1434,7 +1435,7 @@ public class LibraryTests
 
         rig.Editor.GoToRoot();
         rig.Tick();
-        Assert.Equal(Filled.With(rig.Texts.ChangeResetToBlueprint, "thing", "Airlock"), rig.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(rig.Texts.ChangeResetToBlueprint, "thing", "\"Airlock\""), NamedText.Plain(rig.Editor.Screen.UndoText));
         rig.Editor.Screen.Undo!.Execute();
         rig.Tick();
         Assert.Equal("Airlock Mk II", Assert.Single(rig.Editor.Program.Systems).Name);

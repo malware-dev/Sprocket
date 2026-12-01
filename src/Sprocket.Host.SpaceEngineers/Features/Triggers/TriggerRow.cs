@@ -172,7 +172,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _live.Text = texts.TriggerLive;
             _live.IsVisible = IsLiveNow;
 
-            _problem.Text = Problem;
+            _problem.Markdown = Problem;
             _problem.IsVisible = Problem.Length != 0;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 

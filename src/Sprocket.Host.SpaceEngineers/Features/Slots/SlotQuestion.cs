@@ -100,7 +100,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
 
             var chip = new SlotChip { Align = Align.Left };
             chip.Say(said);
-            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout);
+            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout, true);
             chip.Command = _editor.Act(CommandKind.SlotType, () =>
             {
                 _question?.Done();

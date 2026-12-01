@@ -6,6 +6,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Network;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel.Controls;
@@ -48,7 +49,7 @@ public class SharingTests
         var page = Library(rig);
 
         var row = page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar");
-        Assert.Equal("Shared by Ann", row.Status);
+        Assert.Equal("Shared by \"Ann\"", NamedText.Plain(row.Status));
     }
 
     /// <summary>A player away when something is shared finds it marked, and opening the library counts it as seen.</summary>
@@ -63,7 +64,7 @@ public class SharingTests
         Assert.True(board.HasNew);
 
         var page = Library(rig);
-        Assert.Equal("New, shared by Ann", page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar").Status);
+        Assert.Equal("New, shared by \"Ann\"", NamedText.Plain(page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar").Status));
 
         _now = 2;
         board.Look();

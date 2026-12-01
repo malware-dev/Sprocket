@@ -52,7 +52,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             if (offered != 1)
             {
                 Text = head.Shown;
-                Tip = CodexTip.For(Tip, head.About);
+                Tip = CodexTip.For(Tip, head.About, true);
                 Command = _toggles;
                 return;
             }
@@ -69,13 +69,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 {
                     _listed = only.Choices;
                     Text = only.Shown;
-                    Tip = CodexTip.For(Tip, only.About);
+                    Tip = CodexTip.For(Tip, only.About, true);
                     Command = _toggles;
                     return;
                 }
 
                 Text = only.Shown;
-                Tip = CodexTip.For(Tip, only.About);
+                Tip = CodexTip.For(Tip, only.About, true);
                 Command = only.Adds;
                 return;
             }
@@ -121,13 +121,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
                 if (choice.Adds != null)
                 {
-                    menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = choice.Text, Command = choice.Adds, Tip = CodexTip.For(null, choice.About) });
+                    menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = choice.Text, Command = choice.Adds, Tip = CodexTip.For(null, choice.About, true) });
                     continue;
                 }
 
                 var within = new Menu { Style = Styles.Menu };
                 Fill(within, choice.Choices);
-                menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = choice.Text, Submenu = within, Tip = CodexTip.For(null, choice.About) });
+                menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = choice.Text, Submenu = within, Tip = CodexTip.For(null, choice.About, true) });
             }
         }
 

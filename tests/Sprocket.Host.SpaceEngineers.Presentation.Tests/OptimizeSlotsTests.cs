@@ -47,8 +47,8 @@ public class OptimizeSlotsTests
 
         var question = screen.Editor.Question();
         Assert.StartsWith(screen.Editor.Texts.SlotOptimizeQuestion, question);
-        Assert.Contains("- Steps and triggers naming " + whole + " name ", question);
-        Assert.Contains("- " + Filled.With(screen.Editor.Texts.SlotOptimizeRemoves, "slot", whole), question);
+        Assert.Contains("- Steps and triggers naming " + Slot(whole) + " name ", question);
+        Assert.Contains("- " + Filled.With(screen.Editor.Texts.SlotOptimizeRemoves, "slot", Slot(whole)), question);
         Assert.Equal(before, Targets(system, 0));
         Assert.NotNull(system.FindPart(whole));
 
@@ -96,7 +96,7 @@ public class OptimizeSlotsTests
         Panel(screen, system);
 
         Press(screen);
-        var makes = Filled.With(screen.Editor.Texts.SlotOptimizeMakes, "slot", "block slot " + number);
+        var makes = Filled.With(screen.Editor.Texts.SlotOptimizeMakes, "slot", Slot("block slot " + number));
         Assert.Contains("- " + makes.Substring(0, makes.IndexOf("{blocks}", StringComparison.Ordinal)), screen.Editor.Question());
         screen.Editor.PressAnswer(screen.Editor.Texts.SlotOptimizeApply);
         screen.Run(2);
@@ -122,10 +122,10 @@ public class OptimizeSlotsTests
         Press(screen);
 
         var lines = screen.Editor.Question().Split('\n');
-        var renamed = lines.Single(line => line.StartsWith("- Steps and triggers naming " + whole + " name ", StringComparison.Ordinal));
-        var loses = Filled.With(screen.Editor.Texts.SlotOptimizeLoses, "installations", "Installation 2");
+        var renamed = lines.Single(line => line.StartsWith("- Steps and triggers naming " + Slot(whole) + " name ", StringComparison.Ordinal));
+        var loses = Filled.With(screen.Editor.Texts.SlotOptimizeLoses, "installations", Slot("Installation 2"));
         Assert.EndsWith(" " + loses, renamed);
-        Assert.Contains("- " + Filled.With(screen.Editor.Texts.SlotOptimizeRemoves, "slot", whole) + " " + loses, lines);
+        Assert.Contains("- " + Filled.With(screen.Editor.Texts.SlotOptimizeRemoves, "slot", Slot(whole)) + " " + loses, lines);
         Assert.True(screen.Editor.HasAnswer(screen.Editor.Texts.SlotOptimizeApply));
     }
 
@@ -205,6 +205,9 @@ public class OptimizeSlotsTests
     /// <summary>The Optimize slots button on the logic system's installation panel tab, found by what it says.</summary>
     static Button Optimize(Screen screen) =>
         ((LogicSystemPage)screen.Editor.Current!).View.Within().OfType<Button>().Single(button => button.Text == screen.Editor.Texts.SlotOptimize);
+
+    /// <summary><paramref name="name" /> as the question reads, a name after its mark, which a reading shows as the space the mark leaves.</summary>
+    static string Slot(string name) => name;
 
     /// <summary>Presses Optimize slots.</summary>
     static void Press(Screen screen)

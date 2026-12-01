@@ -214,8 +214,8 @@ public class ScreensTests
         Assert.Equal("status", fault.Which);
         Assert.True(fault.IsWarning);
         Assert.False(fault.Parks);
-        Assert.Equal("This step is outdated and now needs a screen slot. Press status to make one.",
-            SequenceText.Problem(new Texts(), fault, sequence));
+        Assert.Equal("This step is outdated and now needs a screen slot. Press \"status\" to make one.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, sequence)));
 
         var (screenShip, screenBoard) = Built();
         var (_, screenRunner, screenSequence, screenInstallation) = Slotted(screenShip, screenBoard, 1, ScreenType.ShowText, Literal.Of("Closed"));

@@ -282,7 +282,7 @@ public class HostMemberTests
             Assert.Equal(0, bare.Step);
             Assert.Equal("lift", bare.Which);
             Assert.Equal("This step's lift could mean more than one thing. Select which one in the step.",
-                SequenceText.Problem(new Texts(), bare, pad.Sequence(2)));
+                NamedText.Plain(SequenceText.Problem(new Texts(), bare, pad.Sequence(2))));
 
             Assert.Equal(SequenceProblem.Ambiguous, pad.Fault(3).Problem);
 

@@ -211,7 +211,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
                 row.SwitchIsOn = own;
                 row.SwitchLocked = held;
                 row.Running = going;
-                row.Status = SystemSummary.RunningText(texts, going);
+                row.Status = NamedText.Words(SystemSummary.RunningText(texts, going));
             }
 
             if (changed)
@@ -227,8 +227,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
                 return "";
 
             return again == 1
-                ? texts.SlotFillAgainOne
-                : Template.Fill(texts.SlotFillAgainMany, "count", again.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ? NamedText.Words(texts.SlotFillAgainOne)
+                : NamedText.Fill(texts.SlotFillAgainMany, NamedText.Value("count", again.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         /// <summary>What is wrong with <paramref name="system" /> on <paramref name="instance" /> where <paramref name="broken" />, or its first warning where not, said in place of what it is doing.</summary>
@@ -311,7 +311,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
         void Arrange(Texts texts)
         {
             _new.Text = StatusRow.Plus + texts.SystemsNew;
-            _new.Tip = CodexTip.For(_new.Tip, texts.Codex.SystemsNewAbout);
+            _new.Tip = CodexTip.For(_new.Tip, texts.Codex.SystemsNewAbout, true);
 
             _groups.Show(_systems);
 

@@ -64,8 +64,11 @@ namespace Sprocket.Host.SpaceEngineers
         readonly RelayCommand _runs;
         readonly RelayCommand _deletes;
 
-        readonly Arguments _undone = new Arguments();
-        readonly Arguments _redone = new Arguments();
+        // What the undo and redo arrows last said, and the tip made of it, so a tip is made only when the words change.
+        string _undoSaid;
+        string _undoTip = "";
+        string _redoSaid;
+        string _redoTip = "";
 
         readonly MessageBox _dialog;
         readonly ConfirmPopup _confirm = new ConfirmPopup();
@@ -559,7 +562,7 @@ namespace Sprocket.Host.SpaceEngineers
             var yes = screen.Answers.Count > 0 ? screen.Answers[0] : null;
             var no = screen.Answers.Count > 1 ? screen.Answers[1] : null;
 
-            _dialog.Message = screen.QuestionArguments == null ? Markdown.Parse(screen.Question) : Template.Parse(screen.Question);
+            _dialog.Message = screen.QuestionArguments == null ? Markdown.Parse(screen.Question, true) : Template.Parse(screen.Question, true);
             _dialog.MessageArguments = screen.QuestionArguments;
             _dialog.YesText = yes != null ? yes.Text : "";
             _dialog.YesCommand = yes?.Command;
@@ -647,20 +650,30 @@ namespace Sprocket.Host.SpaceEngineers
                 Plain(this, _plain);
             }
 
-            _undone.Set("action", screen.UndoText);
-            _redone.Set("action", screen.RedoText);
+            if (_undoSaid != screen.UndoText)
+            {
+                _undoSaid = screen.UndoText;
+                _undoTip = NamedText.Into(texts.Codex.ChromeUndo, NamedText.Inner("action", _undoSaid));
+            }
+
+            if (_redoSaid != screen.RedoText)
+            {
+                _redoSaid = screen.RedoText;
+                _redoTip = NamedText.Into(texts.Codex.ChromeRedo, NamedText.Inner("action", _redoSaid));
+            }
+
 
             _undo.IsVisible = screen.HasHistory;
             _redo.IsVisible = screen.HasHistory;
             _undoes.CanExecute = screen.Undo != null;
-            _undo.Tip = KeptTip.For(_undo.Tip, screen.Undo != null ? texts.Codex.ChromeUndo : null, _undone);
+            _undo.Tip = KeptTip.For(_undo.Tip, screen.Undo != null ? _undoTip : null);
             _redoes.CanExecute = screen.Redo != null;
-            _redo.Tip = KeptTip.For(_redo.Tip, screen.Redo != null ? texts.Codex.ChromeRedo : null, _redone);
+            _redo.Tip = KeptTip.For(_redo.Tip, screen.Redo != null ? _redoTip : null);
 
             _library.IsVisible = screen.Library != null;
             _library.Text = texts.SystemsLoad;
             _libraries.CanExecute = screen.Library != null;
-            _library.Tip = CodexTip.For(_library.Tip, screen.Library != null ? texts.Codex.TermLibrary : null);
+            _library.Tip = CodexTip.For(_library.Tip, screen.Library != null ? texts.Codex.TermLibrary : null, true);
 
             _share.IsVisible = screen.Shares != null;
             _shares.Offer = screen.Shares;
@@ -690,12 +703,12 @@ namespace Sprocket.Host.SpaceEngineers
             _switch.OnText = texts.SwitchOn;
             _switch.OffText = texts.SwitchOff;
             _flips.CanExecute = screen.HasSwitch && !screen.SwitchLocked;
-            _switch.Tip = CodexTip.For(_switch.Tip, screen.HasSwitch ? screen.SwitchAbout : null);
+            _switch.Tip = CodexTip.For(_switch.Tip, screen.HasSwitch ? screen.SwitchAbout : null, true);
 
             _done.IsVisible = screen.HasPrimary;
             _done.Text = screen.PrimaryText;
             _dones.CanExecute = screen.Primary != null;
-            _done.Tip = CodexTip.For(_done.Tip, screen.PrimaryAbout.Length != 0 ? screen.PrimaryAbout : null);
+            _done.Tip = CodexTip.For(_done.Tip, screen.PrimaryAbout.Length != 0 ? screen.PrimaryAbout : null, true);
 
             ShowActions(screen);
         }
@@ -717,7 +730,7 @@ namespace Sprocket.Host.SpaceEngineers
                 _actionsShown.Add(entry);
                 var action = new Button { Style = Styles.Plain, Text = Caps(entry.Text), Command = entry.Command };
                 if (entry.About.Length != 0)
-                    action.Tip = CodexTip.For(null, entry.About);
+                    action.Tip = CodexTip.For(null, entry.About, true);
 
                 action.Set(LookStates.Chosen, entry.IsCurrent);
                 _actions.Children.Add(action);

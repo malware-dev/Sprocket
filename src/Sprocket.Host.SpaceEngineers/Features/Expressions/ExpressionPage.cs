@@ -12,6 +12,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         readonly AutomationSystem _system;
         readonly string _wanted;
         readonly string _of;
+        readonly string _mark;
+        readonly State _made;
         readonly Literal? _start;
         readonly Action<Literal> _done;
         readonly bool _tests;
@@ -20,11 +22,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>
         /// Builds the value <paramref name="of" /> names, of the type the language names <paramref name="wanted" />, in
         /// <paramref name="system" />, starting from <paramref name="start" />, or from one empty place where it is null; <paramref name="done" /> is given the value built.
-        /// A condition an if or a when tests where <paramref name="tests" />.
+        /// A condition an if or a when tests where <paramref name="tests" />. <paramref name="mark" /> is the mark of the kind of thing
+        /// <paramref name="of" /> names where a player named it, such as a state. <paramref name="made" /> is a state being made that
+        /// the system does not have yet, which the expression may use, reading its starting value.
         /// </summary>
-        public ExpressionPage(SprocketEditor editor, AutomationSystem system, string wanted, string of, Literal? start, Action<Literal> done, bool tests = false)
+        public ExpressionPage(SprocketEditor editor, AutomationSystem system, string wanted, string of, Literal? start, Action<Literal> done, bool tests = false,
+            string mark = null, State made = null)
             : base(editor)
         {
+            _mark = mark;
+            _made = made;
             _tests = tests;
             _system = system;
             _wanted = wanted;
@@ -115,7 +122,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <inheritdoc />
         protected override Element CreateView()
         {
-            _panel = new ExpressionPanel(Editor, _system, _wanted, _start, _tests);
+            _panel = new ExpressionPanel(Editor, _system, _wanted, _start, _tests, _of, _mark, _made);
             return _panel;
         }
     }
