@@ -471,7 +471,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (i > 0)
                     into.Add(new Mention(names.Count == 2 ? " and " : ", ", null));
 
-                into.Add(marks == null ? new Mention(names[i], null) : Mention.Member(names[i], marks[i]));
+                into.Add(marks == null ? new Mention(names[i], null) : Mention.Name(names[i], marks[i]));
             }
 
             if (names.Count > Said)
@@ -664,16 +664,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Adds what <paramref name="slot" /> names to <paramref name="into" /> under the mark of its kind, where it names
-        /// something that has one: something a block does, a moment, a test, or a sequence.
+        /// something that has one: something a block does, a moment, a test, a sequence, a state or a setting.
         /// </summary>
         static bool Marked(GridWorld world, SentenceSlot slot, List<Mention> into)
         {
+            var pieces = (slot as ArgumentsSlot)?.Pieces;
+            if (pieces != null)
+            {
+                into.AddRange(pieces);
+                return true;
+            }
+
             var mark = MarkOf(slot);
             if (mark == null)
                 return false;
 
-            into.Add(Mention.Member(Of(world, slot), mark));
+            into.Add(Names(slot) ? Mention.Name(Of(world, slot), mark) : Mention.Member(Of(world, slot), mark));
             return true;
+        }
+
+        /// <summary>Whether what <paramref name="slot" /> names is a name a player gave: a sequence, a state or a setting.</summary>
+        static bool Names(SentenceSlot slot)
+        {
+            return slot is SequenceSlot || slot is SystemStateSlot || slot is DurationSlot || slot is ArgumentsSlot;
         }
 
         /// <summary>The mark of what <paramref name="slot" /> names, or null where it names nothing that has one.</summary>

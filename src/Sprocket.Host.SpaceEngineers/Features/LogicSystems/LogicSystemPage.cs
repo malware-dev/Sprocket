@@ -83,6 +83,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         /// <summary>The panel values a trigger starts on or gives are being given in, or null while none is open.</summary>
         public ValuesQuestion Giving => _triggersWork?.Giving;
 
+        /// <summary>The panel a state's starting value or what it holds now is being given in, or null while none is open.</summary>
+        public ValuesQuestion Stating => _stateWork?.Asking;
+
         /// <summary>The logic system's annotation, or empty for a blueprint.</summary>
         public override string Subtitle => _system.IsBlueprint ? "" : _system.Annotation;
 
@@ -145,8 +148,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         public string LockedText => Editable
             ? ""
             : Editor.Holder != null
-                ? Template.Fill(Editor.Texts.SequenceHeld, "holder", Editor.Holder)
-                : Template.Fill(Editor.Texts.SystemLocked, "name", _system.Name);
+                ? NamedText.Fill(Editor.Texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
+                : NamedText.Fill(Editor.Texts.SystemLocked, NamedText.Name("name", MarkImages.LogicSystem, _system.Name));
 
         /// <inheritdoc />
         public override void Rename(string name)
@@ -333,7 +336,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
 
                     if (Editor.Starts.Copied(_triggers[i]))
                     {
-                        row.Problem = texts.TriggerCopiedButton;
+                        row.Problem = NamedText.Words(texts.TriggerCopiedButton);
                         row.Level = NoticeLevel.Info;
                     }
                 }
@@ -370,6 +373,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                 _stateWork.Live();
 
             _triggersWork.Hang();
+            _stateWork.Hang();
 
             _sequenceCategories.Hang();
         }
@@ -386,15 +390,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             _sequencesTab.Header = texts.SystemSequences;
             _stateTab.Header = texts.SystemState;
             _panelTab.Header = texts.SystemInstallationPanel;
-            _triggersTab.Tip = CodexTip.For(_triggersTab.Tip, texts.Codex.TermTrigger);
-            _sequencesTab.Tip = CodexTip.For(_sequencesTab.Tip, texts.Codex.TermSequence);
-            _stateTab.Tip = CodexTip.For(_stateTab.Tip, texts.Codex.TermLogicSystemStates);
-            _panelTab.Tip = CodexTip.For(_panelTab.Tip, texts.Codex.TermInstallationPanel);
+            _triggersTab.Tip = CodexTip.For(_triggersTab.Tip, texts.Codex.TermTrigger, true);
+            _sequencesTab.Tip = CodexTip.For(_sequencesTab.Tip, texts.Codex.TermSequence, true);
+            _stateTab.Tip = CodexTip.For(_stateTab.Tip, texts.Codex.TermLogicSystemStates, true);
+            _panelTab.Tip = CodexTip.For(_panelTab.Tip, texts.Codex.TermInstallationPanel, true);
             _stateWork.Arrange(texts);
             _addTrigger.Show(_triggersWork.Adds(texts, null));
             _newTriggerCategory.Text = StatusRow.Plus + texts.CategoryAdd;
             _newTriggerCategory.Command = Changes(CommandKind.AddCategory, _triggersWork.AddCategory);
-            _newTriggerCategory.Tip = CodexTip.For(_newTriggerCategory.Tip, texts.Codex.TermCategory);
+            _newTriggerCategory.Tip = CodexTip.For(_newTriggerCategory.Tip, texts.Codex.TermCategory, true);
 
             _runs.Clear();
             foreach (var trigger in _triggers)
@@ -410,12 +414,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
 
             _newSequence.Text = StatusRow.Plus + texts.SystemNewSequence;
             _newSequence.Command = Changes(CommandKind.NewSequence, () => Editor.NewSequence(_system));
-            _newSequence.Tip = KeptTip.For(_newSequence.Tip, _newSequence.Command != null ? null : Locked());
+            _newSequence.Tip = EssentialTip.For(_newSequence.Tip, _newSequence.Command != null ? null : Locked());
 
             // A category just added opens its name for typing once its row stands.
             _newSequenceCategory.Text = StatusRow.Plus + texts.CategoryAdd;
             _newSequenceCategory.Command = Changes(CommandKind.AddCategory, _sequenceCategories.Add);
-            _newSequenceCategory.Tip = CodexTip.For(_newSequenceCategory.Tip, texts.Codex.TermCategory);
+            _newSequenceCategory.Tip = CodexTip.For(_newSequenceCategory.Tip, texts.Codex.TermCategory, true);
 
             var editable = Editable;
             var locked = Locked();
@@ -442,7 +446,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                 row.Indented = sequence.Category.Length > 0;
                 row.Grips(editable, editable ? texts.Codex.SequenceDrag : locked);
                 row.DuplicateText = sequence.Trigger != null ? texts.Codex.SystemCopy : texts.Codex.SystemCopyUnstarted;
-                row.About = texts.Codex.SystemOpenSequence;
+                row.About = NamedText.Placed(texts.Codex.SystemOpenSequence, "name", MarkImages.Sequence);
                 row.AboutArguments.Set("name", SequenceText.Called(texts, sequence));
 
                 row.Copies = Changes(CommandKind.DuplicateSequence, () => Editor.Duplicate(sequence));
@@ -465,7 +469,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             tab.Set(LookStates.Warned, level == NoticeLevel.Warning);
             mark.IsVisible = level != NoticeLevel.Info;
             mark.Base.Tint = level == NoticeLevel.Warning ? Palette.Notice : Palette.Problem;
-            mark.Tip = KeptTip.For(mark.Tip, texts.Codex.SystemTabFlagged);
+            mark.Tip = EssentialTip.For(mark.Tip, texts.Codex.SystemTabFlagged);
         }
 
         /// <summary>The graver of <paramref name="one" /> and <paramref name="other" />: a problem over a warning over a note, as the levels are ordered.</summary>
@@ -482,7 +486,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             _addTriggers.IsVisible = editable;
             _addSequence.IsVisible = editable;
             _locked.IsVisible = !editable;
-            _lockedText.Text = LockedText;
+            _lockedText.Markdown = LockedText;
         }
 
         /// <summary>Says why Sprocket switched off the system, or the blockset shown, where it did.</summary>
@@ -493,7 +497,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                 : _system.Enabled ? null : _system.Halt;
 
             _halted.IsVisible = halt != null;
-            _halted.Text = halt == null
+            _halted.Markdown = halt == null
                 ? ""
                 : SequenceText.Stopped(Editor.Texts, halt, _system, SystemSummary.Problems(Editor.Runner, _system, through) == 0);
             Headed();
@@ -511,7 +515,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             return Editable
                 ? ""
                 : Editor.Holder != null
-                    ? Template.Fill(Editor.Texts.SequenceHeld, "holder", Editor.Holder)
+                    ? NamedText.Fill(Editor.Texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
                     : Editor.Texts.Codex.SystemTurnOffToEdit;
         }
 
@@ -553,7 +557,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
 
             Blocksets(texts);
             _blocksets.Text = SystemSummary.DescribeInstance(texts, Editor.Runner.Bindings, _system, shown);
-            _blocksets.Tip = CodexTip.For(_blocksets.Tip, texts.Codex.SystemUsingAbout);
+            _blocksets.Tip = CodexTip.For(_blocksets.Tip, texts.Codex.SystemUsingAbout, true);
         }
 
         /// <summary>The list of the blocksets made from the blueprint, made again only where what they are called has changed.</summary>

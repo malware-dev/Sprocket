@@ -65,7 +65,7 @@
     <value>Velg en versjon</value>
   </data>
   <data name="Sprocket.Conflict.Question" xml:space="preserve">
-    <value>Hvilken versjon av **{name}** vil du ha?</value>
+    <value>Hvilken versjon av {name} vil du ha?</value>
   </data>
   <data name="Sprocket.Conflict.Explains" xml:space="preserve">
     <value>To konstruksjoner ble satt sammen, hver med sin egen versjon. Installasjonene fra begge flyttes til den du velger, og den andre slettes.</value>
@@ -143,7 +143,7 @@
     <value>Avbryt</value>
   </data>
   <data name="Sprocket.Slot.SharedQuestion" xml:space="preserve">
-    <value>Andre steg eller utløsere bruker **{slot}** også. Endre den for alle, eller gi denne en egen plass?</value>
+    <value>Andre steg eller utløsere bruker {slot} også. Endre den for alle, eller gi denne en egen plass?</value>
   </data>
   <data name="Sprocket.Slot.SharedEveryone" xml:space="preserve">
     <value>Endre den for alle</value>
@@ -335,13 +335,13 @@
   </data>
 
   <data name="Sprocket.Button.Starts" xml:space="preserve">
-    <value>**{block}** starter allerede {sequence} på {blockset}.</value>
+    <value>{block} starter allerede {sequence} på {blockset}.</value>
   </data>
   <data name="Sprocket.Button.Stops" xml:space="preserve">
-    <value>**{block}** stopper allerede {sequence} på {blockset}.</value>
+    <value>{block} stopper allerede {sequence} på {blockset}.</value>
   </data>
   <data name="Sprocket.Button.Elsewhere" xml:space="preserve">
-    <value>Knapp {button} på **{block}** gjør allerede noe annet.</value>
+    <value>Knapp {button} på {block} gjør allerede noe annet.</value>
   </data>
   <data name="Sprocket.Button.TakeOver" xml:space="preserve">
     <value>Overta den</value>
@@ -482,16 +482,16 @@
   <data name="Sprocket.Pick.States" xml:space="preserve">
     <value>Tilstander</value>
   </data>
-  <data name="Sprocket.Pick.Source" xml:space="preserve">
-    <value>Kilde</value>
-  </data>
   <data name="Sprocket.Pick.SourceBlocks" xml:space="preserve">
-    <value>Blokker</value>
+    <value>Blokker…</value>
   </data>
   <data name="Sprocket.Pick.SourceStates" xml:space="preserve">
-    <value>Tilstander</value>
+    <value>Tilstander…</value>
   </data>
   <data name="Sprocket.Pick.SourceMods" xml:space="preserve">
+    <value>Mods…</value>
+  </data>
+  <data name="Sprocket.Pick.Mods" xml:space="preserve">
     <value>Mods</value>
   </data>
   <data name="Sprocket.Pick.ModCheck" xml:space="preserve">
@@ -501,13 +501,13 @@
     <value>Ingen mods å velge mellom.</value>
   </data>
   <data name="Sprocket.Pick.SourceSlots" xml:space="preserve">
-    <value>Eksisterende plass</value>
+    <value>Eksisterende plass…</value>
   </data>
   <data name="Sprocket.Pick.Slots" xml:space="preserve">
     <value>Plasser</value>
   </data>
   <data name="Sprocket.Pick.NoSlots" xml:space="preserve">
-    <value>Dette logikksystemet har ingen plasser for blokker ennå. Bytt kilden til Blokker og velg noen for å lage en.</value>
+    <value>Dette logikksystemet har ingen blokkplasser ennå. Gå tilbake, velg Blokker… og velg noen blokker for å lage en.</value>
   </data>
   <data name="Sprocket.Pick.SlotFillsOne" xml:space="preserve">
     <value>1 blokk i denne installasjonen</value>
@@ -593,6 +593,9 @@
   <data name="Sprocket.State.CanBe" xml:space="preserve">
     <value>kan være én av</value>
   </data>
+  <data name="Sprocket.State.Unstarted" xml:space="preserve">
+    <value>Ingen startverdi ennå</value>
+  </data>
   <data name="Sprocket.State.Starts" xml:space="preserve">
     <value>starter som</value>
   </data>
@@ -662,7 +665,7 @@
 
 
   <data name="Sprocket.Blueprint.SwitchOffQuestion" xml:space="preserve">
-    <value>Slå av logikksystemet **{name}**?</value>
+    <value>Slå av logikksystemet {name}?</value>
   </data>
   <data name="Sprocket.Blueprint.SwitchOffStops" xml:space="preserve">
     <value>Dette stopper alle installasjonene av det på denne konstruksjonen:</value>
@@ -799,6 +802,12 @@
   <data name="Sprocket.Problem.PassedOver" xml:space="preserve">
     <value>{block} har ikke det inventaret, så den blir utelatt.</value>
   </data>
+  <data name="Sprocket.Problem.TriggerUnstarted" xml:space="preserve">
+    <value>Denne utløseren leser {state}, som ennå ikke har noen startverdi.</value>
+  </data>
+  <data name="Sprocket.Problem.Unstarted" xml:space="preserve">
+    <value>Dette steget leser {state}, som ennå ikke har noen startverdi.</value>
+  </data>
   <data name="Sprocket.Problem.OptionMissing" xml:space="preserve">
     <value>Dette steget mangler {name}.</value>
   </data>
@@ -873,6 +882,9 @@
   </data>
   <data name="Sprocket.Stopped.Mistyped" xml:space="preserve">
     <value>en verdi det ble satt til, passet ikke til handlingen.</value>
+  </data>
+  <data name="Sprocket.Stopped.Unstarted" xml:space="preserve">
+    <value>{state} hadde ingen startverdi.</value>
   </data>
   <data name="Sprocket.Stopped.OptionMissing" xml:space="preserve">
     <value>{name} manglet.</value>
@@ -1193,16 +1205,16 @@
     <value>{name} mangler.</value>
   </data>
   <data name="Sprocket.Value.OneOf" xml:space="preserve">
-    <value>{name} må være {words}.</value>
+    <value>Denne verdien er {value}, men {name} kan bare ha {words}. Du kan velge en av dem i stedet.</value>
   </data>
   <data name="Sprocket.Value.Number" xml:space="preserve">
-    <value>{name} må være et tall.</value>
+    <value>Denne verdien er tekst, men {name} kan bare ha tall. Du kan oppgi et tall i stedet.</value>
   </data>
   <data name="Sprocket.Value.Whole" xml:space="preserve">
-    <value>{name} må være et heltall.</value>
+    <value>Denne verdien har desimaler, men {name} kan bare ha heltall. Du kan runde av for å velge hvilket heltall det blir.</value>
   </data>
   <data name="Sprocket.Value.Within" xml:space="preserve">
-    <value>{name} må være {range}.</value>
+    <value>Denne verdien er {value}, men {name} kan bare ha en verdi {range}. Du kan oppgi en verdi innenfor det.</value>
   </data>
   <data name="Sprocket.Value.AboveAtMost" xml:space="preserve">
     <value>over {least} og høyst {most}</value>
@@ -1266,6 +1278,9 @@
   </data>
   <data name="Sprocket.Value.Fixed" xml:space="preserve">
     <value>En fast verdi</value>
+  </data>
+  <data name="Sprocket.Value.Setting" xml:space="preserve">
+    <value>En innstilling</value>
   </data>
   <data name="Sprocket.Value.NewSetting" xml:space="preserve">
     <value>Ny innstilling…</value>
@@ -1430,7 +1445,7 @@
     <value>Installasjonene følger med. Plantegningen blir værende i biblioteket.</value>
   </data>
   <data name="Sprocket.Library.TakeOffChanged" xml:space="preserve">
-    <value>**{named}** er endret etter plantegningen i biblioteket. Skal plantegningen også oppdateres?</value>
+    <value>{named} er endret etter plantegningen i biblioteket. Skal plantegningen også oppdateres?</value>
   </data>
   <data name="Sprocket.Library.TakeOffGoes" xml:space="preserve">
     <value>Installasjonene følger med.</value>
@@ -1878,6 +1893,12 @@
   </data>
   <data name="Sprocket.Stopped.Overflowed" xml:space="preserve">
     <value>det regnet ut et tall som var for stort.</value>
+  </data>
+  <data name="Sprocket.Problem.NoNumber" xml:space="preserve">
+    <value>Dette steget regner ut et tall som ikke finnes, for eksempel kvadratroten av et negativt tall.</value>
+  </data>
+  <data name="Sprocket.Stopped.NoNumber" xml:space="preserve">
+    <value>det regnet ut et tall som ikke finnes.</value>
   </data>
   <data name="Sprocket.Problem.Aborted" xml:space="preserve">
     <value>Dette steget avsluttet sekvensen.</value>
@@ -2444,238 +2465,238 @@ En omvendt skråstrek foran et merke viser merket slik det er skrevet.
 `&amp;amp;`, `&amp;lt;`, `&amp;gt;`, `&amp;quot;` og `&amp;apos;` skriver &amp;amp;, &amp;lt;, &amp;gt;, &amp;quot; og &amp;apos;. Hvilket som helst tegn kan skrives med nummeret sitt, som `&amp;#169;` eller `&amp;#xA9;` for &amp;#169;. En `&amp;` som ikke starter noen av disse, skrives slik den er.</value>
   </data>
   <data name="Sprocket.Change.Describe" xml:space="preserve">
-    <value>Endret beskrivelsen til logikksystemet &quot;{thing}&quot;</value>
+    <value>Endret beskrivelsen til logikksystemet {thing}</value>
   </data>
   <data name="Sprocket.Change.PickButton" xml:space="preserve">
-    <value>Valgte {now} for plassen &quot;{thing}&quot; i {place}</value>
+    <value>Valgte {now} for plassen {thing} i {place}</value>
   </data>
   <data name="Sprocket.Change.Step" xml:space="preserve">
-    <value>Endret steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Endret steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.When" xml:space="preserve">
-    <value>Endret når utløseren &quot;{thing}&quot; utløses</value>
+    <value>Endret når utløseren {thing} utløses</value>
   </data>
   <data name="Sprocket.Change.ForgetTrigger" xml:space="preserve">
-    <value>Slettet utløseren &quot;{thing}&quot;</value>
+    <value>Slettet utløseren {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveStep" xml:space="preserve">
-    <value>Flyttet steg {number} i {place}, &quot;{thing}&quot;, til steg {now}</value>
+    <value>Flyttet steg {number} i {place}, {thing}, til steg {now}</value>
   </data>
   <data name="Sprocket.Change.Target" xml:space="preserve">
-    <value>Endret hva utløseren &quot;{thing}&quot; gjør</value>
+    <value>Endret hva utløseren {thing} gjør</value>
   </data>
   <data name="Sprocket.Change.RemoveStep" xml:space="preserve">
-    <value>Slettet steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Slettet steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.Rename" xml:space="preserve">
-    <value>Omdøpte sekvensen &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte sekvensen {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.RenameSlot" xml:space="preserve">
-    <value>Omdøpte plassen &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte plassen {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.Trigger" xml:space="preserve">
-    <value>Endret når utløseren &quot;{thing}&quot; utløses, og hva den gjør</value>
+    <value>Endret når utløseren {thing} utløses, og hva den gjør</value>
   </data>
   <data name="Sprocket.Change.Cadence" xml:space="preserve">
-    <value>Endret intervallet til utløseren &quot;{thing}&quot; fra {was} til {now}</value>
+    <value>Endret intervallet til utløseren {thing} fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.Optional" xml:space="preserve">
-    <value>Gjorde plassen &quot;{thing}&quot; valgfri</value>
+    <value>Gjorde plassen {thing} valgfri</value>
   </data>
   <data name="Sprocket.Change.Required" xml:space="preserve">
-    <value>Gjorde plassen &quot;{thing}&quot; påkrevd</value>
+    <value>Gjorde plassen {thing} påkrevd</value>
   </data>
   <data name="Sprocket.Change.SlotType" xml:space="preserve">
-    <value>Endret sorten til plassen &quot;{thing}&quot; fra {was} til {now}</value>
+    <value>Endret sorten til plassen {thing} fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.Wait" xml:space="preserve">
     <value>Endret forsinkelsen i steg {number} i {place} fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.PauseStep" xml:space="preserve">
-    <value>Slo av steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Slo av steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.ResumeStep" xml:space="preserve">
-    <value>Slo på steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Slo på steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.TakeOver" xml:space="preserve">
-    <value>Tok en verktøylinjeknapp fra {place} for &quot;{thing}&quot;</value>
+    <value>Tok en verktøylinjeknapp fra {place} for {thing}</value>
   </data>
   <data name="Sprocket.Change.AddStep" xml:space="preserve">
-    <value>La til steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>La til steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.AddWait" xml:space="preserve">
     <value>La til en forsinkelse som steg {number} i {place}</value>
   </data>
   <data name="Sprocket.Change.DescribeSlot" xml:space="preserve">
-    <value>Endret beskrivelsen til plassen &quot;{thing}&quot;</value>
+    <value>Endret beskrivelsen til plassen {thing}</value>
   </data>
   <data name="Sprocket.Change.ShortenSlot" xml:space="preserve">
-    <value>Endret kortnavnet til plassen &quot;{thing}&quot; fra &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Endret kortnavnet til plassen {thing} fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.AddIf" xml:space="preserve">
     <value>La til et hvis som steg {number} i {place}</value>
   </data>
   <data name="Sprocket.Change.AddBranch" xml:space="preserve">
-    <value>La til &quot;{thing}&quot; som steg {number} i {place}</value>
+    <value>La til {thing} som steg {number} i {place}</value>
   </data>
   <data name="Sprocket.Change.RemoveIf" xml:space="preserve">
-    <value>Slettet steg {number} i {place}, &quot;{thing}&quot;, med stegene inni</value>
+    <value>Slettet steg {number} i {place}, {thing}, med stegene inni</value>
   </data>
   <data name="Sprocket.Change.Unwrap" xml:space="preserve">
-    <value>Fjernet steg {number} i {place}, &quot;{thing}&quot;, og beholdt stegene inni</value>
+    <value>Fjernet steg {number} i {place}, {thing}, og beholdt stegene inni</value>
   </data>
   <data name="Sprocket.Change.RemoveBranch" xml:space="preserve">
-    <value>Slettet steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Slettet steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveBranch" xml:space="preserve">
-    <value>Flyttet steg {number} i {place}, &quot;{thing}&quot;</value>
+    <value>Flyttet steg {number} i {place}, {thing}</value>
   </data>
   <data name="Sprocket.Change.DeleteSequence" xml:space="preserve">
-    <value>Slettet sekvensen &quot;{thing}&quot;</value>
+    <value>Slettet sekvensen {thing}</value>
   </data>
   <data name="Sprocket.Change.NewSequence" xml:space="preserve">
-    <value>Opprettet sekvensen &quot;{thing}&quot;</value>
+    <value>Opprettet sekvensen {thing}</value>
   </data>
   <data name="Sprocket.Change.CopySequence" xml:space="preserve">
-    <value>Kopierte en sekvens som &quot;{thing}&quot;</value>
+    <value>Kopierte en sekvens som {thing}</value>
   </data>
   <data name="Sprocket.Change.RenameSystem" xml:space="preserve">
-    <value>Omdøpte logikksystemet &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte logikksystemet {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.RenameInstallation" xml:space="preserve">
-    <value>Omdøpte installasjonen &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte installasjonen {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.FillSlot" xml:space="preserve">
-    <value>Fylte plassen &quot;{thing}&quot; i {place} med {now}</value>
+    <value>Fylte plassen {thing} i {place} med {now}</value>
   </data>
   <data name="Sprocket.Change.AddTrigger" xml:space="preserve">
-    <value>La til utløseren &quot;{thing}&quot;</value>
+    <value>La til utløseren {thing}</value>
   </data>
   <data name="Sprocket.Change.PutOnSystem" xml:space="preserve">
-    <value>La til logikksystemet &quot;{thing}&quot; fra biblioteket</value>
+    <value>La til logikksystemet {thing} fra biblioteket</value>
   </data>
   <data name="Sprocket.Change.CopyBlueprint" xml:space="preserve">
-    <value>Opprettet kopien &quot;{thing}&quot; fra biblioteket</value>
+    <value>Opprettet kopien {thing} fra biblioteket</value>
   </data>
   <data name="Sprocket.Change.RenameConstruct" xml:space="preserve">
-    <value>Omdøpte konstruksjonen &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte konstruksjonen {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.DeleteSystem" xml:space="preserve">
-    <value>Slettet logikksystemet &quot;{thing}&quot;</value>
+    <value>Slettet logikksystemet {thing}</value>
   </data>
   <data name="Sprocket.Change.TakeOffSystem" xml:space="preserve">
-    <value>Fjernet logikksystemet &quot;{thing}&quot; fra denne konstruksjonen</value>
+    <value>Fjernet logikksystemet {thing} fra denne konstruksjonen</value>
   </data>
   <data name="Sprocket.Change.DeleteInstallation" xml:space="preserve">
-    <value>Slettet installasjonen &quot;{thing}&quot; fra {place}</value>
+    <value>Slettet installasjonen {thing} fra {place}</value>
   </data>
   <data name="Sprocket.Change.AddSystem" xml:space="preserve">
-    <value>Opprettet logikksystemet &quot;{thing}&quot;</value>
+    <value>Opprettet logikksystemet {thing}</value>
   </data>
   <data name="Sprocket.Change.AddInstallation" xml:space="preserve">
-    <value>La til installasjonen &quot;{thing}&quot; i {place}</value>
+    <value>La til installasjonen {thing} i {place}</value>
   </data>
   <data name="Sprocket.Change.UpdateFromLibrary" xml:space="preserve">
-    <value>Oppdaterte logikksystemet &quot;{thing}&quot; fra biblioteket</value>
+    <value>Oppdaterte logikksystemet {thing} fra biblioteket</value>
   </data>
   <data name="Sprocket.Change.ResetToBlueprint" xml:space="preserve">
-    <value>Tilbakestilte logikksystemet &quot;{thing}&quot; til plantegningen</value>
+    <value>Tilbakestilte logikksystemet {thing} til plantegningen</value>
   </data>
   <data name="Sprocket.Change.CopyStep" xml:space="preserve">
-    <value>Duplikerte &quot;{thing}&quot; som steg {number} i {place}</value>
+    <value>Duplikerte {thing} som steg {number} i {place}</value>
   </data>
   <data name="Sprocket.Change.CopyTrigger" xml:space="preserve">
-    <value>Duplikerte utløseren &quot;{thing}&quot;</value>
+    <value>Duplikerte utløseren {thing}</value>
   </data>
   <data name="Sprocket.Change.ChooseVersion" xml:space="preserve">
-    <value>Valgte én versjon av logikksystemet &quot;{thing}&quot;</value>
+    <value>Valgte én versjon av logikksystemet {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveSlot" xml:space="preserve">
-    <value>Flyttet plassen &quot;{thing}&quot;</value>
+    <value>Flyttet plassen {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveCategory" xml:space="preserve">
-    <value>Flyttet kategorien &quot;{thing}&quot; med plassene i den</value>
+    <value>Flyttet kategorien {thing} med plassene i den</value>
   </data>
   <data name="Sprocket.Change.MoveSequence" xml:space="preserve">
-    <value>Flyttet sekvensen &quot;{thing}&quot;</value>
+    <value>Flyttet sekvensen {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveSequenceCategory" xml:space="preserve">
-    <value>Flyttet kategorien &quot;{thing}&quot; med sekvensene i den</value>
+    <value>Flyttet kategorien {thing} med sekvensene i den</value>
   </data>
   <data name="Sprocket.Change.MoveTrigger" xml:space="preserve">
     <value>Flyttet en utløser</value>
   </data>
   <data name="Sprocket.Change.MoveTriggerCategory" xml:space="preserve">
-    <value>Flyttet kategorien &quot;{thing}&quot; med utløserne i den</value>
+    <value>Flyttet kategorien {thing} med utløserne i den</value>
   </data>
   <data name="Sprocket.Change.AddCategory" xml:space="preserve">
-    <value>La til kategorien &quot;{thing}&quot;</value>
+    <value>La til kategorien {thing}</value>
   </data>
   <data name="Sprocket.Change.RenameCategory" xml:space="preserve">
-    <value>Omdøpte kategorien &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte kategorien {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.RemoveCategory" xml:space="preserve">
-    <value>Fjernet kategorien &quot;{thing}&quot;</value>
+    <value>Fjernet kategorien {thing}</value>
   </data>
   <data name="Sprocket.Change.AddSlot" xml:space="preserve">
     <value>La til en plass</value>
   </data>
   <data name="Sprocket.Change.CategoryOneAtATime" xml:space="preserve">
-    <value>Endret om kategorien &quot;{thing}&quot; kjører én om gangen</value>
+    <value>Endret om kategorien {thing} kjører én om gangen</value>
   </data>
   <data name="Sprocket.Change.AddType" xml:space="preserve">
-    <value>La til tilstandstypen &quot;{thing}&quot;</value>
+    <value>La til tilstandstypen {thing}</value>
   </data>
   <data name="Sprocket.Change.AnswerSetting" xml:space="preserve">
-    <value>Satte innstillingen &quot;{thing}&quot; i {place} til {now}</value>
+    <value>Satte innstillingen {thing} i {place} til {now}</value>
   </data>
   <data name="Sprocket.Change.UseSettingDefault" xml:space="preserve">
-    <value>Satte innstillingen &quot;{thing}&quot; i {place} tilbake til standardverdien</value>
+    <value>Satte innstillingen {thing} i {place} tilbake til standardverdien</value>
   </data>
   <data name="Sprocket.Change.SettingDefault" xml:space="preserve">
-    <value>Endret standardverdien til innstillingen &quot;{thing}&quot;</value>
+    <value>Endret standardverdien til innstillingen {thing}</value>
   </data>
   <data name="Sprocket.Change.RenameType" xml:space="preserve">
-    <value>Omdøpte tilstandstypen &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte tilstandstypen {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.RemoveType" xml:space="preserve">
-    <value>Fjernet tilstandstypen &quot;{thing}&quot;</value>
+    <value>Fjernet tilstandstypen {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveType" xml:space="preserve">
-    <value>Flyttet tilstandstypen &quot;{thing}&quot;</value>
+    <value>Flyttet tilstandstypen {thing}</value>
   </data>
   <data name="Sprocket.Change.AddChoice" xml:space="preserve">
-    <value>La til alternativet &quot;{thing}&quot; i {place}</value>
+    <value>La til alternativet {thing} i {place}</value>
   </data>
   <data name="Sprocket.Change.RenameChoice" xml:space="preserve">
-    <value>Omdøpte alternativet &quot;{was}&quot; i {place} til &quot;{now}&quot;</value>
+    <value>Omdøpte alternativet {was} i {place} til {now}</value>
   </data>
   <data name="Sprocket.Change.RemoveChoice" xml:space="preserve">
-    <value>Fjernet alternativet &quot;{thing}&quot; fra {place}</value>
+    <value>Fjernet alternativet {thing} fra {place}</value>
   </data>
   <data name="Sprocket.Change.AddState" xml:space="preserve">
-    <value>La til tilstanden &quot;{thing}&quot;</value>
+    <value>La til tilstanden {thing}</value>
   </data>
   <data name="Sprocket.Change.RenameState" xml:space="preserve">
-    <value>Omdøpte tilstanden &quot;{was}&quot; til &quot;{now}&quot;</value>
+    <value>Omdøpte tilstanden {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.RemoveState" xml:space="preserve">
-    <value>Fjernet tilstanden &quot;{thing}&quot;</value>
+    <value>Fjernet tilstanden {thing}</value>
   </data>
   <data name="Sprocket.Change.MoveState" xml:space="preserve">
-    <value>Flyttet tilstanden &quot;{thing}&quot;</value>
+    <value>Flyttet tilstanden {thing}</value>
   </data>
   <data name="Sprocket.Change.ChangeStart" xml:space="preserve">
-    <value>Endret hva tilstanden &quot;{thing}&quot; starter som, fra {was} til {now}</value>
+    <value>Endret hva tilstanden {thing} starter som, fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.ChangeNow" xml:space="preserve">
-    <value>Endret hva tilstanden &quot;{thing}&quot; er nå, fra {was} til {now}</value>
+    <value>Endret hva tilstanden {thing} er nå, fra {was} til {now}</value>
   </data>
   <data name="Sprocket.Change.OptimizeSlots" xml:space="preserve">
     <value>Optimaliserte plassene</value>
   </data>
   <data name="Sprocket.Change.RemoveSlot" xml:space="preserve">
-    <value>Fjernet plassen &quot;{thing}&quot;</value>
+    <value>Fjernet plassen {thing}</value>
   </data>
   <data name="Sprocket.Library.SharedHeading" xml:space="preserve">
     <value>Delt med deg</value>
@@ -2842,10 +2863,10 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
     <value>Importere disse plantegningene fra Custom Data på denne blokken til biblioteket ditt?</value>
   </data>
   <data name="Sprocket.Library.ImportHave" xml:space="preserve">
-    <value>**{name}** er i biblioteket ditt allerede, like ny eller nyere, og blir som den er.</value>
+    <value>{name} er i biblioteket ditt allerede, like ny eller nyere, og blir som den er.</value>
   </data>
   <data name="Sprocket.Library.ImportUpdates" xml:space="preserve">
-    <value>**{name}**, som oppdaterer den i biblioteket ditt</value>
+    <value>{name}, som oppdaterer den i biblioteket ditt</value>
   </data>
   <data name="Sprocket.Share.CopiedPlain" xml:space="preserve">
     <value>Kopiert til utklippstavlen. For å importere den, lim den inn som eneste tekst i Custom Data på en programmerbar blokk, og trykk **Importer** i plantegningsbiblioteket.</value>
@@ -2865,6 +2886,9 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   <data name="Sprocket.Callout.Share" xml:space="preserve">
     <value>Del et logikksystem herfra.</value>
   </data>
+  <data name="Sprocket.Callout.Exit" xml:space="preserve">
+    <value>Shift+Escape er en nødutgang fra hvilken som helst side. Den lagrer arbeidet så godt den kan, så en halvferdig endring kan gjøre at programmet ikke virker.</value>
+  </data>
   <data name="Sprocket.Callout.Import" xml:space="preserve">
     <value>Importer et logikksystem fra tekst.</value>
   </data>
@@ -2873,5 +2897,215 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**Nytt:** {said}</value>
+  </data>
+  <data name="Sprocket.Pick.HeadingReading" xml:space="preserve">
+    <value>Avlesning</value>
+  </data>
+  <data name="Sprocket.Value.Expression" xml:space="preserve">
+    <value>Formel…</value>
+  </data>
+  <data name="Sprocket.Expression.Title" xml:space="preserve">
+    <value>Regn ut en verdi</value>
+  </data>
+  <data name="Sprocket.Expression.For" xml:space="preserve">
+    <value>for {value}</value>
+  </data>
+  <data name="Sprocket.Expression.Now" xml:space="preserve">
+    <value>Gjeldende resultat: {value}</value>
+  </data>
+  <data name="Sprocket.Expression.NoValue" xml:space="preserve">
+    <value>ikke ennå</value>
+  </data>
+  <data name="Sprocket.Expression.Unfinished" xml:space="preserve">
+    <value>Fyll alle tomme plasser for å fullføre den.</value>
+  </data>
+  <data name="Sprocket.Expression.Reading" xml:space="preserve">
+    <value>En blokkverdi…</value>
+  </data>
+  <data name="Sprocket.Expression.Setting" xml:space="preserve">
+    <value>En innstilling…</value>
+  </data>
+  <data name="Sprocket.Expression.State" xml:space="preserve">
+    <value>En tilstand…</value>
+  </data>
+  <data name="Sprocket.Expression.Lowest" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Sprocket.Expression.Highest" xml:space="preserve">
+    <value>max</value>
+  </data>
+  <data name="Sprocket.Expression.Rounded" xml:space="preserve">
+    <value>round</value>
+  </data>
+  <data name="Sprocket.Expression.WithoutSign" xml:space="preserve">
+    <value>abs</value>
+  </data>
+  <data name="Sprocket.Expression.Clamped" xml:space="preserve">
+    <value>clamp</value>
+  </data>
+  <data name="Sprocket.Expression.SignOf" xml:space="preserve">
+    <value>sign</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedDown" xml:space="preserve">
+    <value>floor</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedUp" xml:space="preserve">
+    <value>ceil</value>
+  </data>
+  <data name="Sprocket.Expression.SquareRoot" xml:space="preserve">
+    <value>sqrt</value>
+  </data>
+  <data name="Sprocket.Expression.Power" xml:space="preserve">
+    <value>pow</value>
+  </data>
+  <data name="Sprocket.Expression.Exponential" xml:space="preserve">
+    <value>exp</value>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithm" xml:space="preserve">
+    <value>log</value>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithm" xml:space="preserve">
+    <value>log10</value>
+  </data>
+  <data name="Sprocket.Expression.Sine" xml:space="preserve">
+    <value>sin</value>
+  </data>
+  <data name="Sprocket.Expression.Cosine" xml:space="preserve">
+    <value>cos</value>
+  </data>
+  <data name="Sprocket.Expression.Tangent" xml:space="preserve">
+    <value>tan</value>
+  </data>
+  <data name="Sprocket.Expression.ArcSine" xml:space="preserve">
+    <value>asin</value>
+  </data>
+  <data name="Sprocket.Expression.ArcCosine" xml:space="preserve">
+    <value>acos</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangent" xml:space="preserve">
+    <value>atan</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
+    <value>atan2</value>
+  </data>
+  <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
+    <value>Resultatet av dette uttrykket er {kind}, men {target} kan bare ha {wanted}. Du kan endre uttrykket slik at det gir {wanted}.</value>
+  </data>
+  <data name="Sprocket.Expression.Decimals" xml:space="preserve">
+    <value>Resultatet av dette uttrykket kan ha desimaler, men {target} kan bare ha heltall. Du kan runde av for å velge hvilket heltall det blir.</value>
+  </data>
+  <data name="Sprocket.Expression.Here" xml:space="preserve">
+    <value>dette stedet</value>
+  </data>
+  <data name="Sprocket.Expression.IsInteger" xml:space="preserve">
+    <value>et heltall</value>
+  </data>
+  <data name="Sprocket.Expression.IsReal" xml:space="preserve">
+    <value>et tall med desimaler</value>
+  </data>
+  <data name="Sprocket.Expression.IsText" xml:space="preserve">
+    <value>tekst</value>
+  </data>
+  <data name="Sprocket.Expression.IsFlag" xml:space="preserve">
+    <value>på eller av</value>
+  </data>
+  <data name="Sprocket.Expression.IsDuration" xml:space="preserve">
+    <value>et tidsrom</value>
+  </data>
+  <data name="Sprocket.Expression.IsChoice" xml:space="preserve">
+    <value>et valg av {type}</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsInteger" xml:space="preserve">
+    <value>heltall</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsReal" xml:space="preserve">
+    <value>tall</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsText" xml:space="preserve">
+    <value>tekst</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsFlag" xml:space="preserve">
+    <value>på eller av</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsDuration" xml:space="preserve">
+    <value>tidsrom</value>
+  </data>
+  <data name="Sprocket.Expression.HoldsChoice" xml:space="preserve">
+    <value>valg av {type}</value>
+  </data>
+  <data name="Sprocket.Expression.KindSetting" xml:space="preserve">
+    <value>innstilling</value>
+  </data>
+  <data name="Sprocket.Expression.KindState" xml:space="preserve">
+    <value>tilstand</value>
+  </data>
+  <data name="Sprocket.Expression.KindReading" xml:space="preserve">
+    <value>blokkverdi</value>
+  </data>
+  <data name="Sprocket.Expression.KindAny" xml:space="preserve">
+    <value>noen</value>
+  </data>
+  <data name="Sprocket.Expression.KindAll" xml:space="preserve">
+    <value>alle</value>
+  </data>
+  <data name="Sprocket.Expression.KindSum" xml:space="preserve">
+    <value>sum</value>
+  </data>
+  <data name="Sprocket.Expression.KindAverage" xml:space="preserve">
+    <value>gjennomsnitt</value>
+  </data>
+  <data name="Sprocket.Expression.KindLowest" xml:space="preserve">
+    <value>laveste</value>
+  </data>
+  <data name="Sprocket.Expression.KindHighest" xml:space="preserve">
+    <value>høyeste</value>
+  </data>
+  <data name="Sprocket.Expression.Bin" xml:space="preserve">
+    <value>Slipp her for å fjerne</value>
+  </data>
+  <data name="Sprocket.Expression.Aside" xml:space="preserve">
+    <value>Legg til side</value>
+  </data>
+  <data name="Sprocket.Expression.Optimize" xml:space="preserve">
+    <value>Forenkle</value>
+  </data>
+  <data name="Sprocket.Expression.NothingToOptimize" xml:space="preserve">
+    <value>Ingenting å forenkle</value>
+  </data>
+  <data name="Sprocket.Expression.Calculations" xml:space="preserve">
+    <value>Utregninger</value>
+  </data>
+  <data name="Sprocket.Expression.Compare" xml:space="preserve">
+    <value>Sammenlign og koble</value>
+  </data>
+  <data name="Sprocket.Expression.CurrentValues" xml:space="preserve">
+    <value>Gjeldende verdier</value>
+  </data>
+  <data name="Sprocket.Expression.Dragging" xml:space="preserve">
+    <value>Slipp den på et markert sted. Slipp et annet sted for å avbryte.</value>
+  </data>
+  <data name="Sprocket.Expression.Empty" xml:space="preserve">
+    <value>Tom</value>
+  </data>
+  <data name="Sprocket.Expression.KindValue" xml:space="preserve">
+    <value>verdi</value>
+  </data>
+  <data name="Sprocket.Expression.Nowhere" xml:space="preserve">
+    <value>Dette har ingen plass å havne på ennå.</value>
+  </data>
+  <data name="Sprocket.Expression.Typed" xml:space="preserve">
+    <value>Faste verdier</value>
+  </data>
+  <data name="Sprocket.Expression.TypedNumber" xml:space="preserve">
+    <value>et tall</value>
+  </data>
+  <data name="Sprocket.Expression.TypedLength" xml:space="preserve">
+    <value>et tidsrom</value>
+  </data>
+  <data name="Sprocket.Expression.TypedText" xml:space="preserve">
+    <value>en tekst</value>
+  </data>
+  <data name="Sprocket.Expression.TypedFlag" xml:space="preserve">
+    <value>på eller av</value>
   </data>
 </root>

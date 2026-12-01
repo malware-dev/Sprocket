@@ -35,8 +35,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>Whether this is a block's own change, which Sprocket watches for itself, rather than a toolbar slot.</summary>
         public bool IsWatched => IsWritten && At == null;
 
-        /// <summary>The signal part or variable this names, or empty where it names none or is written in place.</summary>
-        public string Part => !IsWritten && Sources.Count > 0 ? Sources[0] : "";
+        /// <summary>
+        /// Whether the signal sent from its sources is not given yet, written <c>whenever missing on [ pad ]</c>; its sources are
+        /// the blocks chosen so far.
+        /// </summary>
+        public bool Unsaid { get; set; }
+
+        /// <summary>The signal part or variable this names, or empty where it names none, is written in place or is not given yet.</summary>
+        public string Part => !IsWritten && !Unsaid && Sources.Count > 0 ? Sources[0] : "";
 
         /// <summary>The trigger that is the signal part <paramref name="part" />, answered in each instance by its toolbar slots.</summary>
         public static SignalTrigger Named(string part)

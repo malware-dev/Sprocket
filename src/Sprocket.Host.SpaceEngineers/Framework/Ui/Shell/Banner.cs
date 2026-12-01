@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         readonly HStack _heading;
         readonly RelayCommand _expands;
         readonly RelayCommand _offers;
-        readonly Label _text;
+        readonly RichText _text;
         readonly Glyph _chevron;
         readonly Label _detail;
         readonly Label _diagnostic;
@@ -50,7 +50,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                         Command = _expands,
                         Children =
                         {
-                            new Label { Style = Styles.Name, TextWrapping = TextWrapping.Wrap, Placement = Flex.Grow }.As(out _text),
+                            new RichText { Style = Styles.NameRemark, Placement = Flex.Grow }.As(out _text),
                             new Glyph { Symbol = Symbols.Down, Style = Styles.Chevron, Placement = FixedSize.Size(32f, 32f) }.As(out _chevron)
                         }
                     }.As(out _heading),
@@ -105,7 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                     ? Styles.NoticeStrip
                     : Styles.InfoStrip;
             _text.Base.Color = ink;
-            _text.Text = notice.Text;
+            _text.Markdown = notice.Text;
             _detail.Text = notice.Detail;
             _detail.IsVisible = notice.Detail.Length != 0;
             _diagnostic.Text = notice.Diagnostic;

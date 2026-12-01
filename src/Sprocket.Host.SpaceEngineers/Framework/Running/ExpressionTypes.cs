@@ -12,13 +12,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly AutomationSystem _system;
         readonly SystemInstance _through;
         readonly Bindings _bindings;
+        readonly State _made;
 
         /// <summary>The kinds in <paramref name="system" />, its blocks as <paramref name="through" /> fills the slots and <paramref name="bindings" /> finds them.</summary>
-        public ExpressionTypes(AutomationSystem system, SystemInstance through, Bindings bindings)
+        public ExpressionTypes(AutomationSystem system, SystemInstance through, Bindings bindings, State made = null)
         {
             _system = system;
             _through = through;
             _bindings = bindings;
+            _made = made;
         }
 
         /// <inheritdoc />
@@ -46,9 +48,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             var state = _system?.FindState(name);
             if (state == null)
-                return null;
+                return _made != null && _made.Name == name ? _made.Kind : (ValueKind?)null;
 
-            return state.IsFlag ? ValueKind.Flag : ValueKind.Name;
+            return state.Kind;
         }
 
         /// <inheritdoc />

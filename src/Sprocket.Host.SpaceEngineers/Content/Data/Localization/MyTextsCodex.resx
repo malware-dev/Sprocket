@@ -41,7 +41,7 @@
     <comment>Codex page on "Slot", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off, and others, like an airlock's cycle state, hold a choice from a custom [state type](Term.Type class=term).</value>
+    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a length of time, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
     <comment>Codex page on "Logic system states", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
@@ -71,6 +71,10 @@
   <data name="Sprocket.Term.Setting" xml:space="preserve">
     <value>A ![](mark:setting)&amp;nbsp;**setting** allows you to adjust a logic system for each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) without changing its steps, such as how long one airlock waits before it closes. It shows up on the [installation panel](Term.InstallationPanel class=term) alongside the other slots.</value>
     <comment>Codex page on "Setting", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
+  </data>
+  <data name="Sprocket.Term.Expression" xml:space="preserve">
+    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
+    <comment>Codex page on "Expression", shown in a tip on the line an expression is built in. It says what the term is, naming it in bold.</comment>
   </data>
   <data name="Sprocket.Term.Task" xml:space="preserve">
     <value>A **task** is one operation: running or stopping a [![](mark:sequence)&amp;nbsp;sequence](Term.Sequence class=term), an [![](mark:action)&amp;nbsp;action](Term.Action class=term) on blocks, or [setting](Term.Set class=term) a [![](mark:value)&amp;nbsp;block value](Term.Value class=term).</value>
@@ -161,7 +165,7 @@
     <comment>Tooltip on the back arrow at the left end of the editor's heading bar, shown on every screen except the home screen. Pressing it returns to the screen before.</comment>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
-    <value>Close the editor</value>
+    <value>Close the editor. Shift+Escape closes it from any page and stores what every open page holds, even where it isn't finished.</value>
     <comment>Tooltip on the close cross at the far right of the editor's heading bar, shown only on the home screen, where there is no screen to go back to. Pressing it closes the editor.</comment>
   </data>
   <data name="Sprocket.Chrome.PinHint" xml:space="preserve">
@@ -237,7 +241,7 @@
     <comment>Tooltip on the home screen's button that adds a new logic system to the construct.</comment>
   </data>
   <data name="Sprocket.Systems.OpenInstanceAbout" xml:space="preserve">
-    <value>Open the [installation panel](Term.InstallationPanel class=term) for **{name}**.</value>
+    <value>Open the [installation panel](Term.InstallationPanel class=term) for {name}.</value>
     <comment>Tooltip on an installation's row on the home screen, under its logic system; pressing the row opens that installation's installation panel. {name} is filled with the installation's name.</comment>
   </data>
   <data name="Sprocket.Systems.MakeBlueprintAbout" xml:space="preserve">
@@ -257,11 +261,11 @@
     <comment>Tooltip on the button on a logic system's heading row on the home screen, and in the library on the right-pointing arrow in the strip between its panes, that brings the library's blueprint up to date from the logic system; shown once the library holds a blueprint and the logic system was changed after it.</comment>
   </data>
   <data name="Sprocket.Systems.EditBlueprint" xml:space="preserve">
-    <value>Opens the editor for the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) **{name}**.</value>
+    <value>Opens the editor for the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) {name}.</value>
     <comment>Tooltip on a logic system's heading row on the home screen, and on the logic system's name in the editor's heading bar on the installation panel; pressing either opens the logic system's screen. {name} is filled with the logic system's name.</comment>
   </data>
   <data name="Sprocket.Systems.AddAnotherAbout" xml:space="preserve">
-    <value>Install the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) **{name}** on another set of blocks.</value>
+    <value>Install the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) {name} on another set of blocks.</value>
     <comment>Tooltip on the home screen's button under a logic system's installations that adds another installation. {name} is filled with the logic system's name.</comment>
   </data>
   <data name="Sprocket.Slot.UseBlockAbout" xml:space="preserve">
@@ -317,7 +321,7 @@
     <comment>Tooltip on the copy mark of a sequence's row on a logic system's screen, for a sequence that no trigger starts.</comment>
   </data>
   <data name="Sprocket.System.OpenSequence" xml:space="preserve">
-    <value>Open **{name}** to see and change its [steps](Term.Step class=term).</value>
+    <value>Open {name} to see and change its [steps](Term.Step class=term).</value>
     <comment>Tooltip on a sequence's row on a logic system's screen; pressing the row opens the sequence's screen. {name} is filled with the sequence's name.</comment>
   </data>
   <data name="Sprocket.Trigger.Delete" xml:space="preserve">
@@ -334,7 +338,7 @@
   </data>
   <data name="Sprocket.Trigger.DoesAbout" xml:space="preserve">
     <value>Select what this [![](mark:trigger)&amp;nbsp;trigger](Term.Trigger class=term) does.</value>
-    <comment>Tooltip on the part of a trigger's sentence, on a logic system's screen, that names the sequence it starts or stops. Pressing the part changes it.</comment>
+    <comment>Tooltip on the part of a trigger's sentence, on a logic system's screen, that names the sequence it starts or stops. Pressing it opens the list of sequences to choose another.</comment>
   </data>
   <data name="Sprocket.Trigger.RateAbout" xml:space="preserve">
     <value>Change how often it should run.</value>
@@ -414,7 +418,7 @@
   </data>
   <data name="Sprocket.Sequence.WaitTypedAbout" xml:space="preserve">
     <value>60 ticks is one second.</value>
-    <comment>Tooltip on the number box where a length of time is typed: in the panel for a wait's length on a sequence's screen, the panel for a timer trigger's interval on a logic system's screen, and the column choosing how often a new timer trigger fires.</comment>
+    <comment>Tooltip on the number box where a timespan is typed: in the panel for a wait's length on a sequence's screen, the panel for a timer trigger's interval on a logic system's screen, and the column choosing how often a new timer trigger fires.</comment>
   </data>
   <data name="Sprocket.Part.RunsAbout" xml:space="preserve">
     <value>Select which [![](mark:sequence)&amp;nbsp;sequence](Term.Sequence class=term) this [step](Term.Step class=term) runs.</value>
@@ -484,10 +488,6 @@
     <value>Show only one kind of block.</value>
     <comment>Tooltip on the line in the picker's column of blocks that opens the list of kinds of block.</comment>
   </data>
-  <data name="Sprocket.Pick.SourceAbout" xml:space="preserve">
-    <value>Select what this works with.</value>
-    <comment>Tooltip on the Source box heading the first column of a selector, which chooses what the thing being made works with, such as blocks or a slot the logic system already has.</comment>
-  </data>
   <data name="Sprocket.Member.Waits" xml:space="preserve">
     <value>This is [![](mark:awaited)&amp;nbsp;awaitable](Term.Awaitable class=term). The [![](mark:sequence)&amp;nbsp;sequence](Term.Sequence class=term) goes straight on while it works, and a `wait for pending tasks` [step](Term.Step class=term) below waits for it to finish.</value>
     <comment>Tooltip on an awaitable action, one marked with the clock that works over several ticks: on its row in the selector and on its part of a sentence. Also the tooltip on a step's sentence on a sequence's screen when the step starts such an action and goes straight on. "wait for pending tasks" is the words of the step that waits, which stay English.</comment>
@@ -503,6 +503,10 @@
   <data name="Sprocket.Pick.StateFixedValueAbout" xml:space="preserve">
     <value>Use one of these values.</value>
     <comment>Said where the pointer rests on the label before the buttons for the state's own values, in the selector that sets, tests or watches one of the logic system's states.</comment>
+  </data>
+  <data name="Sprocket.Pick.StateTypedValueAbout" xml:space="preserve">
+    <value>Type the value here.</value>
+    <comment>Said where the pointer rests on the field where the value that a step gives a state, or compares it with, is typed, for a state holding a number, a text or a length of time.</comment>
   </data>
   <data name="Sprocket.State.TypeRenameAbout" xml:space="preserve">
     <value>Rename this state type</value>
@@ -541,7 +545,7 @@
     <comment>Tooltip on the grip beside a state on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Change the [state type](Term.Type class=term) of this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term). Its starting value becomes the first value of the new one.</value>
+    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a length of time.</value>
     <comment>Said where the pointer rests on what a state holds, after its name on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">
@@ -766,7 +770,11 @@
   </data>
   <data name="Sprocket.Sequence.SystemStateAbout" xml:space="preserve">
     <value>Select another [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term), or another value for it.</value>
-    <comment>Tooltip on the part of a step's sentence on a sequence's screen that names one of the logic system's states; pressing it opens the picker the step was made with.</comment>
+    <comment>Tooltip on the part of an if's sentence on a sequence's screen that names one of the logic system's states; pressing it asks what the if checks.</comment>
+  </data>
+  <data name="Sprocket.Part.SetsAbout" xml:space="preserve">
+    <value>Select which [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) this [step](Term.Step class=term) sets.</value>
+    <comment>Tooltip on the state a set step names, on a sequence's screen, such as door in "set door to open". Pressing it opens the list of the logic system's states to choose another.</comment>
   </data>
   <data name="Sprocket.Admin.EveryWorldAbout" xml:space="preserve">
     <value>Every world follows these settings where its own is left at `Default`. On a dedicated server they cover the worlds it hosts, and in your own game every world you play or host.</value>
@@ -843,6 +851,90 @@
   <data name="Sprocket.Setting.HoldsAbout" xml:space="preserve">
     <value>What the [setting](Term.Setting class=term) holds. It is chosen when the setting is made.</value>
     <comment>Tooltip on the label of what a setting holds, in the panel a setting is made or opened in.</comment>
+  </data>
+  <data name="Sprocket.Expression.ReadingAbout" xml:space="preserve">
+    <value>Drop it in an empty place, then select blocks and one of their [![](mark:value)&amp;nbsp;block values](Term.Value class=term). Several blocks are always combined: as their sum, unless you choose average, lowest or highest.</value>
+    <comment>Tooltip on the "A reading…" button on the page an expression is built on. Pressing it opens the selector.</comment>
+  </data>
+  <data name="Sprocket.Expression.LowestAbout" xml:space="preserve">
+    <value>The lower of the two values.</value>
+    <comment>Tooltip on the "lowest of" button on the page an expression is built on.</comment>
+  </data>
+  <data name="Sprocket.Expression.HighestAbout" xml:space="preserve">
+    <value>The higher of the two values.</value>
+    <comment>Tooltip on the "highest of" button on the page an expression is built on.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedAbout" xml:space="preserve">
+    <value>The value rounded to a number of decimals: 2 turns 3.14159 into 3.14, and 0 gives a whole number.</value>
+    <comment>Tooltip on the "rounded" button on the page an expression is built on.</comment>
+  </data>
+  <data name="Sprocket.Expression.WithoutSignAbout" xml:space="preserve">
+    <value>The value without its minus sign, so -5 becomes 5.</value>
+    <comment>Tooltip on the "without sign" button on the page an expression is built on.</comment>
+  </data>
+  <data name="Sprocket.Expression.ClampedAbout" xml:space="preserve">
+    <value>The first value kept between the second, the lowest it may be, and the third, the highest: 12 between 0 and 10 gives 10. A lowest above the highest fails the step.</value>
+    <comment>Tip of the expression builder's clamp piece, the function that keeps a number between a lowest and a highest number given in its second and third places.</comment>
+  </data>
+  <data name="Sprocket.Expression.SignOfAbout" xml:space="preserve">
+    <value>-1 where the value is below zero, 0 at zero and 1 above it.</value>
+    <comment>Tip of the expression builder's sign piece, the function that gives -1, 0 or 1 as a number is negative, zero or positive.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedDownAbout" xml:space="preserve">
+    <value>The value rounded down to a whole number: 2.7 gives 2, and -2.3 gives -3.</value>
+    <comment>Tip of the expression builder's floor piece, the function that rounds a number down to a whole number.</comment>
+  </data>
+  <data name="Sprocket.Expression.RoundedUpAbout" xml:space="preserve">
+    <value>The value rounded up to a whole number: 2.3 gives 3, and -2.7 gives -2.</value>
+    <comment>Tip of the expression builder's ceil piece, the function that rounds a number up to a whole number.</comment>
+  </data>
+  <data name="Sprocket.Expression.SquareRootAbout" xml:space="preserve">
+    <value>The square root of the value: 9 gives 3. The square root of a negative number fails the step.</value>
+    <comment>Tip of the expression builder's sqrt piece, the function that takes the square root of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.PowerAbout" xml:space="preserve">
+    <value>The first value to the power of the second: 2 to the power of 3 gives 8.</value>
+    <comment>Tip of the expression builder's pow piece, the function that raises the number in its first place to the power of the number in its second.</comment>
+  </data>
+  <data name="Sprocket.Expression.ExponentialAbout" xml:space="preserve">
+    <value>e, about 2.718, to the power of the value.</value>
+    <comment>Tip of the expression builder's exp piece, the function that raises e to the power of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithmAbout" xml:space="preserve">
+    <value>The natural logarithm of the value, to base e. Zero or a negative number fails the step.</value>
+    <comment>Tip of the expression builder's log piece, the function that takes the natural logarithm of a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithmAbout" xml:space="preserve">
+    <value>The logarithm of the value to base 10: 1000 gives 3. Zero or a negative number fails the step.</value>
+    <comment>Tip of the expression builder's log10 piece, the function that takes the logarithm of a number to base 10.</comment>
+  </data>
+  <data name="Sprocket.Expression.SineAbout" xml:space="preserve">
+    <value>The sine of an angle in degrees: 90 gives 1.</value>
+    <comment>Tip of the expression builder's sin piece, the function that takes the sine of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.CosineAbout" xml:space="preserve">
+    <value>The cosine of an angle in degrees: 0 gives 1.</value>
+    <comment>Tip of the expression builder's cos piece, the function that takes the cosine of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.TangentAbout" xml:space="preserve">
+    <value>The tangent of an angle in degrees: 45 gives 1. The tangent of 90 or 270 fails the step.</value>
+    <comment>Tip of the expression builder's tan piece, the function that takes the tangent of an angle in degrees.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcSineAbout" xml:space="preserve">
+    <value>The angle in degrees whose sine is the value: 1 gives 90. A value below -1 or above 1 fails the step.</value>
+    <comment>Tip of the expression builder's asin piece, the function that gives the angle in degrees whose sine is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcCosineAbout" xml:space="preserve">
+    <value>The angle in degrees whose cosine is the value: 1 gives 0. A value below -1 or above 1 fails the step.</value>
+    <comment>Tip of the expression builder's acos piece, the function that gives the angle in degrees whose cosine is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentAbout" xml:space="preserve">
+    <value>The angle in degrees whose tangent is the value: 1 gives 45.</value>
+    <comment>Tip of the expression builder's atan piece, the function that gives the angle in degrees whose tangent is a number.</comment>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPointAbout" xml:space="preserve">
+    <value>The angle in degrees of the point the first value up and the second value along: 1 and 1 give 45, and 1 and -1 give 135.</value>
+    <comment>Tip of the expression builder's atan2 piece, the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second.</comment>
   </data>
   <data name="Sprocket.Category.Open" xml:space="preserve">
     <value>Rename this category, or have its [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) run one at a time.</value>
@@ -4071,5 +4163,105 @@
   <data name="Sprocket.Share.BlueprintAbout" xml:space="preserve">
     <value>Choose who to share this blueprint with.</value>
     <comment>Tooltip on the Share... item of the Share menu of a blueprint in the library, which opens the dialog for choosing who to share it with.</comment>
+  </data>
+  <data name="Sprocket.Expression.AddAbout" xml:space="preserve">
+    <value>Adds the two values. With a text on either side, joins them as text.</value>
+    <comment>Tip of the expression builder's + piece.</comment>
+  </data>
+  <data name="Sprocket.Expression.SubtractAbout" xml:space="preserve">
+    <value>Takes the second value from the first.</value>
+    <comment>Tip of the expression builder's - piece.</comment>
+  </data>
+  <data name="Sprocket.Expression.MultiplyAbout" xml:space="preserve">
+    <value>Multiplies the two values.</value>
+    <comment>Tip of the expression builder's × piece.</comment>
+  </data>
+  <data name="Sprocket.Expression.DivideAbout" xml:space="preserve">
+    <value>Divides the first value by the second. Dividing by zero fails the step.</value>
+    <comment>Tip of the expression builder's ÷ piece.</comment>
+  </data>
+  <data name="Sprocket.Expression.NegateAbout" xml:space="preserve">
+    <value>The value with its sign turned around: 5 becomes -5.</value>
+    <comment>Tip of the expression builder's -x piece, which turns a value's sign around.</comment>
+  </data>
+  <data name="Sprocket.Expression.BinAbout" xml:space="preserve">
+    <value>Drop a value or a calculation here to remove it and leave its place empty.</value>
+    <comment>Tip of the expression builder's bin, Sprocket.Expression.Bin.</comment>
+  </data>
+  <data name="Sprocket.Expression.AsideAbout" xml:space="preserve">
+    <value>Drop a value or a calculation here to set it aside and leave its place empty. What is set aside is not part of the value.</value>
+    <comment>Tip of an empty place a part of the expression is set aside in, beside Sprocket.Expression.Aside.</comment>
+  </data>
+  <data name="Sprocket.Expression.OptimizeAbout" xml:space="preserve">
+    <value>Works out the parts made only of fixed values, and drops what changes nothing, such as × 1 or + 0. What the expression comes to stays the same. What it would change is marked in the expression.</value>
+    <comment>Tip of Sprocket.Expression.Optimize, the button under the expression being built.</comment>
+  </data>
+  <data name="Sprocket.Expression.AlwaysAbout" xml:space="preserve">
+    <value>This always comes to `{value}`. Press `Optimize` to put `{value}` in its place.</value>
+    <comment>Tip of a box in the expression being built, marked as a warning, that comes to the same fixed value whatever the blocks, states and settings in it hold, such as anything and off. {value} is that value. Optimize is Sprocket.Expression.Optimize.</comment>
+  </data>
+  <data name="Sprocket.Expression.NoDifferenceAbout" xml:space="preserve">
+    <value>This changes nothing here. Press `Optimize` to take it out.</value>
+    <comment>Tip of a part of the expression being built, marked as a warning, that makes no difference to the box it is in, such as × 1, + 0, or the on in anything and on. Optimize is Sprocket.Expression.Optimize.</comment>
+  </data>
+  <data name="Sprocket.Expression.EmptyAbout" xml:space="preserve">
+    <value>Empty: drop a value or a calculation here.</value>
+    <comment>Tip of an empty place in the expression being built.</comment>
+  </data>
+  <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
+    <value>Worked out by this expression. Press to change it. The mark beside it gives a fixed value or a setting instead.</value>
+    <comment>Tip of an expression standing in the place of a value's field, after it was built with Sprocket.Value.Expression.</comment>
+  </data>
+  <data name="Sprocket.Expression.ChangeAbout" xml:space="preserve">
+    <value>Press to pick another in its place.</value>
+    <comment>Tip of the name of a block value, setting or state in the expression being built, which opens the choice of another to put where it stands.</comment>
+  </data>
+  <data name="Sprocket.Expression.SettingAbout" xml:space="preserve">
+    <value>Drop it in an empty place, then pick which setting.</value>
+    <comment>Tip of the expression builder's piece for a setting, Sprocket.Expression.Setting.</comment>
+  </data>
+  <data name="Sprocket.Expression.StateAbout" xml:space="preserve">
+    <value>Drop it in an empty place, then pick which state.</value>
+    <comment>Tip of the expression builder's piece for a state, Sprocket.Expression.State.</comment>
+  </data>
+  <data name="Sprocket.Expression.TypedAbout" xml:space="preserve">
+    <value>Drop it in an empty place, then set its value right there.</value>
+    <comment>Tip of each of the expression builder's pieces for a fixed value, under Sprocket.Expression.Typed.</comment>
+  </data>
+  <data name="Sprocket.Expression.IsAbout" xml:space="preserve">
+    <value>On where the two values are the same, and off where they differ.</value>
+    <comment>Tip of the expression builder's piece is, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.IsNotAbout" xml:space="preserve">
+    <value>On where the two values differ, and off where they are the same.</value>
+    <comment>Tip of the expression builder's piece is not, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.AboveAbout" xml:space="preserve">
+    <value>On where the first value is higher than the second.</value>
+    <comment>Tip of the expression builder's piece comparing whether the first value is the higher, on the Compare and join shelf (Sprocket.Expression.Compare).</comment>
+  </data>
+  <data name="Sprocket.Expression.AtLeastAbout" xml:space="preserve">
+    <value>On where the first value is the second or higher.</value>
+    <comment>Tip of the expression builder's piece is at least, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.BelowAbout" xml:space="preserve">
+    <value>On where the first value is lower than the second.</value>
+    <comment>Tip of the expression builder's piece comparing whether the first value is the lower, on the Compare and join shelf (Sprocket.Expression.Compare).</comment>
+  </data>
+  <data name="Sprocket.Expression.AtMostAbout" xml:space="preserve">
+    <value>On where the first value is the second or lower.</value>
+    <comment>Tip of the expression builder's piece is at most, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.NotAbout" xml:space="preserve">
+    <value>On where what it holds is off, and off where it is on.</value>
+    <comment>Tip of the expression builder's piece not, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.AndAbout" xml:space="preserve">
+    <value>On where both are on. Where the first is off, the second is not looked at.</value>
+    <comment>Tip of the expression builder's piece and, under Sprocket.Expression.Compare.</comment>
+  </data>
+  <data name="Sprocket.Expression.OrAbout" xml:space="preserve">
+    <value>On where either is on. Where the first is on, the second is not looked at.</value>
+    <comment>Tip of the expression builder's piece or, under Sprocket.Expression.Compare.</comment>
   </data>
 </root>

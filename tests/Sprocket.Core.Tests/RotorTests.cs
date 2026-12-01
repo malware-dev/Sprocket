@@ -262,8 +262,8 @@ public class RotorTests
 
         var speed = fields[2];
         Assert.Equal("Speed is missing.", speed.Refuses(new Texts(), "speed", ""));
-        Assert.Equal("speed must be above 0 and at most 30.", speed.Refuses(new Texts(), "speed", "0"));
-        Assert.Equal("speed must be above 0 and at most 30.", speed.Refuses(new Texts(), "speed", "31"));
+        Assert.Equal("This value is 0, but speed can only hold a value above 0 and at most 30. You can give a value within that.", speed.Refuses(new Texts(), "speed", "0"));
+        Assert.Equal("This value is 31, but speed can only hold a value above 0 and at most 30. You can give a value within that.", speed.Refuses(new Texts(), "speed", "31"));
         Assert.Equal("", speed.Refuses(new Texts(), "speed", "0.5"));
         Assert.Equal("(0 - 30)", speed.Takes(new Texts()));
 
@@ -507,7 +507,7 @@ public class RotorTests
 
         var fault = Faulted(runner, sequence);
         Assert.Equal(SequenceProblem.Unfilled, fault.Problem);
-        Assert.Equal("This step is missing its angle.", SequenceText.Problem(new Texts(), fault, sequence));
+        Assert.Equal("This step is missing its angle.", NamedText.Plain(SequenceText.Problem(new Texts(), fault, sequence)));
 
         // Switched off for it, the reason it stopped names the option as well.
         for (var frame = 2; frame < 600; frame++)
@@ -518,7 +518,7 @@ public class RotorTests
 
         var halt = sequence.System.Halt!;
         Assert.Equal("angle", halt.Block);
-        Assert.EndsWith("its angle was missing.", SequenceText.Stopped(new Texts(), halt, sequence.System, false));
+        Assert.EndsWith("its angle was missing.", NamedText.Plain(SequenceText.Stopped(new Texts(), halt, sequence.System, false)));
     }
 
     /// <summary>A turn given an option it cannot take names that option.</summary>
@@ -536,7 +536,7 @@ public class RotorTests
 
         var fault = Faulted(runner, sequence);
         Assert.Equal(SequenceProblem.Mistyped, fault.Problem);
-        Assert.Equal("This step's angle doesn't fit its action.", SequenceText.Problem(new Texts(), fault, sequence));
+        Assert.Equal("This step's angle doesn't fit its action.", NamedText.Plain(SequenceText.Problem(new Texts(), fault, sequence)));
     }
 
     [Fact]

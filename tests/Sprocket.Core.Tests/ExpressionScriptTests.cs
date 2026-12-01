@@ -1,5 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Sharing.Text;
-using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -16,7 +16,7 @@ public class ExpressionScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 3 alpha 1\n\n";
+    const string Version = "sprocket 3 alpha 5\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
         + "    required slot pad expects InteriorLight\n"
@@ -58,7 +58,12 @@ public class ExpressionScriptTests
     [InlineData("set Radius on [ pad ] to 4 * -2")]
     [InlineData("set Radius on [ pad ] to 4 - -2")]
     [InlineData("set Radius on [ pad ] to min(1, 2, 3) + max(1.5, 2)")]
-    [InlineData("set Radius on [ pad ] to round(2.5) * abs(-3)")]
+    [InlineData("set Radius on [ pad ] to round(2.5, 0) * abs(-3)")]
+    [InlineData("set Radius on [ pad ] to clamp(Radius on [ tanks ], 0, 10) * sign(-2)")]
+    [InlineData("set Radius on [ pad ] to floor(2.5) + ceil(2.5) + round(2.5, 1)")]
+    [InlineData("set Radius on [ pad ] to sqrt(2) * pow(2, 3) + exp(1) - log(2) / log10(2)")]
+    [InlineData("set Radius on [ pad ] to sin(30) + cos(60) * tan(45) + asin(0.5) + acos(0.5) + atan(1) + atan2(1, -1)")]
+    [InlineData("set Radius on [ pad ] to -sqrt(setting(Margin))")]
     [InlineData("set Radius on [ pad ] to average Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to min Radius on [ tanks ]")]
     [InlineData("set Radius on [ pad ] to max Radius on [ tanks ] / 2")]
@@ -71,7 +76,7 @@ public class ExpressionScriptTests
     [InlineData("wait setting(Delay) * 2")]
     [InlineData("wait 2s + 30t")]
     [InlineData("wait 1s - 30t / 2")]
-    [InlineData("wait round(sum Radius on [ tanks ]) * 1s")]
+    [InlineData("wait round(sum Radius on [ tanks ], 0) * 1s")]
     public void AnExpressionIsWrittenBackAsItIsRead(string step)
     {
         Assert.Equal(step, Written(step));
@@ -161,8 +166,16 @@ public class ExpressionScriptTests
     [Theory]
     [InlineData("set Radius on [ pad ] to Radius on [ pad, tanks ]")]
     [InlineData("set Radius on [ pad ] to min(1)")]
-    [InlineData("set Radius on [ pad ] to round(1, 2)")]
+    [InlineData("set Radius on [ pad ] to round(1)")]
+    [InlineData("set Radius on [ pad ] to round(1, Radius on [ pad ])")]
+    [InlineData("set Radius on [ pad ] to round(1, -1)")]
+    [InlineData("set Radius on [ pad ] to round(1, 0.5)")]
     [InlineData("set Radius on [ pad ] to abs()")]
+    [InlineData("set Radius on [ pad ] to clamp(1, 2)")]
+    [InlineData("set Radius on [ pad ] to sin()")]
+    [InlineData("set Radius on [ pad ] to sqrt(1, 2)")]
+    [InlineData("set Radius on [ pad ] to pow(1)")]
+    [InlineData("set Radius on [ pad ] to atan2(1, 2, 3)")]
     [InlineData("set Radius on [ pad ] to 1 +")]
     [InlineData("set Radius on [ pad ] to (1 + 2")]
     [InlineData("set Radius on [ pad ] to 1 + 2)")]
@@ -175,6 +188,17 @@ public class ExpressionScriptTests
 
         Assert.NotEqual("", trouble);
         Assert.Contains("Line ", trouble);
+    }
+
+    /// <summary>A function given the wrong number of arguments says how many it takes.</summary>
+    [Theory]
+    [InlineData("clamp(1, 2)", "expected three arguments for clamp.")]
+    [InlineData("sin(1, 2)", "expected one argument for sin.")]
+    [InlineData("atan2(1)", "expected two arguments for atan2.")]
+    [InlineData("min(1)", "expected two or more arguments for min.")]
+    public void AFunctionSaysHowManyArgumentsItTakes(string call, string said)
+    {
+        Assert.Contains(said, Load(Program("set Radius on [ pad ] to " + call), new Automation()));
     }
 
     /// <summary>A watcher, a clock and a watcher's look interval take expressions as a step does, and are written back as they were.</summary>
@@ -244,18 +268,23 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftBeforeExpressionsIsUpgradedToTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 1", "sprocket 2 alpha 3");
+        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 5", "sprocket 2 alpha 3");
 
         Assert.Equal("", Load(text, program));
-        Assert.StartsWith("sprocket 3 alpha 1\n", ProgramWriter.Save(program, _store));
+        Assert.StartsWith("sprocket 3 alpha 5\n", ProgramWriter.Save(program, _store));
     }
 
-    /// <summary>The build writes the first draft of version 3, the one with expressions, so an older build refuses what holds one.</summary>
+    /// <summary>A program written for the first draft of version 3, where expressions arrived, reads with its expression and is written in the current draft.</summary>
     [Fact]
-    public void TheCurrentDraftIsTheOneWithExpressions()
+    public void AProgramOfTheDraftWithExpressionsIsReadAndWrittenInTheCurrentOne()
     {
-        Assert.Equal(3, ScriptFormat.Version);
-        Assert.Equal(1, ScriptFormat.Draft);
+        var program = new Automation();
+        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 5", "sprocket 3 alpha 1");
+
+        Assert.Equal("", Load(text, program));
+        var written = ProgramWriter.Save(program, _store);
+        Assert.StartsWith("sprocket 3 alpha 5\n", written);
+        Assert.Contains("4 * 2", written);
     }
 
     /// <summary>An attribute takes an expression as it takes a literal, and a program whose statement has one is written back as it was.</summary>
@@ -387,5 +416,80 @@ public class ExpressionScriptTests
         StateMentions.RenameState(program.Systems[0], "lit", "glowing");
 
         Assert.Contains("\"Light \" + glowing", ProgramWriter.Save(program, _store));
+    }
+
+    /// <summary>Words read as the value of a step are read: an expression comes back as the program would hold it, a literal alone as itself.</summary>
+    [Theory]
+    [InlineData("sum Radius on [ tanks ] * 10 + setting(Margin)", "sum Radius on [ tanks ] * 10 + setting(Margin)")]
+    [InlineData("(1 + 2)*3", "(1 + 2) * 3")]
+    [InlineData("lit", "lit")]
+    public void WordsReadAsAStepsValue(string words, string written)
+    {
+        var program = new Automation();
+        Assert.Equal("", Load(Program("wait 1s"), program));
+        var system = program.Systems[0];
+
+        Assert.Equal("", ExpressionReader.FromText(words, system, out var value));
+        Assert.Equal(written, value.IsExpression ? ExpressionWriter.Text(system, value.Tree) : value.Text);
+    }
+
+    /// <summary>A length alone reads as that length, as a wait takes it, where a block's value would take its number.</summary>
+    [Theory]
+    [InlineData("4s", 240)]
+    [InlineData("0.5s", 30)]
+    public void ALengthAloneReadsAsALength(string words, int ticks)
+    {
+        var program = new Automation();
+        Assert.Equal("", Load(Program("wait 1s"), program));
+
+        Assert.Equal("", ExpressionReader.FromText(words, program.Systems[0], out var value));
+        Assert.Equal(ValueKind.Duration, value.Kind);
+        Assert.Equal(ticks, value.Length.Ticks);
+    }
+
+    /// <summary>Words that are no value say what is wrong, without the line number a script's trouble starts with.</summary>
+    [Theory]
+    [InlineData("1 +")]
+    [InlineData("1 2")]
+    [InlineData("")]
+    public void WordsThatAreNoValueSayWhy(string words)
+    {
+        var program = new Automation();
+        Assert.Equal("", Load(Program("wait 1s"), program));
+
+        var why = ExpressionReader.FromText(words, program.Systems[0], out _);
+        Assert.NotEqual("", why);
+        Assert.DoesNotContain("Line ", why);
+    }
+
+    /// <summary>An expression written into a pen comes as its words and, apart, each setting, state and reading it reads, which together spell its text.</summary>
+    [Fact]
+    public void APenIsGivenTheWordsAndTheOperandsApart()
+    {
+        var program = new Automation();
+        Assert.Equal("", Load(Program("set Radius on [ pad ] to (sum Radius on [ tanks ] + setting(Margin)) * 2 + lit"), program));
+        var system = program.Systems[0];
+        var tree = ((Act)system.Sequences[0].Steps[0]).Arguments[0].Tree;
+
+        var pen = new Parts();
+        ExpressionWriter.Write(pen, system, tree);
+
+        Assert.Equal(new[] { "sum Radius on [ tanks ]", "setting(Margin)", "lit" }, pen.Operands);
+        Assert.Equal(ExpressionWriter.Text(system, tree), pen.Spelled);
+    }
+
+    /// <summary>A pen that keeps apart what it is given.</summary>
+    sealed class Parts : IExpressionPen
+    {
+        public readonly List<string> Operands = new();
+        public string Spelled = "";
+
+        public void Words(string words) => Spelled += words;
+
+        public void Operand(Expression operand, string written)
+        {
+            Operands.Add(written);
+            Spelled += written;
+        }
     }
 }

@@ -13,7 +13,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         Label _lead;
         Label _between;
         Label _live;
-        Label _problem;
+        RichText _problem;
         Glyph _delete;
         Glyph _duplicate;
         DragHandle _grip;
@@ -43,7 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                         }
                     }.As(out _sentence),
 
-                    new Label { Style = Styles.Problem, TextWrapping = TextWrapping.Wrap }.As(out _problem)
+                    new RichText { Style = Styles.Remark }.As(out _problem)
                 }
             });
 

@@ -64,8 +64,11 @@ namespace Sprocket.Host.SpaceEngineers
         readonly RelayCommand _runs;
         readonly RelayCommand _deletes;
 
-        readonly Arguments _undone = new Arguments();
-        readonly Arguments _redone = new Arguments();
+        // What the undo and redo arrows last said, and the tip made of it, so a tip is made only when the words change.
+        string _undoSaid;
+        string _undoTip = "";
+        string _redoSaid;
+        string _redoTip = "";
 
         readonly MessageBox _dialog;
         readonly ConfirmPopup _confirm = new ConfirmPopup();
@@ -117,11 +120,12 @@ namespace Sprocket.Host.SpaceEngineers
 
             _scroll = new ScrollView { Style = Styles.ScrollView, Content = new VStack().As(out _body) };
 
-            var root = _frame = new VStack { Base = { Background = Palette.Page } };
+            // The window's backgrounds take the player's own UI background opacity, as the game's screens do.
+            var root = _frame = new VStack { Base = { Background = Palette.Page, FollowsUserBackgroundOpacity = true } };
             Content = root;
             root.Children.Add(new VStack
             {
-                Base = { Background = Palette.Chrome, Padding = new Thickness(16f, 8f), Spacing = Gaps.Within },
+                Base = { Background = Palette.Chrome, FollowsUserBackgroundOpacity = true, Padding = new Thickness(16f, 8f), Spacing = Gaps.Within },
                 Children =
                 {
                     new HStack
@@ -175,7 +179,7 @@ namespace Sprocket.Host.SpaceEngineers
                     new Separator(),
                     new HStack
                     {
-                        Base = { Spacing = Gaps.Parts, Background = Palette.Chrome, Padding = new Thickness(16f, 8f) },
+                        Base = { Spacing = Gaps.Parts, Background = Palette.Chrome, FollowsUserBackgroundOpacity = true, Padding = new Thickness(16f, 8f) },
                         Children =
                         {
                             new VitalsStrip { Align = Align.Center }.As(out _vitals),
@@ -267,14 +271,14 @@ namespace Sprocket.Host.SpaceEngineers
 
         /// <summary>
         /// The tip to open for <paramref name="tip" />, the one an element carries where the pointer rests: every tip while tips are shown, and
-        /// while they are off only a <see cref="KeptTip" />, as its plain version.
+        /// while they are off only a <see cref="EssentialTip" />, as its plain version.
         /// </summary>
         public Tip TipFor(Tip tip)
         {
             if (_editor.TipsShown)
                 return tip;
 
-            return (tip as KeptTip)?.Plain;
+            return (tip as EssentialTip)?.Plain;
         }
 
         /// <summary>Why the name in hand cannot be given as it stands, or empty when it can or none is.</summary>
@@ -340,17 +344,30 @@ namespace Sprocket.Host.SpaceEngineers
             if (place == CalloutPlace.HeaderShare)
                 return _share;
 
+            if (place == CalloutPlace.HeaderClose)
+                return _close;
+
             return _shownPage?.CalloutAnchor(place);
         }
 
         /// <summary>
-        /// Whether the editor decides what <paramref name="key" /> does before anything on the screen is offered it, with
-        /// <paramref name="taken" /> saying whether anything was done.
+        /// Whether the editor decides what <paramref name="key" />, with Shift held where <paramref name="shift" /> says so, does
+        /// before anything on the screen is offered it, with <paramref name="taken" /> saying whether anything was done.
         /// </summary>
-        /// <remarks>Escape is <see cref="Escape" /> whatever is open, closing the editor where that says to; while a question is open it takes Enter as its default answer and no other key.</remarks>
-        public bool Decides(MyKeys key, out bool taken)
+        /// <remarks>
+        /// Escape is <see cref="Escape" /> whatever is open, closing the editor where that says to; Shift+Escape stores the work
+        /// left open on every page and closes the editor. While a question is open it takes Enter as its default answer and no
+        /// other key.
+        /// </remarks>
+        public bool Decides(MyKeys key, bool shift, out bool taken)
         {
             taken = true;
+            if (key == MyKeys.Escape && shift)
+            {
+                LeaveStoring();
+                return true;
+            }
+
             if (key == MyKeys.Escape)
             {
                 if (Escape())
@@ -367,6 +384,27 @@ namespace Sprocket.Host.SpaceEngineers
 
             taken = false;
             return false;
+        }
+
+        /// <summary>Shift+Escape: puts away any question and popup, stores the work left open on every page, each part not given yet <c>missing</c>, and closes the editor.</summary>
+        public void LeaveStoring()
+        {
+            if (IsQuestioning)
+                Dismiss();
+
+            if (_plate != null)
+            {
+                CommitRename();
+                EndRename();
+            }
+
+            Input.Focus(null);
+            _editor.StoreUnfinished();
+            while (_workspace.CloseOverEditor())
+            {
+            }
+
+            Close();
         }
 
         /// <summary>Escape, answering whether the host should close the editor.</summary>
@@ -513,17 +551,18 @@ namespace Sprocket.Host.SpaceEngineers
             _workspace.Windows.Close(_dialog);
             _workspace.Windows.Close(_confirm);
 
-            _hanging = screen.QuestionIsHere && _raisedBy != null;
+            var under = screen.QuestionUnder ?? _raisedBy;
+            _hanging = screen.QuestionIsHere && under != null;
             if (_hanging)
             {
-                _confirm.Ask(screen.Question, screen.QuestionArguments, screen.Answers, screen.Default, HangsUnder(_raisedBy), _workspace.Windows);
+                _confirm.Ask(screen.Question, screen.QuestionArguments, screen.Answers, screen.Default, HangsUnder(under), _workspace.Windows);
                 return;
             }
 
             var yes = screen.Answers.Count > 0 ? screen.Answers[0] : null;
             var no = screen.Answers.Count > 1 ? screen.Answers[1] : null;
 
-            _dialog.Message = screen.QuestionArguments == null ? Markdown.Parse(screen.Question) : Template.Parse(screen.Question);
+            _dialog.Message = screen.QuestionArguments == null ? Markdown.Parse(screen.Question, true) : Template.Parse(screen.Question, true);
             _dialog.MessageArguments = screen.QuestionArguments;
             _dialog.YesText = yes != null ? yes.Text : "";
             _dialog.YesCommand = yes?.Command;
@@ -595,40 +634,50 @@ namespace Sprocket.Host.SpaceEngineers
 
             var closes = !screen.CanGoBack;
             _back.IsVisible = screen.CanGoBack;
-            _back.Tip = KeptTip.For(_back.Tip, _back.IsVisible ? texts.Codex.ChromeBack : null);
+            _back.Tip = EssentialTip.For(_back.Tip, _back.IsVisible ? texts.Codex.ChromeBack : null);
             _close.IsVisible = closes;
-            _close.Tip = KeptTip.For(_close.Tip, !closes ? null : texts.Codex.ChromeClose);
+            _close.Tip = EssentialTip.For(_close.Tip, !closes ? null : texts.Codex.ChromeClose);
 
             // Asked as the screen is dressed, which is enough: creative tools are switched on and off with the editor put away.
             _admin.IsVisible = !screen.CanGoBack && _editor.MayAdminister;
             _admin.Text = texts.AdminButton;
 
             _tips.Set(LookStates.Off, !_editor.TipsShown);
-            _tips.Tip = KeptTip.For(_tips.Tip, _editor.TipsShown ? texts.Codex.ChromeTips : texts.Codex.ChromeTipsOn);
+            _tips.Tip = EssentialTip.For(_tips.Tip, _editor.TipsShown ? texts.Codex.ChromeTips : texts.Codex.ChromeTipsOn);
             if (_plain == _editor.TipsShown)
             {
                 _plain = !_editor.TipsShown;
                 Plain(this, _plain);
             }
 
-            _undone.Set("action", screen.UndoText);
-            _redone.Set("action", screen.RedoText);
+            if (_undoSaid != screen.UndoText)
+            {
+                _undoSaid = screen.UndoText;
+                _undoTip = NamedText.Into(texts.Codex.ChromeUndo, NamedText.Inner("action", _undoSaid));
+            }
+
+            if (_redoSaid != screen.RedoText)
+            {
+                _redoSaid = screen.RedoText;
+                _redoTip = NamedText.Into(texts.Codex.ChromeRedo, NamedText.Inner("action", _redoSaid));
+            }
+
 
             _undo.IsVisible = screen.HasHistory;
             _redo.IsVisible = screen.HasHistory;
             _undoes.CanExecute = screen.Undo != null;
-            _undo.Tip = KeptTip.For(_undo.Tip, screen.Undo != null ? texts.Codex.ChromeUndo : null, _undone);
+            _undo.Tip = EssentialTip.For(_undo.Tip, screen.Undo != null ? _undoTip : null);
             _redoes.CanExecute = screen.Redo != null;
-            _redo.Tip = KeptTip.For(_redo.Tip, screen.Redo != null ? texts.Codex.ChromeRedo : null, _redone);
+            _redo.Tip = EssentialTip.For(_redo.Tip, screen.Redo != null ? _redoTip : null);
 
             _library.IsVisible = screen.Library != null;
             _library.Text = texts.SystemsLoad;
             _libraries.CanExecute = screen.Library != null;
-            _library.Tip = CodexTip.For(_library.Tip, screen.Library != null ? texts.Codex.TermLibrary : null);
+            _library.Tip = CodexTip.For(_library.Tip, screen.Library != null ? texts.Codex.TermLibrary : null, true);
 
             _share.IsVisible = screen.Shares != null;
             _shares.Offer = screen.Shares;
-            _share.Tip = CodexTip.For(_share.Tip, screen.Shares != null ? texts.Codex.ShareSystemTip : null);
+            _share.Tip = EssentialTip.For(_share.Tip, screen.Shares != null ? texts.Codex.ShareSystemTip : null);
 
             // A play button held back keeps its place, as the bin does.
             var doing = screen.Running ? screen.Stops : screen.Runs;
@@ -636,12 +685,12 @@ namespace Sprocket.Host.SpaceEngineers
             _run.IsVisible = doing != null || held;
             _run.Symbol = screen.Running ? Symbols.Stop : Symbols.Play;
             _runs.CanExecute = doing != null;
-            _run.Tip = KeptTip.For(_run.Tip, held ? screen.RunLocked : doing == null ? null : screen.Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts));
+            _run.Tip = EssentialTip.For(_run.Tip, held ? screen.RunLocked : doing == null ? null : screen.Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts));
 
             // A bin held back keeps its place, so nothing beside it moves when a switch is flipped.
             _delete.IsVisible = screen.Deletes != null || screen.DeleteLocked != null;
             _deletes.CanExecute = screen.Deletes != null;
-            _delete.Tip = KeptTip.For(_delete.Tip, screen.Deletes != null ? screen.DeleteAbout : screen.DeleteLocked);
+            _delete.Tip = EssentialTip.For(_delete.Tip, screen.Deletes != null ? screen.DeleteAbout : screen.DeleteLocked);
 
             _switch.IsVisible = screen.HasSwitch;
             _switch.IsOn = screen.SwitchIsOn;
@@ -654,12 +703,12 @@ namespace Sprocket.Host.SpaceEngineers
             _switch.OnText = texts.SwitchOn;
             _switch.OffText = texts.SwitchOff;
             _flips.CanExecute = screen.HasSwitch && !screen.SwitchLocked;
-            _switch.Tip = CodexTip.For(_switch.Tip, screen.HasSwitch ? screen.SwitchAbout : null);
+            _switch.Tip = CodexTip.For(_switch.Tip, screen.HasSwitch ? screen.SwitchAbout : null, true);
 
             _done.IsVisible = screen.HasPrimary;
             _done.Text = screen.PrimaryText;
             _dones.CanExecute = screen.Primary != null;
-            _done.Tip = CodexTip.For(_done.Tip, screen.PrimaryAbout.Length != 0 ? screen.PrimaryAbout : null);
+            _done.Tip = CodexTip.For(_done.Tip, screen.PrimaryAbout.Length != 0 ? screen.PrimaryAbout : null, true);
 
             ShowActions(screen);
         }
@@ -681,7 +730,7 @@ namespace Sprocket.Host.SpaceEngineers
                 _actionsShown.Add(entry);
                 var action = new Button { Style = Styles.Plain, Text = Caps(entry.Text), Command = entry.Command };
                 if (entry.About.Length != 0)
-                    action.Tip = CodexTip.For(null, entry.About);
+                    action.Tip = CodexTip.For(null, entry.About, true);
 
                 action.Set(LookStates.Chosen, entry.IsCurrent);
                 _actions.Children.Add(action);

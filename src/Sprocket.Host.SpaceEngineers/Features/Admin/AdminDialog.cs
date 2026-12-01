@@ -42,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Admin
                 Tabs =
                 {
                     new Tab { Style = Styles.Tab, Header = texts.AdminThisWorld, Content = Page(texts, true) },
-                    new Tab { Style = Styles.Tab, Header = texts.AdminEveryWorld, Tip = CodexTip.For(null, texts.Codex.AdminEveryWorldAbout), Content = Page(texts, false) }
+                    new Tab { Style = Styles.Tab, Header = texts.AdminEveryWorld, Tip = CodexTip.For(null, texts.Codex.AdminEveryWorldAbout, true), Content = Page(texts, false) }
                 }
             };
 
@@ -93,13 +93,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Admin
             {
                 var sharer = share.Sharer;
                 var identity = Guid.Parse(share.Identity);
-                var said = Template.Fill(Template.Fill(texts.AdminShareLine, "name", share.Name), "sharer", share.SharerName);
+                var said = NamedText.Fill(texts.AdminShareLine, NamedText.Name("name", MarkImages.Blueprint, share.Name), NamedText.Name("sharer", null, share.SharerName));
                 _shares.Children.Add(new HStack
                 {
                     Base = { Spacing = Gaps.Parts },
                     Children =
                     {
-                        new Label { Style = Styles.Detail, Text = said, Placement = Flex.Grow },
+                        new RichText { Style = Styles.Remark, Markdown = said, Placement = Flex.Grow },
                         new Button { Style = Styles.Button, Text = texts.AdminRemove, Command = new RelayCommand(() => board.Withdraw(sharer, identity)) },
                         new Button { Style = Styles.Button, Text = Template.Fill(texts.AdminBar, "name", share.SharerName), Command = new RelayCommand(() => board.Bar(sharer)) }
                     }
@@ -176,7 +176,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Admin
 
             var field = new ListField(listed) { Align = Align.Left };
             if (defaulted)
-                field.Explain(0, CodexTip.For(null, texts.Codex.AdminDefaultAbout));
+                field.Explain(0, CodexTip.For(null, texts.Codex.AdminDefaultAbout, true));
 
             var choice = new Choice(world, field, words, defaulted ? defaults : null, given, standing, giving);
             field.Edited += () => Change(choice);

@@ -1,7 +1,9 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Triggers;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -36,8 +38,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         string _state;
         bool _making;
+        bool _opensNew;
         string _word;
         string _copy;
+        Literal _held;
+        string _setting;
+        ValuesQuestion _makingSetting;
         string _seenWord;
         Relation _relation;
         string _valueAsked;
@@ -75,7 +81,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             _relation = start?.Relation ?? Relation.Is;
             var state = system.FindState(_state);
             _copy = start?.Other ?? "";
-            _word = start == null || state == null || _copy.Length != 0 ? "" : start.Value.Said;
+            _held = start != null && _copy.Length == 0 && start.Value.IsExpression ? start.Value : default(Literal);
+            _setting = start != null && _copy.Length == 0 && start.Value.IsSetting ? start.Value.Text : "";
+            _word = start == null || state == null || _copy.Length != 0 || _held.IsExpression || _setting.Length != 0 ? "" : SettingPanel.Shown(state.Type, start.Value).Said;
 
             if (aim == null)
                 return;
@@ -97,7 +105,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 if (state == null)
                     return $"{said} {SentenceText.Empty}";
 
-                var word = Copy.Length != 0 ? Copy : Word;
+                var held = Held;
+                var word = Copy.Length != 0 ? Copy : held.IsExpression ? ExpressionShown.Of(Editor, _system, held.Tree) : Setting.Length != 0 ? Setting : Word;
                 var value = word.Length == 0 ? SentenceText.Empty : word;
                 var name = state.Name.Length == 0 ? SentenceText.Empty : state.Name;
                 if (_sets)
@@ -114,7 +123,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public override string PrimaryText => Editor.Texts.ChromeDone;
 
         /// <inheritdoc />
-        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Copy.Length != 0);
+        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Copy.Length != 0 || Held.IsExpression || Setting.Length != 0);
 
         /// <inheritdoc />
         public override string PrimaryAbout => "";
@@ -127,12 +136,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>The strip the pick is drawn in.</summary>
         public PickStrip Strip => _strip;
-
-        /// <summary>
-        /// The choice between this and a selector of blocks, offered in the heading of the column of states, or null where the
-        /// pick is about states alone. Set before the page is shown.
-        /// </summary>
-        public SourceSwitch Source { get; set; }
 
         /// <summary>Where a new state's name and type, and a new type's name, are given, once the page is built.</summary>
         public FieldSet Head => _newState.Head;
@@ -173,7 +176,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         int ValueAt => _sets ? 0 : 1;
 
         /// <summary>The word the value is given in: what its field holds, once it is asked.</summary>
-        string Word => _asking == null ? _word : _form.Fields[ValueAt].Text ?? "";
+        string Word => _asking == null ? _word : Held.IsExpression ? "" : _form.Fields[ValueAt].Text ?? "";
+
+        /// <summary>The calculation the value is given by, while the field still says it and the state chosen can hold what it comes to; none otherwise.</summary>
+        Literal Held => _asking == null ? (Takes(Chosen) ? _held : default(Literal)) : _form.HeldAt(ValueAt);
+
+        /// <summary>The setting the value is given by, while the state chosen can hold what it holds; empty otherwise.</summary>
+        string Setting => _asking == null ? (Fits(Chosen, _setting) ? _setting : "") : _form.SettingAt(ValueAt);
 
         /// <summary>The other state whose value is taken, or empty where a value of its own is.</summary>
         string Copy => _copy;
@@ -195,12 +204,23 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         {
             var state = Chosen;
             var copy = Copy;
-            var value = default(Literal);
-            if (state == null || Why.Length != 0 || copy.Length == 0 && !StateValueQuestion.Read(_system, state, Word, out value, TypeMade))
+            var held = Held;
+            var setting = Setting;
+            var value = setting.Length != 0 ? Literal.Setting(setting) : default(Literal);
+            if (state == null || Why.Length != 0
+                || copy.Length == 0 && !held.IsExpression && setting.Length == 0 && !StateValueQuestion.Read(_system, state, Word, out value, TypeMade))
                 return;
 
-            var test = new StateTest { State = state.Name, Relation = Relating, Value = value, Other = copy };
+            var test = new StateTest { State = state.Name, Relation = Relating, Value = copy.Length == 0 && held.IsExpression ? held : value, Other = copy };
             _done(test, _making ? new NewState(state, TypeMade) : null);
+        }
+
+        /// <inheritdoc />
+        /// <remarks>A state and a value both chosen are handed on as Done would; anything less has nothing to hand on.</remarks>
+        public override void StoreUnfinished()
+        {
+            if (CanPrimary)
+                Primary();
         }
 
         /// <inheritdoc />
@@ -213,11 +233,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _finish = Editor.Act(CommandKind.Primary, Primary);
 
                 _states = new StageColumn(_strip.Width, false, null, texts);
-                _states.Title = Source == null ? texts.PickStates : texts.PickSource;
-                _states.TitleTerm = Source == null ? CodexPages.LogicSystemStates : null;
+                _states.Title = texts.PickStates;
+                _states.TitleTerm = CodexPages.LogicSystemStates;
                 _states.Explain(Editor.Codex);
-                if (Source != null)
-                    _states.Heads(Source.Box(PickSource.States));
 
                 _rows = new KeyedChildren<string, PickRow>(_states.Rows, Row);
 
@@ -239,6 +257,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 };
                 _form = new FieldSet { Placement = Flex.Grow };
                 _form.Edited += Edited;
+                _form.Sourcing += Source;
+                _form.Expressing += at =>
+                {
+                    var chosen = Chosen;
+                    if (Editor.Current == this && chosen != null)
+                        SettingSources.Build(Editor, _system, _form, at, SettingType(chosen));
+                };
                 _form.Submitted += delegate
                 {
                     if (_finish != null && CanPrimary)
@@ -250,7 +275,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 // shows a state.
                 _othersList = new VStack { IsVisible = false };
                 _others = new KeyedChildren<string, PickRow>(_othersList.Children, Other);
-                _othersHeading = new Label { Style = Styles.ValueLabel, Text = texts.PickStateValueOf, Tip = CodexTip.For(null, texts.Codex.PickStateValueOfAbout) };
+                _othersHeading = new Label { Style = Styles.ValueLabel, Text = texts.PickStateValueOf, Tip = CodexTip.For(null, texts.Codex.PickStateValueOfAbout, true) };
                 _value.Options.Add(_form);
 
                 if (_aim != null)
@@ -258,6 +283,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                     _does = new StageColumn(_strip.Width, false, null, texts);
                     _does.Title = texts.PickWhatItDoes;
                 }
+            }
+
+            if (_opensNew)
+            {
+                _opensNew = false;
+                Choose(NewRow);
             }
 
             // The columns are laid again on every build: the new state's comes and goes with it.
@@ -280,16 +311,23 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             _strip.Show();
         }
 
+        /// <summary>Opens on a new state being made, rather than on the state it was given.</summary>
+        public void OpensNew()
+        {
+            _opensNew = true;
+        }
+
         /// <inheritdoc />
         public override void Refresh()
         {
             _strip.Tick();
+            _makingSetting?.Hang();
         }
 
         /// <summary>The strip of the pick.</summary>
         protected override Element CreateView()
         {
-            return _strip;
+            return _strip.View;
         }
 
         /// <summary>A row for the state <paramref name="key" /> names, or for a new one, choosing it when pressed and going on when pressed twice.</summary>
@@ -323,7 +361,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _newState.Begin();
 
             var state = Chosen;
-            if (state != null && !StateValueQuestion.Words(_system, state, TypeMade).Contains(_word))
+            if (state != null && !state.IsBuiltIn && !StateValueQuestion.Words(_system, state, TypeMade).Contains(_word))
                 _word = "";
 
             if (state != null && !StateValueQuestion.Others(_system, state).Contains(_copy))
@@ -339,9 +377,72 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             Editor.Invalidate();
         }
 
+        /// <summary>Takes the calculation the field still says into the page's own, or lets it go where the field says something else.</summary>
+        void Hold()
+        {
+            if (_asking == null)
+                return;
+
+            _held = _form.HeldAt(ValueAt);
+            _setting = _form.SettingAt(ValueAt);
+        }
+
+        /// <summary>The type a setting giving the value of <paramref name="state" /> holds, as the language names it.</summary>
+        static string SettingType(State state)
+        {
+            return state.IsFlag ? "flag" : state.Type;
+        }
+
+        /// <summary>Whether the setting <paramref name="setting" /> of the system can give the value of <paramref name="state" />.</summary>
+        bool Fits(State state, string setting)
+        {
+            var part = setting.Length == 0 || state == null ? null : _system.FindPart(setting);
+            return part != null && part.IsSetting && SettingTypes.Fits(SettingType(state), part.Setting);
+        }
+
+        /// <summary>
+        /// Asks under <paramref name="mark" /> where the value of the state chosen comes from: a fixed value, a setting of the
+        /// system that holds what the state holds, a new setting, or an expression.
+        /// </summary>
+        void Source(int at, Element mark)
+        {
+            var state = Chosen;
+            if (Editor.Current != this || state == null)
+                return;
+
+            var type = SettingType(state);
+            Literal start;
+            if (!StateValueQuestion.Read(_system, state, _form.ValueAt(at), out start, TypeMade))
+                start = default(Literal);
+
+            SettingSources.Offer(Editor, _system, kind => SettingTypes.Fits(type, kind), _form.SettingAt(at),
+                (setting, said) => _form.Choose(at, setting, said),
+                () => _makingSetting = SettingSources.New(Editor, _system, type, start, () => mark,
+                    made => _form.Choose(at, made, SettingSources.Default(_system, made)), () => _makingSetting = null),
+                () => SettingSources.Build(Editor, _system, _form, at, type, made: Unmade(state)), _form.HeldAt(at).IsExpression);
+        }
+
+        /// <summary><paramref name="state" /> where it is being made here and the system does not have it yet, or null.</summary>
+        State Unmade(State state)
+        {
+            return state != null && _system.FindState(state.Name) == null ? state : null;
+        }
+
+        /// <summary>Whether <paramref name="state" /> can hold what the calculation held comes to.</summary>
+        bool Takes(State state)
+        {
+            if (!_held.IsExpression || state == null || state.IsChoice)
+                return false;
+
+            ValueKind? kind;
+            var types = new ExpressionTypes(_system, Editor.StandIn(_system), Editor.Runner.Bindings, Unmade(state));
+            return _held.Tree.TypeOf(types, out kind) && kind != null && State.Takes(state.Kind, kind.Value);
+        }
+
         /// <summary>Takes what the fields hold into the page's own, before they are asked again for another state.</summary>
         void Keep()
         {
+            Hold();
             _word = Word;
             _copy = Copy;
             _relation = Relating;
@@ -361,7 +462,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             {
                 var row = _rows[state.Name];
                 row.Text = state.Name;
-                row.Secondary = state.IsFlag ? Editor.Texts.StateFlag : state.Type;
+                row.Secondary = StateValueQuestion.Holding(Editor.Texts, state.Type);
                 row.IsChosen = !_making && state.Name == _state;
                 row.Show();
             }
@@ -399,6 +500,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
             if (_valueAsked != null)
             {
+                Hold();
                 _word = Word;
                 _copy = Copy;
                 _relation = Relating;
@@ -413,15 +515,24 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             if (!_sets)
                 filled.Add(ComparisonQuestion.Said(_relation));
 
-            filled.Add(StateValueQuestion.Words(_system, state, made).Contains(_word) && _copy.Length == 0 ? _word : "");
+            filled.Add((state.IsBuiltIn || StateValueQuestion.Words(_system, state, made).Contains(_word)) && _copy.Length == 0 ? _word : "");
             var asking = StateValueQuestion.Fields(texts, _system, state, !_sets, made);
 
             // A switch always shows one of its two words, so it holds the one it shows: off, until it is flipped.
             if (asking[ValueAt].IsOnOff && filled[ValueAt].Length == 0)
                 filled[ValueAt] = Literal.Of(false).Said;
 
+            // The value may come from a setting or an expression where an action's option of its kind may: in a blueprint, for
+            // a flag, a number or a text, and not while its type is still being made, which no setting holds yet.
+            var value = asking[ValueAt];
             _asking = asking;
+            _form.Sourced = _system.IsBlueprint && made == null ? field => field.Name == value.Name && SettingTypes.Of(field) != null : (Func<Field, bool>)null;
             _form.Show(_asking, filled, null, texts);
+            if (_copy.Length == 0 && Takes(state))
+                _form.Hold(ValueAt, _held, ExpressionShown.Of(Editor, _system, _held.Tree));
+            else if (_copy.Length == 0 && Fits(state, _setting))
+                _form.Choose(ValueAt, _setting, SettingSources.Default(_system, _setting));
+
             _form.Rows.Add(_othersHeading, _othersList, FormLabelPlacement.Above);
             _seenWord = Word;
         }
@@ -433,7 +544,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 return;
 
             var word = Word;
-            if (word != _seenWord && word.Length != 0)
+            if (word != _seenWord && word.Length != 0 || Setting.Length != 0 || Held.IsExpression)
                 _copy = "";
 
             _seenWord = word;
@@ -449,6 +560,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 var take = Editor.Act(CommandKind.PickChoice, delegate
                 {
                     _copy = name;
+                    if (_asking != null)
+                        _form.Choose(ValueAt, "", "");
+
                     if (_asking != null && !_asking[ValueAt].IsOnOff)
                         _form.Fields[ValueAt].Text = "";
 

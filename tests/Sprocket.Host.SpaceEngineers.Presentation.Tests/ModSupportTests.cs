@@ -718,7 +718,39 @@ public class ModSupportTests
         var fault = SequenceSummary.Fault(sim.Runner.Get(sequence));
         Assert.Equal(SequenceProblem.Failed, fault.Problem);
         Assert.Equal("The light burned out.", fault.Because.About);
-        Assert.Equal("Glow Light failed. The light burned out.", SequenceText.Problem(new Texts(), fault, sequence));
+        Assert.Equal("[Glow Light]{.block} failed\\. The light burned out\\.", SequenceText.Problem(new Texts(), fault, sequence));
+    }
+
+    /// <summary>
+    /// Words from the mod's own texts are kept by the name of the text, not as the server read them, so each player reads them
+    /// in their own language: a failure's, and a stuck task's.
+    /// </summary>
+    [Fact]
+    public void TheModsOwnTextsAreKeptByName()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+        SprocketTask? task = null;
+        var sim = Waiting(rig, light, lights => lights.Awaitable("settle", _ => task = new SprocketTask()), () => { });
+        for (var i = 0; i < 60; i++)
+            sim.Tick();
+        var sequence = sim.Unit.Program.Systems[0].Sequences[0];
+
+        task!.Stuck(MyStringId.GetOrCompute("Hover_NoGround"));
+        for (var i = 0; i < 300; i++)
+            sim.Tick();
+        var stuck = SequenceSummary.Fault(sim.Runner.Get(sequence)).Because;
+        Assert.Equal(Cause.ModStuckText, stuck.Cause);
+        Assert.Equal("Hover_NoGround", stuck.About);
+
+        task.Fail(new SprocketFailure("lost_grip", MyStringId.GetOrCompute("Hover_LostGrip")));
+        for (var i = 0; i < 300; i++)
+            sim.Tick();
+        var failed = SequenceSummary.Fault(sim.Runner.Get(sequence)).Because;
+        Assert.Equal(Cause.ModFailedText, failed.Cause);
+        Assert.Equal("Hover_LostGrip", failed.About);
+        Assert.Equal(MyTexts.GetString(MyStringId.GetOrCompute("Hover_LostGrip")),
+            Framework.Text.NamedText.Plain(Framework.Text.TroubleText.Of(sim.Editor.Texts, failed)));
     }
 
     /// <summary>A task made by Until with a failure to look for fails in the mod's words once that failure is named, while a step waits on it.</summary>
@@ -789,7 +821,7 @@ public class ModSupportTests
         Assert.Equal(SequenceProblem.Conflicted, fault.Problem);
         Assert.True(fault.IsWarning);
         Assert.Equal("Someone else switched the light.", fault.Because.About);
-        Assert.Equal("Glow Light: Someone else switched the light.", SequenceText.Problem(new Texts(), fault, sim.Unit.Program.Systems[0].Sequences[0]));
+        Assert.Equal("[Glow Light]{.block}\\: Someone else switched the light\\.",SequenceText.Problem(new Texts(), fault, sim.Unit.Program.Systems[0].Sequences[0]));
     }
 
     /// <summary>A task that is stuck keeps the step waiting and says why in the mod's words; once moving again it completes as usual.</summary>
@@ -811,7 +843,7 @@ public class ModSupportTests
         var fault = SequenceSummary.Fault(sim.Runner.Get(sequence));
         Assert.Equal(SequenceProblem.Stuck, fault.Problem);
         Assert.Equal("The light is warming up.", fault.Because.About);
-        Assert.Equal("Glow Light: The light is warming up.", SequenceText.Problem(new Texts(), fault, sequence));
+        Assert.Equal("[Glow Light]{.block}\\: The light is warming up\\.",SequenceText.Problem(new Texts(), fault, sequence));
         Assert.Equal(0, after);
 
         task.Stuck(null);
@@ -1156,7 +1188,7 @@ public class ModSupportTests
     {
         var task = new SprocketTask();
         string? heard = null;
-        ((Action<Action<string, string, string>>)((ISprocketWired)task).Wire()[SprocketWire.Hear])((outcome, _, _) => heard = outcome);
+        ((Action<Action<string, string, string, string>>)((ISprocketWired)task).Wire()[SprocketWire.Hear])((outcome, _, _, _) => heard = outcome);
         task.Cancelling += _ =>
         {
             task.Conflicted(new SprocketFailure("switched_back", "Someone switched the light back."));
@@ -1178,7 +1210,7 @@ public class ModSupportTests
         var second = new SprocketTask();
         var chain = first.Then(() => second);
         string? heard = null;
-        ((Action<Action<string, string, string>>)((ISprocketWired)chain).Wire()[SprocketWire.Hear])((outcome, id, _) => heard = outcome + ":" + id);
+        ((Action<Action<string, string, string, string>>)((ISprocketWired)chain).Wire()[SprocketWire.Hear])((outcome, id, _, _) => heard = outcome + ":" + id);
 
         first.Complete();
         Assert.False(chain.IsEnded);

@@ -4,6 +4,8 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
@@ -42,7 +44,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             var waiting = _editor.Program.FindSystem(conflict.Waiting);
             var arguments = new Arguments();
             arguments.Set("name", here.Name);
-            _editor.Ask($"{_editor.Texts.ConflictQuestion}\n\n{_editor.Texts.ConflictExplains}", arguments);
+            _editor.Ask($"{NamedText.Placed(_editor.Texts.ConflictQuestion, "name", MarkImages.LogicSystem)}\n\n{_editor.Texts.ConflictExplains}", arguments);
             _editor.Answer(Kept(here), () => Choose(here, waiting, conflict, here));
             _editor.Answer(Kept(waiting), () => Choose(here, waiting, conflict, waiting));
         }

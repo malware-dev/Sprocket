@@ -23,6 +23,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>The number, within the system, of the sequence to start or stop.</summary>
         public int Number { get; set; }
 
+        /// <summary>Whether the sequence to start or stop is not given yet, written <c>run missing</c>; numbers start at 1.</summary>
+        public bool IsMissing => Number == 0 && string.IsNullOrEmpty(Named);
+
         /// <summary>Whether it stops the sequence where it is running, rather than starting it.</summary>
         public bool Stops { get; set; }
 

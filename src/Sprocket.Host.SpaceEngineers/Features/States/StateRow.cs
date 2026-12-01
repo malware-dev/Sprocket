@@ -14,6 +14,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
     /// </summary>
     public partial class StateRow : HStack, IReorderable, IDragged
     {
+        bool _unstarted;
+
         /// <summary>A state with no name yet.</summary>
         public StateRow()
         {
@@ -72,19 +74,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>What the state holds, said where the pointer rests on it.</summary>
         public string KindAbout
         {
-            set { _holds.Tip = CodexTip.For(_holds.Tip, value); }
+            set { _holds.Tip = CodexTip.For(_holds.Tip, value, true); }
         }
 
         /// <summary>What the value a state starts as is, said where the pointer rests on the words before it.</summary>
         public string StartsAbout
         {
-            set { _startsLead.Tip = CodexTip.For(_startsLead.Tip, value); }
+            set { _startsLead.Tip = CodexTip.For(_startsLead.Tip, value, true); }
         }
 
         /// <summary>Said where the pointer rests on what the installation shown holds now.</summary>
         public string NowAbout
         {
-            set { _now.Tip = CodexTip.For(_now.Tip, value); }
+            set { _now.Tip = CodexTip.For(_now.Tip, value, true); }
         }
 
         /// <summary>What pressing the bin does, which is removing the state, or null where it cannot be.</summary>
@@ -101,7 +103,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>What pressing the bin does, or why it cannot be pressed, said where the pointer rests on it.</summary>
         public string RemovesAbout
         {
-            set { _remove.Tip = KeptTip.For(_remove.Tip, value); }
+            set { _remove.Tip = EssentialTip.For(_remove.Tip, value); }
         }
 
         /// <summary>Lets the grip be taken where <paramref name="can" />, dimmed where not, saying <paramref name="about" /> where the pointer rests on it.</summary>
@@ -109,7 +111,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         {
             _grip.CanDrag = can;
             _grip.Base.Color = can ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, about);
+            _grip.Tip = EssentialTip.For(_grip.Tip, about);
         }
 
         /// <inheritdoc />
@@ -124,11 +126,28 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             set
             {
                 IsDragging = value;
-                RemarkLook.Ground(this, NoticeLevel.Info, value ? Palette.SlotFill : Palette.None);
+                Ground();
+            }
+        }
+
+        /// <summary>Whether its starting value is not given yet, which is shown as a problem on the row.</summary>
+        public bool Unstarted
+        {
+            get { return _unstarted; }
+            set
+            {
+                _unstarted = value;
+                Ground();
             }
         }
 
         /// <inheritdoc />
         public int DraggedWithCount => 0;
+
+        /// <summary>Sets the row's ground: lit while dragged, and a problem's while its starting value is not given yet.</summary>
+        void Ground()
+        {
+            RemarkLook.Ground(this, _unstarted ? NoticeLevel.Problem : NoticeLevel.Info, IsDragging ? Palette.SlotFill : Palette.None);
+        }
     }
 }

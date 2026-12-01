@@ -160,7 +160,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _sentence.Base.Padding = new Thickness(Depth * Sizes.Indent, 0f, 0f, 0f);
             _problem.Base.Padding = _sentence.Base.Padding;
-            _problem.Text = HasProblem ? Problem : "";
+            _problem.Markdown = HasProblem ? Problem : "";
             _problem.IsVisible = HasProblem && Problem.Length != 0;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 
@@ -182,7 +182,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             foreach (var chip in _chips)
                 chip.Glow = MarksLit && !IsOff ? Glow : Palette.None;
 
-            _sentence.Tip = CodexTip.For(_sentence.Tip, Kind == StepKind.Run ? texts.Codex.MemberWaits : Kind == StepKind.Await ? texts.Codex.SequenceAwaitRow : null);
+            _sentence.Tip = CodexTip.For(_sentence.Tip, Kind == StepKind.Run ? texts.Codex.MemberWaits : Kind == StepKind.Await ? texts.Codex.SequenceAwaitRow : null, true);
 
             var adds = Kind == StepKind.End || Kind == StepKind.Adds;
             var branch = adds || Kind == StepKind.OtherwiseIf || Kind == StepKind.Otherwise || Kind == StepKind.Catch || Kind == StepKind.Finally;
@@ -201,7 +201,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             {
                 _chips[i].Texts = texts;
                 var press = Slots[i].Opens == null ? Why() : About(texts, Kind, Slots[i]);
-                _chips[i].Tip = KeptTip.For(_chips[i].Tip, PartTips.Of(texts, world, Slots[i], texts.Codex.PartStepBlocks, press));
+                _chips[i].Tip = EssentialTip.For(_chips[i].Tip, PartTips.Of(texts, world, Slots[i], texts.Codex.PartStepBlocks, press));
                 Part(i, Slots[i], world);
             }
 
@@ -215,18 +215,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             var fixedInPlace = branch && Kind != StepKind.OtherwiseIf;
             _grip.Base.Color = fixedInPlace ? Palette.None : _grip.CanDrag ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, _grip.CanDrag ? texts.Codex.SequenceDragStep : Why());
+            _grip.Tip = EssentialTip.For(_grip.Tip, _grip.CanDrag ? texts.Codex.SequenceDragStep : Why());
             _duplicate.Command = Copies;
             _duplicate.IsEnabled = Copies != null;
-            _duplicate.Tip = KeptTip.For(_duplicate.Tip, Copies != null ? texts.Codex.SequenceCopyStep : Why());
+            _duplicate.Tip = EssentialTip.For(_duplicate.Tip, Copies != null ? texts.Codex.SequenceCopyStep : Why());
             _delete.Command = Deletes;
             _delete.IsEnabled = Deletes != null;
-            _delete.Tip = KeptTip.For(_delete.Tip, Deletes != null ? texts.Codex.SequenceDeleteStep : Why());
+            _delete.Tip = EssentialTip.For(_delete.Tip, Deletes != null ? texts.Codex.SequenceDeleteStep : Why());
 
             _pause.Set(LookStates.Paused, IsOff);
             _pause.Command = Pauses;
             _pause.IsEnabled = Pauses != null;
-            _pause.Tip = KeptTip.For(_pause.Tip, Pauses == null ? Why() : IsOff ? texts.Codex.SequenceUnpauseStep : texts.Codex.SequencePauseStep);
+            _pause.Tip = EssentialTip.For(_pause.Tip, Pauses == null ? Why() : IsOff ? texts.Codex.SequenceUnpauseStep : texts.Codex.SequencePauseStep);
 
             RemarkLook.Ground(this, IsDragging || !HasProblem ? NoticeLevel.Info : Level,
                 IsDragging ? Palette.SlotFill : IsCurrent ? Palette.LiveWash : Palette.None);
@@ -299,7 +299,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return texts.Codex.SequenceStateAbout;
 
             if (part is SystemStateSlot)
-                return texts.Codex.SequenceSystemStateAbout;
+                return kind == StepKind.Set ? texts.Codex.PartSetsAbout : texts.Codex.SequenceSystemStateAbout;
 
             return part is DurationSlot ? texts.Codex.SequenceLengthAbout : null;
         }

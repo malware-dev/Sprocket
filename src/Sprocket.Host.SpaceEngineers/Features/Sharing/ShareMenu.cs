@@ -55,7 +55,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
             _menu.Items.Clear();
             if (_offer.Shares != null)
             {
-                _menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = _offer.SharesText, Command = _offer.Shares, Tip = CodexTip.For(null, _offer.SharesAbout) });
+                _menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = _offer.SharesText, Command = _offer.Shares, Tip = CodexTip.For(null, _offer.SharesAbout, true) });
                 _menu.Items.Add(new MenuSeparator());
             }
 
@@ -72,7 +72,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
             {
                 Style = Styles.MenuItem,
                 Text = label,
-                Tip = CodexTip.For(null, about),
+                Tip = CodexTip.For(null, about, true),
                 Command = new RelayCommand(() =>
                 {
                     _editor.Input?.Clipboard?.Set(written());

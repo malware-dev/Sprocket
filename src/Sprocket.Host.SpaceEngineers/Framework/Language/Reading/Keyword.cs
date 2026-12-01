@@ -136,6 +136,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         Min,
 
         /// <summary>The largest value a reading takes across the blocks it names: <c>max gearbox.fill on [ tanks ]</c>.</summary>
-        Max
+        Max,
+
+        /// <summary>A part of a statement not given yet, which only unfinished work holds: <c>wait missing</c>.</summary>
+        Missing
     }
 }

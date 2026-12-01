@@ -74,7 +74,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         {
             _grip.CanDrag = can;
             _grip.Base.Color = can ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, about);
+            _grip.Tip = EssentialTip.For(_grip.Tip, about);
         }
 
         /// <inheritdoc />
@@ -140,7 +140,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             for (var i = 0; i < Starts.Count; i++)
             {
                 var press = Starts[i].Opens == null ? Why() : Starting(texts, Starts[i]);
-                _starts[i].Tip = KeptTip.For(_starts[i].Tip, PartTips.Of(texts, world, Starts[i], texts.Codex.PartTriggerBlocks, press));
+                _starts[i].Tip = EssentialTip.For(_starts[i].Tip, PartTips.Of(texts, world, Starts[i], texts.Codex.PartTriggerBlocks, press));
 
                 if (!ReferenceEquals(_shown[i], Starts[i]))
                 {
@@ -156,7 +156,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             {
                 _does[i].Texts = texts;
                 var press = Does[i].Opens == null ? Why() : Doing(texts, Does[i]);
-                _does[i].Tip = KeptTip.For(_does[i].Tip, press);
+                _does[i].Tip = EssentialTip.For(_does[i].Tip, press);
 
                 // Before Part, which records the part as shown.
                 if (!ReferenceEquals(_shown[Starts.Count + i], Does[i]))
@@ -172,7 +172,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _live.Text = texts.TriggerLive;
             _live.IsVisible = IsLiveNow;
 
-            _problem.Text = Problem;
+            _problem.Markdown = Problem;
             _problem.IsVisible = Problem.Length != 0;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 
@@ -181,12 +181,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _duplicate.Command = Copies;
             _duplicate.IsVisible = Copies != null || Locked.Length != 0;
             _duplicate.IsEnabled = Copies != null;
-            _duplicate.Tip = KeptTip.For(_duplicate.Tip, Copies != null ? texts.Codex.TriggerCopy : Why());
+            _duplicate.Tip = EssentialTip.For(_duplicate.Tip, Copies != null ? texts.Codex.TriggerCopy : Why());
 
             _delete.Command = Deletes;
             _delete.IsVisible = Deletes != null || Locked.Length != 0;
             _delete.IsEnabled = Deletes != null;
-            _delete.Tip = KeptTip.For(_delete.Tip, Deletes != null ? texts.Codex.TriggerDelete : Why());
+            _delete.Tip = EssentialTip.For(_delete.Tip, Deletes != null ? texts.Codex.TriggerDelete : Why());
         }
 
         /// <summary>What pressing a part of what starts it does, or null where it goes without saying.</summary>

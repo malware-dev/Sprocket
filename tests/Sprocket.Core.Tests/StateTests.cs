@@ -232,7 +232,7 @@ public class StateTests
         var system = after.Systems[0];
         Assert.False(system.Enabled);
         Assert.Equal(SequenceProblem.None, system.Halt!.Problem);
-        Assert.Equal("Stopped for an unknown reason.", SequenceText.Stopped(new Texts(), system.Halt, system, false));
+        Assert.Equal("Stopped for an unknown reason.", NamedText.Plain(SequenceText.Stopped(new Texts(), system.Halt, system, false)));
     }
 
     /// <summary>A line of the earlier form that says something other than what is off is trouble.</summary>

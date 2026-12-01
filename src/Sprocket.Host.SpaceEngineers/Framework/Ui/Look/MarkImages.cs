@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Lumel.Images;
+using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
 {
@@ -12,6 +13,36 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
     {
         const string Prefix = "mark:";
 
+        /// <summary>The locator of the mark of a sequence.</summary>
+        public const string Sequence = Prefix + "sequence";
+
+        /// <summary>The locator of the mark of a signal.</summary>
+        public const string Signal = Prefix + "signal";
+
+        /// <summary>The locator of the mark of a state.</summary>
+        public const string State = Prefix + "state";
+
+        /// <summary>The locator of the mark of a block.</summary>
+        public const string Block = Prefix + "block";
+
+        /// <summary>The locator of the mark of a blueprint.</summary>
+        public const string Blueprint = Prefix + "blueprint";
+
+        /// <summary>The locator of the mark of a logic system.</summary>
+        public const string LogicSystem = Prefix + "logic-system";
+
+        /// <summary>The locator of the mark of an installation.</summary>
+        public const string Installation = Prefix + "installation";
+
+        /// <summary>The locator of the mark of a setting.</summary>
+        public const string Setting = Prefix + "setting";
+
+        /// <summary>The locator of the mark of a trigger.</summary>
+        public const string Trigger = Prefix + "trigger";
+
+        /// <summary>The color marks outside a link are drawn in: the editor's muted color, or a screen's own quiet color.</summary>
+        public Color Shade { get; set; } = Palette.Muted;
+
         readonly IImageCatalog _rest;
         readonly Dictionary<string, IImageSource> _marks = new Dictionary<string, IImageSource>(StringComparer.Ordinal);
 
@@ -19,29 +50,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         public MarkImages(IImageCatalog rest)
         {
             _rest = rest;
-            Add("sequence", Symbols.Sequence);
-            Add("signal", Symbols.Signal);
-            Add("state", Symbols.State);
-            Add("trigger", Symbols.Trigger);
-            Add("action", Symbols.Action);
-            Add("awaited", Symbols.Lasting);
-            Add("value", Symbols.Value);
-            Add("block", Symbols.Block);
-            Add("screen", Symbols.Screen);
-            Add("inventory", Symbols.Inventory);
-            Add("blueprint", Symbols.Blueprint);
-            Add("logic-system", Symbols.LogicSystem);
-            Add("installation", Symbols.Installation);
-            Add("setting", Symbols.Setting);
-            Add("link", Symbols.Link);
-            Add("play", Symbols.Play);
-            Add("stop", Symbols.Stop);
-            Add("pause", Symbols.Pause);
-            Add("delete", Symbols.Delete);
-            Add("duplicate", Symbols.Duplicate);
-            Add("rename", Symbols.Pencil);
-            Add("undo", Symbols.Undo);
-            Add("redo", Symbols.Redo);
+            Add(Sequence, Symbols.Sequence);
+            Add(Signal, Symbols.Signal);
+            Add(State, Symbols.State);
+            Add(Trigger, Symbols.Trigger);
+            Add(Prefix + "action", Symbols.Action);
+            Add(Prefix + "awaited", Symbols.Lasting);
+            Add(Prefix + "value", Symbols.Value);
+            Add(Block, Symbols.Block);
+            Add(Prefix + "screen", Symbols.Screen);
+            Add(Prefix + "inventory", Symbols.Inventory);
+            Add(Blueprint, Symbols.Blueprint);
+            Add(LogicSystem, Symbols.LogicSystem);
+            Add(Installation, Symbols.Installation);
+            Add(Setting, Symbols.Setting);
+            Add(Prefix + "link", Symbols.Link);
+            Add(Prefix + "play", Symbols.Play);
+            Add(Prefix + "stop", Symbols.Stop);
+            Add(Prefix + "pause", Symbols.Pause);
+            Add(Prefix + "delete", Symbols.Delete);
+            Add(Prefix + "duplicate", Symbols.Duplicate);
+            Add(Prefix + "rename", Symbols.Pencil);
+            Add(Prefix + "undo", Symbols.Undo);
+            Add(Prefix + "redo", Symbols.Redo);
         }
 
         /// <inheritdoc />
@@ -57,9 +88,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             return _marks.TryGetValue(locator, out mark) ? mark : null;
         }
 
-        void Add(string name, string symbol)
+        void Add(string locator, string symbol)
         {
-            _marks.Add(Prefix + name, new MarkImage(symbol));
+            _marks.Add(locator, new MarkImage(symbol, this));
         }
     }
 }

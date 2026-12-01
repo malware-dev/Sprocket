@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 using Lumel;
 using Lumel.Drawing;
@@ -59,6 +60,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         {
             var room = graphics.Size;
             _look.Take(room, texts, ink, ground, metres);
+            // A mark in a sentence takes the panel's quiet color, as the words around it take its ink.
+            var marks = graphics.Images as MarkImages;
+            if (marks != null)
+                marks.Shade = _look.Quiet;
 
             var edge = (float)Math.Round(padding / 100f * Math.Min(room.X, room.Y));
             _short = room.Y < _look.Size.Body * 6f;

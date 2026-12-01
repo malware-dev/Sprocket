@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -109,14 +110,11 @@ public class ChangingTests
     }
 
     /// <summary>
-    /// Pressing what a trigger runs opens the picker it was made in, on the sequence it runs.
+    /// Pressing what a trigger runs offers the logic system's sequences in a menu under it, the one it runs marked, and runs
+    /// the one chosen instead, the trigger kept.
     /// </summary>
-    /// <remarks>
-    /// Changing which sequence a button runs is what somebody pressing those words almost always
-    /// means, and the sequences are in the column beside what starts it, with no question first.
-    /// </remarks>
     [Fact]
-    public void PressingWhatItRunsOpensThePickerOnIt()
+    public void PressingWhatItRunsOffersTheSequences()
     {
         var screen = WithOne();
 
@@ -127,15 +125,12 @@ public class ChangingTests
 
         Trigger was = System(screen).Triggers[0];
         screen.Editor.PressDoes(0);
+        screen.Run(1);
 
-        Assert.Equal("signal slot 1", screen.Editor.Screen.Title());
-        Assert.Equal("", screen.Editor.Screen.Question);
+        Assert.Equal(new[] { screen.Editor.Texts.PickNewSequence, "", "Sequence 1", "Seal up" }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("Sequence 1", screen.Editor.Screen.Default!.Text);
 
-        var does = screen.Editor.Pick().Stages[2];
-        Assert.Contains(does.Entries(), e => e.Text == "Sequence 1" && e.IsChosen);
-
-        screen.Editor.PressChoice("Seal up");
-        screen.Editor.PressPrimary();
+        screen.Editor.PressAnswer("Seal up");
         screen.Run(2);
 
         Assert.Equal("then run Seal up", screen.Editor.Doing(0));
@@ -193,7 +188,7 @@ public class ChangingTests
         var screen = WithOne();
 
         // Only the trigger it was made with so far, and nothing to walk forward.
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(screen.Editor.Says(0))), screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(screen.Editor.Says(0))), NamedText.Plain(screen.Editor.Steps().UndoText));
         Assert.Null(screen.Editor.Steps().Redo);
 
         screen.Editor.PressWhen(0);
@@ -204,7 +199,7 @@ public class ChangingTests
         screen.Run(2);
 
         var changed = Filled.With(screen.Editor.Texts.ChangeWhen, "thing", SentenceText.Short(screen.Editor.Says(0)));
-        Assert.Equal(changed, screen.Editor.Steps().UndoText);
+        Assert.Equal(changed, NamedText.Plain(screen.Editor.Steps().UndoText));
 
         screen.Editor.Steps().Undo!.Execute();
         screen.Run(2);
@@ -214,7 +209,7 @@ public class ChangingTests
         Assert.Equal("When signal slot 1 button 1 is pressed", screen.Editor.Says(0));
 
         // And forward again, into the same change rather than a rebuilt one that reads the same.
-        Assert.Equal(changed, screen.Editor.Steps().RedoText);
+        Assert.Equal(changed, NamedText.Plain(screen.Editor.Steps().RedoText));
         screen.Editor.Steps().Redo!.Execute();
         screen.Run(2);
 
@@ -245,7 +240,7 @@ public class ChangingTests
         screen.Run(2);
 
         Assert.Single(screen.Editor.Triggers());
-        Assert.Equal(deleted, screen.Editor.Steps().UndoText);
+        Assert.Equal(deleted, NamedText.Plain(screen.Editor.Steps().UndoText));
 
         screen.Editor.Steps().Undo!.Execute();
         screen.Run(2);
@@ -285,7 +280,7 @@ public class ChangingTests
         screen.Run(2);
 
         // The way back goes on from the step before it.
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeRenameSystem, "was", "Logic system 1", "now", "Airlock"), screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeRenameSystem, "was", "\"Logic system 1\"", "now", "\"Airlock\""), NamedText.Plain(screen.Editor.Steps().UndoText));
 
         // And the trigger is left as the game left it.
         Assert.Same(trigger, System(screen).Triggers[0]);
@@ -446,8 +441,8 @@ public class ChangingTests
 
         Assert.Single(System(screen).Triggers);
         Assert.Equal("When signal slot 1 button 1 is pressed", screen.Editor.Says(0));
-        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeTakeOver, "thing", SentenceText.Short(screen.Editor.Says(0)), "place", "Airlock"),
-            screen.Editor.Steps().UndoText);
+        Assert.Equal(Filled.With(screen.Editor.Texts.ChangeTakeOver, "thing", SentenceText.Short(screen.Editor.Says(0)), "place", "\"Airlock\""),
+            NamedText.Plain(screen.Editor.Steps().UndoText));
 
 
         screen.Editor.Steps().Undo!.Execute();

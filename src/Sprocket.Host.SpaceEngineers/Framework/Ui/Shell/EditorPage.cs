@@ -354,6 +354,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         }
 
         /// <summary>
+        /// Hands on the work done here as it stands, each part not given yet <c>missing</c>, as Done would hand it on; the page
+        /// is about to go with the editor. Nothing where nothing here is unfinished.
+        /// </summary>
+        /// <remarks>Asked of every open page, the topmost first, before the editor is dropped or closes every page at once.</remarks>
+        public virtual void StoreUnfinished()
+        {
+        }
+
+        /// <summary>
         /// Whether nothing changed here is left to answer for; where something is, asks whether to save it, as a picker does,
         /// and goes on with <paramref name="then" /> either way: saving leaves the changes, discarding takes them back first.
         /// </summary>

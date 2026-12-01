@@ -19,10 +19,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         RichText _about;
         SlotChip _blocks;
         SlotChip _signals;
-        Label _problem;
+        RichText _problem;
         Button _accept;
         Glyph _remove;
-        Label _marks;
+        RichText _marks;
 
         /// <summary>Makes the part's name and what it says about itself, with the blocks beside them and what is still to do under those.</summary>
         void CreateView()
@@ -79,11 +79,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                         {
                             new SlotChip(false) { Spacing = Gaps.Within }.As(out _blocks),
                             new SlotChip { IsVisible = false, Align = Align.Top }.As(out _signals),
-                            new Label { Style = Styles.ProblemLine, IsVisible = false }.As(out _problem),
+                            new RichText { Style = Styles.ProblemRemarkLine, IsVisible = false }.As(out _problem),
                             new Button { Style = Styles.Button, IsVisible = false, Align = Align.Center }.As(out _accept)
                         }
                     },
-                    new Label { Style = Styles.WarningLine, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _marks)
+                    new RichText { Style = Styles.WarningRemarkLine, IsVisible = false }.As(out _marks)
                 }
             });
 

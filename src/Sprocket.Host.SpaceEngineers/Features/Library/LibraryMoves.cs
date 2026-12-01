@@ -82,7 +82,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             _outs.CanExecute = shelf != null && (makes || updates || shelves);
 
             // A shared blueprint is saved by the Save a copy button in its detail, so the arrow has nothing to say of it.
-            _out.Tip = KeptTip.For(_out.Tip, same ? codex.LibrarySame
+            _out.Tip = EssentialTip.For(_out.Tip, same ? codex.LibrarySame
                 : backed ? codex.LibraryPromoteAbout
                 : entry != null && entry.Section == LibrarySection.Saved && live == null ? codex.LibraryInLibrary
                 : entry != null && entry.Section == LibrarySection.Shared && live == null ? ""
@@ -92,11 +92,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var replaces = !backed && live != null && volume != null && !same;
             _ins.CanExecute = free && (putsOn || replaces);
             var here = live != null;
-            _in.Tip = KeptTip.For(_in.Tip, replaces ? (changed ? codex.LibraryResetAbout : codex.SystemsUpdateFromLibraryAbout)
+            _in.Tip = EssentialTip.For(_in.Tip, replaces ? (changed ? codex.LibraryResetAbout : codex.SystemsUpdateFromLibraryAbout)
                 : here ? codex.LibraryAlreadyHere : codex.LibraryPutOn);
 
             _copies.CanExecute = free && entry != null && entry.Section == LibrarySection.OnConstruct && system != null;
-            _copy.Tip = KeptTip.For(_copy.Tip, codex.LibraryCopyAbout);
+            _copy.Tip = EssentialTip.For(_copy.Tip, codex.LibraryCopyAbout);
 
             _out.Live = _outs.CanExecute;
             _in.Live = _ins.CanExecute;

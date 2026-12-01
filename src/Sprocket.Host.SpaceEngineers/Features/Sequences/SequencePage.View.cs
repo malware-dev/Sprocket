@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         SequenceBar _bar;
         StepList _steps;
         PlusMenu _add;
-        Label _locked;
+        RichText _locked;
 
         /// <inheritdoc />
         protected override Element CreateView()
@@ -31,7 +31,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                         {
                             new PlusMenu().As(out _add),
                             // In the place of the button it stands for, its words where the button's were.
-                            new Label { Base = { Padding = new Thickness(16f, 4f) }, Style = Styles.Aside, IsVisible = false }.As(out _locked)
+                            new RichText { Base = { Padding = new Thickness(16f, 4f) }, Style = Styles.AsideRemark, IsVisible = false }.As(out _locked)
                         }
                     }
                 }

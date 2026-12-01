@@ -2,9 +2,9 @@ using Sprocket.Host.SpaceEngineers.Features.Slots.Edits;
 using Sprocket.Host.SpaceEngineers.Framework.Editing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Collections.Generic;
 using System.Text;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Slots
 {
@@ -53,8 +53,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
 
             for (var i = 0; i < reslot.Made.Count; i++)
             {
-                var made = Template.Fill(texts.SlotOptimizeMakes, "slot", Bold(reslot.Made[i].Id));
-                _lines.Add(Template.Fill(made, "blocks", Markdown.Escape(Blocks(reslot.MadeWith(i)))));
+                var made = reslot.Made[i];
+                _lines.Add(NamedText.Fill(texts.SlotOptimizeMakes,
+                    NamedText.Name("slot", made.IsSetting ? MarkImages.Setting : MarkImages.Block, made.Id),
+                    NamedText.Inner("blocks", Blocks(reslot.MadeWith(i)))));
             }
 
             for (var i = 0; i < reslot.Renames; i++)
@@ -64,17 +66,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 if (RenamedBefore(reslot, i))
                     continue;
 
-                var renamed = Template.Fill(texts.SlotOptimizeRenames, "from", Bold(from));
-                _lines.Add(Losing(system, reslot, Template.Fill(renamed, "to", Bold(to)), from, to));
+                var renamed = NamedText.Fill(texts.SlotOptimizeRenames, NamedText.Inner("from", Slots(system, from)), NamedText.Inner("to", Slots(system, to)));
+                _lines.Add(Losing(system, reslot, renamed, from, to));
             }
 
             foreach (var part in reslot.Dropped)
             {
                 var one = new[] { part.Id };
-                _lines.Add(Losing(system, reslot, Template.Fill(texts.SlotOptimizeRemoves, "slot", Bold(one)), one, null));
+                _lines.Add(Losing(system, reslot, NamedText.Fill(texts.SlotOptimizeRemoves, NamedText.Inner("slot", Slots(system, one))), one, null));
             }
 
-            var said = new StringBuilder(texts.SlotOptimizeQuestion);
+            var said = new StringBuilder(NamedText.Words(texts.SlotOptimizeQuestion));
             said.Append("\n\n");
             foreach (var line in _lines)
                 said.Append("- ").Append(line).Append('\n');
@@ -97,7 +99,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                     _names.Add(SystemSummary.DescribeInstance(_editor.Texts, _editor.Runner.Bindings, system, instance));
             }
 
-            return _names.Count == 0 ? line : line + " " + Template.Fill(_editor.Texts.SlotOptimizeLoses, "installations", Bold(_names));
+            return _names.Count == 0 ? line : line + " " + NamedText.Fill(_editor.Texts.SlotOptimizeLoses, NamedText.Inner("installations", Joined(_names, MarkImages.Installation)));
         }
 
         /// <summary>Whether <paramref name="instance" /> holds a block in any of the slots <paramref name="names" />.</summary>
@@ -139,7 +141,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             return false;
         }
 
-        /// <summary>The blocks <paramref name="references" /> name, as the construct calls them, separated by commas.</summary>
+        /// <summary>The blocks <paramref name="references" /> name, as the construct calls them, each after its mark and in bold, separated by commas.</summary>
         string Blocks(IList<string> references)
         {
             var called = new List<string>();
@@ -149,20 +151,27 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 called.Add(block != null ? block.Name : _editor.Program.Called(reference, _editor.World.Values));
             }
 
-            return string.Join(", ", called.ToArray());
+            return Joined(called, MarkImages.Block);
         }
 
-        /// <summary><paramref name="name" />, in bold.</summary>
-        static string Bold(string name) => "**" + Markdown.Escape(name) + "**";
-
-        /// <summary>Each of <paramref name="names" /> in bold, separated by commas.</summary>
-        static string Bold(IList<string> names)
+        /// <summary>The slots <paramref name="names" /> of <paramref name="system" />, each after the mark of what it holds and in bold, separated by commas.</summary>
+        static string Slots(AutomationSystem system, IList<string> names)
         {
-            var bold = new string[names.Count];
+            var named = new string[names.Count];
             for (var i = 0; i < names.Count; i++)
-                bold[i] = Bold(names[i]);
+                named[i] = NamedText.Name("slot", SequenceText.SlotMark(system, names[i]) ?? MarkImages.Block, names[i]).Markdown;
 
-            return string.Join(", ", bold);
+            return string.Join(", ", named);
+        }
+
+        /// <summary>Each of <paramref name="names" /> after <paramref name="mark" /> and in bold, separated by commas.</summary>
+        static string Joined(IList<string> names, string mark)
+        {
+            var named = new string[names.Count];
+            for (var i = 0; i < names.Count; i++)
+                named[i] = NamedText.Name("name", mark, names[i]).Markdown;
+
+            return string.Join(", ", named);
         }
     }
 }

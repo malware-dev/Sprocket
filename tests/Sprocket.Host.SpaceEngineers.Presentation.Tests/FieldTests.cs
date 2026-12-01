@@ -43,12 +43,12 @@ public class FieldTests
         Assert.Equal("", red.Refuses(new Texts(), "Red", "136"));
         Assert.Equal("", red.Refuses(new Texts(), "Red", "255"));
 
-        Assert.Equal("Red must be between 0 and 255.", red.Refuses(new Texts(), "Red", "256"));
-        Assert.Equal("Red must be between 0 and 255.", red.Refuses(new Texts(), "Red", "-1"));
-        Assert.Equal("Angle must be 0 or more.", Field.Between("Angle", "0", "").Refuses(new Texts(), "Angle", "-4"));
-        Assert.Equal("Angle must be 90 or less.", Field.Between("Angle", "", "90").Refuses(new Texts(), "Angle", "91"));
+        Assert.Equal("This value is 256, but Red can only hold a value between 0 and 255. You can give a value within that.", red.Refuses(new Texts(), "Red", "256"));
+        Assert.Equal("This value is -1, but Red can only hold a value between 0 and 255. You can give a value within that.", red.Refuses(new Texts(), "Red", "-1"));
+        Assert.Equal("This value is -4, but Angle can only hold a value 0 or more. You can give a value within that.", Field.Between("Angle", "0", "").Refuses(new Texts(), "Angle", "-4"));
+        Assert.Equal("This value is 91, but Angle can only hold a value 90 or less. You can give a value within that.", Field.Between("Angle", "", "90").Refuses(new Texts(), "Angle", "91"));
 
-        Assert.Equal("Red must be a number.", Field.Between("Red", "0", "255").Refuses(new Texts(), "Red", "crimson"));
+        Assert.Equal("This value is text, but Red can only hold numbers. You can give a number instead.", Field.Between("Red", "0", "255").Refuses(new Texts(), "Red", "crimson"));
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ public class FieldTests
         Assert.Equal("", form.Wrong);
 
         form.Fields[1].Text = "300";
-        Assert.Equal("Green must be between 0 and 255.", form.Wrong);
+        Assert.Equal("This value is 300, but Green can only hold a value between 0 and 255. You can give a value within that.", form.Wrong);
     }
 
     /// <summary>The first one, because one reason is what there is room to say.</summary>
@@ -118,7 +118,7 @@ public class FieldTests
         form.Fields[1].Text = "400";
         form.Judge();
 
-        Assert.Equal("Red must be between 0 and 255.", form.Wrong);
+        Assert.Equal("This value is 300, but Red can only hold a value between 0 and 255. You can give a value within that.", form.Wrong);
     }
 
     /// <summary>A value nobody named is refused by its place in the order, which is what is beside it.</summary>
@@ -131,7 +131,7 @@ public class FieldTests
         form.Fields[1].Text = "900";
         form.Judge();
 
-        Assert.Equal("Option 2 must be between 0 and 255.", form.Wrong);
+        Assert.Equal("This value is 900, but Option 2 can only hold a value between 0 and 255. You can give a value within that.", form.Wrong);
     }
 
     /// <summary>What a field is about is told where it is filled in, on its name and on what is seen of the field; a field about nothing more tells nothing.</summary>

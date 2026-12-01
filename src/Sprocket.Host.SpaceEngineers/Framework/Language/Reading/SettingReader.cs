@@ -115,7 +115,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
-            if (ExpressionReader.Is(statement.ValueAt(5)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(5)))
             {
                 trouble.Constant(statement);
                 return;
@@ -141,7 +141,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
-            if (ExpressionReader.Is(statement.ValueAt(1)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(1)))
             {
                 trouble.Constant(statement);
                 return;
@@ -178,7 +178,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <paramref name="written" /> as one of <paramref name="type" />; or false where it is none, with
         /// <paramref name="said" /> true where trouble already says why.
         /// </summary>
-        static bool Typed(Statement statement, Value written, string type, AutomationSystem system, ScriptTrouble trouble, out bool said,
+        public static bool Typed(Statement statement, Value written, string type, AutomationSystem system, ScriptTrouble trouble, out bool said,
             out Literal value)
         {
             said = false;

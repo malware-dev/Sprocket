@@ -433,7 +433,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 return "";
 
             if (Words != null && Words.Count > 0)
-                return Knows(said) ? "" : Template.Fill(Template.Fill(texts.ValueOneOf, "words", Listed(texts)), "name", called);
+                return Knows(said) ? "" : Template.Fill(Template.Fill(Template.Fill(texts.ValueOneOf, "words", Listed(texts)), "name", called), "value", said);
 
             double low, high;
             bool hasLow = Reads(Least, out low);
@@ -458,7 +458,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 return "";
 
             if ((hasLow && (Above ? value <= low : value < low)) || (hasHigh && value > high))
-                return Template.Fill(Template.Fill(texts.ValueWithin, "range", Within(texts, hasLow, hasHigh)), "name", called);
+                return Template.Fill(Template.Fill(Template.Fill(texts.ValueWithin, "range", Within(texts, hasLow, hasHigh)), "name", called), "value", said);
 
             return "";
         }

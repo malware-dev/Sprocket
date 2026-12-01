@@ -159,6 +159,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
                 _showing[i].Show(frame);
         }
 
+        /// <summary>Has every Sprocket whose screen is not open hand on the work left open on it, as the world saves.</summary>
+        /// <remarks>One whose screen is open is in front of somebody, who is there to finish it; leaving a world closes the screen first.</remarks>
+        public void StoreUnfinished()
+        {
+            foreach (KeyValuePair<long, SprocketUnit> unit in _units)
+            {
+                if (!unit.Value.Showing)
+                    unit.Value.StoreUnfinished();
+            }
+        }
+
         /// <summary>Writes into its hero, now, every one whose change is still waiting to be written, as the world saves.</summary>
         /// <remarks>Everything else is in its hero already, since each is written as it changes.</remarks>
         public void Flush()
@@ -280,6 +291,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
                 return;
             }
 
+            // Work left open on its screen is stored first, so both halves carry it. Unlike a save, a part rewrites the program
+            // the screen is editing, so it cannot be left open.
+            unit.StoreUnfinished();
             var half = SprocketUnit.PartedFrom(block, unit, _settings(), _rota, _memories.Claim(block.EntityId));
             half.Begin(_frame());
             Listen(half);
@@ -325,6 +339,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         /// <remarks>Changes <paramref name="kept" /> in memory, and it is written into its block once the change is done.</remarks>
         SprocketUnit Join(SprocketUnit kept, SprocketUnit other)
         {
+            // Work left open on either screen is stored first, so the joined program carries it. Unlike a save, which leaves the
+            // program as it is and so leaves an open screen alone, a join rewrites the program the screen is editing.
+            kept.StoreUnfinished();
+            other.StoreUnfinished();
             var conflicts = new List<ConflictMemory>();
             var moves = new List<InstanceMove>();
             var values = kept.World.Values;

@@ -23,7 +23,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         public static void Started(AutomationSystem system, List<string> into)
         {
             foreach (var state in system.States)
-                Walk(state.Start, into, null, null);
+                Started(state, into);
+        }
+
+        /// <summary>Adds to <paramref name="into" /> every setting <paramref name="state" /> starts at, each once.</summary>
+        public static void Started(State state, List<string> into)
+        {
+            Walk(state.Start, into, null, null);
         }
 
         /// <summary>Adds to <paramref name="into" /> every setting anything in <paramref name="system" /> names, each once: its states, triggers and steps.</summary>
@@ -78,6 +84,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             if (watched != null)
                 Walk(watched.Test, into, was, now);
 
+            var expressed = trigger as ExpressionTrigger;
+            if (expressed != null)
+            {
+                expressed.Condition = Walk(expressed.Condition, into, was, now);
+                expressed.IntervalSetting = Walk(expressed.IntervalSetting, into, was, now);
+                expressed.IntervalExpression = Walk(expressed.IntervalExpression, into, was, now);
+            }
+
             Walk(trigger.Does, into, was, now);
         }
 
@@ -94,6 +108,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 compared.Value = Walk(compared.Value, into, was, now);
             else
                 Walk(branch?.Test as StateTest, into, was, now);
+
+            var tested = branch?.Test as ExpressionTest;
+            if (tested != null)
+                tested.Condition = Walk(tested.Condition, into, was, now);
 
             var wait = step as Wait;
             if (wait != null)

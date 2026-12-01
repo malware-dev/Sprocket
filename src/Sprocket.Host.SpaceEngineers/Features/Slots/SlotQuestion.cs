@@ -74,11 +74,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             }
 
             var expects = Expects(texts);
-            _question = new ValuesQuestion(_editor, null, _fields, given, mark, (said, cancelled) =>
+            _question = new ValuesQuestion(_editor, null, _fields, given, mark, (values, cancelled) =>
             {
                 closed();
                 if (!cancelled)
-                    Done(said);
+                    Done(values);
             }, form =>
             {
                 form.After(0, texts.SlotPurpose, _about);
@@ -100,7 +100,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
 
             var chip = new SlotChip { Align = Align.Left };
             chip.Say(said);
-            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout);
+            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout, true);
             chip.Command = _editor.Act(CommandKind.SlotType, () =>
             {
                 _question?.Done();
@@ -119,9 +119,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>Renames the slot, and changes the few words its buttons say and what it is for, as one change.</summary>
-        void Done(string said)
+        void Done(List<Literal> values)
         {
-            var values = FieldSet.Read(said, _fields);
             var name = values.Count > 0 ? NameRules.Clean(values[0].Text) : "";
             var about = _about.Text ?? "";
 

@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.Library;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
@@ -50,7 +51,7 @@ public class VersionChoiceTests
         Assert.Empty(sim.Unit.Memory.Conflicts);
         Assert.NotEqual(sim.Texts.SystemsChooseVersion, sim.Editor.RootHeadings()[0].ButtonText);
 
-        Assert.Equal(Filled.With(sim.Texts.ChangeChooseVersion, "thing", "Airlock"), sim.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(sim.Texts.ChangeChooseVersion, "thing", "\"Airlock\""), NamedText.Plain(sim.Editor.Screen.UndoText));
         sim.Editor.Screen.Undo!.Execute();
         sim.Tick();
 

@@ -35,7 +35,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             try
             {
                 run.Wire = _start(block, given);
-                ModWire.Part<Action<Action<string, string, string>>>(run.Wire, SprocketWire.Hear)?.Invoke((outcome, id, message) =>
+                ModWire.Part<Action<Action<string, string, string, string>>>(run.Wire, SprocketWire.Hear)?.Invoke((outcome, id, message, key) =>
                 {
                     // After Sprocket has let go, only whether it stopped is recorded, for the look a second later.
                     if (run.Let)
@@ -46,11 +46,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                     }
 
                     if (outcome == SprocketWire.Stuck)
+                    {
                         run.Stuck = message;
+                        run.StuckKey = key;
+                    }
                     else
                     {
                         run.Outcome = outcome;
                         run.Message = message ?? "";
+                        run.MessageKey = key;
                     }
 
                     _members.Changed(block);
@@ -106,11 +110,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             if (!_runs.TryGetValue(block.EntityId, out run))
                 return BlockTrouble.None;
 
+            // Words from the mod's own texts are stored by the name of the text, which each player reads in their own language.
             if (run.Outcome == SprocketWire.Failed)
-                return BlockTrouble.Failure(Cause.ModFailed, run.Message);
+                return run.MessageKey != null ? BlockTrouble.Failure(Cause.ModFailedText, run.MessageKey) : BlockTrouble.Failure(Cause.ModFailed, run.Message);
             if (run.Outcome == SprocketWire.Conflicted)
-                return BlockTrouble.Fatal(Cause.ModConflicted, run.Message);
-            return string.IsNullOrEmpty(run.Stuck) || run.Outcome != null ? BlockTrouble.None : BlockTrouble.Waiting(Cause.ModStuck, run.Stuck);
+                return run.MessageKey != null ? BlockTrouble.Fatal(Cause.ModConflictedText, run.MessageKey) : BlockTrouble.Fatal(Cause.ModConflicted, run.Message);
+            if (string.IsNullOrEmpty(run.Stuck) || run.Outcome != null)
+                return BlockTrouble.None;
+
+            return run.StuckKey != null ? BlockTrouble.Waiting(Cause.ModStuckText, run.StuckKey) : BlockTrouble.Waiting(Cause.ModStuck, run.Stuck);
         }
 
         /// <summary>Tells the mod its task on <paramref name="block" /> is to stop now, for <paramref name="cause" />, forgets it, and has a second later looked at whether the mod said it stopped.</summary>
@@ -144,7 +152,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             public Dictionary<string, object> Wire;
             public string Outcome;
             public string Message;
+            public string MessageKey;
             public string Stuck;
+            public string StuckKey;
             public bool Let;
         }
     }

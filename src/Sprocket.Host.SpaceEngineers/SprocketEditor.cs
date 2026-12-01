@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Codex;
 using Sprocket.Host.SpaceEngineers.Features.Developing;
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Home;
 using Sprocket.Host.SpaceEngineers.Features.Installations.Edits;
 using Sprocket.Host.SpaceEngineers.Features.Library;
@@ -25,11 +26,13 @@ using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Writing;
 using System;
 using System.Collections.Generic;
+using Lumel;
 using Lumel.Input;
 using Lumel.Layout;
 using Lumel.Text;
@@ -50,6 +53,7 @@ namespace Sprocket.Host.SpaceEngineers
         EditorHabits _habits = new EditorHabits();
         PlayerMemory _viewer = new PlayerMemory();
         readonly List<EditorPage> _stack = new List<EditorPage>();
+        readonly PartPanels _panels = new PartPanels();
 
         readonly Dictionary<int, int> _standIns = new Dictionary<int, int>();
         readonly PressFilter _gate;
@@ -78,7 +82,7 @@ namespace Sprocket.Host.SpaceEngineers
             _program = program;
             _runner = runner;
             Texts = texts;
-            _history = new EditHistory(program, runner, texts);
+            _history = new EditHistory(program, runner, texts, (system, expression) => ExpressionShown.Of(this, system, expression));
             Ago = new AgoText(texts);
             Codex = new CodexPages(texts);
             Guides = new RelayCommand(() => Act(CommandKind.OpenGuide, OpenGuide)?.Execute());
@@ -382,6 +386,12 @@ namespace Sprocket.Host.SpaceEngineers
             _screen.Ask(question, true);
         }
 
+        /// <summary>Puts the question <paramref name="question" /> under <paramref name="under" />, to be answered before anything else.</summary>
+        public void AskUnder(string question, Element under)
+        {
+            _screen.AskUnder(question, under);
+        }
+
         /// <summary>Puts the question <paramref name="question" /> under the control somebody just pressed, to be answered before anything else, its named slots taking their words from <paramref name="arguments" />.</summary>
         public void AskHere(string question, Arguments arguments)
         {
@@ -412,6 +422,27 @@ namespace Sprocket.Host.SpaceEngineers
         public void AnswerRule()
         {
             _screen.Answer(ChoiceEntry.Rule(), false);
+        }
+
+        /// <summary>Adds to the standing question an answer reading <paramref name="text" /> that opens a menu of its own, after the answers already offered, and returns it to give answers within.</summary>
+        public ChoiceEntry AnswerOpening(string text)
+        {
+            var opening = ChoiceEntry.Opening(text);
+            _screen.Answer(opening, false);
+            return opening;
+        }
+
+        /// <summary>Adds the answer <paramref name="text" />, carrying out <paramref name="chosen" />, to the menu <paramref name="opening" /> opens, after the answers already in it; the one Enter takes where <paramref name="byDefault" />.</summary>
+        public void Answer(ChoiceEntry opening, string text, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.AnswerWithin(opening, new ChoiceEntry(text, false, command), byDefault);
+        }
+
+        /// <summary>Adds a line to the menu <paramref name="opening" /> opens, between the answers in it so far and those given after it.</summary>
+        public void AnswerRule(ChoiceEntry opening)
+        {
+            _screen.AnswerWithin(opening, ChoiceEntry.Rule(), false);
         }
 
         /// <summary>Carries out an answer to the standing question, which takes the question away first.</summary>
@@ -567,6 +598,38 @@ namespace Sprocket.Host.SpaceEngineers
 
         /// <summary>How deep the stack is, for a run of questions to return to.</summary>
         public int Depth => _stack.Count;
+
+        /// <summary>
+        /// Has every open page hand on its unfinished work, the topmost first, so nothing is lost as the editor goes, and leaves
+        /// the home page alone open.
+        /// </summary>
+        /// <remarks>Asked as the editor is dropped, and by Shift+Escape; each page's work is one change, as its Done makes.</remarks>
+        public void StoreUnfinished()
+        {
+            // A page handing on its work may open another page or panel, which is put away in turn; the bound keeps a page that
+            // always opens another from holding the game forever.
+            for (var turns = 0; turns < 256 && (_stack.Count > 1 || _panels.Count > 0); turns++)
+            {
+                // A panel asked on the page now open, or one below it, goes before that page; a page opened from a panel goes first.
+                var panel = _panels.Topmost();
+                if (panel != null && panel.Depth >= _stack.Count || _stack.Count <= 1)
+                {
+                    panel?.StoreUnfinished();
+                    _panels.Closed(panel);
+                    continue;
+                }
+
+                var page = Current;
+                page.StoreUnfinished();
+                if (Current == page)
+                    _stack.RemoveAt(_stack.Count - 1);
+            }
+
+            _structureDirty = true;
+        }
+
+        /// <summary>The panels hung from parts of sentences that are open, waiting for their answers.</summary>
+        public PartPanels Panels => _panels;
 
         /// <summary>Drops every page above <paramref name="depth" />.</summary>
         public void UnwindTo(int depth)
@@ -877,14 +940,14 @@ namespace Sprocket.Host.SpaceEngineers
             Invalidate();
         }
 
-        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
+        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, a name of the kind marked by <paramref name="mark" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
         /// <remarks><paramref name="arguments" /> fills the warning's slots and may be null.</remarks>
-        public void Deleting(string question, string named, string warning, Arguments arguments, Action delete)
+        public void Deleting(string question, string named, string mark, string warning, Arguments arguments, Action delete)
         {
             arguments = arguments ?? new Arguments();
             arguments.Set("named", named ?? "");
 
-            Ask($"{question}\n\n**{{named}}**{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
+            Ask($"{question}\n\n{NamedText.Place("named", mark)}{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
             Answer(Texts.DeleteKeep, () => { }, true);
             Answer(Texts.DeleteConfirm, delete);
         }
@@ -1006,6 +1069,7 @@ namespace Sprocket.Host.SpaceEngineers
         void Rebuild()
         {
             Rebuilds++;
+            _panels.PutAwayDeeperThan(_stack.Count);
 
             // Before the page is built, which reads what is wrong, so an edit just made is checked now rather than on the next tick.
             _runner.Checking();
@@ -1391,9 +1455,9 @@ namespace Sprocket.Host.SpaceEngineers
         public void RemoveAll()
         {
             var systems = new List<AutomationSystem>(_program.Systems);
-            var question = Template.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion, "construct",
-                _world.Name);
-            Ask(Template.Fill(question, "count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Ask(NamedText.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion,
+                NamedText.Name("construct", null, _world.Name),
+                NamedText.Value("count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             Answer(Texts.PausedRemoveAll, delegate
             {
                 foreach (var doomed in systems)
@@ -1448,7 +1512,7 @@ namespace Sprocket.Host.SpaceEngineers
             var listed = Bullets(instances.Count,
                 i => SystemSummary.DescribeInstance(Texts, _runner.Bindings, system, instances[i]), arguments);
             var running = SystemSummary.IsRunning(system, _runner, null);
-            Ask($"{Texts.BlueprintSwitchOffQuestion}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
+            Ask($"{NamedText.Placed(Texts.BlueprintSwitchOffQuestion, "name", MarkImages.LogicSystem)}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
 
             Answer(Texts.BlueprintKeepRunning, () => { }, true);
             Answer(Texts.BlueprintSwitchThemOff, delegate

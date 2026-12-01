@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -34,12 +35,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         readonly List<string> _parts = new List<string>();
         readonly List<bool> _texts = new List<bool>();
         readonly List<bool> _raws = new List<bool>();
+        readonly List<Literal> _rawValues = new List<Literal>();
         readonly List<string> _settings = new List<string>();
-        readonly List<string> _held = new List<string>();
+        readonly List<Literal> _held = new List<Literal>();
+        readonly List<string> _heldShown = new List<string>();
         readonly List<Element> _rows = new List<Element>();
         readonly List<Extra> _extras = new List<Extra>();
         InputRoot _input;
         readonly List<SettingChip> _chips = new List<SettingChip>();
+        readonly List<Button> _expressions = new List<Button>();
         readonly List<Glyph> _marks = new List<Glyph>();
         readonly RelayCommand _submit;
 
@@ -75,6 +79,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Raised with the place of a value and its mark when where the value comes from is to be chosen: a value of its own or a setting.</summary>
         public event Action<int, Element> Sourcing;
 
+        /// <summary>Raised with a value's place as the expression standing in for its field is pressed, to open the page it is built on.</summary>
+        public event Action<int> Expressing;
+
         /// <summary>Whether a value asked for by a field may come from a setting, which gives it a mark to choose that by; none may where it is null.</summary>
         /// <remarks>Read as the values are shown, so it is set before <see cref="Show" />.</remarks>
         public Func<Field, bool> Sourced { get; set; }
@@ -96,45 +103,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         {
             get
             {
-                _parts.Clear();
-                _texts.Clear();
-                _raws.Clear();
-                for (var i = 0; i < _fields.Count; i++)
-                {
-                    // A setting standing in for the value is written as the language writes it, as one value.
-                    if (Asked(i) && _settings[i].Length > 0)
-                    {
-                        _parts.Add(ScriptWriter.KindSpelling(Kinds.Setting, _settings[i]));
-                        _texts.Add(false);
-                        _raws.Add(true);
-                        continue;
-                    }
-
-                    if (_wanted[i].Edits == FieldEditor.Color)
-                    {
-                        ColorChannels.Spell(Asked(i) ? _fields[i].Text : "", _wanted[i].Covers, _parts);
-                        while (_texts.Count < _parts.Count)
-                            _texts.Add(false);
-
-                        while (_raws.Count < _parts.Count)
-                            _raws.Add(false);
-
-                        continue;
-                    }
-
-                    // A member is given every argument, so an empty field is written as its default.
-                    var text = Asked(i) ? _fields[i].Text : "";
-                    if (_wanted[i].Fixed)
-                        text = _wanted[i].Default;
-
-                    if (string.IsNullOrEmpty(text) && Asked(i) && _wanted[i].Default != null)
-                        text = _wanted[i].Default;
-
-                    _parts.Add(_wanted[i].Meaning(text));
-                    _texts.Add(_wanted[i].Entry == FieldInput.Text);
-                    _raws.Add(false);
-                }
-
+                Spell();
                 if (_parts.Count == 0)
                     return "";
 
@@ -155,6 +124,141 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 }
 
                 return said;
+            }
+        }
+
+        /// <summary>
+        /// The values given, in order, as the language holds them: a setting standing in for one as that setting, an expression
+        /// as that expression, a word chosen where a name is wanted as that name, and a length of time as a length. A value
+        /// left empty is empty text, keeping the values after it in their places; where nothing at all is given, there are none.
+        /// </summary>
+        public List<Literal> Values
+        {
+            get
+            {
+                Spell();
+                var values = new List<Literal>();
+                if (_parts.Count == 0 || _parts.Count > 1 && _parts.TrueForAll(string.IsNullOrEmpty))
+                    return values;
+
+                for (var i = 0; i < _parts.Count; i++)
+                    Valued(i, _parts.Count > 1, values);
+
+                Kinded(values, _wanted);
+                return values;
+            }
+        }
+
+        /// <summary>
+        /// The values given as <see cref="Values" /> gives them, but each value still to be given, or that will not do as it
+        /// stands, <c>missing</c>: what a form left in a hurry stores.
+        /// </summary>
+        public List<Literal> Unfinished
+        {
+            get
+            {
+                var values = Values;
+                var at = 0;
+                for (var i = 0; i < _fields.Count && at < values.Count; i++)
+                {
+                    if (Unfilled(i))
+                    {
+                        for (var c = 0; c < _wanted[i].Covers && at + c < values.Count; c++)
+                            values[at + c] = Literal.Worked(new MissingOperand());
+                    }
+
+                    at += _wanted[i].Covers;
+                }
+
+                return values;
+            }
+        }
+
+        // Whether the value at at is asked for and holds nothing it takes: left empty where it may not be, or holding words it
+        // refuses.
+        bool Unfilled(int at)
+        {
+            if (!Asked(at) || _settings[at].Length > 0 || Holds(at))
+                return false;
+
+            var said = _fields[at].Text;
+            return string.IsNullOrEmpty(said) ? !_wanted[at].IsOptional : _wanted[at].Refuses(_language, Called(at), said).Length > 0;
+        }
+
+        // Adds the value the part at at gives to into, as the line Answer writes reads it back: among several, a part left empty
+        // is empty text and one with a space, a quote or a line break is text; alone, only text is.
+        void Valued(int at, bool several, List<Literal> into)
+        {
+            if (_raws[at])
+            {
+                into.Add(_rawValues[at]);
+                return;
+            }
+
+            var part = _parts[at];
+            if (several && part.Length == 0)
+                into.Add(Literal.Of(""));
+            else if (_texts[at] && part.Length > 0 || several && (part.IndexOf(' ') >= 0 || part.IndexOf('"') >= 0 || part.IndexOf('\n') >= 0))
+                into.Add(Literal.Of(part));
+            else
+                ValueLine.Read(part, into);
+        }
+
+        // Puts each value given in _parts as the line writes it, whether it is text in _texts, and whether it is written as the
+        // language writes it, a setting or an expression, in _raws, with that value in _rawValues.
+        void Spell()
+        {
+            _parts.Clear();
+            _texts.Clear();
+            _raws.Clear();
+            _rawValues.Clear();
+            for (var i = 0; i < _fields.Count; i++)
+            {
+                // A setting standing in for the value is written as the language writes it, as one value.
+                if (Asked(i) && _settings[i].Length > 0)
+                {
+                    _parts.Add(ScriptWriter.KindSpelling(Kinds.Setting, _settings[i]));
+                    _texts.Add(false);
+                    _raws.Add(true);
+                    _rawValues.Add(Literal.Setting(_settings[i], true));
+                    continue;
+                }
+
+                // An expression the field still shows is written as the language writes it, as one value.
+                if (Asked(i) && Holds(i))
+                {
+                    _parts.Add(_held[i].Tree.Written);
+                    _texts.Add(false);
+                    _raws.Add(true);
+                    _rawValues.Add(_held[i]);
+                    continue;
+                }
+
+                if (_wanted[i].Edits == FieldEditor.Color)
+                {
+                    ColorChannels.Spell(Asked(i) ? _fields[i].Text : "", _wanted[i].Covers, _parts);
+                    while (_texts.Count < _parts.Count)
+                    {
+                        _texts.Add(false);
+                        _raws.Add(false);
+                        _rawValues.Add(default(Literal));
+                    }
+
+                    continue;
+                }
+
+                // A member is given every argument, so an empty field is written as its default.
+                var text = Asked(i) ? _fields[i].Text : "";
+                if (_wanted[i].Fixed)
+                    text = _wanted[i].Default;
+
+                if (string.IsNullOrEmpty(text) && Asked(i) && _wanted[i].Default != null)
+                    text = _wanted[i].Default;
+
+                _parts.Add(_wanted[i].Meaning(text));
+                _texts.Add(_wanted[i].Entry == FieldInput.Text);
+                _raws.Add(false);
+                _rawValues.Add(default(Literal));
             }
         }
 
@@ -185,7 +289,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             {
                 for (var i = 0; i < _fields.Count; i++)
                 {
-                    if (Asked(i) && _settings[i].Length == 0 && string.IsNullOrEmpty(_fields[i].Text) && !_wanted[i].IsOptional)
+                    if (Asked(i) && _settings[i].Length == 0 && !Holds(i) && string.IsNullOrEmpty(_fields[i].Text) && !_wanted[i].IsOptional)
                         return true;
                 }
 
@@ -220,7 +324,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             {
                 for (var i = 0; i < _fields.Count; i++)
                 {
-                    if (Asked(i) && (_settings[i].Length > 0 || !string.IsNullOrEmpty(_fields[i].Text)))
+                    if (Asked(i) && (_settings[i].Length > 0 || Holds(i) || !string.IsNullOrEmpty(_fields[i].Text)))
                         return true;
                 }
 
@@ -234,10 +338,38 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             return $"~held{at.ToString(CultureInfo.InvariantCulture)}~";
         }
 
-        /// <summary>What a value is known by in <see cref="Spell" />: its name, or its place for a value nobody named.</summary>
+        /// <summary>What a value is known by in <see cref="Spell(IDictionary{string, string})" />: its name, or its place for a value nobody named.</summary>
         public static string Key(Field field, int at)
         {
             return string.IsNullOrEmpty(field.Name) ? $"#{Ordinal(at)}" : field.Name;
+        }
+
+        /// <summary>
+        /// <paramref name="values" />, given for <paramref name="fields" /> to something that had <paramref name="had" /> values,
+        /// without the last values it never had that a field may leave out and that say only its default, which it means unsaid.
+        /// </summary>
+        public static List<Literal> LeavingOut(List<Literal> values, IList<Field> fields, int had)
+        {
+            var at = 0;
+            foreach (var field in fields)
+                at += field.Covers;
+
+            if (at != values.Count)
+                return values;
+
+            for (var f = fields.Count - 1; f >= 0; f--)
+            {
+                var field = fields[f];
+                var start = at - field.Covers;
+                if (field.Covers != 1 || start < had || !field.MayBeLeftOut || field.Quiet == null || field.Quiet != field.Default
+                    || values[start].IsExpression || values[start].IsSetting || values[start].Said != field.Default)
+                    break;
+
+                values.RemoveAt(start);
+                at = start;
+            }
+
+            return values;
         }
 
         /// <summary>
@@ -269,6 +401,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 }
             }
 
+            Kinded(values, fields);
+            return values;
+        }
+
+        /// <summary>
+        /// Gives each of <paramref name="values" />, read as words, the kind its field of <paramref name="fields" /> wants: a word
+        /// chosen where a name is wanted as that name, and a length of time written as one as that length.
+        /// </summary>
+        static void Kinded(List<Literal> values, IList<Field> fields)
+        {
             var at = 0;
             for (var f = 0; f < fields.Count && at < values.Count; f++)
             {
@@ -281,8 +423,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
                 at += fields[f].Covers;
             }
-
-            return values;
         }
 
         /// <summary>
@@ -308,8 +448,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             _seen.Clear();
             _settings.Clear();
             _held.Clear();
+            _heldShown.Clear();
             _rows.Clear();
             _chips.Clear();
+            _expressions.Clear();
             _marks.Clear();
             _judged = false;
             _offered = false;
@@ -323,7 +465,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 _fields.Add(field);
                 _seen.Add(false);
                 _settings.Add("");
-                _held.Add("");
+                _held.Add(default(Literal));
+                _heldShown.Add("");
 
                 var said = i < filled.Count ? filled[i] ?? "" : "";
 
@@ -377,13 +520,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             for (var i = 0; i < _fields.Count; i++)
             {
                 _rows[i].IsVisible = Asked(i) && !_wanted[i].Fixed;
+                // A setting or an expression stands in the field's place while it gives the value.
                 if (_rows[i] != _fields[i])
-                    ((Element)_fields[i]).IsVisible = _settings[i].Length == 0;
+                    ((Element)_fields[i]).IsVisible = _settings[i].Length == 0 && !Holds(i);
                 if (_chips[i] != null)
                     _chips[i].IsVisible = _settings[i].Length > 0;
+                if (_expressions[i] != null)
+                    _expressions[i].IsVisible = Holds(i);
 
                 if (_marks[i] != null)
-                    _marks[i].Set(LookStates.Chosen, _settings[i].Length > 0);
+                    _marks[i].Set(LookStates.Chosen, _settings[i].Length > 0 || Holds(i));
                 Measure(i);
             }
         }
@@ -467,10 +613,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Moves the keyboard on to the next value asked for after the one holding it, and from the last finishes the form where it <see cref="FinishesOnEnter" />.</summary>
         void Enter()
         {
-            var at = Holding();
+            var at = Keyed();
             for (var next = at + 1; at >= 0 && next < _fields.Count; next++)
             {
-                if (!Asked(next) || _wanted[next].Fixed || _settings[next].Length > 0 || !Takes(next))
+                if (!Asked(next) || _wanted[next].Fixed || _settings[next].Length > 0 || Holds(next) || !Takes(next))
                     continue;
 
                 _seen[next] = true;
@@ -490,7 +636,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         }
 
         /// <summary>The value whose field holds the keyboard, or -1 where none does.</summary>
-        int Holding()
+        int Keyed()
         {
             var focused = _input?.Focused;
             for (var i = 0; focused != null && i < _fields.Count; i++)
@@ -616,16 +762,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             if (words != null && !string.IsNullOrEmpty(about))
                 words.Explain(about);
             else if (!string.IsNullOrEmpty(about))
-                element.Tip = CodexTip.For(element.Tip, about);
+                element.Tip = CodexTip.For(element.Tip, about, true);
 
             if (field is SliderField)
-                ((SliderField)field).Keyboard.Tip = CodexTip.For(((SliderField)field).Keyboard.Tip, _wanted[at].Takes(_language).Trim('(', ')'));
+                ((SliderField)field).Keyboard.Tip = CodexTip.For(((SliderField)field).Keyboard.Tip, _wanted[at].Takes(_language).Trim('(', ')'), true);
 
             if (label.Length > 0)
             {
                 var named = new Label { Style = Styles.ValueLabel, Text = label };
                 if (!string.IsNullOrEmpty(about))
-                    named.Tip = CodexTip.For(named.Tip, about);
+                    named.Tip = CodexTip.For(named.Tip, about, true);
 
                 Rows.Add(named, Sourceable(at, element), field is TypedField || field is LinesField || field is SliderField || _wanted[at].Stacked || IsLong(at, field) ? FormLabelPlacement.Above : FormLabelPlacement.Auto);
                 return;
@@ -649,12 +795,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             {
                 _rows.Add(field);
                 _chips.Add(null);
+                _expressions.Add(null);
                 _marks.Add(null);
                 return field;
             }
 
             var chip = new SettingChip { IsVisible = false };
-            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout) };
+            var expression = new Button { Style = Styles.HeldExpression, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
+            expression.Command = new RelayCommand(() => Expressing?.Invoke(at));
+            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
             mark.Command = new RelayCommand(() => Sourcing?.Invoke(at, mark));
 
             // The field, or the chip in its place, takes the room the mark leaves, as the field alone took the whole row.
@@ -662,37 +811,105 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 field.Placement = Flex.Grow;
 
             chip.Placement = Flex.Grow;
-            var row = new HStack { Base = { Spacing = Gaps.Parts }, Children = { field, chip, mark } };
+            expression.Placement = Flex.Grow;
+            var row = new HStack { Base = { Spacing = Gaps.Parts }, Children = { field, chip, expression, mark } };
             _rows.Add(row);
             _chips.Add(chip);
+            _expressions.Add(expression);
             _marks.Add(mark);
             return row;
         }
 
-        /// <summary>Has the setting <paramref name="setting" /> give the value at <paramref name="at" />, its default said as <paramref name="said" />, or the value its own again where <paramref name="setting" /> is empty.</summary>
+        /// <summary>
+        /// Has the setting <paramref name="setting" /> give the value at <paramref name="at" />, its default said as <paramref name="said" />, or
+        /// the value its own again where <paramref name="setting" /> is empty; either way no expression gives it any longer.
+        /// </summary>
         public void Choose(int at, string setting, string said)
         {
             if (at < 0 || at >= _settings.Count || _chips[at] == null)
                 return;
 
+            _held[at] = default(Literal);
             _settings[at] = setting ?? "";
             _chips[at].Setting = _settings[at];
             _chips[at].Default = string.IsNullOrEmpty(said) ? "" : Template.Fill(_language.ValueByDefault, "value", said);
             Changed();
         }
 
-        /// <summary>Has the value at <paramref name="at" /> hold the expression written <paramref name="written" />, which its field says and which passes as it stands.</summary>
-        /// <remarks>An expression is no value its field's editor takes, so it is held to nothing while the field still says it; typing over it makes it a value like any other.</remarks>
-        public void Hold(int at, string written)
+        /// <summary>
+        /// Has the value at <paramref name="at" /> hold <paramref name="expression" />, said as <paramref name="shown" />, which
+        /// passes as it stands: in the field's place where the value may come from elsewhere, and in its field otherwise.
+        /// </summary>
+        /// <remarks>
+        /// Standing in the field's place, it gives the value until a fixed value or a setting is chosen for it; said in the field, until
+        /// the field is typed over.
+        /// </remarks>
+        public void Hold(int at, Literal expression, string shown)
         {
-            if (at >= 0 && at < _held.Count)
-                _held[at] = written ?? "";
+            if (at < 0 || at >= _held.Count || !expression.IsExpression)
+                return;
+
+            _held[at] = expression;
+            _heldShown[at] = shown;
+            if (_expressions[at] != null)
+            {
+                _settings[at] = "";
+                _expressions[at].Text = shown;
+            }
+            else
+            {
+                _fields[at].Text = shown;
+            }
+
+            Changed();
         }
 
-        /// <summary>Whether the field at <paramref name="at" /> still says the expression it was given to hold.</summary>
+        /// <summary>The expression standing in the place of the field of the value at <paramref name="at" />, shown while it gives the value; null where the value may come from nowhere else.</summary>
+        public Button ExpressionAt(int at)
+        {
+            return at >= 0 && at < _expressions.Count ? _expressions[at] : null;
+        }
+
+        /// <summary>The expression that gives the value at <paramref name="at" />, or none.</summary>
+        public Literal HeldAt(int at)
+        {
+            return at >= 0 && at < _held.Count && Holds(at) ? _held[at] : default(Literal);
+        }
+
+        /// <summary>Has the value at <paramref name="at" /> be <paramref name="said" />, its own, as its field spells it.</summary>
+        public void Write(int at, string said)
+        {
+            if (at < 0 || at >= _fields.Count)
+                return;
+
+            Choose(at, "", "");
+            _fields[at].Text = said ?? "";
+            Changed();
+        }
+
+        /// <summary>What the value at <paramref name="at" /> is called beside its field, or empty where nothing is.</summary>
+        public string LabelOf(int at)
+        {
+            return at >= 0 && at < _wanted.Count ? Label(at) : "";
+        }
+
+        /// <summary>The expressions that give values, to read a line of their words back with.</summary>
+        public List<Literal> Holding()
+        {
+            var holding = new List<Literal>();
+            for (var i = 0; i < _held.Count; i++)
+            {
+                if (Holds(i))
+                    holding.Add(_held[i]);
+            }
+
+            return holding;
+        }
+
+        /// <summary>Whether an expression gives the value at <paramref name="at" />: standing in its field's place, or said in a field still saying it.</summary>
         bool Holds(int at)
         {
-            return _held[at].Length > 0 && _fields[at].Text == _held[at];
+            return _held[at].IsExpression && (_expressions[at] != null || _fields[at].Text == _heldShown[at]);
         }
 
         /// <summary>The mark choosing where the value at <paramref name="at" /> comes from, or null where it may come from nowhere else.</summary>

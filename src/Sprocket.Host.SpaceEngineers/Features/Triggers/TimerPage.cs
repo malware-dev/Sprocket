@@ -69,6 +69,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         }
 
         /// <inheritdoc />
+        /// <remarks>A rate given is handed on as Done would; none given has nothing to hand on.</remarks>
+        public override void StoreUnfinished()
+        {
+            if (CanPrimary)
+                Primary();
+        }
+
+        /// <inheritdoc />
         public override void Build()
         {
             if (_strip == null)

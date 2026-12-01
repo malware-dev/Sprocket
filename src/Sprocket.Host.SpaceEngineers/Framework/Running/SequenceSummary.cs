@@ -70,6 +70,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (Awaits(triggers[i]))
                     continue;
 
+                // A part not given yet is unfinished work, which never fires.
+                if (MissingParts.In(triggers[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, "");
+
                 // A signal part left unanswered is said by Empty; whether the slots it is given answer is the
                 // construct's to say below. One that names no part yet is somebody still building it.
                 var required = triggers[i] as SignalTrigger;
@@ -488,12 +492,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return unanswered;
             }
 
-            // A state starting at a setting may be read by any step, so its setting is owed by the first.
-            settings.Clear();
-            SettingMentions.Started(system, settings);
-            if (sequence.Steps.Count > 0)
+            // A state whose starting value is not given yet, or starts at a setting left unanswered, holds only the sequences that
+            // read it, at the first step or trigger that does.
+            foreach (var state in system.States)
             {
-                var unanswered = Unanswered(through, settings, 0);
+                var unstarted = state.Start.IsExpression && MissingParts.Holds(state.Start.Tree);
+                settings.Clear();
+                SettingMentions.Started(state, settings);
+                if (!unstarted && settings.Count == 0)
+                    continue;
+
+                var at = Reader(system, sequence, state.Name);
+                if (at == NoReader)
+                    continue;
+
+                if (unstarted)
+                    return new SequenceFault(SequenceProblem.Unstarted, at, BlockTrouble.None, state.Name);
+
+                var unanswered = Unanswered(through, settings, at);
                 if (unanswered.Exists)
                     return unanswered;
             }
@@ -517,6 +533,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             return SequenceFault.None;
+        }
+
+        // What Reader answers where nothing in the sequence reads the state.
+        const int NoReader = int.MinValue;
+
+        /// <summary>
+        /// Where <paramref name="sequence" /> first reads the state <paramref name="state" />: the step at that place, a trigger of
+        /// <paramref name="system" /> starting it as <see cref="SequenceFault.Trigger" />, or <see cref="NoReader" /> where nothing does.
+        /// </summary>
+        static int Reader(AutomationSystem system, Sequence sequence, string state)
+        {
+            foreach (var trigger in system.Triggers)
+            {
+                if (trigger.IsAbout(sequence) && StateMentions.Reads(trigger, state))
+                    return SequenceFault.Trigger;
+            }
+
+            for (var i = 0; i < sequence.Steps.Count; i++)
+            {
+                if (StateMentions.Reads(sequence.Steps[i], state))
+                    return i;
+            }
+
+            return NoReader;
         }
 
         /// <summary>
@@ -622,6 +662,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
+                // A part not given yet is unfinished work, which is never carried out.
+                if (MissingParts.In(sequence.Steps[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, i, BlockTrouble.None, "");
+
                 var test = TestOf(sequence.Steps[i]);
                 if (test != null)
                 {

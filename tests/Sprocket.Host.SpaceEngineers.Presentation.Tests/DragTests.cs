@@ -62,12 +62,12 @@ public class DragTests
 
         DragAfter(screen, from: 0, row: 2);
         var moved = Filled.With(editor.Texts.ChangeMoveStep, "number", "1", "now", "3", "place",
-            SequenceText.Called(editor.Texts, editor.Program.Sequences[0]), "thing", SentenceText.Short(close));
-        Assert.Equal(moved, editor.Screen.UndoText);
+            $"\"{SequenceText.Called(editor.Texts, editor.Program.Sequences[0])}\"", "thing", SentenceText.Short(close));
+        Assert.Equal(moved, NamedText.Plain(editor.Screen.UndoText));
 
         editor.Screen.Undo!.Execute();
         screen.Run(5);
-        Assert.Equal(moved, editor.Screen.RedoText);
+        Assert.Equal(moved, NamedText.Plain(editor.Screen.RedoText));
     }
 
     /// <summary>The step being carried is highlighted while it is held, and the highlight goes as it is dropped.</summary>
@@ -152,7 +152,7 @@ public class DragTests
         Assert.Equal("close, depressurize, open", Order(editor));
 
         // Three steps were added, so there is history - but the drag added nothing to it.
-        Assert.Contains(editor.Reads(2), editor.Screen.UndoText);
+        Assert.Contains(editor.Reads(2), NamedText.Plain(editor.Screen.UndoText));
     }
 
     /// <summary>

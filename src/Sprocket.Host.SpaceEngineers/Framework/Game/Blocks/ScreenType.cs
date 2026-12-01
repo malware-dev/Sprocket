@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Sandbox.Definitions;
 using Sandbox.Game.GameSystems.TextSurfaceScripts;
 using Sandbox.ModAPI;
@@ -351,11 +352,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             return at < 0 ? 1 : at;
         }
 
-        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show.</summary>
+        // What a screen shows, read into it to compare with what a step would write: one buffer, which reading reuses.
+        readonly StringBuilder _onScreen = new StringBuilder();
+
+        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show, where it does not show those words already.</summary>
         /// <remarks>A screen set to show nothing or an app keeps that.</remarks>
-        static void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
+        void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
         {
-            Surface(provider, shown.Which).WriteText(shown.Text);
+            var surface = Surface(provider, shown.Which);
+            _onScreen.Clear();
+            surface.ReadText(_onScreen);
+            if (!Says(_onScreen, shown.Text))
+                surface.WriteText(shown.Text);
+        }
+
+        /// <summary>Whether <paramref name="written" /> holds exactly <paramref name="text" />.</summary>
+        static bool Says(StringBuilder written, string text)
+        {
+            if (written.Length != text.Length)
+                return false;
+
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (written[i] != text[i])
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>Replaces the images a screen shows with the one a step chose, and has it show text and images.</summary>

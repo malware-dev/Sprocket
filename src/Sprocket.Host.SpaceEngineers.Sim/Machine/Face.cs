@@ -23,9 +23,18 @@ public sealed class Face
             .Does("WriteText", arguments =>
             {
                 Text = (string)arguments[0];
+                Writes++;
                 return true;
             })
             .Does("GetText", () => Text)
+            .Does("ReadText", arguments =>
+            {
+                var into = (StringBuilder)arguments[0];
+                if (!(bool)arguments[1])
+                    into.Clear();
+
+                into.Append(Text);
+            })
             .Does("ClearImagesFromSelection", _ => Images.Clear())
             .Does("AddImageToSelection", arguments => Images.Add((string)arguments[0]))
             .Gives("ContentType", () => Content)
@@ -82,6 +91,9 @@ public sealed class Face
 
     /// <summary>The text last written on it.</summary>
     public string Text { get; set; } = "";
+
+    /// <summary>How many times text has been written on it.</summary>
+    public int Writes { get; private set; }
 
     /// <summary>The images it shows, in turn, by the game's ids.</summary>
     public List<string> Images { get; } = [];
