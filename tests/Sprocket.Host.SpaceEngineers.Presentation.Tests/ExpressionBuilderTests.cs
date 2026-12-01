@@ -218,12 +218,12 @@ public class ExpressionBuilderTests
         var panel = Panel(screen);
         Drag(screen, panel.ShownFor(panel.Draft.Root)!, panel.AsideFor(0));
 
-        var unkept = PressableTipTests.MarksWithNoWords(panel)
-            .Where(e => e.Tip != null && e.Tip is not KeptTip)
+        var notEssential = PressableTipTests.MarksWithNoWords(panel)
+            .Where(e => e.Tip != null && e.Tip is not EssentialTip)
             .Select(e => e.GetType().Name + " \"" + e.Tip!.Text + "\"")
             .ToList();
 
-        Assert.True(unkept.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", unkept));
+        Assert.True(notEssential.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", notEssential));
     }
 
     // The text of the tip shown once the pointer has rested on the middle of element.

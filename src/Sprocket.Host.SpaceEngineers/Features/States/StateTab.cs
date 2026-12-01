@@ -207,7 +207,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             row.Unstarted = unstarted;
             row.Start.Command = _changes(CommandKind.ChangeStart, () => Starts(state));
             row.Start.Set(LookStates.Still, row.Start.Command == null);
-            row.Start.Tip = KeptTip.For(row.Start.Tip, editable ? null : locked);
+            row.Start.Tip = EssentialTip.For(row.Start.Tip, editable ? null : locked);
             row.NowLead = texts.StateNow;
             row.NowAbout = texts.Codex.StateNowAbout;
 

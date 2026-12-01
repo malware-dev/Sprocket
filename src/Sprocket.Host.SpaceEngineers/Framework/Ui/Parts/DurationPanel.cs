@@ -61,8 +61,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _spin = new SpinBox
             {
                 Style = Styles.Spin,
-                LessTip = KeptTip.For(null, texts.Codex.WaitShorter),
-                MoreTip = KeptTip.For(null, texts.Codex.WaitLonger)
+                LessTip = EssentialTip.For(null, texts.Codex.WaitShorter),
+                MoreTip = EssentialTip.For(null, texts.Codex.WaitLonger)
             };
             _box = _spin.Box;
             _box.Focusable = true;

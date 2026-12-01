@@ -94,12 +94,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (onConstruct)
             {
                 // A logic system on the construct shares as the editor shares it, through the library.
-                _share.Tip = KeptTip.For(_share.Tip, texts.Codex.ShareSystemTip);
+                _share.Tip = EssentialTip.For(_share.Tip, texts.Codex.ShareSystemTip);
                 _shareMenu.Offer = _editor.Holdings.Offering(system);
             }
             else if (shares)
             {
-                _share.Tip = KeptTip.For(_share.Tip, texts.Codex.ShareBlueprintTip);
+                _share.Tip = EssentialTip.For(_share.Tip, texts.Codex.ShareBlueprintTip);
                 var offer = new ShareOffer { FnName = () => volume.Name, FnText = () => volume.Text };
                 if (inWorld)
                 {

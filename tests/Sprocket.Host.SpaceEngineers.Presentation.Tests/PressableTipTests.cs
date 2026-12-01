@@ -28,7 +28,7 @@ public class PressableTipTests
     }
 
     /// <summary>
-    /// Everything shown that a press would run or a drag could end on, with only a mark and no words on it, carries a kept tip,
+    /// Everything shown that a press would run or a drag could end on, with only a mark and no words on it, carries an essential tip,
     /// on each screen of the reference suite: with tips off, nothing else would say what it does.
     /// </summary>
     [Theory]
@@ -37,12 +37,12 @@ public class PressableTipTests
     {
         var screen = Screen.Fresh(script.Length == 0 ? [] : script.Split(' '));
 
-        var unkept = MarksWithNoWords(screen.Scene.View)
-            .Where(e => e.Tip != null && e.Tip is not KeptTip)
+        var notEssential = MarksWithNoWords(screen.Scene.View)
+            .Where(e => e.Tip != null && e.Tip is not EssentialTip)
             .Select(e => e.GetType().Name + " \"" + e.Tip!.Text + "\"")
             .ToList();
 
-        Assert.True(unkept.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", unkept));
+        Assert.True(notEssential.Count == 0, "a mark with no words whose tip goes with tips off: " + string.Join(", ", notEssential));
     }
 
     /// <summary>What is shown within <paramref name="view" /> that a press would run or a drag could end on, with no words on it, only a mark.</summary>

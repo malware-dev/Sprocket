@@ -358,7 +358,7 @@ public class ConditionBuilderTests
 
         var box = panel.ShownFor(and)!;
         Assert.True(box.Is(LookStates.Warned));
-        Assert.IsType<KeptTip>(box.Tip);
+        Assert.IsType<EssentialTip>(box.Tip);
         Assert.False(panel.ShownFor(and.Parts[1])!.Is(LookStates.Warned));
         Assert.Equal(screen.Editor.Texts.Codex.ExpressionAlwaysAbout.Replace("{value}", "off"), TipOf(screen, box));
     }
@@ -377,7 +377,7 @@ public class ConditionBuilderTests
         Assert.False(panel.ShownFor(and)!.Is(LookStates.Warned));
         Assert.False(panel.ShownFor(and.Parts[0])!.Is(LookStates.Warned));
         Assert.True(on.Is(LookStates.Warned));
-        Assert.IsType<KeptTip>(on.Tip);
+        Assert.IsType<EssentialTip>(on.Tip);
         Assert.Equal(screen.Editor.Texts.Codex.ExpressionNoDifferenceAbout, TipOf(screen, on));
     }
 

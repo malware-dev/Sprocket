@@ -127,8 +127,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         public void Refuse(string why)
         {
             _box.Set(LookStates.Wrong, why != null);
-            _box.Tip = KeptTip.For(_box.Tip, why);
-            Tip = why == null ? null : KeptTip.For(Tip, why);
+            _box.Tip = EssentialTip.For(_box.Tip, why);
+            Tip = why == null ? null : EssentialTip.For(Tip, why);
         }
     }
 }

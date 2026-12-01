@@ -285,7 +285,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             _grip.CanDrag = can;
             _grip.Base.Color = can ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, about);
+            _grip.Tip = EssentialTip.For(_grip.Tip, about);
         }
 
         /// <inheritdoc />
@@ -386,7 +386,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                     : Mark == null ? Palette.Dim : Palette.Muted;
 
             _light.Tip = wrong
-                ? KeptTip.For(_light.Tip, texts.Codex.RowBroken)
+                ? EssentialTip.For(_light.Tip, texts.Codex.RowBroken)
                 : CodexTip.For(_light.Tip, JustRan ? texts.Codex.RowRan : texts.Codex.RowIdle, true);
 
             _status.Markdown = Status ?? "";
@@ -399,7 +399,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _run.Symbol = Running ? Symbols.Stop : Symbols.Play;
             _run.IsVisible = doing != null || runHeld && Runs != null;
             _runs.CanExecute = doing != null;
-            _run.Tip = KeptTip.For(_run.Tip, runHeld ? RunLocked : doing != null ? (Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts)) : null);
+            _run.Tip = EssentialTip.For(_run.Tip, runHeld ? RunLocked : doing != null ? (Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts)) : null);
 
             var saying = !string.IsNullOrEmpty(Problem);
 
@@ -425,19 +425,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _switch.OffText = texts.SwitchOff;
             _flips.CanExecute = switches && !held;
             _switch.Tip = switches && held
-                ? KeptTip.For(_switch.Tip, SwitchLocked)
+                ? EssentialTip.For(_switch.Tip, SwitchLocked)
                 : CodexTip.For(_switch.Tip, !switches ? null : SwitchAbout ?? Switching(texts, SwitchGovernsAll, SwitchIsOn), true);
 
             var locked = !string.IsNullOrEmpty(Locked);
             var copies = Copies != null;
             _duplicate.IsVisible = copies || locked && DuplicateText != null;
             _copies.CanExecute = copies;
-            _duplicate.Tip = KeptTip.For(_duplicate.Tip, copies ? DuplicateText : locked ? Locked : null);
+            _duplicate.Tip = EssentialTip.For(_duplicate.Tip, copies ? DuplicateText : locked ? Locked : null);
 
             var shares = Shares != null;
             _share.IsVisible = shares;
             _share.Command = Shares;
-            _share.Tip = KeptTip.For(_share.Tip, shares ? ShareAbout : null);
+            _share.Tip = EssentialTip.For(_share.Tip, shares ? ShareAbout : null);
 
             var offers = Offers != null;
             _button.IsVisible = offers;
@@ -451,7 +451,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _delete.IsVisible = bins || locked;
             _delete.Symbol = BinMark ?? Symbols.Delete;
             _bins.CanExecute = bins;
-            _delete.Tip = KeptTip.For(_delete.Tip, bins ? DeleteText : locked ? Locked : null);
+            _delete.Tip = EssentialTip.For(_delete.Tip, bins ? DeleteText : locked ? Locked : null);
         }
 
         static void Carry(ICommand command)

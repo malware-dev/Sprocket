@@ -247,7 +247,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             var shown = ShownFor(piece);
             shown.Set(LookStates.Warned, true);
-            shown.Tip = KeptTip.For(null, said);
+            shown.Tip = EssentialTip.For(null, said);
         }
 
         Element Shown(DraftPiece piece)
@@ -564,7 +564,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     {
                         Style = Styles.ExpressionHole,
                         Placement = FixedSize.Size(AsideWide, NodeHigh),
-                        Tip = KeptTip.For(null, texts.Codex.ExpressionAsideAbout),
+                        Tip = EssentialTip.For(null, texts.Codex.ExpressionAsideAbout),
                         Children = { new Glyph { Style = Styles.ExpressionAsideMark, Symbol = Symbols.SetAside, Placement = Flex.Grow, Align = Align.FillHeight } }
                     };
                     Target(empty, piece);

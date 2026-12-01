@@ -71,9 +71,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         {
             _narrow.Hint = texts.PickSearch;
             _kindNarrow.Hint = texts.PickSearch;
-            _narrowClear.Tip = KeptTip.For(_narrowClear.Tip, texts.Codex.PickClearTyped);
-            _kindNarrowClear.Tip = KeptTip.For(_kindNarrowClear.Tip, texts.Codex.PickClearTyped);
-            _kindClear.Tip = KeptTip.For(_kindClear.Tip, texts.Codex.PickEveryKind);
+            _narrowClear.Tip = EssentialTip.For(_narrowClear.Tip, texts.Codex.PickClearTyped);
+            _kindNarrowClear.Tip = EssentialTip.For(_kindNarrowClear.Tip, texts.Codex.PickClearTyped);
+            _kindClear.Tip = EssentialTip.For(_kindClear.Tip, texts.Codex.PickEveryKind);
             _showHidden = texts.Codex.PickShowHidden;
             _hideHidden = texts.Codex.PickHideHidden;
             ShowsHidden = ShowsHidden;
@@ -209,7 +209,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             set
             {
                 _hidden.Symbol = value ? Symbols.HiddenShown : Symbols.HiddenHidden;
-                _hidden.Tip = KeptTip.For(_hidden.Tip, value ? _hideHidden : _showHidden);
+                _hidden.Tip = EssentialTip.For(_hidden.Tip, value ? _hideHidden : _showHidden);
             }
         }
 

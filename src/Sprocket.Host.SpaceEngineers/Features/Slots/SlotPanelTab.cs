@@ -185,7 +185,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             optimize.IsVisible = _parts.Count > 0;
             optimize.Text = texts.SlotOptimize;
             optimize.Command = _changes(CommandKind.OptimizeSlots, () => _optimizing.Ask(_system));
-            optimize.Tip = editable ? CodexTip.For(optimize.Tip, texts.Codex.SlotOptimizeAbout, true) : KeptTip.For(optimize.Tip, locked);
+            optimize.Tip = editable ? CodexTip.For(optimize.Tip, texts.Codex.SlotOptimizeAbout, true) : EssentialTip.For(optimize.Tip, locked);
             _slotRows.Show(_slotKeys);
             if (shown == null)
                 return;
