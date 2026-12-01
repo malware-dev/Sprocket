@@ -9,6 +9,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Mods;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel.Input;
@@ -708,7 +709,7 @@ public class ModSupportTests
         for (var i = 0; i < 60; i++)
             sim.Tick();
 
-        task!.Fail(new SprocketFailure("lost_grip", "lost its grip on the ground"));
+        task!.Fail(new SprocketFailure("burned_out", "The light burned out."));
         for (var i = 0; i < 300; i++)
             sim.Tick();
 
@@ -716,7 +717,8 @@ public class ModSupportTests
         var sequence = sim.Unit.Program.Systems[0].Sequences[0];
         var fault = SequenceSummary.Fault(sim.Runner.Get(sequence));
         Assert.Equal(SequenceProblem.Failed, fault.Problem);
-        Assert.Equal("lost its grip on the ground", fault.Because.About);
+        Assert.Equal("The light burned out.", fault.Because.About);
+        Assert.Equal("Glow Light failed. The light burned out.", SequenceText.Problem(new Texts(), fault, sequence));
     }
 
     /// <summary>A task made by Until with a failure to look for fails in the mod's words once that failure is named, while a step waits on it.</summary>
@@ -728,7 +730,7 @@ public class ModSupportTests
         var after = 0;
         var lost = false;
         var sim = Waiting(rig, light, lights => lights.Awaitable("settle", _ => SprocketTask.Polled(() => false,
-            () => lost ? new SprocketFailure("lost_grip", "lost its grip on the ground") : null)), () => after++);
+            () => lost ? new SprocketFailure("burned_out", "The light burned out.") : null)), () => after++);
         for (var i = 0; i < 60; i++)
             sim.Tick();
         var runner = sim.Runner.Get(sim.Unit.Program.Systems[0].Sequences[0]);
@@ -741,7 +743,7 @@ public class ModSupportTests
         Assert.Equal(0, after);
         var fault = SequenceSummary.Fault(runner);
         Assert.Equal(SequenceProblem.Failed, fault.Problem);
-        Assert.Equal("lost its grip on the ground", fault.Because.About);
+        Assert.Equal("The light burned out.", fault.Because.About);
     }
 
     /// <summary>A task that fails is a failure the sequence's catch handles; one that completes passes the catch over.</summary>
@@ -759,7 +761,7 @@ public class ModSupportTests
             sim.Tick();
 
         if (fails)
-            task!.Fail(new SprocketFailure("lost_grip", "lost its grip on the ground"));
+            task!.Fail(new SprocketFailure("burned_out", "The light burned out."));
         else
             task!.Complete();
         for (var i = 0; i < 300; i++)
@@ -779,14 +781,15 @@ public class ModSupportTests
         for (var i = 0; i < 60; i++)
             sim.Tick();
 
-        task!.Conflicted(new SprocketFailure("overridden", "was told to rise by someone else"));
+        task!.Conflicted(new SprocketFailure("overridden", "Someone else switched the light."));
         for (var i = 0; i < 300; i++)
             sim.Tick();
 
         var fault = SequenceSummary.Fault(sim.Runner.Get(sim.Unit.Program.Systems[0].Sequences[0]));
         Assert.Equal(SequenceProblem.Conflicted, fault.Problem);
         Assert.True(fault.IsWarning);
-        Assert.Equal("was told to rise by someone else", fault.Because.About);
+        Assert.Equal("Someone else switched the light.", fault.Because.About);
+        Assert.Equal("Glow Light: Someone else switched the light.", SequenceText.Problem(new Texts(), fault, sim.Unit.Program.Systems[0].Sequences[0]));
     }
 
     /// <summary>A task that is stuck keeps the step waiting and says why in the mod's words; once moving again it completes as usual.</summary>
@@ -801,13 +804,14 @@ public class ModSupportTests
         for (var i = 0; i < 60; i++)
             sim.Tick();
 
-        task!.Stuck("can't find the ground");
+        task!.Stuck("The light is warming up.");
         for (var i = 0; i < 300; i++)
             sim.Tick();
         var sequence = sim.Unit.Program.Systems[0].Sequences[0];
         var fault = SequenceSummary.Fault(sim.Runner.Get(sequence));
         Assert.Equal(SequenceProblem.Stuck, fault.Problem);
-        Assert.Equal("can't find the ground", fault.Because.About);
+        Assert.Equal("The light is warming up.", fault.Because.About);
+        Assert.Equal("Glow Light: The light is warming up.", SequenceText.Problem(new Texts(), fault, sequence));
         Assert.Equal(0, after);
 
         task.Stuck(null);
@@ -1136,7 +1140,7 @@ public class ModSupportTests
         if (outcome == SprocketWire.Completed)
             task.Complete();
         else if (outcome == SprocketWire.Failed)
-            task.Fail(new SprocketFailure("lost_grip", "lost its grip on the ground"));
+            task.Fail(new SprocketFailure("burned_out", "The light burned out."));
         else
             task.Cancel();
         task.Complete();
@@ -1155,7 +1159,7 @@ public class ModSupportTests
         ((Action<Action<string, string, string>>)((ISprocketWired)task).Wire()[SprocketWire.Hear])((outcome, _, _) => heard = outcome);
         task.Cancelling += _ =>
         {
-            task.Conflicted(new SprocketFailure("switched_back", "was switched back"));
+            task.Conflicted(new SprocketFailure("switched_back", "Someone switched the light back."));
             task.Cancel();
         };
 
@@ -1169,7 +1173,7 @@ public class ModSupportTests
     [Fact]
     public void ATaskEndsOnceAndChains()
     {
-        var lost = new SprocketFailure("lost_grip", "lost its grip");
+        var lost = new SprocketFailure("burned_out", "The light burned out.");
         var first = new SprocketTask();
         var second = new SprocketTask();
         var chain = first.Then(() => second);
@@ -1193,7 +1197,153 @@ public class ModSupportTests
         alone.Fail(lost);
         alone.Complete();
         Assert.Equal(SprocketWire.Failed, alone.Outcome);
-        Assert.Equal("lost_grip", alone.Failure.Id);
+        Assert.Equal("burned_out", alone.Failure.Id);
+    }
+
+    /// <summary>A function giving back a word of the mod's type, or a length of time, is offered on its blocks as any other function is.</summary>
+    [Fact]
+    public void ChoiceAndDurationFunctionsAreOffered()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+        var sim = Simulation.On(rig);
+        Registered(sim.Kinds.Mods, true, api =>
+        {
+            var paces = api.DefineType<Pace>().Naming(Pace.Gentle, "gentle").Naming(Pace.Brisk, "brisk");
+            var glow = api.Block(Type(light));
+            glow.Choice("pace_at", paces, Option.Real("height").Unit("m"), (_, height) => height > 10 ? "brisk" : "gentle")
+                .Named("pace at", "How fast it moves at a height.");
+            glow.Duration("time_to", Option.Real("height").Unit("m"), (_, height) => TimeSpan.FromSeconds(height))
+                .Named("time to", "How long it takes to reach a height.");
+        });
+
+        sim.Editor.NewButtonSystem("Glow");
+        sim.Tick();
+        sim.Editor.PressAdd(SentenceText.IfWord);
+        sim.Editor.PressBlock("Glow Light");
+        sim.Tick();
+
+        Assert.Contains("pace at", sim.Editor.Members());
+        Assert.Contains("time to", sim.Editor.Members());
+    }
+
+    /// <summary>A task made of others hears its own stop as its parts do, so a stop handler the mod puts on it runs.</summary>
+    [Fact]
+    public void ACombinedTaskHearsItsOwnStop()
+    {
+        var first = new SprocketTask();
+        var chain = first.Then(() => new SprocketTask());
+        SprocketCancel? chainAsked = null;
+        SprocketCancel? partAsked = null;
+        chain.Cancelling += cancel => chainAsked = cancel;
+        first.Cancelling += cancel => partAsked = cancel;
+
+        ((Action<bool, string>)((ISprocketWired)chain).Wire()[SprocketWire.Cancel])(true, "Stopped");
+
+        Assert.Equal(SprocketCancelCause.Stopped, partAsked!.Cause);
+        Assert.Equal(SprocketCancelCause.Stopped, chainAsked!.Cause);
+    }
+
+    /// <summary>A task waiting on all of several ends as the first that fails, and asks the rest to stop, as one waiting on any does.</summary>
+    [Fact]
+    public void WaitingOnAllStopsTheRestWhenOneFails()
+    {
+        var lost = new SprocketFailure("burned_out", "The light burned out.");
+        var failing = new SprocketTask();
+        var running = new SprocketTask();
+        var all = SprocketTask.WhenAll(new[] { failing, running });
+        SprocketCancel? asked = null;
+        running.Cancelling += cancel => asked = cancel;
+
+        failing.Fail(lost);
+
+        Assert.Equal(SprocketWire.Failed, all.Outcome);
+        Assert.Equal("burned_out", all.Failure.Id);
+        Assert.Equal(SprocketCancelCause.OtherEnded, asked!.Cause);
+    }
+
+    /// <summary>A task waiting on any of several ends as the first to end, and asks the rest to stop because another ended first.</summary>
+    [Fact]
+    public void WaitingOnAnyStopsTheRestBecauseAnotherEnded()
+    {
+        var done = new SprocketTask();
+        var running = new SprocketTask();
+        var any = SprocketTask.WhenAny(new[] { done, running });
+        SprocketCancel? asked = null;
+        running.Cancelling += cancel => asked = cancel;
+
+        done.Complete();
+
+        Assert.Equal(SprocketWire.Completed, any.Outcome);
+        Assert.Equal(SprocketCancelCause.OtherEnded, asked!.Cause);
+    }
+
+    /// <summary>A cause Sprocket names that the wrapper does not know reaches the mod as unknown, and so do the wrapper's own causes sent as words.</summary>
+    [Theory]
+    [InlineData("Melted")]
+    [InlineData("OtherEnded")]
+    [InlineData("Unknown")]
+    public void ACauseTheWrapperDoesNotKnowIsUnknown(string word)
+    {
+        var task = new SprocketTask();
+        SprocketCancel? asked = null;
+        task.Cancelling += cancel => asked = cancel;
+
+        ((Action<bool, string>)((ISprocketWired)task).Wire()[SprocketWire.Cancel])(true, word);
+
+        Assert.Equal(SprocketCancelCause.Unknown, asked!.Cause);
+    }
+
+    /// <summary>A unit, a percentage or a range on an option that is no number throws as it is given.</summary>
+    [Fact]
+    public void AnOptionThatIsNoNumberTakesNoUnit()
+    {
+        Assert.Throws<InvalidOperationException>(() => Option.Text("label").Unit("m"));
+        Assert.Throws<InvalidOperationException>(() => Option.Flag("on").Percent());
+        Assert.Throws<InvalidOperationException>(() => Option.Duration("wait").Range(0, 1));
+        Option.Integer("count").Unit("pcs").Range(0, 10);
+    }
+
+    /// <summary>A mistake in what a mod describes refuses its registration, in words saying what is wrong.</summary>
+    [Fact]
+    public void ABuildersMistakesAreRefusedInWords()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+
+        Assert.Contains("number", Registered(new ModMembers(), true, api =>
+            api.Block(Type(light)).Flag("lit", _ => true).Named("lit", "Lit.").Reading("lit", "dark").Unit("m")).Refusal);
+        _cleared = false;
+        Assert.Contains("Type id", Registered(new ModMembers(), true, api => api.Type("sprocket.")).Refusal);
+        _cleared = false;
+        Assert.Contains("Type id", Registered(new ModMembers(), true, api => api.Type("sprocket.Door Status")).Refusal);
+        _cleared = false;
+        Assert.Contains("0 words", Registered(new ModMembers(), true, api => api.DefineType<Pace>("pace", null!)).Refusal);
+    }
+
+    /// <summary>A registration Sprocket refused and later takes no longer says it was refused.</summary>
+    [Fact]
+    public void ARegistrationTakenLaterHasNoRefusal()
+    {
+        var members = new ModMembers();
+        var first = Registered(members, true, delegate { });
+        var second = Registered(members, true, delegate { }, "Copycat");
+        Assert.NotNull(second.Refusal);
+
+        var was = MyAPIGateway.Utilities;
+        MyAPIGateway.Utilities = Relay();
+        try
+        {
+            first.Dispose();
+            new ModSupportHost(members, _ => null, new Rota()).Start();
+        }
+        finally
+        {
+            MyAPIGateway.Utilities = was;
+        }
+
+        Assert.True(second.IsRegistered, second.Refusal);
+        Assert.Null(second.Refusal);
     }
 
     /// <summary>The test mod's paces, a type of its own.</summary>

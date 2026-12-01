@@ -334,6 +334,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             });
         }
 
+        /// <summary>A function of a <typeparamref name="T" /> giving back a length of time, with options read into a <typeparamref name="TOptions" />.</summary>
+        public static OwnValue Length<T, TOptions>(Func<IList<Literal>, TOptions> options, Func<T, TOptions, Duration> length)
+            where T : class
+        {
+            return new TypedOwnValue<T, TOptions>(ValueKind.Duration, None, false, options,
+                (block, given, seen) => Literal.Of(length(block, given)));
+        }
+
         /// <summary>A function of a <typeparamref name="T" /> giving back a flag, with options read into a <typeparamref name="TOptions" />.</summary>
         public static OwnValue Flag<T, TOptions>(Func<IList<Literal>, TOptions> options, Func<T, TOptions, bool> flag)
             where T : class

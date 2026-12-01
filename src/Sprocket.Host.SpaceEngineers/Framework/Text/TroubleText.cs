@@ -47,17 +47,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 case Cause.DoorToldToClose: return texts.TroubleDoorToldToClose;
                 case Cause.WheelNoWheel: return texts.TroubleWheelNoWheel;
                 case Cause.ModStuck:
-                case Cause.ModConflicted: return trouble.About ?? "";
-                case Cause.ModFailed: return Template.Fill(texts.TroubleModFailed, "reason", trouble.About ?? "");
+                case Cause.ModConflicted:
+                case Cause.ModFailed: return trouble.About ?? "";
                 default: return "";
             }
         }
 
         /// <summary>The words for <paramref name="trouble" /> as a sentence about <paramref name="block" />, by its name, or the words alone where no block is named.</summary>
+        /// <remarks>A mod's words are its own whole sentence, shown as written after the block's name.</remarks>
         public static string Of(Texts texts, BlockTrouble trouble, string block)
         {
             var words = Of(texts, trouble);
-            return string.IsNullOrEmpty(block) || words.Length == 0 ? words : Template.Fill(Template.Fill(texts.ProblemBlockTrouble, "block", block), "trouble", words);
+            if (string.IsNullOrEmpty(block) || words.Length == 0)
+                return words;
+
+            if (IsMods(trouble.Cause))
+                return Template.Fill(Template.Fill(trouble.Cause == Cause.ModFailed ? texts.ProblemModFailed : texts.ProblemModSaid, "block", block), "said", words);
+
+            return Template.Fill(Template.Fill(texts.ProblemBlockTrouble, "block", block), "trouble", words);
+        }
+
+        /// <summary>Whether <paramref name="cause" /> is a mod's, whose words are its own whole sentence.</summary>
+        static bool IsMods(Cause cause)
+        {
+            return cause == Cause.ModFailed || cause == Cause.ModStuck || cause == Cause.ModConflicted;
         }
 
         /// <summary>The words for <paramref name="status" /> in <paramref name="texts" />, or empty where there is nothing to say.</summary>

@@ -6,9 +6,9 @@ source when a world loads, as C# 6 under a whitelist. Everything else here is or
 
 ## Setup
 
-- Windows, Space Engineers and the .NET SDK. Lumel, the UI framework, and the network mixin are source packages from
-  the public malforge feed. A restore that fails on a `Mal.*` package means the machine lacks the feed; CONTRIBUTING.md
-  has the one-time setup.
+- Windows, Space Engineers and the .NET SDK. Lumel, the UI framework, the network mixin and mod support are source
+  packages from the public malforge feed. A restore that fails on a `Mal.*` package means the machine lacks the feed;
+  CONTRIBUTING.md has the one-time setup.
 - The simulator draws with the font mods Sprocket requires, read from Steam's Workshop folder. Without them it stops
   and says so: load a world with Sprocket in the game once, which downloads them.
 - An `mdk.local.ini` beside a project (gitignored) names the game's `binarypath=` and, for the mod, where it deploys
@@ -112,8 +112,8 @@ profile restyles every file.
 
 ## Lumel
 
-- Lumel, the UI framework, and `Mal.MdkModMixin.Network` are packages. Their code is not in this repository and is not
-  changed here.
+- Lumel, the UI framework, `Mal.MdkModMixin.Network` and `Mal.MdkModMixin.SprocketModSupport`, what another mod uses
+  to give its blocks members in Sprocket, are packages. Their code is not in this repository and is not changed here.
 - A control, layout or drawing primitive with nothing of Sprocket in it belongs in Lumel, with its colors and sizes as
   properties. A common control Lumel lacks is requested in an issue on Lumel's repository, never built here.
 

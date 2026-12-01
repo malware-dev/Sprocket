@@ -10,7 +10,7 @@
 
 ## The malforge package feed
 
-The mixin packages, `Mal.MdkModMixin.Network` and Lumel, the user interface framework (`Mal.MdkModMixin.Lumel` and
+The mixin packages, `Mal.MdkModMixin.Network`, `Mal.MdkModMixin.SprocketModSupport` and Lumel, the user interface framework (`Mal.MdkModMixin.Lumel` and
 `Mal.MdkModMixin.Lumel.Sim`), come from malforge's feed on GitHub, which asks for a GitHub
 login. A machine is set up for it once, as
 [Setting Up GitHub Packages as a NuGet Source](https://github.com/malforge/mdk2-packages/blob/main/docs/Setting-Up-GitHub-Packages.md)

@@ -141,12 +141,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
         /// <summary>A field called <paramref name="name" /> choosing a word of the type <paramref name="option" /> names, said as players read it.</summary>
         static Field Choosing(string name, Dictionary<string, object> option, ModMembers members)
         {
-            ModRegistration from;
-            var type = members.FindType(ModWire.Part<string>(option, SprocketWire.Of), out from);
+            string[] words;
+            var type = members.FindType(ModWire.Part<string>(option, SprocketWire.Of), out words);
             if (type == null)
                 return Field.Called(name);
 
-            var words = from != null ? from.WordNames(type) : type.Choices;
             var means = new string[type.Choices.Length];
             for (var i = 0; i < means.Length; i++)
                 means[i] = Literal.Name(type.Choices[i]).Said;
