@@ -76,7 +76,7 @@ public class PowerTests
         row.Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options).Opens!.Execute();
         screen.Run(1);
 
-        Assert.Equal(new[] { "wait", "move on", screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "wait", "move on", screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueState, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
     }
 
     /// <summary>

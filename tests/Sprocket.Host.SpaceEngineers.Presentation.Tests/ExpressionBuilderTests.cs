@@ -89,6 +89,30 @@ public class ExpressionBuilderTests
         Assert.Equal(Template.Fill(screen.Editor.Texts.ExpressionNow, "value", "5"), panel.Now);
     }
 
+    /// <summary>A state dropped in a place offers a new state of each kind that fits there, and the state made goes in the place.</summary>
+    [Fact]
+    public void AStateDroppedOffersANewOneOfAKindThatFits()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var system = screen.Editor.Program.Systems[0];
+        var states = system.States.Count;
+
+        Drag(screen, panel.Tray.PieceFor(ValueSource.State), panel.ShownFor(panel.Draft.Root)!);
+        var kinds = screen.Editor.Screen.Answers.Single(answer => answer.Text == screen.Editor.Texts.ValueNewState).Within;
+        Assert.Equal(new[] { screen.Editor.Texts.SettingKindInteger, screen.Editor.Texts.SettingKindReal }, kinds.Select(answer => answer.Text).ToArray());
+        screen.Editor.PressAnswer(screen.Editor.Texts.SettingKindInteger);
+        screen.Run(2);
+        var asked = Assert.IsType<ValuesQuestion>(screen.Editor.Panels.Topmost());
+        asked.Done();
+        screen.Run(3);
+
+        Assert.Equal(states + 1, system.States.Count);
+        var made = system.States[system.States.Count - 1];
+        Assert.Equal("integer", made.Type);
+        Assert.Equal(made.Name, Assert.IsType<StateOperand>(Assert.IsType<DraftValue>(panel.Draft.Root).Atom).Name);
+    }
+
     /// <summary>The question a source dropped in a place asks, which value or which blocks, hangs under that place, not under the tray it was taken from.</summary>
     [Theory]
     [InlineData(ValueSource.Setting)]

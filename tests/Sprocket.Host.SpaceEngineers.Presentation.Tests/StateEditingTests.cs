@@ -121,10 +121,10 @@ public class StateEditingTests
         screen.Run(1);
         var answer = editor.Screen.Answers.Single(state => state.Text == editor.Texts.ValueState);
         Assert.Contains(editor.Texts.ValueExpression, editor.Answers());
-        Assert.Equal(new[] { "there" }, answer.Within.Select(state => state.Text).ToArray());
+        Assert.Equal(new[] { "there", "", editor.Texts.ValueNewState }, answer.Within.Select(state => state.Text).ToArray());
     }
 
-    /// <summary>A state of choices no other state shares its type with offers no other state under its mark in the selector.</summary>
+    /// <summary>A state of choices no other state shares its type with offers under its mark in the selector no other state, only a new one.</summary>
     [Fact]
     public void AStateOfChoicesAloneInItsTypeOffersNoOtherState()
     {
@@ -137,7 +137,8 @@ public class StateEditingTests
         var form = Page(screen).Form;
         form.MarkOf(form.Count - 1)!.Command!.Execute();
         screen.Run(1);
-        Assert.DoesNotContain(editor.Texts.ValueState, editor.Answers());
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        Assert.Equal(new[] { editor.Texts.ValueNewState }, states.Select(answer => answer.Text).ToArray());
     }
 
     /// <summary>
@@ -228,7 +229,7 @@ public class StateEditingTests
 
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
         Assert.Equal(new[] { "there" }, states.Select(answer => answer.Text).ToArray());
         Assert.Equal(Symbols.State, states[0].Mark);
         states[0].Command!.Execute();
@@ -471,7 +472,7 @@ public class StateEditingTests
         screen.Run(1);
         Assert.Equal("there", editor.Screen.Default!.Text);
         Assert.Equal(Symbols.State, editor.Screen.Default!.Mark);
-        Assert.Contains(editor.Screen.Default, editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within);
+        Assert.Contains(editor.Screen.Default, editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList());
 
         editor.PressAnswer("inside");
         screen.Run(1);
@@ -553,7 +554,7 @@ public class StateEditingTests
         HoldsState(giving, "limit");
     }
 
-    /// <summary>A flag no other state holds the like of is offered on, off and a new setting, and no other state's value.</summary>
+    /// <summary>A flag no other state holds the like of is offered on, off, a setting, a new state and an expression, and no other state's value.</summary>
     [Fact]
     public void AFlagsMenuOffersNoOtherStatesValue()
     {
@@ -562,7 +563,9 @@ public class StateEditingTests
 
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "on", "off", editor.Texts.ValueSetting, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "on", "off", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        Assert.Equal(new[] { editor.Texts.ValueNewState }, states.Select(answer => answer.Text).ToArray());
     }
 
     /// <summary>The value an if on a state checks is chosen from a menu under it, as one edit.</summary>
@@ -1103,7 +1106,7 @@ public class StateEditingTests
         screen.Run(1);
         Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
 
-        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Single();
+        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single();
         Assert.Equal("inside", state.Text);
         Assert.Equal(Symbols.State, state.Mark);
         state.Command!.Execute();

@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Selector;
+using Sprocket.Host.SpaceEngineers.Features.States;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
@@ -33,6 +34,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         readonly NamedPart _target;
         readonly State _made;
         readonly ExpressionDraft _draft;
+
+        // The panel a state or setting made for a place on the board is asked in, while it is open.
+        ValuesQuestion _making;
 
         // Whether the value is a condition tested, and whether it is a flag set rather than tested, which takes one value alone.
         readonly bool _tests;
@@ -119,6 +123,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             _asideHeading.Text = texts.ExpressionAside;
             _optimize.Tip = CodexTip.For(null, texts.Codex.ExpressionOptimizeAbout, true);
             _tray.Show(texts);
+            _making?.Hang();
             Reckon();
         }
 
@@ -702,8 +707,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
             switch (carried.Source)
             {
-                case ValueSource.Setting: return Fitting(ExpressionOffers.Settings(_system, KindClass.Any, types), hole, Setting).Count > 0;
-                case ValueSource.State: return Fitting(ExpressionOffers.States(_system, KindClass.Any, types, _made), hole, State).Count > 0;
+                case ValueSource.Setting: return Fitting(ExpressionOffers.Settings(_system, KindClass.Any, types), hole, Setting).Count > 0 || _system.IsBlueprint && Makes(hole, wanted, types);
+                case ValueSource.State: return Fitting(ExpressionOffers.States(_system, KindClass.Any, types, _made), hole, State).Count > 0 || Makes(hole, wanted, types);
                 case ValueSource.Typed: return Suits(hole, _draft.TriedFill(hole, Fixed(carried.Typed)), wanted, types);
                 default: return true;
             }
@@ -798,6 +803,61 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     if (chosen != now)
                         _draft.Replace(place, Compared(place, value(chosen)));
                 }, chosen == now);
+            }
+
+            New(place, shown, setting, types);
+        }
+
+        // Whether a value of some kind fits hole, so a state or setting made there can go in it.
+        bool Makes(DraftHole hole, KindClass wanted, ITypeScope types)
+        {
+            foreach (var kind in new[] { KindClass.Flag, KindClass.Number, KindClass.Text, KindClass.Duration })
+            {
+                if (Suits(hole, _draft.TriedFill(hole, Fixed(kind)), wanted, types))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // Adds to the menu standing under shown a way to make a new state, or a setting where setting says so and the logic system
+        // is a blueprint, of each kind that fits place, which goes there once it is made.
+        void New(DraftPiece place, Element shown, bool setting, ITypeScope types)
+        {
+            if (setting && !_system.IsBlueprint)
+                return;
+
+            var texts = _editor.Texts;
+            var wanted = DraftKinds.Wanted(_wanted);
+            var kinds = new List<string>();
+            if (Suits(place, _draft.TriedReplace(place, Fixed(KindClass.Flag)), wanted, types))
+                kinds.Add("flag");
+            if (Suits(place, _draft.TriedReplace(place, Fixed(KindClass.Number)), wanted, types))
+            {
+                kinds.Add("integer");
+                kinds.Add("real");
+            }
+
+            if (Suits(place, _draft.TriedReplace(place, Fixed(KindClass.Text)), wanted, types))
+                kinds.Add("text");
+            if (Suits(place, _draft.TriedReplace(place, Fixed(KindClass.Duration)), wanted, types))
+                kinds.Add("duration");
+            if (kinds.Count == 0)
+                return;
+
+            var opening = _editor.AnswerOpening(setting ? texts.ValueNewSetting : texts.ValueNewState);
+            foreach (var kind in kinds)
+            {
+                var made = kind;
+                Func<Element> mark = () => shown;
+                Action closed = () => _making = null;
+                var start = made == "flag" ? Literal.Of(false) : StateValueQuestion.Initial(made);
+                _editor.Answer(opening, StateValueQuestion.Holding(texts, made == "flag" ? "" : made), delegate
+                {
+                    _making = setting
+                        ? SettingSources.New(_editor, _system, made, start, mark, name => _draft.Replace(place, Compared(place, Setting(name))), closed)
+                        : SettingSources.NewState(_editor, _system, made, start, mark, name => _draft.Replace(place, Compared(place, State(name))), closed);
+                }, false);
             }
         }
 

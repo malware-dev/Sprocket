@@ -455,7 +455,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                     made => _form.Choose(at, made, SettingSources.Default(Editor, _system, made)), () => _makingSetting = null),
                 () => SettingSources.Build(Editor, _system, _form, at, type, made: Unmade(state)), _form.HeldAt(at).IsExpression,
                 StateValueQuestion.Others(_system, state), SettingSources.Taken(_form.HeldAt(at)),
-                name => SettingSources.Put(Editor, _system, _form, at, StateValueQuestion.Of(name)));
+                name => SettingSources.Put(Editor, _system, _form, at, StateValueQuestion.Of(name)),
+                () => _makingSetting = SettingSources.NewState(Editor, _system, type, start, () => mark,
+                    name => SettingSources.Put(Editor, _system, _form, at, StateValueQuestion.Of(name)), () => _makingSetting = null));
         }
 
         /// <summary><paramref name="state" /> where it is being made here and the system does not have it yet, or null.</summary>

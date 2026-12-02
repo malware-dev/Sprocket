@@ -24,6 +24,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>How thick the dotted line under a term is.</summary>
         public const float TermLine = 2f;
 
+        /// <summary>The room after the words of a name that can be renamed in place, before its pencil.</summary>
+        public const float NameTrail = 8f;
+
         /// <summary>How many ticks a tip stays open while the pointer crosses from what it explains onto it.</summary>
         public const int TipGrace = 15;
 
@@ -222,7 +225,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A name in a heading, spaced as its box is so the box takes its place without moving it; in italics where it is set apart.</summary>
         public static readonly IStyle<Label> TitleName = new LabelStyle(Title)
         {
-            Base = { Padding = new Thickness(0f, 4f, 8f, 4f) },
+            Base = { Padding = new Thickness(0f, 4f, NameTrail, 4f) },
             [LookStates.Emphasized] = { Font = TextSizes.Italic }
         };
 
@@ -263,7 +266,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A name in a row that can be renamed in place, spaced as its box is so the box takes its place without moving it; in italics where it is set apart.</summary>
         public static readonly IStyle<Label> PlateName = new LabelStyle(Name)
         {
-            Base = { Padding = new Thickness(8f, 4f) },
+            Base = { Padding = new Thickness(8f, 4f, NameTrail, 4f) },
             [LookStates.Emphasized] = { Font = TextSizes.Italic }
         };
 
@@ -288,7 +291,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// </summary>
         public static readonly IStyle<SlotChip> PlateChip = new SlotStyle
         {
-            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, WordsPadding = new Thickness(8f, 4f), HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click },
+            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, WordsPadding = new Thickness(8f, 4f, NameTrail, 4f), HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click },
             PointerOver = { Background = Palette.Panel },
             [State.FocusVisible] = { Background = Palette.Panel }
         };
@@ -305,10 +308,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [State.FocusVisible] = { Background = Palette.PanelHot, Border = Palette.ControlEdgeHot }
         };
 
-        /// <summary>The pencil beside a name that can be renamed, whose color the view sets while the name is typed.</summary>
+        /// <summary>The pencil beside a name that can be renamed, whose size its name sets and whose color the view sets while the name is typed.</summary>
         public static readonly IStyle<Glyph> Pen = new GlyphStyle
         {
-            Base = { Font = Symbols.Font, FontSize = TextSizes.Small, Tint = Palette.Faint }
+            Base = { Font = Symbols.Font, Tint = Palette.Faint }
         };
 
         /// <summary>The arrow between two parts of a heading.</summary>
@@ -356,7 +359,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A category's name on the installation panel, renamed in place: a section's name a size down, with room after it before the pencil that renames it.</summary>
         public static readonly IStyle<SlotChip> CategoryChip = new SlotStyle(PlateChip)
         {
-            Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, 8f, 0f) }
+            Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, NameTrail, 0f) }
         };
 
         /// <summary>A category's name on the installation panel where a press opens its panel: a section's name a size down, drawn as the game's button around its words.</summary>
@@ -374,7 +377,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A chosen row's name, renamed in place: the face and size of the row's name, its words where the name's stood.</summary>
         public static readonly IStyle<SlotChip> RowNameChip = new SlotStyle(PlateChip)
         {
-            Base = { WordsPadding = new Thickness(0f, 4f, 8f, 4f) }
+            Base = { WordsPadding = new Thickness(0f, 4f, NameTrail, 4f) }
         };
 
         /// <summary>A chosen inner row's name, renamed in place: the face and size of an inner row's name, its words where the name's stood.</summary>

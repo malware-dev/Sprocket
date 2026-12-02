@@ -186,7 +186,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             public void Say(IList<Mention> pieces)
             {
                 _sample.Restyle();
-                Words.Dress(_sample.Font, _sample.FontSize, _sample.Color, null);
+                var room = _sample.Padding;
+                Words.Dress(_sample.Font, _sample.FontSize, _sample.Color, new Thickness(0f, room.Top, 0f, room.Bottom));
                 Words.Say(pieces);
             }
         }

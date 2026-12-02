@@ -123,7 +123,7 @@ public class AbortEditorTests
         sim.Tick();
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
-        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
         Assert.Equal(new[] { "Why", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
 
         sim.Editor.PressAnswer("Why");

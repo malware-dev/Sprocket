@@ -22,6 +22,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _title = title;
             CreateView();
             _rename = new InPlaceRename(this, _name, _box, _pen);
+            _rename.SizePen(_title ? TextSizes.Title : TextSizes.Body);
         }
 
         /// <summary>The words the plate shows while the name is not being typed.</summary>

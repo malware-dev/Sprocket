@@ -212,6 +212,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             base.Apply(look);
             _pieces.Dress(Font, FontSize, Color, ((SlotChipLook)look).WordsPadding);
+            _rename?.SizePen(FontSize);
         }
 
         /// <summary>Makes the box the name is typed in and the pencil, after the words, where they are not made yet.</summary>
@@ -229,10 +230,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 {
                     _pieces,
                     new TextBox { Style = _boxStyle, IsVisible = false, MaxLength = NamePlate.NameLongest }.As(out _box),
-                    new Glyph { Symbol = Symbols.Pencil, Style = Styles.Pen, IsVisible = false, Align = Align.Center, Placement = FixedSize.Size(24f, 24f) }.As(out pen)
+                    new Glyph { Symbol = Symbols.Pencil, Style = Styles.Pen, IsVisible = false, Align = Align.Center }.As(out pen)
                 }
             };
             _rename = new InPlaceRename(this, _pieces, _box, pen) { About = _about };
+            _rename.SizePen(FontSize);
         }
     }
 }

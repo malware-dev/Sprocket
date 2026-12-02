@@ -1285,6 +1285,9 @@
   <data name="Sprocket.Value.NewSetting" xml:space="preserve">
     <value>Ny innstilling…</value>
   </data>
+  <data name="Sprocket.Value.NewState" xml:space="preserve">
+    <value>Ny tilstand…</value>
+  </data>
   <data name="Sprocket.Value.ByDefault" xml:space="preserve">
     <value>{value} som standard</value>
   </data>

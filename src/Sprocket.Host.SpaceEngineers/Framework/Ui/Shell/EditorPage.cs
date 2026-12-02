@@ -112,6 +112,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>The settings made on this page, which has no history of its own, that its logic system is given with the change its Done makes.</summary>
         public List<Part> SettingsMade { get; } = new List<Part>();
 
+        /// <summary>The states made on this page, which has no history of its own, that its logic system is given with the change its Done makes.</summary>
+        public List<State> StatesMade { get; } = new List<State>();
+
         /// <summary>Whether the page was opened on something made as it opened, which is taken back if left untouched.</summary>
         public bool IsMade { get; private set; }
 

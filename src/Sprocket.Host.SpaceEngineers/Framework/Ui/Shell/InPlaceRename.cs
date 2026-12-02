@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Lumel;
 using Lumel.Images;
+using Lumel.Layout;
 using Lumel.Text;
 using Lumel.Input;
 
@@ -45,6 +46,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             get { return _pen.IsVisible; }
             set { _pen.IsVisible = value; }
+        }
+
+        /// <summary>Sizes the pencil, and the room before it, to a name drawn at <paramref name="nameSize" />, in the same proportion for every name.</summary>
+        /// <remarks>The name's words end with <see cref="Styles.NameTrail" /> of room, which the room before the pencil includes.</remarks>
+        public void SizePen(float nameSize)
+        {
+            var pen = nameSize * TextSizes.PenToName;
+            var before = nameSize * TextSizes.PenGapToName - Styles.NameTrail;
+            var lift = _pen.Base.Padding ?? new Thickness(0f);
+            _pen.Base.FontSize = pen;
+            _pen.Base.Padding = new Thickness(before, lift.Top, 0f, lift.Bottom);
+            _pen.Placement = FixedSize.Size(before + pen, nameSize);
         }
 
         /// <summary>What the element is and what pressing it does, its tip while no name is being typed, in markdown-lite; null for nothing.</summary>

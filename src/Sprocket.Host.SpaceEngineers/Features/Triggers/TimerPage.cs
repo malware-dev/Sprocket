@@ -105,7 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
                 _rates = new StageColumn(_strip.Width, false, null, Editor.Texts);
                 _rates.Title = Editor.Texts.PickHowOften;
-                _rate = new DurationPanel(Editor.Texts, Editor.Input, _start) { Cautions = true, Sourced = _system != null && _system.IsBlueprint };
+                _rate = new DurationPanel(Editor.Texts, Editor.Input, _start) { Cautions = true, Sourced = _system != null };
                 _rate.Switched += Editor.Prefer;
                 _rate.Sourcing += Source;
                 _rate.Expressing += () => Build(_rate.Held);
@@ -160,7 +160,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 () => _making = SettingSources.New(Editor, _system, "duration", Literal.Of(_rate.Length ?? _start), () => mark,
                     made => _rate.Choose(made, SettingSources.Default(Editor, _system, made)), () => _making = null),
                 () => Build(_rate.Setting.Length != 0 ? Literal.Setting(_rate.Setting) : Literal.Of(_rate.Length ?? _start)), _rate.Held.IsExpression,
-                SettingSources.Holding(_system, "duration"), SettingSources.Taken(_rate.Held), state => Hold(Literal.Worked(new StateOperand(state))));
+                SettingSources.Holding(_system, "duration"), SettingSources.Taken(_rate.Held), state => Hold(Literal.Worked(new StateOperand(state))),
+                () => _making = SettingSources.NewState(Editor, _system, "duration", Literal.Of(_rate.Length ?? _start), () => mark,
+                    state => Hold(Literal.Worked(new StateOperand(state))), () => _making = null));
         }
 
         /// <summary>Opens the page the rate is built on as an expression, from <paramref name="start" />, and has the rate be what it is done with.</summary>

@@ -74,7 +74,7 @@ public class ValueSourceTests
 
         giving.Form.MarkOf(0)!.Command!.Execute();
         screen.Run(1);
-        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Select(answer => answer.Text).ToList();
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Select(answer => answer.Text).ToList();
         Assert.Contains("count", states);
         Assert.DoesNotContain("pause", states);
     }
@@ -237,7 +237,7 @@ public class ValueSourceTests
         field.Edits = Framework.Ui.Fields.FieldEditor.Chosen;
         var given = new List<Literal>();
         Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, () => null!, _ => { }, given.Add, _ => { }));
-        Assert.Equal(new[] { "on", "off", texts.ValueSetting, texts.ValueExpression }, editor.Answers().ToArray());
+        Assert.Equal(new[] { "on", "off", texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
         editor.PressAnswer("Armed");
         Assert.Equal(Literal.Setting("Armed"), Assert.Single(given));
 
@@ -300,7 +300,7 @@ public class ValueSourceTests
         Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark.Command!.Execute();
         screen.Run(1);
 
-        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
         Assert.Equal(new[] { "pause", "rest" }, states.Select(answer => answer.Text).ToArray());
         states[0].Command!.Execute();
         screen.Run(2);
@@ -308,6 +308,123 @@ public class ValueSourceTests
         Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(Assert.Single(sequence.Steps)).Expression).Name);
         var read = Reread(screen, "wait pause\n");
         Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(read.Systems[0].Sequences[0].Steps[0]).Expression).Name);
+    }
+
+    /// <summary>A wait in a logic system that is not a blueprint lasts as long as a state too, its mark offering the states but no setting.</summary>
+    [Fact]
+    public void AWaitInAPlainSystemLastsAsLongAsAState()
+    {
+        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 6\n\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock {\n"
+            + "    let pause = 2s\n\n    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        editor.Program.Systems[0].IsBlueprint = false;
+        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+        var mark = Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark;
+        Assert.True(mark.IsVisible);
+        mark.Command!.Execute();
+        screen.Run(1);
+
+        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.Text == editor.Texts.ValueSetting);
+        Assert.Contains(editor.Screen.Answers, answer => answer.Text == editor.Texts.ValueExpression);
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
+        states.Single(answer => answer.Text == "pause").Command!.Execute();
+        screen.Run(2);
+
+        Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(Assert.Single(sequence.Steps)).Expression).Name);
+    }
+
+    /// <summary>A wait in a logic system with no state holding a length still offers a state, a new one, made at once and read by the wait.</summary>
+    [Fact]
+    public void AWaitMakesANewStateWhereNoneHoldsALength()
+    {
+        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 6\n\nsystem blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
+            + "    let ready = off\n\n    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        var system = sequence.System;
+        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+        Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark.Command!.Execute();
+        screen.Run(1);
+
+        editor.PressAnswer(editor.Texts.ValueNewState);
+        screen.Run(2);
+        Assert.IsType<ValuesQuestion>(editor.Panels.Topmost()).Done();
+        screen.Run(2);
+
+        var made = Assert.Single(system.States, state => state.Name != "ready");
+        Assert.Equal("duration", made.Type);
+        Assert.Equal(made.Name, Assert.IsType<StateOperand>(Assert.IsType<Wait>(Assert.Single(sequence.Steps)).Expression).Name);
+    }
+
+    /// <summary>A state made under a value's mark in the selector is made with the step Done adds, as one change, and left out where the selector is backed out of.</summary>
+    [Fact]
+    public void AStateMadeInASelectorIsMadeWithItsStep()
+    {
+        var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        var system = sequence.System;
+        var states = system.States.Count;
+        void MakeOne()
+        {
+            editor.PressAdd(SentenceText.SetStateWords);
+            screen.Run(1);
+            editor.Pick().Stages[0].Entries().First(entry => entry.Text == "pause").Pick(Framework.Ui.Shell.HeldModifier.Alone, 1);
+            screen.Run(1);
+            var form = Assert.IsType<StatePage>(editor.Current).Form;
+            form.MarkOf(form.Count - 1)!.Command!.Execute();
+            screen.Run(1);
+            editor.PressAnswer(editor.Texts.ValueNewState);
+            screen.Run(2);
+            Assert.IsType<ValuesQuestion>(editor.Panels.Topmost()).Done();
+            screen.Run(2);
+            Assert.Equal(states, system.States.Count);
+        }
+
+        MakeOne();
+        editor.Leave();
+        screen.Run(2);
+        Assert.Empty(sequence.Steps);
+        Assert.Equal(states, system.States.Count);
+
+        MakeOne();
+        editor.PressPrimary();
+        screen.Run(2);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        var made = set.From;
+        Assert.Equal("duration", system.FindState(made)!.Type);
+
+        editor.Undo(system, sequence);
+        Assert.Empty(sequence.Steps);
+        Assert.Equal(states, system.States.Count);
+    }
+
+    /// <summary>
+    /// A wait lasting as long as a state asks at one press where its length comes from, the state marked, and opens neither a
+    /// panel nor the expression page; a fixed value chosen there opens the panel its length is given in.
+    /// </summary>
+    [Fact]
+    public void AWaitOnAStateAsksWhereItsLengthComesFrom()
+    {
+        var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait pause\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        screen.Run(1);
+
+        var page = Assert.IsType<SequencePage>(editor.Current);
+        Assert.Null(page.Lengths);
+        Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Answers().ToArray());
+        Assert.Equal("pause", editor.Screen.Default!.Text);
+
+        editor.PressAnswer(editor.Texts.ValueFixed);
+        screen.Run(2);
+        page.Lengths!.Put(Duration.OfSeconds(4));
+        Assert.IsType<LengthQuestion>(editor.Panels.Topmost()).Finish(false);
+        screen.Run(2);
+
+        var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
+        Assert.Null(wait.Expression);
+        Assert.Equal(4.0, wait.Length.Seconds);
     }
 
     /// <summary>A state alone built for a wait on the expression page is saved and read back as that state.</summary>
@@ -381,7 +498,7 @@ public class ValueSourceTests
 
         giving.Form.MarkOf(0)!.Command!.Execute();
         sim.Tick();
-        var states = sim.Editor.Screen.Answers.Single(answer => answer.Text == sim.Editor.Texts.ValueState).Within;
+        var states = sim.Editor.Screen.Answers.Single(answer => answer.Text == sim.Editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
         Assert.Equal(new[] { "reach", "count" }, states.Select(answer => answer.Text).ToArray());
         states[0].Command!.Execute();
         sim.Tick();
@@ -418,6 +535,24 @@ public class ValueSourceTests
         Assert.Equal(new[] { "pause", "rest" }, names.Select(name => name.Name).ToArray());
         Assert.All(names, name => Assert.Equal(Symbols.State, name.Mark));
         Assert.All(names, name => Assert.True(name.Pill));
+    }
+
+    /// <summary>A title that comes to say a name on its pill stands as tall as the plain title before it, so nothing under it moves.</summary>
+    [Fact]
+    public void ATitleGainingAPillKeepsItsHeight()
+    {
+        var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n    }\n}\n", out _);
+        var editor = screen.Editor;
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(3);
+        var heading = screen.Scene.View.Within().OfType<Framework.Ui.Shell.HeadingRow>().Single();
+        var plain = heading.Bounds.Height;
+
+        editor.Pick().Stages[0].Entries().First(entry => entry.Text == editor.Texts.PickNewState).Pick(Framework.Ui.Shell.HeldModifier.Alone, 1);
+        screen.Run(3);
+
+        Assert.NotEmpty(heading.Within().OfType<MarkedName>());
+        Assert.Equal(plain, heading.Bounds.Height);
     }
 
     /// <summary>The expression page built for a state's value says under its title the state it is for on its pill.</summary>

@@ -174,9 +174,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             if (system.IsBlueprint)
                 Settings(editor, system, type, held, part, chosen, asking);
 
-            var others = Others(system, state);
-            if (others.Count != 0)
-                SettingSources.States(editor, others, other ?? "", name => chosen(Of(name)));
+            Literal first;
+            Read(system, state, Words(system, state)[0], out first);
+            var start = taken && !value.IsExpression && !value.IsSetting ? value : first;
+            SettingSources.States(editor, Others(system, state), other ?? "", name => chosen(Of(name)),
+                () => asking(SettingSources.NewState(editor, system, type, start, part, name => chosen(Of(name)), delegate { })));
 
             editor.Answer(editor.Texts.ValueExpression, () => Build(editor, system, state, taken ? value : (Literal?)null, chosen));
         }

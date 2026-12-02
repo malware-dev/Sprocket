@@ -802,8 +802,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
             var chip = new SettingChip { IsVisible = false };
             var expression = new SlotChip { Style = Styles.HeldExpression, Trims = true, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
-            expression.Command = new RelayCommand(() => Expressing?.Invoke(at));
             var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
+            // A state alone is a source as a setting is, so pressing it asks where the value comes from.
+            expression.Command = new RelayCommand(delegate
+            {
+                if (SettingSources.Taken(HeldAt(at)).Length != 0)
+                    Sourcing?.Invoke(at, mark);
+                else
+                    Expressing?.Invoke(at);
+            });
             mark.Command = new RelayCommand(() => Sourcing?.Invoke(at, mark));
 
             // The field, or the chip in its place, takes the room the mark leaves, as the field alone took the whole row.

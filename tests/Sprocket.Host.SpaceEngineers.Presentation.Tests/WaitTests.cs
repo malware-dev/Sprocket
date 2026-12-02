@@ -153,7 +153,7 @@ public class WaitTests
         sim.Tick();
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
-        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
         var pause = answers[1].Within[0].Text;
         Assert.StartsWith("Pause", pause);
 

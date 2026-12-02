@@ -37,7 +37,7 @@ public class StateSourceTests
 
         giving.Form.MarkOf(0)!.Command!.Execute();
         screen.Run(1);
-        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
         Assert.Equal(new[] { "limit" }, states.Select(answer => answer.Text).ToArray());
         Assert.Equal(Symbols.State, states[0].Mark);
         states[0].Command!.Execute();
@@ -63,7 +63,7 @@ public class StateSourceTests
 
         giving.Form.MarkOf(0)!.Command!.Execute();
         screen.Run(1);
-        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Single(answer => answer.Text == "limit").Command!.Execute();
+        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single(answer => answer.Text == "limit").Command!.Execute();
         screen.Run(1);
         giving.Done();
         screen.Run(1);
@@ -84,7 +84,7 @@ public class StateSourceTests
 
         giving.Form.MarkOf(0)!.Command!.Execute();
         screen.Run(1);
-        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Single(answer => answer.Text == "limit").Command!.Execute();
+        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single(answer => answer.Text == "limit").Command!.Execute();
         screen.Run(1);
         giving.Done();
         screen.Run(1);
@@ -109,7 +109,7 @@ public class StateSourceTests
 
         form.MarkOf(form.Count - 1)!.Command!.Execute();
         screen.Run(1);
-        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Single();
+        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single();
         Assert.Equal("limit", state.Text);
         state.Command!.Execute();
         screen.Run(1);
@@ -166,7 +166,7 @@ public class StateSourceTests
         var form = Assert.IsType<StatePage>(editor.Current).Form;
         form.MarkOf(form.Count - 1)!.Command!.Execute();
         screen.Run(1);
-        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Single().Command!.Execute();
+        editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single().Command!.Execute();
         screen.Run(1);
 
         editor.Pick().Stages[0].Entries().First(entry => entry.Text == "limit").Pick(Framework.Ui.Shell.HeldModifier.Alone, 1);

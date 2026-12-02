@@ -19,6 +19,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
+using Sprocket.Host.SpaceEngineers.Features.States.Edits;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
@@ -390,6 +391,21 @@ namespace Sprocket.Host.SpaceEngineers
             Do(system, new ChangeSlots(ChangeKind.AddSlot, reslot));
         }
 
+        /// <summary>
+        /// Gives <paramref name="system" /> the state <paramref name="state" />, as one change; made on a page with no history of its
+        /// own, a selector, it is held by that page and given with the change its Done makes, as a setting made there is.
+        /// </summary>
+        public void MakeState(AutomationSystem system, State state)
+        {
+            if (!Current.HasHistory)
+            {
+                Current.StatesMade.Add(state);
+                return;
+            }
+
+            Do(system, new AddState(state, system.States.Count));
+        }
+
         /// <summary>The setting of <paramref name="system" /> called <paramref name="name" />, or one made for it on the page shown and not given yet; null where there is neither.</summary>
         public Part SettingNamed(AutomationSystem system, string name)
         {
@@ -413,6 +429,24 @@ namespace Sprocket.Host.SpaceEngineers
                 _picks.Make(system, null, setting);
 
             page.SettingsMade.Clear();
+            foreach (var state in page.StatesMade)
+                _statesMade.Add(new KeyValuePair<AutomationSystem, State>(system, state));
+
+            page.StatesMade.Clear();
+        }
+
+        // The states made on a selector, each with its logic system, that the next change to that system gives it.
+        readonly List<KeyValuePair<AutomationSystem, State>> _statesMade = new List<KeyValuePair<AutomationSystem, State>>();
+
+        /// <summary><paramref name="edit" />, after giving <paramref name="system" /> the states made for it on a selector, as one change.</summary>
+        SystemEdit Stated(AutomationSystem system, SystemEdit edit)
+        {
+            var made = _statesMade.FindAll(pair => pair.Key == system);
+            for (var i = made.Count - 1; i >= 0; i--)
+                edit = new WithMade(new AddState(made[i].Value, system.States.Count + i), edit);
+
+            _statesMade.RemoveAll(pair => pair.Key == system);
+            return edit;
         }
 
         /// <summary>Puts the question <paramref name="question" /> under the control somebody just pressed, to be answered before anything else.</summary>
@@ -771,14 +805,14 @@ namespace Sprocket.Host.SpaceEngineers
         public void Do(Sequence sequence, SequenceEdit edit)
         {
             var system = sequence.System;
-            Record(system, new OnSequence(sequence, _picks.Slotted(system, edit)));
+            Record(system, Stated(system, new OnSequence(sequence, _picks.Slotted(system, edit))));
         }
 
         /// <summary>Makes a change to a system and remembers how to take it back.</summary>
         /// <remarks>Every change to a trigger goes through here.</remarks>
         public void Do(AutomationSystem system, SystemEdit edit)
         {
-            Record(system, _picks.Slotted(system, edit));
+            Record(system, _picks.Slotted(system, Stated(system, edit)));
         }
 
         /// <summary>Makes <paramref name="edit" /> to <paramref name="system" /> as the next step of its history.</summary>

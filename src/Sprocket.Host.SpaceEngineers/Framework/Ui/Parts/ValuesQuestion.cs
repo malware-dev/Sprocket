@@ -51,7 +51,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             var filled = new List<string>();
             ColorChannels.Shown(given, fields, filled);
             _form = new FieldSet();
-            if (system != null && system.IsBlueprint)
+            if (system != null)
                 _form.Sourced = field => SettingTypes.Of(field) != null;
 
             arranged?.Invoke(_form);
@@ -122,7 +122,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             var now = given.Count > 0 ? given[0] : default(Literal);
             var filled = new List<string>();
             ColorChannels.Shown(given, fields, filled);
-            var holds = filled.Count == 0 || now.IsSetting ? "" : field.Shown(filled[0]);
+            var holds = filled.Count == 0 || now.IsSetting || now.IsExpression ? "" : field.Shown(filled[0]);
             editor.AskHere("");
             for (var i = 0; i < field.Words.Count; i++)
             {
@@ -149,13 +149,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 },
                 () => making(SettingSources.New(editor, system, type, start, part, made => sourced(Literal.Setting(made)), delegate { })),
                 () => editor.Push(new ExpressionPage(editor, system, type, field.Of ?? field.Title(editor.Texts), given.Count == 0 ? (Literal?)null : now, sourced)),
-                false, SettingSources.Holding(system, type), "", state => sourced(Literal.Worked(new StateOperand(state))));
+                now.IsExpression, SettingSources.Holding(system, type), SettingSources.Taken(now), state => sourced(Literal.Worked(new StateOperand(state))),
+                () => making(SettingSources.NewState(editor, system, type, start, part, state => sourced(Literal.Worked(new StateOperand(state))), delegate { })));
             return true;
         }
 
         /// <summary>
         /// Where <paramref name="fields" /> ask for one value that <paramref name="given" /> holds as an expression of
-        /// <paramref name="system" />, or as text written over several lines, opens the page it is changed on, the expression page
+        /// <paramref name="system" /> other than a state alone, or as text written over several lines, opens the page it is changed on, the expression page
         /// or the page text is written on, gives <paramref name="give" /> the value it closes on, and answers whether it did.
         /// </summary>
         public static bool Opens(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Action<List<Literal>> give)
@@ -166,7 +167,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             var field = fields[0];
             var now = given.Count > 0 ? given[0] : default(Literal);
             var title = field.Title(editor.Texts);
-            if (now.IsExpression)
+            // A state alone is held in the panel, as a setting is, its mark offering the other sources.
+            if (now.IsExpression && SettingSources.Taken(now).Length == 0)
             {
                 var type = SettingTypes.Of(field);
                 if (system == null || type == null)

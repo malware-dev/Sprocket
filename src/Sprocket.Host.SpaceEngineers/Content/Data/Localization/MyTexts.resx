@@ -1700,6 +1700,10 @@
     <value>New setting…</value>
     <comment>Last choice in the menu under a value's link mark in a values panel: opens a form making a new setting for the value.</comment>
   </data>
+  <data name="Sprocket.Value.NewState" xml:space="preserve">
+    <value>New state…</value>
+    <comment>Last choice in the menu opened by Sprocket.Value.State: opens a form making a new state, holding what the value holds, to give the value.</comment>
+  </data>
   <data name="Sprocket.Value.Expression" xml:space="preserve">
     <value>Expression…</value>
     <comment>Choice in the menu under a value's link mark, after New setting…: opens the page an expression for the value is built on, a value worked out from readings, settings and states.</comment>

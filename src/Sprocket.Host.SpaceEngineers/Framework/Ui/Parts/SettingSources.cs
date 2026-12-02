@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
+using Sprocket.Host.SpaceEngineers.Features.States;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
@@ -25,11 +26,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <paramref name="state" />, marked.
         /// </summary>
         public static void Offer(SprocketEditor editor, AutomationSystem system, Func<string, bool> fits, string now, Action<string, string> chosen,
-            Action fresh, Action expression = null, bool expressed = false, IList<string> states = null, string state = "", Action<string> stated = null)
+            Action fresh, Action expression = null, bool expressed = false, IList<string> states = null, string state = "", Action<string> stated = null, Action freshState = null)
         {
             editor.AskHere("");
             editor.Answer(editor.Texts.ValueFixed, () => chosen("", ""), now.Length == 0 && !expressed);
-            Others(editor, system, fits, now, chosen, fresh, expression, expressed, states, state, stated);
+            Others(editor, system, fits, now, chosen, fresh, expression, expressed, states, state, stated, freshState);
         }
 
         /// <summary>
@@ -39,9 +40,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// given, marked where <paramref name="expressed" />.
         /// </summary>
         public static void Others(SprocketEditor editor, AutomationSystem system, Func<string, bool> fits, string now, Action<string, string> chosen,
-            Action fresh, Action expression, bool expressed, IList<string> states, string state, Action<string> stated)
+            Action fresh, Action expression, bool expressed, IList<string> states, string state, Action<string> stated, Action freshState = null)
         {
             var texts = editor.Texts;
+            if (states != null)
+            {
+                states = new List<string>(states);
+                foreach (var made in editor.Current.StatesMade)
+                {
+                    if (fits(made.IsFlag ? "flag" : made.Type) && !states.Contains(made.Name))
+                        states.Add(made.Name);
+                }
+            }
+
             if (system.IsBlueprint)
             {
                 var settings = editor.AnswerOpening(texts.ValueSetting);
@@ -63,8 +74,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 editor.Answer(settings, texts.ValueNewSetting, fresh, false);
             }
 
-            if (states != null && states.Count > 0)
-                States(editor, states, state, stated);
+            if (states != null && (states.Count > 0 || freshState != null))
+                States(editor, states, state, stated, freshState);
 
             if (expression != null)
                 editor.Answer(texts.ValueExpression, expression, expressed && state.Length == 0);
@@ -90,7 +101,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// Adds to the standing question the value of another state, in a menu of its own holding each of <paramref name="states" />
         /// under the state mark, <paramref name="now" /> marked; <paramref name="chosen" /> is given the one chosen other than it.
         /// </summary>
-        public static void States(SprocketEditor editor, IList<string> states, string now, Action<string> chosen)
+        public static void States(SprocketEditor editor, IList<string> states, string now, Action<string> chosen, Action fresh = null)
         {
             var opening = editor.AnswerOpening(editor.Texts.ValueState);
             foreach (var name in states)
@@ -102,6 +113,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                         chosen(taken);
                 }, taken == now);
             }
+
+            if (fresh == null)
+                return;
+
+            if (opening.Within.Count > 0)
+                editor.AnswerRule(opening);
+
+            editor.Answer(opening, editor.Texts.ValueNewState, fresh, false);
+        }
+
+        /// <summary>
+        /// Opens under <paramref name="mark" /> the panel a new state of <paramref name="system" /> holding <paramref name="type" /> is made in,
+        /// starting as <paramref name="start" />, and gives it to <paramref name="system" /> as a setting made there is given; <paramref name="stated" />
+        /// is given its name, and <paramref name="closed" /> is carried out as the panel closes.
+        /// </summary>
+        public static ValuesQuestion NewState(SprocketEditor editor, AutomationSystem system, string type, Literal start, Func<Element> mark,
+            Action<string> stated, Action closed)
+        {
+            return NewStatePanel.Open(editor, system, type, start, mark, state =>
+            {
+                editor.MakeState(system, state);
+                stated(state.Name);
+            }, closed);
         }
 
         /// <summary>The state whose value <paramref name="value" /> is, where it is an expression reading that state alone; empty otherwise.</summary>
@@ -129,7 +163,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 () => making(New(editor, system, shaped != null ? shaped.Name : type, Plain(form, at, type), () => mark,
                     made => form.Choose(at, made, Default(editor, system, made)), () => making(null))),
                 type == null ? null : (Action)(() => Build(editor, system, form, at, type, built)), form.HeldAt(at).IsExpression,
-                states, Taken(form.HeldAt(at)), name => Put(editor, system, form, at, Literal.Worked(new StateOperand(name))));
+                states, Taken(form.HeldAt(at)), name => Put(editor, system, form, at, Literal.Worked(new StateOperand(name))),
+                type == null ? null : (Action)(() => making(NewState(editor, system, type, Plain(form, at, type), () => mark,
+                    name => Put(editor, system, form, at, Literal.Worked(new StateOperand(name))), () => making(null)))));
         }
 
         // The value at at in form as one of type, as it stands without a setting: what its field holds, or the field's default where

@@ -872,19 +872,57 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             Open(wait, true);
         }
 
-        /// <summary>Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip.</summary>
+        /// <summary>
+        /// Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip; the page its expression is built on
+        /// where it is one, and the menu of where it comes from where it lasts as long as a state alone, the state marked.
+        /// </summary>
         void Open(Wait wait, bool added)
         {
             if (_length != null)
                 _length.Finish(false);
 
-            // A wait whose length is an expression is changed on the page the expression is built on, which has its words.
+            var alone = wait.Expression as StateOperand;
+            if (alone != null)
+            {
+                Sources(wait, alone.Name);
+                return;
+            }
+
             if (wait.Expression != null)
             {
                 _stepwork.BuildLength(_sequence.Steps.IndexOf(wait));
                 return;
             }
 
+            Lengthen(wait, added);
+        }
+
+        /// <summary>Asks under the chip of <paramref name="wait" />, which lasts as long as the state <paramref name="state" />, where its length comes from instead.</summary>
+        void Sources(Wait wait, string state)
+        {
+            var system = _sequence.System;
+            Func<Element> chip = () => Chip<DurationSlot>(wait);
+            Action<Literal> last = built => _stepwork.Lasting(_sequence.Steps.IndexOf(wait), built);
+            if (_values != null)
+                _values.Finish(true);
+
+            SettingSources.Offer(Editor, system, type => type == "duration", "",
+                (setting, said) =>
+                {
+                    if (setting.Length == 0)
+                        Lengthen(wait, false);
+                    else
+                        last(Literal.Setting(setting));
+                },
+                () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Length), chip, made => last(Literal.Setting(made)), delegate { }),
+                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), true,
+                SettingSources.Holding(system, "duration"), state, name => last(StateValueQuestion.Of(name)),
+                () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Length), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
+        }
+
+        /// <summary>Opens the panel a length of its own for <paramref name="wait" /> is given in, hung from its chip.</summary>
+        void Lengthen(Wait wait, bool added)
+        {
             _length = new LengthQuestion(Editor, _sequence.System, wait.Length, wait.Setting, false, () => Chip<DurationSlot>(wait),
                 (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled),
                 () =>

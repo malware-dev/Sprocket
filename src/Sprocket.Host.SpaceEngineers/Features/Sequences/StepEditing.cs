@@ -641,7 +641,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
 
             var now = setting.Length > 0 || !length.HasValue ? wait.Length : length.Value;
-            if (now == wait.Length && setting == wait.Setting)
+            if (now == wait.Length && setting == wait.Setting && wait.Expression == null)
                 return;
 
             if (added && _editor.Withdraw(_sequence))

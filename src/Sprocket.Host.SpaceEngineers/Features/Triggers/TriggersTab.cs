@@ -174,13 +174,48 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (_rate != null)
                 _rate.Finish(false);
 
-            // A rate that is an expression is changed on the page the expression is built on, which has its words.
+            // A rate that is an expression is changed on the page the expression is built on, which has its words; one that is
+            // a state alone asks where it comes from instead, the state marked.
+            var alone = every.IntervalExpression as StateOperand;
+            if (alone != null)
+            {
+                RateSources(every, alone.Name);
+                return;
+            }
+
             if (every.IntervalExpression != null)
             {
                 BuildRate(every);
                 return;
             }
 
+            Pace(every);
+        }
+
+        /// <summary>Asks under the rate's chip of <paramref name="every" />, which comes from the state <paramref name="state" />, where it comes from instead.</summary>
+        void RateSources(EveryTrigger every, string state)
+        {
+            Func<Element> chip = () => RateChip(every);
+            if (_values != null)
+                _values.Finish(true);
+
+            SettingSources.Offer(_editor, _system, type => type == "duration", "",
+                (setting, said) =>
+                {
+                    if (setting.Length == 0)
+                        Pace(every);
+                    else
+                        Rated(every, Literal.Setting(setting));
+                },
+                () => _values = SettingSources.New(_editor, _system, "duration", Literal.Of(every.Interval), chip, made => Rated(every, Literal.Setting(made)), delegate { }),
+                () => BuildRate(every), true,
+                SettingSources.Holding(_system, "duration"), state, name => Rated(every, StateValueQuestion.Of(name)),
+                () => _values = SettingSources.NewState(_editor, _system, "duration", Literal.Of(every.Interval), chip, name => Rated(every, StateValueQuestion.Of(name)), delegate { }));
+        }
+
+        /// <summary>Opens the panel a rate of its own for <paramref name="every" /> is given in, which changes it as it closes.</summary>
+        void Pace(EveryTrigger every)
+        {
             _rate = new LengthQuestion(_editor, _system, every.Interval, every.IntervalSetting, true, () => RateChip(every),
                 (interval, setting, cancelled) =>
                 {
@@ -188,7 +223,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                         return;
 
                     var now = setting.Length > 0 || !interval.HasValue ? every.Interval : interval.Value;
-                    if (now != every.Interval || setting != every.IntervalSetting)
+                    if (now != every.Interval || setting != every.IntervalSetting || every.IntervalExpression != null)
                         _editor.Do(_system, new SetCadence(every, every.Interval, every.IntervalSetting, now, setting, every.IntervalExpression));
                 },
                 () =>

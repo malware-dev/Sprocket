@@ -82,7 +82,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Placement = Flex.Grow,
                 IsVisible = false,
                 Tip = CodexTip.For(null, texts.Codex.ValueExpressionHeldAbout, true),
-                Command = new RelayCommand(() => Expressing?.Invoke())
+                Command = new RelayCommand(delegate
+                {
+                    if (SettingSources.Taken(_expression).Length != 0)
+                        Sourcing?.Invoke(_mark);
+                    else
+                        Expressing?.Invoke();
+                })
             }.As(out _held));
             // At the right end, across from the number it is the unit of.
             number.Children.Add(new HStack { Placement = Flex.Spacer }.As(out _spacer));

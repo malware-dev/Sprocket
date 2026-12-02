@@ -161,7 +161,7 @@ public class ValuesPanelTests
         sim.Tick();
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
-        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
         var settings = answers[1].Within;
         Assert.Equal(3, settings.Count);
         Assert.StartsWith("Reach", settings[0].Text);

@@ -112,8 +112,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             for (var i = 0; i < ExpressionOffers.Typables.Count; i++)
                 _typed.Offer(i, (ExpressionOffers.Typables[i] & usable) != KindClass.None);
 
-            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.Setting), ExpressionOffers.Settings(system, usable, types).Count > 0);
-            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.State), ExpressionOffers.States(system, usable, types, made).Count > 0);
+            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.Setting), system.IsBlueprint || ExpressionOffers.Settings(system, usable, types).Count > 0);
+            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.State), true);
             Release();
             Narrow();
         }
