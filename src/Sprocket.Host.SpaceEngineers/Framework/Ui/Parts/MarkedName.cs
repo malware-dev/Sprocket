@@ -10,13 +10,13 @@ using VRageMath;
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
     /// <summary>One member of a block as it is shown wherever it is named: the mark of its kind, then its words.</summary>
-    public class MemberName : HStack, ITextual
+    public class MarkedName : HStack, ITextual
     {
         readonly Glyph _mark;
         readonly Label _name;
 
         /// <summary>A member with no words and no mark yet.</summary>
-        public MemberName()
+        public MarkedName()
         {
             Base.Spacing = Gaps.Parts;
             Children.Add(new Glyph { Style = Styles.Waits, IsVisible = false, Base = { HaloSize = 20f * Sizes.Halo } }.As(out _mark));
@@ -98,25 +98,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public Color Color => _name.Color;
 
         /// <summary>How this looks.</summary>
-        public new IStyle<MemberName> Style
+        public new IStyle<MarkedName> Style
         {
-            get { return (IStyle<MemberName>)StyleSet; }
+            get { return (IStyle<MarkedName>)StyleSet; }
             set { SetStyle(value); }
         }
 
         /// <summary>This member's own look whatever state it is in, laid over its style's.</summary>
-        public new MemberNameLook Base => (MemberNameLook)base.Base;
+        public new MarkedNameLook Base => (MarkedNameLook)base.Base;
 
         /// <inheritdoc />
         protected override bool Fits(IStyle style)
         {
-            return style is IStyle<MemberName>;
+            return style is IStyle<MarkedName>;
         }
 
         /// <inheritdoc />
         protected override ElementLook NewLook()
         {
-            return new MemberNameLook();
+            return new MarkedNameLook();
         }
 
         /// <inheritdoc />
@@ -124,7 +124,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             base.Apply(look);
 
-            var text = (MemberNameLook)look;
+            var text = (MarkedNameLook)look;
             _name.Base.Wear(text.Font ?? MyFontEnum.White, text.FontSize ?? TextLook.NeutralFontSize, text.Color ?? Color.White);
         }
     }

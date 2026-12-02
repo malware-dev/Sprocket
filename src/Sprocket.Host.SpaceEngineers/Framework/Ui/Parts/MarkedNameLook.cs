@@ -5,7 +5,7 @@ using VRageMath;
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
     /// <summary>What a member's name looks like in one state, on top of what any stack does: the face, size and color of its words.</summary>
-    public class MemberNameLook : StackLook
+    public class MarkedNameLook : StackLook
     {
         Color? _color;
         string _font;
@@ -48,7 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public override void Merge(ElementLook over)
         {
             base.Merge(over);
-            var look = over as MemberNameLook;
+            var look = over as MarkedNameLook;
             if (look == null)
                 return;
 

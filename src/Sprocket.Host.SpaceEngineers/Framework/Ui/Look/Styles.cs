@@ -1363,7 +1363,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>The name of a thing to choose, at the size the game writes a block list in; muted where it is listed only to be read about, faint where it heads a group.</summary>
-        public static readonly IStyle<MemberName> PickName = new MemberNameStyle
+        public static readonly IStyle<MarkedName> PickName = new MarkedNameStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink },
             [LookStates.Off] = { Color = Palette.Muted },

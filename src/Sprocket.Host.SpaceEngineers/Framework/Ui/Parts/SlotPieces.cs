@@ -44,7 +44,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 _texts = value;
                 for (var i = 0; i < Children.Count && i < _said.Count; i++)
                 {
-                    var member = Children[i] as MemberName;
+                    var member = Children[i] as MarkedName;
                     if (member != null)
                         member.About = Noted(_said[i].Mark);
                 }
@@ -63,7 +63,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 _glow = value;
                 foreach (var child in Children)
                 {
-                    var member = child as MemberName;
+                    var member = child as MarkedName;
                     if (member != null)
                         member.Glow = value;
                 }
@@ -77,7 +77,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             {
                 foreach (var child in Children)
                 {
-                    var member = child as MemberName;
+                    var member = child as MarkedName;
                     if (member != null)
                         member.Paused = value;
                 }
@@ -159,7 +159,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                     Children.Remove(Children[i]);
 
                 if (i >= Children.Count || !Says(Children[i], piece, sampled))
-                    Children.Insert(i, piece.Icon != null ? new BlockName() : piece.IsMember ? new MemberName() : piece.IsName ? new RichText { Style = Styles.ChipName, TextWrapping = TextWrapping.NoWrap } : sampled ? new Swatch { Style = Styles.ColorSample } : (Element)new Label());
+                    Children.Insert(i, piece.Icon != null ? new BlockName() : piece.IsMember ? new MarkedName() : piece.IsName ? new RichText { Style = Styles.ChipName, TextWrapping = TextWrapping.NoWrap } : sampled ? new Swatch { Style = Styles.ColorSample } : (Element)new Label());
 
                 if (sampled)
                 {
@@ -184,7 +184,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
                 if (piece.IsMember)
                 {
-                    var member = (MemberName)Children[i];
+                    var member = (MarkedName)Children[i];
                     member.Name = piece.Text;
                     member.Mark = piece.Mark;
                     member.About = Noted(piece.Mark);
@@ -226,7 +226,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>Whether <paramref name="child" /> is the element that says <paramref name="piece" />: a block's, a member's, a name's, a color where <paramref name="sampled" />, or words.</summary>
         static bool Says(Element child, Mention piece, bool sampled)
         {
-            return piece.Icon != null ? child is BlockName : piece.IsMember ? child is MemberName : piece.IsName ? child is RichText : sampled ? child is Swatch : child is Label;
+            return piece.Icon != null ? child is BlockName : piece.IsMember ? child is MarkedName : piece.IsName ? child is RichText : sampled ? child is Swatch : child is Label;
         }
 
         void Dress()
@@ -242,7 +242,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (named != null)
                     named.Dress(_font, _fontSize, _color);
 
-                var member = child as MemberName;
+                var member = child as MarkedName;
                 if (member != null)
                     member.Dress(_font, _fontSize, _color);
 
