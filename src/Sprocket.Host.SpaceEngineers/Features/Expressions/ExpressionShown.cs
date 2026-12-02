@@ -10,13 +10,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 {
     /// <summary>
     /// An expression as a player reads it wherever it is shown as one value: its calculations written as mathematics writes
-    /// them, and each setting, state and block value by its name, never in the script's own words.
+    /// them, its comparisons in the words a test of a state says them in, and each setting, state and block value by its name,
+    /// never in the script's own words.
     /// </summary>
     public static class ExpressionShown
     {
-        // How tightly a negation binds: tighter than any calculation written between its values.
-        const int Tightest = 5;
-
         /// <summary><paramref name="expression" />, of <paramref name="system" />, as <paramref name="editor" /> shows it.</summary>
         public static string Of(SprocketEditor editor, AutomationSystem system, Expression expression)
         {
@@ -48,8 +46,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             said.Clear();
         }
 
-        // The mark expression is said under where it names a state or a setting, or null.
-        static string MarkOf(Expression expression)
+        /// <summary>The mark <paramref name="expression" /> is said under where it names a state or a setting, one of the symbols, or null.</summary>
+        public static string MarkOf(Expression expression)
         {
             if (expression is StateOperand)
                 return Symbols.State;
@@ -62,20 +60,48 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         // setting goes into it under its mark, after the words before it.
         static void Write(SprocketEditor editor, AutomationSystem system, Expression expression, int needed, StringBuilder said, List<Mention> pieces)
         {
+            if (expression.Precedence < needed)
+            {
+                said.Append('(');
+                Write(editor, system, expression, 0, said, pieces);
+                said.Append(')');
+                return;
+            }
+
             var arithmetic = expression as Arithmetic;
             if (arithmetic != null)
             {
-                var kind = JoinKinds.Of(arithmetic.Op);
-                var binds = kind == JoinKind.Add || kind == JoinKind.Subtract ? 3 : 4;
-                if (binds < needed)
-                    said.Append('(');
+                Write(editor, system, arithmetic.Left, arithmetic.Precedence, said, pieces);
+                said.Append(' ').Append(ExpressionWords.Symbol(editor.Texts, JoinKinds.Of(arithmetic.Op))).Append(' ');
+                Write(editor, system, arithmetic.Right, arithmetic.Precedence + 1, said, pieces);
+                return;
+            }
 
-                Write(editor, system, arithmetic.Left, binds, said, pieces);
-                said.Append(' ').Append(ExpressionWords.Symbol(editor.Texts, kind)).Append(' ');
-                Write(editor, system, arithmetic.Right, binds + 1, said, pieces);
-                if (binds < needed)
-                    said.Append(')');
+            // A comparison says its relation in the words a test of a state says it in; comparisons do not chain, so one on
+            // either side is in brackets.
+            var comparing = expression as Comparing;
+            if (comparing != null)
+            {
+                Write(editor, system, comparing.Left, Comparing.ComparisonPrecedence + 1, said, pieces);
+                said.Append(' ').Append(ComparisonQuestion.Said(comparing.Relation)).Append(' ');
+                Write(editor, system, comparing.Right, Comparing.ComparisonPrecedence + 1, said, pieces);
+                return;
+            }
 
+            var logical = expression as Logical;
+            if (logical != null)
+            {
+                Write(editor, system, logical.Left, logical.Precedence, said, pieces);
+                said.Append(' ').Append(ExpressionWords.Symbol(editor.Texts, logical.Joins == Connective.And ? JoinKind.And : JoinKind.Or)).Append(' ');
+                Write(editor, system, logical.Right, logical.Precedence + 1, said, pieces);
+                return;
+            }
+
+            var inversion = expression as Inversion;
+            if (inversion != null)
+            {
+                said.Append(ExpressionWords.Symbol(editor.Texts, JoinKind.Not)).Append(' ');
+                Write(editor, system, inversion.Operand, Negation.UnaryPrecedence, said, pieces);
                 return;
             }
 
@@ -83,7 +109,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (negation != null)
             {
                 said.Append('-');
-                Write(editor, system, negation.Operand, Tightest, said, pieces);
+                Write(editor, system, negation.Operand, Negation.UnaryPrecedence, said, pieces);
                 return;
             }
 

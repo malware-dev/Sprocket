@@ -58,10 +58,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         }
 
         /// <summary>The box that narrows the library's list.</summary>
-        public TextBox SearchBox => _search;
+        public TextBox SearchBox => (TextBox)_search.Keyboard;
 
         /// <summary>The box that narrows this construct's list.</summary>
-        public TextBox ConstructSearchBox => _hereSearch;
+        public TextBox ConstructSearchBox => (TextBox)_hereSearch.Keyboard;
 
         /// <inheritdoc />
         public override Element CalloutAnchor(CalloutPlace place)

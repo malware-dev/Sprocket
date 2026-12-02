@@ -44,35 +44,50 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         public Color Shade { get; set; } = Palette.Muted;
 
         readonly IImageCatalog _rest;
+
+        // Each mark's locator and the symbol it draws; an immutable table.
+        static readonly Dictionary<string, string> Symbolled = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { Sequence, Symbols.Sequence },
+            { Signal, Symbols.Signal },
+            { State, Symbols.State },
+            { Trigger, Symbols.Trigger },
+            { Prefix + "action", Symbols.Action },
+            { Prefix + "awaited", Symbols.Lasting },
+            { Prefix + "value", Symbols.Value },
+            { Block, Symbols.Block },
+            { Prefix + "screen", Symbols.Screen },
+            { Prefix + "inventory", Symbols.Inventory },
+            { Blueprint, Symbols.Blueprint },
+            { LogicSystem, Symbols.LogicSystem },
+            { Installation, Symbols.Installation },
+            { Setting, Symbols.Setting },
+            { Prefix + "link", Symbols.Link },
+            { Prefix + "play", Symbols.Play },
+            { Prefix + "stop", Symbols.Stop },
+            { Prefix + "pause", Symbols.Pause },
+            { Prefix + "delete", Symbols.Delete },
+            { Prefix + "duplicate", Symbols.Duplicate },
+            { Prefix + "rename", Symbols.Pencil },
+            { Prefix + "undo", Symbols.Undo },
+            { Prefix + "redo", Symbols.Redo },
+        };
+
         readonly Dictionary<string, IImageSource> _marks = new Dictionary<string, IImageSource>(StringComparer.Ordinal);
 
         /// <summary>The marks, with <paramref name="rest" /> finding every locator that names none.</summary>
         public MarkImages(IImageCatalog rest)
         {
             _rest = rest;
-            Add(Sequence, Symbols.Sequence);
-            Add(Signal, Symbols.Signal);
-            Add(State, Symbols.State);
-            Add(Trigger, Symbols.Trigger);
-            Add(Prefix + "action", Symbols.Action);
-            Add(Prefix + "awaited", Symbols.Lasting);
-            Add(Prefix + "value", Symbols.Value);
-            Add(Block, Symbols.Block);
-            Add(Prefix + "screen", Symbols.Screen);
-            Add(Prefix + "inventory", Symbols.Inventory);
-            Add(Blueprint, Symbols.Blueprint);
-            Add(LogicSystem, Symbols.LogicSystem);
-            Add(Installation, Symbols.Installation);
-            Add(Setting, Symbols.Setting);
-            Add(Prefix + "link", Symbols.Link);
-            Add(Prefix + "play", Symbols.Play);
-            Add(Prefix + "stop", Symbols.Stop);
-            Add(Prefix + "pause", Symbols.Pause);
-            Add(Prefix + "delete", Symbols.Delete);
-            Add(Prefix + "duplicate", Symbols.Duplicate);
-            Add(Prefix + "rename", Symbols.Pencil);
-            Add(Prefix + "undo", Symbols.Undo);
-            Add(Prefix + "redo", Symbols.Redo);
+            foreach (var pair in Symbolled)
+                _marks.Add(pair.Key, new MarkImage(pair.Value, this));
+        }
+
+        /// <summary>The symbol the mark <paramref name="locator" /> draws, or null where it names no mark.</summary>
+        public static string SymbolOf(string locator)
+        {
+            string symbol;
+            return locator != null && Symbolled.TryGetValue(locator, out symbol) ? symbol : null;
         }
 
         /// <inheritdoc />
@@ -86,11 +101,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
 
             IImageSource mark;
             return _marks.TryGetValue(locator, out mark) ? mark : null;
-        }
-
-        void Add(string locator, string symbol)
-        {
-            _marks.Add(locator, new MarkImage(symbol, this));
         }
     }
 }

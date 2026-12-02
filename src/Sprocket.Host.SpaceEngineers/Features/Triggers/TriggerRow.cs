@@ -201,6 +201,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (part is ActionSlot)
                 return texts.Codex.PartWatchedAbout;
 
+            var taken = (part as SystemStateSlot)?.Holds;
+            if (taken != null)
+                return ArgumentsSlot.About(texts, taken.Value);
+
             if (part is SystemStateSlot)
                 return texts.Codex.TriggerStateAbout;
 

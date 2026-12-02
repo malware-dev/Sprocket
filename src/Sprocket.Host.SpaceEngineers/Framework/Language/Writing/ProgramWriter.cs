@@ -998,7 +998,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (when.IntervalExpression != null)
                     pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, when.IntervalExpression));
                 else if (when.IntervalSetting.Length > 0)
-                    pen.Says(Keyword.Every).Part(when.IntervalSetting);
+                    Named(pen.Says(Keyword.Every), system, Kinds.Setting, when.IntervalSetting, false);
                 else if (when.IntervalTicks > 0)
                     Lasting(pen.Says(Keyword.Every), when.Interval);
 
@@ -1015,7 +1015,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (expressed.IntervalExpression != null)
                     pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, expressed.IntervalExpression));
                 else if (expressed.IntervalSetting.Length > 0)
-                    pen.Says(Keyword.Every).Part(expressed.IntervalSetting);
+                    Named(pen.Says(Keyword.Every), system, Kinds.Setting, expressed.IntervalSetting, false);
                 else if (expressed.Interval.Ticks > 0)
                     Lasting(pen.Says(Keyword.Every), expressed.Interval);
 
@@ -1032,7 +1032,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (every.IntervalExpression != null)
                 pen.Start(Keyword.Every).Expression(ExpressionWriter.Text(system, every.IntervalExpression));
             else if (every.IntervalSetting.Length > 0)
-                pen.Start(Keyword.Every).Part(every.IntervalSetting);
+                Named(pen.Start(Keyword.Every), system, Kinds.Setting, every.IntervalSetting, false);
             else
                 Lasting(pen.Start(Keyword.Every), every.Interval);
             WriteDoes(pen, system, trigger.Does);
@@ -1147,7 +1147,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (abort.Expression != null)
                     pen.Word(AbortWords.Saying).Expression(ExpressionWriter.Text(system, abort.Expression));
                 else if (abort.Setting.Length > 0)
-                    pen.Word(AbortWords.Saying).Part(abort.Setting);
+                    Named(pen.Word(AbortWords.Saying), system, Kinds.Setting, abort.Setting, false);
                 else if (abort.Message.Length > 0)
                     pen.Word(AbortWords.Saying).Text(abort.Message);
                 if (abort.Level != AbortLevel.Note)
@@ -1202,7 +1202,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if (wait.Expression != null)
                     pen.Expression(ExpressionWriter.Text(system, wait.Expression));
                 else if (wait.Setting.Length > 0)
-                    pen.Part(wait.Setting);
+                    Named(pen, system, Kinds.Setting, wait.Setting, false);
                 else
                     Lasting(pen, wait.Length);
 
@@ -1232,6 +1232,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (value.Kind == ValueKind.Flag && system != null && Meanings(system, Flag(value)) > 0)
             {
                 pen.Kinded("", SettingReader.Flag, Flag(value));
+                return;
+            }
+
+            // A setting another thing shares its name with, such as a state, is written with its kind, since alone it is ambiguous.
+            if (value.IsSetting && !value.IsKinded && system != null && Meanings(system, value.Text) > 1)
+            {
+                pen.Kinded("", Kinds.Setting, value.Text);
                 return;
             }
 

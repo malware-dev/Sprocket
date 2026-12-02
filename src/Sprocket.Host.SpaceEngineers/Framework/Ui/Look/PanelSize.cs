@@ -91,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A sentence, from the top of its capitals to its baseline.</summary>
         public IStyle<Label> Sentence { get; }
 
-        /// <summary>A sentence with names a player gave in it, each after its mark and in bold, its line as <see cref="Sentence" /> pads it.</summary>
+        /// <summary>A sentence with names a player gave in it, each on a pill with its mark inside, its line as <see cref="Sentence" /> pads it.</summary>
         public IStyle<RichText> Said { get; }
 
         /// <summary>A name, from the top of its capitals to its baseline.</summary>

@@ -75,9 +75,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (every == null)
                 return;
 
-            var timer = new TimerPage(_editor, every.Interval, aim, interval =>
+            var timer = new TimerPage(_editor, system, every.Interval, aim, (interval, setting, expression) =>
             {
                 every.Interval = interval;
+                every.IntervalSetting = setting;
+                every.IntervalExpression = expression;
                 Aimed(system, every, aim, origin, true, null);
             });
 
@@ -330,8 +332,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (every != null)
             {
                 var rate = every.Interval;
-                var timer = new TimerPage(_editor, rate, aim, interval =>
-                    Aimed(system, every, aim, origin, false, interval == rate && every.IntervalSetting.Length == 0 ? null : new SetCadence(every, rate, every.IntervalSetting, interval)));
+                var timer = new TimerPage(_editor, system, rate, aim, (interval, setting, expression) =>
+                    Aimed(system, every, aim, origin, false, interval == rate && setting == every.IntervalSetting && expression == every.IntervalExpression ? null
+                        : new SetCadence(every, rate, every.IntervalSetting, interval, setting, every.IntervalExpression, expression)));
 
                 _editor.Push(timer);
                 return;
@@ -399,6 +402,25 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             }, true);
         }
 
+        /// <summary>Changes what <paramref name="watch" /> starts on to <paramref name="test" /> as one edit.</summary>
+        public void Rewatch(AutomationSystem system, StateTrigger watch, StateTest test)
+        {
+            Trigger watching;
+            _editor.Do(system, Rewatching(system, watch, test, out watching));
+        }
+
+        /// <summary>
+        /// The edit that has <paramref name="watch" /> start on <paramref name="test" />: its test changed, or the trigger
+        /// <paramref name="watching" /> its comparison is shaped as put in its place, where it compares with an expression.
+        /// </summary>
+        static SystemEdit Rewatching(AutomationSystem system, StateTrigger watch, StateTest test, out Trigger watching)
+        {
+            var shaped = ConditionShapes.TriggerOf(system, test);
+            var stated = shaped as StateTrigger;
+            watching = stated != null ? watch : shaped;
+            return stated != null ? (SystemEdit)new SetWatch(watch, watch.Test, stated.Test) : new ChangeTrigger(watch, shaped);
+        }
+
         /// <summary>The selector of a state <paramref name="was" /> is to start on, as a trigger made new where <paramref name="fresh" />, or changed in place.</summary>
         StatePage OnState(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin)
         {
@@ -407,8 +429,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             {
                 if (fresh)
                 {
-                    var starting = watch ?? new StateTrigger(test);
-                    starting.Test = test;
+                    var starting = ConditionShapes.TriggerOf(system, test);
+                    if (watch != null && starting is StateTrigger)
+                    {
+                        watch.Test = test;
+                        starting = watch;
+                    }
+
                     if (made != null && made.Type != null)
                         Starting(system, new AddType(made.Type, system.Types.Count));
 
@@ -421,14 +448,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
                 if (watch != null)
                 {
-                    var change = new SetWatch(watch, watch.Test, test);
-                    var start = made != null ? WithMade.State(system, made.State, made.Type, change) : change.Changes ? (SystemEdit)change : null;
-                    Aimed(system, watch, aim, origin, false, start);
+                    Trigger watching;
+                    var change = Rewatching(system, watch, test, out watching);
+                    var start = made != null ? WithMade.State(system, made.State, made.Type, change) : change.Changes ? change : null;
+                    Aimed(system, watching, aim, origin, false, start);
                     return;
                 }
 
                 _copies.Remove(was);
-                var now = new StateTrigger(test);
+                var now = ConditionShapes.TriggerOf(system, test);
                 var swap = new ChangeTrigger(was, now);
                 Aimed(system, now, aim, origin, false, made != null ? WithMade.State(system, made.State, made.Type, swap) : swap);
             });

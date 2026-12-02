@@ -183,19 +183,22 @@ public class ValuesPanelTests
         Assert.False(Assert.IsType<Act>(Assert.Single(sequence.Steps)).Arguments[0].IsSetting);
     }
 
-    /// <summary>The arm's blueprint, its step moving the piston, with a real setting and a text one, its page open on the step's values panel.</summary>
-    internal static Simulation Arm(out AutomationSystem system, out Sequence sequence)
+    /// <summary>
+    /// The arm's blueprint, its step moving the piston to <paramref name="moves" />, with a real setting and a text one, its page
+    /// open on the step's values panel.
+    /// </summary>
+    internal static Simulation Arm(out AutomationSystem system, out Sequence sequence, string moves = "10")
     {
         var sim = Simulation.Fresh();
         sim.Machine.Piston(50, "Arm Piston");
         sim.Tick();
-        const string program = "sprocket 3 alpha 5\n\n"
+        var program = "sprocket 3 alpha 6\n\n"
             + "let 'Arm Piston' = block 'ExtendedPistonBase/LargePistonBase' [ 50, [ (50 0 0) ], \"Arm Piston\" ]\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Arm\n{\n"
             + "    required slot arm expects ExtendedPistonBase\n"
             + "    optional slot Reach expects real = 5\n"
             + "    optional slot Label expects text = \"x\"\n\n"
-            + "    sequence 1 {\n        call sprocket.move_to(10, 0.3) on [ arm ]\n    }\n}\n\n"
+            + "    sequence 1 {\n        call sprocket.move_to(" + moves + ", 0.3) on [ arm ]\n    }\n}\n\n"
             + "instance 1 of \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as 'Installation 1' {\n    arm = [ 'Arm Piston' ]\n}\n";
         Assert.Equal("", Framework.Language.Reading.ProgramReader.Load(program, sim.Editor.Program, sim.World.Values));
         system = sim.Editor.Program.Systems[0];
@@ -240,6 +243,32 @@ public class ValuesPanelTests
         Assert.NotNull(page.Giving);
     }
 
+    /// <summary>
+    /// New setting… under a value a setting gives starts the new setting's default at the value's own default, as it starts at the
+    /// value under a fixed one, never at the setting's name, so Done makes it at once.
+    /// </summary>
+    [Fact]
+    public void ANewSettingInPlaceOfASettingStartsAtThePlainDefault()
+    {
+        var sim = Arm(out var system, out _, "setting(Reach)");
+        var page = Assert.IsType<SequencePage>(sim.Editor.Current);
+        var form = page.Giving!.Form;
+        Assert.Equal("Reach", form.SettingAt(0));
+
+        form.MarkOf(0)!.Command!.Execute();
+        sim.Tick();
+        sim.Editor.PressAnswer(sim.Editor.Texts.ValueNewSetting);
+        sim.Tick();
+        var making = page.Giving!.Making!;
+        Assert.DoesNotContain("Reach", making.Form.ValueAt(2));
+        making.Done();
+        sim.Tick();
+
+        Assert.Equal("", making.Why);
+        var made = system.FindPart(sim.Editor.Texts.SettingNumbered)!;
+        Assert.Equal(made.Id, form.SettingAt(0));
+    }
+
     /// <summary>A new setting whose default is left empty is one every installation must choose.</summary>
     [Fact]
     public void ANewSettingWithNoDefaultIsRequired()
@@ -267,7 +296,7 @@ public class ValuesPanelTests
     public void AStateIsSetToASettingOfItsType()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 3 alpha 5\n\n"
+        const string program = "sprocket 3 alpha 6\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Home expects side = outside\n"
             + "    optional slot Glow expects real = 1.5\n\n"

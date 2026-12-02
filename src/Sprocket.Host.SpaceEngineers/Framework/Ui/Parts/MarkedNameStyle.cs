@@ -2,7 +2,7 @@ using Lumel.Styling;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
-    /// <summary>How a member's name looks: the face, size and color of its words.</summary>
+    /// <summary>How a name shown under its mark looks: the face, size and color of its words, and the tint of its mark.</summary>
     public class MarkedNameStyle : Style<MarkedName, MarkedNameLook>
     {
         /// <summary>A style with nothing set, which applies as the neutral values.</summary>

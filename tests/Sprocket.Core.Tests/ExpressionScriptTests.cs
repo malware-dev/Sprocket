@@ -16,7 +16,7 @@ public class ExpressionScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 3 alpha 5\n\n";
+    const string Version = "sprocket 3 alpha 6\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
         + "    required slot pad expects InteriorLight\n"
@@ -268,10 +268,10 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftBeforeExpressionsIsUpgradedToTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 5", "sprocket 2 alpha 3");
+        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 6", "sprocket 2 alpha 3");
 
         Assert.Equal("", Load(text, program));
-        Assert.StartsWith("sprocket 3 alpha 5\n", ProgramWriter.Save(program, _store));
+        Assert.StartsWith("sprocket 3 alpha 6\n", ProgramWriter.Save(program, _store));
     }
 
     /// <summary>A program written for the first draft of version 3, where expressions arrived, reads with its expression and is written in the current draft.</summary>
@@ -279,11 +279,11 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftWithExpressionsIsReadAndWrittenInTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 5", "sprocket 3 alpha 1");
+        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 6", "sprocket 3 alpha 1");
 
         Assert.Equal("", Load(text, program));
         var written = ProgramWriter.Save(program, _store);
-        Assert.StartsWith("sprocket 3 alpha 5\n", written);
+        Assert.StartsWith("sprocket 3 alpha 6\n", written);
         Assert.Contains("4 * 2", written);
     }
 

@@ -291,15 +291,27 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 string kind;
                 var name = ExpressionNames.Of(_editor, _system, value.Atom, out kind);
                 shown.Children.Add(new Swatch { Style = Styles.ExpressionEdge, Color = Palette.Accent, Placement = FixedSize.Width(4f), Align = Align.FillHeight });
-                shown.Children.Add(Combining(value, shown, kind));
-                shown.Children.Add(new Button
+                var combining = Combining(value, shown, kind);
+                if (combining != null)
+                    shown.Children.Add(combining);
+                var named = new SlotChip
                 {
                     Style = Styles.ExpressionName,
-                    Text = name,
+                    Trims = true,
                     Align = Align.Center,
                     Tip = CodexTip.For(null, texts.Codex.ExpressionChangeAbout, true),
                     Command = new RelayCommand(() => Choose(SourceOf(value.Atom), value, shown))
-                });
+                };
+                // A node names what it holds as that thing is named everywhere: under its kind's mark.
+                var mark = ExpressionShown.MarkOf(value.Atom);
+                if (mark != null)
+                    named.Say(new List<Mention> { Mention.Name(name, mark) });
+                else if (value.Atom is BlockReading)
+                    named.Say(new List<Mention> { Mention.Member(name, Symbols.Value) });
+                else
+                    named.Say(name);
+
+                shown.Children.Add(named);
                 return shown;
             }
 
@@ -391,14 +403,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (others.Count == 0)
                 return Word(words);
 
-            return new Button
+            var sign = new SlotChip
             {
                 Style = Styles.ExpressionName,
-                Text = words,
+                Trims = true,
                 Align = Align.Center,
                 Tip = CodexTip.For(null, _editor.Texts.Codex.ExpressionChangeAbout, true),
                 Command = new RelayCommand(() => Rekind(join, others, shown))
             };
+            sign.Say(words);
+            return sign;
         }
 
         // The calculations other than join's own that take as many values and leave the whole able to come to the kind being built
@@ -446,13 +460,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return new DraftJoin(kind, parts);
         }
 
-        // The small word saying what kind of value value is, kind: pressed to pick another way of combining its blocks where it
-        // is a reading that combines them, into one number or into one check.
+        // The word kind saying how value, a reading of several blocks, combines them into one number or one check, pressed to
+        // pick another way; null where value is no such reading, whose mark says what it is.
         Element Combining(DraftValue value, Element shown, string kind)
         {
             var reading = value.Atom as BlockReading;
             if (reading == null || Ways(reading).Length == 0)
-                return new Label { Style = Styles.ExpressionKindWord, Text = kind, Align = Align.Center };
+                return null;
 
             return new Button
             {
@@ -750,8 +764,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
         static DraftValue Fixed(KindClass kind) => new DraftValue(new Operand(TypedValue.Neutral(kind)));
 
+        // The setting atom reads where setting, or the state it reads otherwise; empty where it reads neither.
+        static string Named(Expression atom, bool setting)
+        {
+            if (!setting)
+                return (atom as StateOperand)?.Name ?? "";
+
+            var operand = atom as Operand;
+            return operand != null && operand.Value.IsSetting ? operand.Value.Text : "";
+        }
+
         // Asks under shown, where place is on the board, which value of source goes in place, an empty place or a value there, of
-        // those that fit there, and puts it there.
+        // those that fit there, the one there marked, and puts it there.
         void Choose(ValueSource source, DraftPiece place, Element shown)
         {
             if (source == ValueSource.Reading)
@@ -764,11 +788,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             var types = Types();
             var named = setting ? ExpressionOffers.Settings(_system, KindClass.Any, types) : ExpressionOffers.States(_system, KindClass.Any, types, _made);
             Func<string, DraftValue> value = setting ? (Func<string, DraftValue>)Setting : State;
+            var now = Named((place as DraftValue)?.Atom, setting);
             _editor.AskUnder("", shown);
             foreach (var name in Fitting(named, place, value))
             {
                 var chosen = name;
-                _editor.Answer(chosen, () => _draft.Replace(place, Compared(place, value(chosen))));
+                _editor.AnswerName(chosen, setting ? Symbols.Setting : Symbols.State, delegate
+                {
+                    if (chosen != now)
+                        _draft.Replace(place, Compared(place, value(chosen)));
+                }, chosen == now);
             }
         }
 

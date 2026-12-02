@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
 using Lumel;
@@ -32,7 +33,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         readonly Glyph _light;
         readonly Label _summary;
         readonly HStack _title;
-        NamePlate _plate;
+        SlotChip _plate;
         readonly RichText _status;
         readonly Glyph _run;
         readonly Label _lastRun;
@@ -155,10 +156,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         public ICommand Deletes { get; set; }
 
         /// <summary>
-        /// What pressing the name does while the row is chosen, made for the name plate it is shown on, which renames what the
+        /// What pressing the name does while the row is chosen, made for the name it is shown on, which renames what the
         /// row stands for; null where that cannot be renamed here.
         /// </summary>
-        public Func<NamePlate, ICommand> Renames { get; set; }
+        public Func<SlotChip, ICommand> Renames { get; set; }
 
         /// <summary>What the name is, said on it where the row can be renamed.</summary>
         public string RenameText { get; set; }
@@ -329,12 +330,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             if (_plate == null)
             {
-                _plate = new NamePlate(false) { Base = { Spacing = Gaps.Parts }, Words = Styles.InnerName, CanRename = true };
+                _plate = new SlotChip { CanRename = true };
                 _title.Children.Insert(0, _plate);
             }
 
+            _plate.Style = Depth > 0 ? Styles.InnerRowNameChip : Styles.RowNameChip;
+            _plate.WordsBox = Depth > 0 ? Styles.InnerRowNameBox : Styles.RowNameBox;
             _plate.IsVisible = true;
-            _plate.Text = Summary;
+            _plate.SayName(Summary);
             _plate.About = RenameText;
             _plate.Command = Renames(_plate);
         }

@@ -12,9 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
     {
         VStack _column;
         DragHandle _grip;
-        Glyph _mark;
-        Button _name;
-        Label _words;
+        SlotChip _name;
         VStack _aboutRoom;
         RichText _about;
         SlotChip _blocks;
@@ -42,19 +40,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                         Children =
                         {
                             new DragHandle { IsVisible = false, Align = Align.Center, Placement = FixedSize.Size(24f, 24f) }.As(out _grip),
-                            new Button
-                            {
-                                Style = Styles.SlotName,
-                                Content = new HStack
-                                {
-                                    Base = { Spacing = Gaps.Parts },
-                                    Children =
-                                    {
-                                        new Glyph { Style = Styles.Waits, Align = Align.Center }.As(out _mark),
-                                        new Label { Style = Styles.Name }.As(out _words)
-                                    }
-                                }
-                            }.As(out _name)
+                            new SlotChip { Style = Styles.SlotName }.As(out _name)
                         }
                     },
                     new VStack

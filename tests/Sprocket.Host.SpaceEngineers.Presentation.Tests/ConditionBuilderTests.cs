@@ -16,7 +16,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </summary>
 public class ConditionBuilderTests
 {
-    const string Program = "sprocket 3 alpha 5\n\n"
+    const string Program = "sprocket 3 alpha 6\n\n"
         + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
         + "    let cycling = off\n"
         + "    let count = 0\n\n"
@@ -333,7 +333,7 @@ public class ConditionBuilderTests
         screen.Run(2);
         var chip = (Lumel.Layout.HStack)panel.ShownFor(panel.Draft.Root)!;
         var any = chip.Children.OfType<Lumel.Controls.Button>().Single(button => button.Text == texts.ExpressionKindAny);
-        Assert.Contains(chip.Children.OfType<Lumel.Controls.Button>(), button => button.Text.EndsWith(" open"));
+        Assert.Contains(chip.Children.OfType<SlotChip>(), name => name.Text.EndsWith(" open"));
 
         any.Command!.Execute();
         screen.Run(2);

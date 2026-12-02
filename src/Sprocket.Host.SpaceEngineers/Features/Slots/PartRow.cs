@@ -23,10 +23,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
     {
         readonly List<Mention> _pieces = new List<Mention>();
         readonly List<Mention> _signalPieces = new List<Mention>();
+        readonly List<Mention> _named = new List<Mention>();
         readonly HashSet<string> _said = new HashSet<string>();
         readonly Texts _texts;
         string _id = "";
         string _short = "";
+        string _mark = "";
 
         float _wide = PartList.Widest;
         bool _plain;
@@ -67,7 +69,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>The button holding the slot's mark and name.</summary>
-        public Button NameButton => _name;
+        public SlotChip NameButton => _name;
 
         /// <summary>The part holding what fills the slot, or the value of a setting.</summary>
         public SlotChip ValueChip => _blocks;
@@ -75,8 +77,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         /// <summary>The mark of what kind of slot it is: the block, or the signal.</summary>
         public string Mark
         {
-            get { return _mark.Symbol; }
-            set { _mark.Symbol = value; }
+            get { return _mark; }
+            set
+            {
+                _mark = value ?? "";
+                Label();
+            }
         }
 
         /// <summary>What the author wrote about the slot beyond its name, as markup read into rich text, or empty.</summary>
@@ -304,8 +310,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         /// <summary>Says the slot's name, and its short name after it in brackets where it has one.</summary>
         void Label()
         {
-            _words.Text = _short.Length == 0 ? _id : $"{_id} ({_short})";
-            _name.AutomationId = _words.Text;
+            var words = _short.Length == 0 ? _id : $"{_id} ({_short})";
+            _named.Clear();
+            _named.Add(Mention.Name(words, _mark));
+            _name.Say(_named);
+            _name.AutomationId = words;
         }
 
         /// <summary>How wide the slot's name and description would stand in <paramref name="available" />.</summary>

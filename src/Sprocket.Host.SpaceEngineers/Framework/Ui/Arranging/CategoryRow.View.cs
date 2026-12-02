@@ -1,5 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
-using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel;
 using Lumel.Controls;
 using Lumel.Images;
@@ -10,7 +10,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
     partial class CategoryRow
     {
         DragHandle _grip;
-        NamePlate _name;
+        SlotChip _name;
         Glyph _remove;
 
         /// <summary>Makes the grip, the name that is renamed in place, and the bin.</summary>
@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             Children.Add(new HStack
             {
                 Placement = Flex.Grow,
-                Children = { new NamePlate(false) { Words = Styles.CategoryName, WordsBox = Styles.CategoryBox }.As(out _name) }
+                Children = { new SlotChip { Style = Styles.CategoryChip, WordsBox = Styles.CategoryBox }.As(out _name) }
             });
             Children.Add(new Glyph { Symbol = Symbols.Delete, Style = Styles.Bin, Placement = FixedSize.Size(24f, 24f) }.As(out _remove));
         }

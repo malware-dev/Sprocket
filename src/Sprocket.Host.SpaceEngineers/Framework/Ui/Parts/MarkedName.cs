@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel;
 using Lumel.Images;
@@ -9,13 +10,20 @@ using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
-    /// <summary>One member of a block as it is shown wherever it is named: the mark of its kind, then its words.</summary>
+    /// <summary>
+    /// Something named, as it is shown wherever it is named: the mark of its kind, then its words; or, among the other words
+    /// of a sentence, a name a player gave on a pill with its mark inside.
+    /// </summary>
     public class MarkedName : HStack, ITextual
     {
         readonly Glyph _mark;
         readonly Label _name;
+        RichText _pill;
+        string _font = MyFontEnum.White;
+        float _fontSize = TextLook.NeutralFontSize;
+        Color _color = Color.White;
 
-        /// <summary>A member with no words and no mark yet.</summary>
+        /// <summary>A name with no words and no mark yet.</summary>
         public MarkedName()
         {
             Base.Spacing = Gaps.Parts;
@@ -23,25 +31,46 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Children.Add(new Label().As(out _name));
         }
 
-        /// <summary>What the member is called.</summary>
+        /// <summary>What the thing is called.</summary>
         public string Name
         {
             get { return _name.Text; }
-            set { _name.Text = value; }
-        }
-
-        /// <summary>The mark of what kind of member it is, one of <see cref="Symbols" />, or empty for none.</summary>
-        public string Mark
-        {
-            get { return _mark.IsVisible ? _mark.Symbol : ""; }
             set
             {
-                _mark.IsVisible = !string.IsNullOrEmpty(value);
-                if (!_mark.IsVisible)
+                _name.Text = value;
+                Fill();
+            }
+        }
+
+        /// <summary>The mark of what kind of thing it is, one of <see cref="Symbols" />, or empty for none.</summary>
+        public string Mark
+        {
+            get { return _mark.Symbol ?? ""; }
+            set
+            {
+                _mark.Symbol = value;
+                _mark.Halo = string.IsNullOrEmpty(value) ? null : Symbols.OutlineOf(value);
+                Fill();
+            }
+        }
+
+        /// <summary>Whether it stands among the other words of a sentence, so it is a name a player gave drawn on a pill with its mark inside.</summary>
+        public bool Pill
+        {
+            get { return _pill != null && _pill.IsVisible; }
+            set
+            {
+                if (Pill == value)
                     return;
 
-                _mark.Symbol = value;
-                _mark.Halo = Symbols.OutlineOf(value);
+                if (value && _pill == null)
+                {
+                    Children.Add(new RichText { Style = Styles.ChipName, TextWrapping = TextWrapping.NoWrap }.As(out _pill));
+                    Dress(_pill.Base);
+                }
+
+                _pill.IsVisible = value;
+                Fill();
             }
         }
 
@@ -57,7 +86,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             set { _mark.Set(LookStates.Paused, value); }
         }
 
-        /// <summary>What the member says while the pointer rests on it, words and mark alike, or null for nothing.</summary>
+        /// <summary>What the thing says while the pointer rests on it, words and mark alike, or null for nothing.</summary>
         public string About
         {
             set { Tip = CodexTip.For(Tip, value, true); }
@@ -104,7 +133,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             set { SetStyle(value); }
         }
 
-        /// <summary>This member's own look whatever state it is in, laid over its style's.</summary>
+        /// <summary>This name's own look whatever state it is in, laid over its style's.</summary>
         public new MarkedNameLook Base => (MarkedNameLook)base.Base;
 
         /// <inheritdoc />
@@ -125,7 +154,39 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             base.Apply(look);
 
             var text = (MarkedNameLook)look;
-            _name.Base.Wear(text.Font ?? MyFontEnum.White, text.FontSize ?? TextLook.NeutralFontSize, text.Color ?? Color.White);
+            _font = text.Font ?? MyFontEnum.White;
+            _fontSize = text.FontSize ?? TextLook.NeutralFontSize;
+            _color = text.Color ?? Color.White;
+            _name.Base.Wear(_font, _fontSize, _color);
+            if (_mark.Base.Tint != text.MarkTint)
+                _mark.Base.Tint = text.MarkTint;
+
+            if (_pill != null)
+                Dress(_pill.Base);
+        }
+
+        /// <summary>Shows the mark and the words, or the pill holding both where it stands among other words.</summary>
+        void Fill()
+        {
+            var pill = Pill;
+            _mark.IsVisible = !pill && !string.IsNullOrEmpty(_mark.Symbol);
+            _name.IsVisible = !pill;
+            if (pill)
+                _pill.Markdown = NamedText.Under(_mark.Symbol, _name.Text);
+        }
+
+        /// <summary>Sets the face, size and color of the words on <paramref name="look" />, the pill's look, touching only what differs.</summary>
+        // A look's change lays its text out again.
+        void Dress(RichTextLook look)
+        {
+            if (look.Font != _font)
+                look.Font = _font;
+
+            if (look.FontSize != _fontSize)
+                look.FontSize = _fontSize;
+
+            if (look.Color != _color)
+                look.Color = _color;
         }
     }
 }

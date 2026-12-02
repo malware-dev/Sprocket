@@ -46,15 +46,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _form.Show(new[] { message, level }, new[] { abort.Message, SentenceText.AbortLevels[(int)abort.Level] }, null, texts);
             if (abort.Setting.Length > 0)
-                _form.Choose(0, abort.Setting, SettingSources.Default(system, abort.Setting));
+                _form.Choose(0, abort.Setting, SettingSources.Default(editor, system, abort.Setting));
             if (abort.Expression != null)
-                _form.Hold(0, Literal.Worked(abort.Expression), system == null ? abort.Expression.Written : ExpressionShown.Of(editor, system, abort.Expression));
+                _form.Hold(0, Literal.Worked(abort.Expression), system == null ? abort.Expression.Written : ExpressionShown.Of(editor, system, abort.Expression),
+                    system == null ? null : ExpressionShown.Pieces(editor, system, abort.Expression));
 
             _form.Sourcing += (at, mark) => SettingSources.Offer(editor, system, type => type == "text", _form.SettingAt(at),
                 (setting, said) => _form.Choose(at, setting, said),
                 () => Making = SettingSources.New(editor, system, "text", Literal.Of(_form.ValueAt(at)), () => mark,
-                    made => _form.Choose(at, made, SettingSources.Default(system, made)), () => Making = null),
-                () => SettingSources.Build(editor, system, _form, at, "text"), _form.HeldAt(at).IsExpression);
+                    made => _form.Choose(at, made, SettingSources.Default(editor, system, made)), () => Making = null),
+                () => SettingSources.Build(editor, system, _form, at, "text"), _form.HeldAt(at).IsExpression,
+                SettingSources.Holding(system, "text"), SettingSources.Taken(_form.HeldAt(at)),
+                name => SettingSources.Put(editor, system, _form, at, Literal.Worked(new StateOperand(name))));
             _form.Expressing += at => SettingSources.Build(editor, system, _form, at, "text");
             _form.Submitted += Accept;
 

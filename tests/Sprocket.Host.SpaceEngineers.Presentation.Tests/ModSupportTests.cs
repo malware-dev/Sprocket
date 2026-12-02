@@ -750,7 +750,7 @@ public class ModSupportTests
         Assert.Equal(Cause.ModFailedText, failed.Cause);
         Assert.Equal("Hover_LostGrip", failed.About);
         Assert.Equal(MyTexts.GetString(MyStringId.GetOrCompute("Hover_LostGrip")),
-            Framework.Text.NamedText.Plain(Framework.Text.TroubleText.Of(sim.Editor.Texts, failed)));
+            NamedText.Plain(TroubleText.Of(sim.Editor.Texts, failed)));
     }
 
     /// <summary>A task made by Until with a failure to look for fails in the mod's words once that failure is named, while a step waits on it.</summary>

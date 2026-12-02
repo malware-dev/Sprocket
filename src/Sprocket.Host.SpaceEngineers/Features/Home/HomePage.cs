@@ -43,7 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
         }
 
         /// <summary>The box the logic systems and installations are searched in, where the view has been made.</summary>
-        public TextBox SearchBox => _search;
+        public TextBox SearchBox => (TextBox)_search.Keyboard;
 
         /// <summary>
         /// What the construct is called, with what this screen is about led in front of it.

@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 using System.Collections.Generic;
 using VRageMath;
@@ -20,6 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly List<string> _filled = new List<string>();
         readonly ArgumentRole _holds;
         Expression _condition;
+        IList<Mention> _pieces;
 
         /// <summary>
         /// The arguments <paramref name="arguments" />, asked for by <paramref name="fields" />, pressed to <paramref name="opens" />,
@@ -61,21 +63,56 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>What the arguments are to what holds them.</summary>
         public ArgumentRole Holds => _holds;
 
-        /// <summary>
-        /// The pieces the one expression it holds is said in, each state and setting under its mark; null where it holds anything
-        /// else.
-        /// </summary>
-        public IList<Mention> Pieces { get; private set; }
+        /// <inheritdoc />
+        public override bool Says(ArgumentRole role) => role == _holds;
+
+        /// <inheritdoc />
+        public override IList<Mention> Pieces => _pieces;
 
         /// <summary>
         /// Has each field given an expression show it in the words <paramref name="shows" /> gives it, rather than the script's,
-        /// and where it holds one expression alone, show it in the pieces <paramref name="pieces" /> gives it.
+        /// and where it holds an expression, or a setting among other values, say the whole part in pieces, each expression in
+        /// those <paramref name="pieces" /> gives it and each setting by its name under the setting mark.
         /// </summary>
         public void ShowExpressions(Func<Expression, string> shows, Func<Expression, IList<Mention>> pieces)
         {
-            var alone = _condition ?? (_arguments.Count == 1 && _arguments[0].IsExpression ? _arguments[0].Tree : null);
-            Pieces = alone == null ? null : pieces(alone);
             ShowExpressions(shows);
+            if (_condition != null)
+            {
+                _pieces = pieces(_condition);
+                return;
+            }
+
+            _pieces = Literal.HoldsExpression(_arguments) || _fields.Count > 1 && HoldsSetting() ? SentenceText.Given(this, at => Expressed(at, pieces)) : null;
+        }
+
+        // Whether a setting gives any of the values.
+        bool HoldsSetting()
+        {
+            foreach (var argument in _arguments)
+            {
+                if (argument.IsSetting)
+                    return true;
+            }
+
+            return false;
+        }
+
+        // The pieces the field at field is said in where an expression or a setting gives it: the expression's pieces, or the
+        // setting's name under its mark; null where that field gives a value of its own.
+        IList<Mention> Expressed(int field, Func<Expression, IList<Mention>> pieces)
+        {
+            var at = 0;
+            for (var i = 0; i < field; i++)
+                at += _fields[i].Covers;
+
+            if (at >= _arguments.Count)
+                return null;
+
+            if (_arguments[at].IsSetting)
+                return new[] { Mention.Name(_arguments[at].Text, Symbols.Setting) };
+
+            return _arguments[at].IsExpression ? pieces(_arguments[at].Tree) : null;
         }
 
         /// <summary>Has each field given an expression show it in the words <paramref name="shows" /> gives it, rather than the script's.</summary>
@@ -208,17 +245,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// What an abort says, <paramref name="message" />, or the setting it says, <paramref name="setting" />, by its name, and
-        /// the level it shows at, <paramref name="level" />, pressed to <paramref name="opens" />.
+        /// the level it shows at, <paramref name="level" />, pressed to <paramref name="opens" />; the expression it says instead where
+        /// <paramref name="expression" /> is not empty, written that way, held as <paramref name="tree" /> where that is given.
         /// </summary>
         /// <remarks>An abort with neither says "silently", so the part has words to press; one with either always says its level.</remarks>
-        public static ArgumentsSlot Aborting(string message, string setting, string expression, AbortLevel level, ICommand opens)
+        public static ArgumentsSlot Aborting(string message, string setting, string expression, AbortLevel level, ICommand opens, Expression tree = null)
         {
             var named = !string.IsNullOrEmpty(setting);
             var worked = !string.IsNullOrEmpty(expression);
             if (!named && !worked && string.IsNullOrEmpty(message) && level == AbortLevel.Note)
                 return new ArgumentsSlot(new[] { Literal.Name(SentenceText.SilentlyWord) }, new[] { Field.Called("") }, opens, ArgumentRole.Aborts);
 
-            var said = new[] { worked ? Literal.Of(expression) : named ? Literal.Setting(setting) : Literal.Of(SentenceText.Quote(message)), Literal.Name(SentenceText.AbortLevels[(int)level]) };
+            var said = new[] { worked ? (tree != null ? Literal.Worked(tree) : Literal.Of(expression)) : named ? Literal.Setting(setting) : Literal.Of(SentenceText.Quote(message)), Literal.Name(SentenceText.AbortLevels[(int)level]) };
             var fields = new[] { SentenceText.AbortMessageField(""), SentenceText.AbortLevelField("") };
             return new ArgumentsSlot(said, fields, opens, ArgumentRole.Aborts);
         }
@@ -279,24 +317,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public override IList<string> Filled => _filled;
 
         /// <summary>What pressing this part does, worded for what it holds.</summary>
-        public string About(Texts texts)
+        public string About(Texts texts) => About(texts, _holds);
+
+        /// <summary>What pressing a part saying the values that are <paramref name="role" /> to what holds it does.</summary>
+        public static string About(Texts texts, ArgumentRole role)
         {
-            if (_holds == ArgumentRole.NewValue)
+            if (role == ArgumentRole.NewValue)
                 return texts.Codex.SequenceNewValueAbout;
 
-            if (_holds == ArgumentRole.Compared)
+            if (role == ArgumentRole.Compared)
                 return texts.Codex.SequenceComparedAbout;
 
-            if (_holds == ArgumentRole.Read)
+            if (role == ArgumentRole.Read)
                 return texts.Codex.SequenceReadAbout;
 
-            if (_holds == ArgumentRole.ReadWith)
+            if (role == ArgumentRole.ReadWith)
                 return texts.Codex.SequenceReadWithAbout;
 
-            if (_holds == ArgumentRole.Aborts)
+            if (role == ArgumentRole.Aborts)
                 return texts.Codex.SequenceAbortPartAbout;
 
-            return _holds == ArgumentRole.Checked ? texts.Codex.SequenceCheckedAbout : texts.Codex.SequenceOptionsAbout;
+            return role == ArgumentRole.Checked ? texts.Codex.SequenceCheckedAbout : texts.Codex.SequenceOptionsAbout;
         }
     }
 }

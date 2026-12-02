@@ -42,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
                 NamedText.Value("count", name.Count.ToString(CultureInfo.InvariantCulture)));
         }
 
-        /// <summary>The place <paramref name="key" /> filled with <paramref name="thing" />, one of the things a change names: each name after the mark of its kind and in bold, anything else as it is written.</summary>
+        /// <summary>The place <paramref name="key" /> filled with <paramref name="thing" />, one of the things a change names: each name on a pill with the mark of its kind inside, anything else as it is written.</summary>
         static NamedPart Named(string key, Texts texts, ChangeKind change, object thing, ChangeName name, Automation program, Bindings bindings,
             AutomationSystem system, SystemInstance through, Func<AutomationSystem, Expression, string> shows)
         {

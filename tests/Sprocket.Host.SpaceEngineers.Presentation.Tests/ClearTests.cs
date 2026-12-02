@@ -37,7 +37,7 @@ public class ClearTests
 
         Assert.True(picker.Shows("3 of 15"), "the blocks were not narrowed to begin with");
 
-        picker.Do("452", "214");
+        picker.Do("438", "214");
 
         Assert.True(picker.Shows("15 blocks"), "the cross did not empty the box");
     }

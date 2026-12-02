@@ -8,6 +8,7 @@ using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using VRageMath;
 using Xunit;
@@ -25,9 +26,9 @@ public class ExpressionBuilderTests
         + "    sequence 1 {\n    }\n}\n";
 
     /// <summary>The builder for a real value of the arm, opened on <paramref name="start" />, which hands what Done gives to <paramref name="done" />.</summary>
-    static Screen Builder(Literal? start, Action<Literal> done, string wanted = "real")
+    static Screen Builder(Literal? start, Action<Literal> done, string wanted = "real", string program = Program)
     {
-        var screen = Screen.Holding(Program);
+        var screen = Screen.Holding(program);
         screen.Run(3);
         var editor = screen.Editor;
         editor.Push(new ExpressionPage(editor, editor.Program.Systems[0], wanted, "Reach", start, done));
@@ -406,6 +407,18 @@ public class ExpressionBuilderTests
         Assert.True(panel.Draft.CanUndo);
     }
 
+    /// <summary>The settings offered for a setting on the board mark the one there, as every other menu of sources marks the one in place.</summary>
+    [Fact]
+    public void TheSettingOnTheBoardIsMarkedAmongThoseOffered()
+    {
+        var screen = Builder(Reach, _ => { });
+        var panel = Panel(screen);
+        ((HStack)panel.ShownFor(panel.Draft.Root)!).Children.OfType<Button>().Single().Command!.Execute();
+        screen.Run(3);
+
+        Assert.Equal("Reach", screen.Editor.Screen.Default!.Text);
+    }
+
     /// <summary>Pressing the sign of a calculation asks which other calculation goes in its place, and the one picked takes what it held.</summary>
     [Fact]
     public void ACalculationsSignIsChangedByPressingIt()
@@ -418,7 +431,7 @@ public class ExpressionBuilderTests
         draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Of(2L))));
         screen.Run(3);
         var texts = screen.Editor.Texts;
-        var sign = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<Button>().Single(button => button.Text == ExpressionWords.Symbol(texts, JoinKind.Add));
+        var sign = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<SlotChip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.Add));
 
         var at = Middle(sign);
         screen.Do("drag", Say(at.X), Say(at.Y), Say(at.X), Say(at.Y));
@@ -433,9 +446,12 @@ public class ExpressionBuilderTests
         Assert.True(draft.CanUndo);
     }
 
-    /// <summary>The tray offers every function, named as a script writes it, and each group of functions starts a line of its own.</summary>
+    /// <summary>
+    /// The tray offers every function, named as a script writes it, among the calculations as one set in the spec's order, a
+    /// line ending only where the next piece would not fit on it.
+    /// </summary>
     [Fact]
-    public void TheTrayOffersEveryFunctionInItsGroup()
+    public void TheTrayOffersEveryFunctionInOneSet()
     {
         var screen = Builder(null, _ => { });
         var tray = Panel(screen).Tray;
@@ -449,15 +465,86 @@ public class ExpressionBuilderTests
             Assert.True(screen.Shows(Function.Spelling(kind)), $"{Function.Spelling(kind)} is not on the screen");
         }
 
-        var edge = Left(tray.PieceFor(ExpressionOffers.CalculationGroups[0][0]));
-        foreach (var group in ExpressionOffers.CalculationGroups)
+        for (var i = 1; i < ExpressionOffers.Calculations.Count; i++)
         {
-            Assert.Equal(edge, Left(tray.PieceFor(group[0])));
-            for (var i = 1; i < group.Count; i++)
-                Assert.True(Top(tray.PieceFor(group[i])) >= Top(tray.PieceFor(group[0])));
-        }
+            var before = tray.PieceFor(ExpressionOffers.Calculations[i - 1]);
+            var piece = tray.PieceFor(ExpressionOffers.Calculations[i]);
+            if (Top(piece) == Top(before))
+            {
+                Assert.True(Left(piece) > Left(before), $"{ExpressionOffers.Calculations[i]} stands before {ExpressionOffers.Calculations[i - 1]}");
+                continue;
+            }
 
-        Assert.True(Top(tray.PieceFor(JoinKind.Sine)) > Top(tray.PieceFor(JoinKind.SquareRoot)));
+            Assert.True(Top(piece) > Top(before), $"{ExpressionOffers.Calculations[i]} stands above {ExpressionOffers.Calculations[i - 1]}");
+            var line = piece.Parent!.Bounds;
+            Assert.True(before.Bounds.X + before.Bounds.Width + Gaps.Parts + piece.Bounds.Width > line.X + line.Width,
+                $"{ExpressionOffers.Calculations[i]} starts a line while it would fit after {ExpressionOffers.Calculations[i - 1]}");
+        }
+    }
+
+    /// <summary>Every piece the tray offers, shelf by shelf, with the words it says.</summary>
+    static List<(Element Piece, string Words)> Offered(ExpressionTray tray)
+    {
+        var pieces = new List<Element>();
+        pieces.AddRange(ExpressionOffers.Calculations.Select(tray.PieceFor));
+        pieces.AddRange(ExpressionOffers.Conditions.Select(tray.PieceFor));
+        pieces.AddRange(ExpressionOffers.Typables.Select(tray.PieceFor));
+        pieces.AddRange(ExpressionOffers.Sources.Select(tray.PieceFor));
+        return pieces.Where(piece => piece.IsVisible).Select(piece => (piece, ((Label)((HStack)piece).Children[1]).Text)).ToList();
+    }
+
+    /// <summary>
+    /// What is typed in the tray's search leaves on every shelf only the pieces whose words hold it, ignoring case, while every
+    /// shelf stays with its heading; clearing the search brings every piece back.
+    /// </summary>
+    [Fact]
+    public void TheSearchNarrowsEveryShelfAndKeepsTheShelves()
+    {
+        var screen = Builder(null, _ => { });
+        var tray = Panel(screen).Tray;
+        var texts = screen.Editor.Texts;
+        var offered = Offered(tray);
+        var shelves = new[] { tray.Calculations, tray.Typed, tray.Sources };
+        Assert.All(shelves, shelf => Assert.True(shelf.IsVisible));
+
+        tray.Search("S");
+        screen.Run(2);
+
+        foreach (var (piece, words) in offered)
+            Assert.Equal(words.IndexOf("s", StringComparison.OrdinalIgnoreCase) >= 0, piece.IsVisible);
+
+        Assert.Contains(offered, entry => entry.Piece.IsVisible && entry.Piece.Parent!.Parent == tray.Calculations);
+        Assert.Contains(offered, entry => entry.Piece.IsVisible && entry.Piece.Parent!.Parent == tray.Sources);
+        Assert.DoesNotContain(offered, entry => entry.Piece.IsVisible && entry.Piece.Parent!.Parent == tray.Typed);
+        Assert.All(shelves, shelf => Assert.True(shelf.IsVisible));
+        Assert.True(screen.Shows(texts.ExpressionCalculations));
+        Assert.True(screen.Shows(texts.ExpressionTyped));
+        Assert.True(screen.Shows(texts.ExpressionCurrentValues));
+
+        tray.Search("");
+        screen.Run(2);
+
+        Assert.All(offered, entry => Assert.True(entry.Piece.IsVisible, $"{entry.Words} is not back"));
+    }
+
+    /// <summary>While the search is typed and cleared again, the tray keeps the height it had at the first letter, so the board under it stays put.</summary>
+    [Fact]
+    public void TheBoardStaysPutWhileTheSearchIsTyped()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var tray = panel.Tray;
+        var top = Top(panel.ShownFor(panel.Draft.Root)!);
+        var lines = Top(tray.PieceFor(JoinKind.ArcTangentOfPoint));
+
+        foreach (var typed in new[] { "s", "sq", "sqr", "sqrt", "sq", "" })
+        {
+            tray.Search(typed);
+            screen.Run(2);
+            Assert.Equal(top, Top(panel.ShownFor(panel.Draft.Root)!));
+            if (typed == "sqrt")
+                Assert.True(Top(tray.PieceFor(JoinKind.SquareRoot)) < lines, "the search left as many lines as there were");
+        }
     }
 
     static float Left(Element element) => element.ToScreen(new Vector2(element.Bounds.X, element.Bounds.Y)).X;
@@ -498,7 +585,7 @@ public class ExpressionBuilderTests
         draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[0], new DraftValue(new Operand(Literal.Of(90L))));
         screen.Run(3);
         var texts = screen.Editor.Texts;
-        var name = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<Button>().Single(button => button.Text == ExpressionWords.Symbol(texts, JoinKind.SquareRoot) + "(");
+        var name = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<SlotChip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.SquareRoot) + "(");
 
         var at = Middle(name);
         screen.Do("drag", Say(at.X), Say(at.Y), Say(at.X), Say(at.Y));
@@ -508,6 +595,57 @@ public class ExpressionBuilderTests
 
         Assert.Equal("sin(90)", draft.Built()!.Written);
         Assert.Equal(Template.Fill(texts.ExpressionNow, "value", "1"), panel.Now);
+    }
+
+    /// <summary>
+    /// A node on the board names what it holds as that thing is named everywhere, with no word for its kind: a state or a
+    /// setting under its mark, a block value as a member; only a reading of several blocks has a word, how it combines them.
+    /// </summary>
+    [Fact]
+    public void ANodeNamesWhatItHoldsUnderItsMark()
+    {
+        var program = Program.Replace("sprocket 3 alpha 1", "sprocket 3 alpha 6").Replace("    sequence 1 {", "    let n = 0\n\n    sequence 1 {");
+        var screen = Builder(null, _ => { }, program: program);
+        var panel = Panel(screen);
+        var draft = panel.Draft;
+        var one = new BlockReading(new Framework.Game.Members.MemberKey("sprocket", "position"), Combination.None, new List<Literal>(),
+            new List<string> { "left" });
+        var several = new BlockReading(new Framework.Game.Members.MemberKey("sprocket", "position"), Combination.Average, new List<Literal>(),
+            new List<string> { "left", "right" });
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
+        var sum = (DraftJoin)draft.Root;
+        draft.Fill((DraftHole)sum.Parts[0], new DraftJoin(JoinKind.Add));
+        draft.Fill((DraftHole)sum.Parts[1], new DraftJoin(JoinKind.Add));
+        var left = (DraftJoin)sum.Parts[0];
+        var right = (DraftJoin)sum.Parts[1];
+        draft.Fill((DraftHole)left.Parts[0], new DraftValue(new StateOperand("n")));
+        draft.Fill((DraftHole)left.Parts[1], new DraftValue(new Operand(Reach)));
+        draft.Fill((DraftHole)right.Parts[0], new DraftValue(one));
+        draft.Fill((DraftHole)right.Parts[1], new DraftValue(several));
+        screen.Run(3);
+        var texts = screen.Editor.Texts;
+
+        AssertNamed(panel.ShownFor(left.Parts[0])!, "n", Symbols.State);
+        AssertNamed(panel.ShownFor(left.Parts[1])!, "Reach", Symbols.Setting);
+        AssertNamed(panel.ShownFor(right.Parts[0])!, null, Symbols.Value);
+        AssertNamed(panel.ShownFor(right.Parts[1])!, null, Symbols.Value);
+
+        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[0])!).Children.OfType<Button>(), button => !(button is SlotChip));
+        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[1])!).Children.OfType<Button>(), button => !(button is SlotChip));
+        Assert.DoesNotContain(((HStack)panel.ShownFor(right.Parts[0])!).Children.OfType<Button>(), button => !(button is SlotChip));
+        Assert.Equal(texts.ExpressionKindAverage, Assert.Single(((HStack)panel.ShownFor(right.Parts[1])!).Children.OfType<Button>(), button => !(button is SlotChip)).Text);
+    }
+
+    /// <summary>Asserts <paramref name="node" /> says one thing, <paramref name="named" /> where given, under <paramref name="mark" />, with no word beside it for its kind.</summary>
+    static void AssertNamed(Element node, string? named, string mark)
+    {
+        var children = ((HStack)node).Children;
+        Assert.Empty(children.OfType<Label>());
+        var chip = Assert.Single(children.OfType<SlotChip>());
+        var marked = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
+        Assert.Equal(mark, marked.Mark);
+        if (named != null)
+            Assert.Equal(named, marked.Name);
     }
 
     /// <summary>Pressing how a reading combines its blocks, such as average, asks which other way goes in its place: sum, lowest or highest.</summary>

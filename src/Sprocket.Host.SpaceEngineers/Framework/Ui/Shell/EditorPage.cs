@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
 using Lumel;
@@ -85,6 +86,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>The words under the heading, or empty for none.</summary>
         public virtual string Subtitle => "";
 
+        /// <summary>The words under the heading in pieces, where they name a player's names among other words, or null for <see cref="Subtitle" /> alone.</summary>
+        /// <remarks>Read every tick; a page hands back the same list while the words stand.</remarks>
+        public virtual IList<Mention> SubtitlePieces => null;
+
         /// <summary>Whether the heading's words have changed since this was last asked, which clears it.</summary>
         public virtual bool TakeRetitle()
         {
@@ -103,6 +108,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
         /// <summary>The page's number, counted on as pages are opened, which the changes made on it carry.</summary>
         public int Opened { get; set; }
+
+        /// <summary>The settings made on this page, which has no history of its own, that its logic system is given with the change its Done makes.</summary>
+        public List<Part> SettingsMade { get; } = new List<Part>();
 
         /// <summary>Whether the page was opened on something made as it opened, which is taken back if left untouched.</summary>
         public bool IsMade { get; private set; }

@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel;
 using Lumel.Text;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
         int _revision;
         string _subtitle = "";
+        IList<Mention> _subtitlePieces;
         ICommand _library;
         ShareOffer _shares;
         ICommand _flip;
@@ -67,6 +69,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             get { return _subtitle; }
             set { Set(ref _subtitle, value ?? ""); }
+        }
+
+        /// <summary>The line under the title in pieces, where it names a player's names among its words; null for <see cref="Subtitle" /> alone.</summary>
+        public IList<Mention> SubtitlePieces
+        {
+            get { return _subtitlePieces; }
+            set { Set(ref _subtitlePieces, value); }
         }
 
         /// <summary>Whether any part of the heading is somebody's to change.</summary>

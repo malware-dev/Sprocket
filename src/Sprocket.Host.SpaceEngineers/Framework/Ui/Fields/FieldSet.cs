@@ -43,7 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         readonly List<Extra> _extras = new List<Extra>();
         InputRoot _input;
         readonly List<SettingChip> _chips = new List<SettingChip>();
-        readonly List<Button> _expressions = new List<Button>();
+        readonly List<SlotChip> _expressions = new List<SlotChip>();
         readonly List<Glyph> _marks = new List<Glyph>();
         readonly RelayCommand _submit;
 
@@ -801,7 +801,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             }
 
             var chip = new SettingChip { IsVisible = false };
-            var expression = new Button { Style = Styles.HeldExpression, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
+            var expression = new SlotChip { Style = Styles.HeldExpression, Trims = true, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
             expression.Command = new RelayCommand(() => Expressing?.Invoke(at));
             var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
             mark.Command = new RelayCommand(() => Sourcing?.Invoke(at, mark));
@@ -813,6 +813,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             chip.Placement = Flex.Grow;
             expression.Placement = Flex.Grow;
             var row = new HStack { Base = { Spacing = Gaps.Parts }, Children = { field, chip, expression, mark } };
+            // A field of words fills its room so it can fold into a list, so the row holding it and its mark fills that room too.
+            if (field is WordsField)
+                row.Align = field.Align;
             _rows.Add(row);
             _chips.Add(chip);
             _expressions.Add(expression);
@@ -842,9 +845,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// </summary>
         /// <remarks>
         /// Standing in the field's place, it gives the value until a fixed value or a setting is chosen for it; said in the field, until
-        /// the field is typed over.
+        /// the field is typed over. Where <paramref name="pieces" /> are given, the field's place says them, so the names in the
+        /// expression show as names do among other words.
         /// </remarks>
-        public void Hold(int at, Literal expression, string shown)
+        public void Hold(int at, Literal expression, string shown, IList<Mention> pieces = null)
         {
             if (at < 0 || at >= _held.Count || !expression.IsExpression)
                 return;
@@ -854,7 +858,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             if (_expressions[at] != null)
             {
                 _settings[at] = "";
-                _expressions[at].Text = shown;
+                if (pieces != null)
+                    _expressions[at].Say(pieces);
+                else
+                    _expressions[at].Say(shown);
             }
             else
             {
@@ -865,7 +872,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         }
 
         /// <summary>The expression standing in the place of the field of the value at <paramref name="at" />, shown while it gives the value; null where the value may come from nowhere else.</summary>
-        public Button ExpressionAt(int at)
+        public SlotChip ExpressionAt(int at)
         {
             return at >= 0 && at < _expressions.Count ? _expressions[at] : null;
         }

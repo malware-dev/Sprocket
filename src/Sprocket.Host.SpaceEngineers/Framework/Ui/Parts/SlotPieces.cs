@@ -25,6 +25,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         string _font = MyFontEnum.White;
         float _fontSize = TextLook.NeutralFontSize;
         Color _color = Color.White;
+        Thickness? _wordsPadding;
+        bool _trims;
 
         /// <summary>Nothing said yet, its pieces in a line across where <paramref name="piecesAcross" /> is set and one under the other otherwise, words standing at the right.</summary>
         public SlotPieces(bool piecesAcross) : base(piecesAcross)
@@ -45,7 +47,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 for (var i = 0; i < Children.Count && i < _said.Count; i++)
                 {
                     var member = Children[i] as MarkedName;
-                    if (member != null)
+                    if (member != null && _said[i].IsMember)
                         member.About = Noted(_said[i].Mark);
                 }
             }
@@ -61,16 +63,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                     return;
 
                 _glow = value;
-                foreach (var child in Children)
+                for (var i = 0; i < Children.Count && i < _said.Count; i++)
                 {
-                    var member = child as MarkedName;
-                    if (member != null)
+                    var member = Children[i] as MarkedName;
+                    if (member != null && _said[i].IsMember)
                         member.Glow = value;
                 }
             }
         }
 
-        /// <summary>Whether the marks of the members it says are as quiet as the words of a paused step.</summary>
+        /// <summary>Whether the marks of the members and names it says are as quiet as the words of a paused step.</summary>
         public bool Paused
         {
             set
@@ -106,15 +108,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <inheritdoc />
         public Color Color => _color;
 
-        /// <summary>Draws every piece's words in <paramref name="font" />, <paramref name="fontSize" /> and <paramref name="color" />.</summary>
-        public void Dress(string font, float fontSize, Color color)
+        /// <summary>Whether words wider than the room given are cut short with an ellipsis, rather than standing past its edge.</summary>
+        public bool Trims
         {
-            if (_font == font && _fontSize == fontSize && _color == color)
+            get { return _trims; }
+            set
+            {
+                if (_trims == value)
+                    return;
+
+                _trims = value;
+                Dress();
+            }
+        }
+
+        /// <summary>
+        /// Draws every piece's words in <paramref name="font" />, <paramref name="fontSize" /> and <paramref name="color" />, with
+        /// <paramref name="wordsPadding" /> around the plain words, or none for null.
+        /// </summary>
+        public void Dress(string font, float fontSize, Color color, Thickness? wordsPadding)
+        {
+            if (_font == font && _fontSize == fontSize && _color == color && _wordsPadding == wordsPadding)
                 return;
 
             _font = font;
             _fontSize = fontSize;
             _color = color;
+            _wordsPadding = wordsPadding;
             Dress();
         }
 
@@ -159,7 +179,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                     Children.Remove(Children[i]);
 
                 if (i >= Children.Count || !Says(Children[i], piece, sampled))
-                    Children.Insert(i, piece.Icon != null ? new BlockName() : piece.IsMember ? new MarkedName() : piece.IsName ? new RichText { Style = Styles.ChipName, TextWrapping = TextWrapping.NoWrap } : sampled ? new Swatch { Style = Styles.ColorSample } : (Element)new Label());
+                    Children.Insert(i, piece.Icon != null ? new BlockName() : piece.IsMember || piece.IsName ? new MarkedName() : sampled ? new Swatch { Style = Styles.ColorSample } : (Element)new Label());
 
                 if (sampled)
                 {
@@ -176,19 +196,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                     continue;
                 }
 
-                if (piece.IsName)
+                if (piece.IsMember || piece.IsName)
                 {
-                    ((RichText)Children[i]).Markdown = NamedText.Under(piece.Mark, piece.Text);
-                    continue;
-                }
-
-                if (piece.IsMember)
-                {
-                    var member = (MarkedName)Children[i];
-                    member.Name = piece.Text;
-                    member.Mark = piece.Mark;
-                    member.About = Noted(piece.Mark);
-                    member.Glow = _glow;
+                    // A name a player gave wears the pill only among other words, and its mark neither glows nor explains
+                    // itself as a member's does.
+                    var marked = (MarkedName)Children[i];
+                    marked.Name = piece.Text;
+                    marked.Mark = piece.Mark;
+                    marked.Pill = piece.IsName && _said.Count > 1;
+                    marked.About = piece.IsName ? null : Noted(piece.Mark);
+                    marked.Glow = piece.IsName ? Color.Transparent : _glow;
                     continue;
                 }
 
@@ -209,24 +226,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return _texts == null ? null : MarkText.About(_texts, mark);
         }
 
-        /// <summary>Sets the font, size and color of the parts' words on <paramref name="look" />, a name's look.</summary>
-        // Touches only what differs, as a look's change lays its text out again.
-        void Dress(RichTextLook look)
-        {
-            if (look.Font != _font)
-                look.Font = _font;
-
-            if (look.FontSize != _fontSize)
-                look.FontSize = _fontSize;
-
-            if (look.Color != _color)
-                look.Color = _color;
-        }
-
-        /// <summary>Whether <paramref name="child" /> is the element that says <paramref name="piece" />: a block's, a member's, a name's, a color where <paramref name="sampled" />, or words.</summary>
+        /// <summary>Whether <paramref name="child" /> is the element that says <paramref name="piece" />: a block's, a member's or a name's, a color where <paramref name="sampled" />, or words.</summary>
         static bool Says(Element child, Mention piece, bool sampled)
         {
-            return piece.Icon != null ? child is BlockName : piece.IsMember ? child is MarkedName : piece.IsName ? child is RichText : sampled ? child is Swatch : child is Label;
+            return piece.Icon != null ? child is BlockName : piece.IsMember || piece.IsName ? child is MarkedName : sampled ? child is Swatch : child is Label;
         }
 
         void Dress()
@@ -242,17 +245,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (named != null)
                     named.Dress(_font, _fontSize, _color);
 
-                var member = child as MarkedName;
-                if (member != null)
-                    member.Dress(_font, _fontSize, _color);
-
-                var name = child as RichText;
-                if (name != null)
-                    Dress(name.Base);
+                var marked = child as MarkedName;
+                if (marked != null)
+                    marked.Dress(_font, _fontSize, _color);
 
                 var words = child as Label;
-                if (words != null)
-                    words.Base.Wear(_font, _fontSize, _color);
+                if (words == null)
+                    continue;
+
+                words.Base.Wear(_font, _fontSize, _color);
+                words.TextWrapping = _trims ? TextWrapping.Trim : TextWrapping.NoWrap;
+                if (words.Base.Padding != _wordsPadding)
+                    words.Base.Padding = _wordsPadding;
             }
         }
     }

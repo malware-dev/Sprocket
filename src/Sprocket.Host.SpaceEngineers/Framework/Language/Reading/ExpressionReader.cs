@@ -19,6 +19,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
+        /// Whether <paramref name="written" />, in <paramref name="statement" />, where a value of <paramref name="system" /> goes, is
+        /// read as an expression: as <see cref="Is(Statement, Value)" /> says, or a state named alone, <c>pause</c> or
+        /// <c>state(pause)</c>, in a script written since a state stands alone (<see cref="Statement.StatesAlone" />).
+        /// </summary>
+        public static bool Is(Statement statement, Value written, AutomationSystem system)
+        {
+            if (Is(statement, written))
+                return true;
+
+            if (!statement.StatesAlone)
+                return false;
+
+            var name = written.Form == ValueForm.Kinded ? Kinds.Named(statement, written, Kinds.State)
+                : ScriptQuotes.Named(written) ? written.Word : null;
+            return name != null && system.FindState(name) != null;
+        }
+
+        /// <summary>
         /// Whether <paramref name="statement" /> compares two values from <paramref name="at" />, <c>count &gt; missing</c>, with
         /// <c>missing</c> on either side, which only an expression can hold.
         /// </summary>
@@ -367,6 +385,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (Missing(statement, written))
                 return Unfinished(statement, written, system, trouble, out tree);
 
+            if (Shared(statement, written, system, trouble))
+                return false;
+
             var state = StateNamed(statement, written, system);
             if (state != null)
             {
@@ -393,6 +414,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             tree = new Operand(value);
+            return true;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="written" /> is a bare name a state of <paramref name="system" /> shares with another thing, such as a
+        /// setting, in a script written since a state stands alone, where it is ambiguous, said in <paramref name="trouble" />.
+        /// </summary>
+        /// <remarks>In a script written before then, the other thing wins.</remarks>
+        static bool Shared(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble)
+        {
+            if (!statement.StatesAlone || written.Form == ValueForm.Kinded || !ScriptQuotes.Named(written) || system.FindState(written.Word) == null)
+                return false;
+
+            var meanings = new List<string>();
+            var spellings = new List<string>();
+            Kinds.Meanings(system, written.Word, meanings, spellings);
+            if (meanings.Count < 2)
+                return false;
+
+            Kinds.Ambiguous(statement, written.Word, meanings, spellings, trouble);
             return true;
         }
 

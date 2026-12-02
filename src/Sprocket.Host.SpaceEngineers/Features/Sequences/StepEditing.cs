@@ -9,6 +9,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
@@ -300,7 +301,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
         /// <summary>
         /// Offers the values the state <paramref name="test" /> checks can hold in a menu under the part pressed, and changes the
-        /// test to the one chosen as one edit; the value of another state opens the selector. A new setting is asked in a panel hung
+        /// test to the one chosen as one edit, the value of another state as that state's name. A new setting is asked in a panel hung
         /// from what <paramref name="part" /> finds; a number, text or length is given in a panel handed to <paramref name="asking" />.
         /// </summary>
         public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking)
@@ -308,15 +309,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, value =>
             {
                 var now = test.Copy();
-                now.Value = value;
-                now.Other = "";
-                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, now));
+                var other = SettingSources.Taken(value);
+                now.Value = other.Length == 0 ? value : default(Literal);
+                now.Other = other;
+                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, ConditionShapes.TestOf(_sequence.System, now)));
             }, () => EditTest(step, test, OpeningColumn.Arguments), asking);
         }
 
         /// <summary>
         /// Offers the values the state <paramref name="step" /> sets can hold in a menu under the part pressed, and sets it to the
-        /// one chosen as one edit; the value of another state opens the selector, and an expression the page it is built on. A new
+        /// one chosen as one edit, the value of another state as that state's name; an expression opens the page it is built on. A new
         /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or length is given in a panel
         /// handed to <paramref name="asking" />.
         /// </summary>
@@ -327,14 +329,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 () => ChangeSetState(step), asking);
         }
 
-        /// <summary>Has <paramref name="step" /> set its state to <paramref name="value" />, an expression, a setting or a value of its own, as one edit.</summary>
+        /// <summary>Has <paramref name="step" /> set its state to <paramref name="value" />, an expression, a setting or a value of its own, as one edit; an expression reading another state alone takes that state's value.</summary>
         void SetStateTo(SetState step, Literal value)
         {
             var index = _sequence.Steps.IndexOf(step);
             if (index < 0)
                 return;
 
-            var now = value.IsExpression ? new SetState { State = step.State, Expression = value.Tree } : new SetState { State = step.State, Value = value };
+            var other = SettingSources.Taken(value);
+            var now = other.Length != 0 ? new SetState { State = step.State, From = other }
+                : value.IsExpression ? new SetState { State = step.State, Expression = value.Tree } : new SetState { State = step.State, Value = value };
             _editor.Do(_sequence, new ChangeSetState(index, step, now));
         }
 
@@ -390,7 +394,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             {
                 var name = state.Name;
                 var type = state.Type ?? "";
-                _editor.Answer(name, delegate
+                _editor.AnswerName(name, Symbols.State, delegate
                 {
                     if (name == step.State)
                         return;
@@ -496,7 +500,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var source = new SourceSwitch(_editor,
                 slots => Sourced(TestPage(was as Comparison, opens, test => chosen(test, null), slots), slots, (was as Comparison)?.Targets),
-                () => StateTestPage(lead, was as StateTest, (test, made) => chosen(test, made)),
+                () => StateTestPage(lead, was as StateTest, (test, made) => chosen(ConditionShapes.TestOf(_sequence.System, test), made)),
                 // Checking for a mod is unfinished, so it is offered in developer mode where a mod has a namespace to check for, and to a test already checking one.
                 ChecksMods || was is HostTest
                     ? () => new ModsPage(_editor, lead, was as HostTest, test => chosen(test, null))
@@ -660,7 +664,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>Has the wait at <paramref name="index" /> last as <paramref name="built" /> says: an expression, a setting or a length of its own.</summary>
-        void Lasting(int index, Literal built)
+        public void Lasting(int index, Literal built)
         {
             var wait = index < _sequence.Steps.Count ? _sequence.Steps[index] as Wait : null;
             if (wait == null)

@@ -298,6 +298,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (part is StateSlot)
                 return texts.Codex.SequenceStateAbout;
 
+            var taken = (part as SystemStateSlot)?.Holds;
+            if (taken != null)
+                return ArgumentsSlot.About(texts, taken.Value);
+
             if (part is SystemStateSlot)
                 return kind == StepKind.Set ? texts.Codex.PartSetsAbout : texts.Codex.SequenceSystemStateAbout;
 

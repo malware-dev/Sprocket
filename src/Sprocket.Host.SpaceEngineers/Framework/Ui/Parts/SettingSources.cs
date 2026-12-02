@@ -1,7 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 using System.Collections.Generic;
 using Lumel;
@@ -12,54 +14,129 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     public static class SettingSources
     {
         /// <summary>
-        /// Asks under the mark just pressed where a value comes from: a fixed value, or a setting, in a menu of its own holding
-        /// each setting of <paramref name="system" /> <paramref name="fits" /> takes and, after a line, a new setting; the one it
-        /// comes from, <paramref name="now" />, marked. <paramref name="chosen" /> is given the setting chosen and its default as
-        /// said, or two empty texts for a fixed value, and <paramref name="fresh" /> is carried out for a new one. Where
-        /// <paramref name="expression" /> is given, an expression is offered last, which it is carried out for, and marked where
-        /// <paramref name="expressed" /> says one gives the value now; a value that has to be a constant is given none.
+        /// Asks under the mark just pressed where a value comes from: a fixed value, then, where <paramref name="system" /> is a
+        /// blueprint, a setting, in a menu of its own holding each of its settings <paramref name="fits" /> takes under the setting
+        /// mark and, after a line, a new setting; the one it comes from, <paramref name="now" />, marked. <paramref name="chosen" /> is
+        /// given the setting chosen and its default as said, or two empty texts for a fixed value, and <paramref name="fresh" /> is
+        /// carried out for a new one. Where <paramref name="expression" /> is given, an expression is offered last, which it is
+        /// carried out for, and marked where <paramref name="expressed" /> says one gives the value now; a value that has to be a
+        /// constant is given none. Where <paramref name="states" /> are given, the value of one of them is offered before the
+        /// expression, in a menu of its own, <paramref name="stated" /> carried out for the one chosen and the one the value is now,
+        /// <paramref name="state" />, marked.
         /// </summary>
         public static void Offer(SprocketEditor editor, AutomationSystem system, Func<string, bool> fits, string now, Action<string, string> chosen,
-            Action fresh, Action expression = null, bool expressed = false)
+            Action fresh, Action expression = null, bool expressed = false, IList<string> states = null, string state = "", Action<string> stated = null)
+        {
+            editor.AskHere("");
+            editor.Answer(editor.Texts.ValueFixed, () => chosen("", ""), now.Length == 0 && !expressed);
+            Others(editor, system, fits, now, chosen, fresh, expression, expressed, states, state, stated);
+        }
+
+        /// <summary>
+        /// Adds to the standing question each source of a value other than a fixed one, as <see cref="Offer" /> offers them: in a
+        /// blueprint the settings <paramref name="fits" /> takes, <paramref name="now" /> marked, and a new one; the value of one of
+        /// <paramref name="states" />, <paramref name="state" /> marked; and an expression where <paramref name="expression" /> is
+        /// given, marked where <paramref name="expressed" />.
+        /// </summary>
+        public static void Others(SprocketEditor editor, AutomationSystem system, Func<string, bool> fits, string now, Action<string, string> chosen,
+            Action fresh, Action expression, bool expressed, IList<string> states, string state, Action<string> stated)
         {
             var texts = editor.Texts;
-            editor.AskHere("");
-            editor.Answer(texts.ValueFixed, () => chosen("", ""), now.Length == 0 && !expressed);
-            var settings = editor.AnswerOpening(texts.ValueSetting);
-            foreach (var part in system.Parts)
+            if (system.IsBlueprint)
             {
-                if (!part.IsSetting || !fits(part.Setting))
-                    continue;
+                var settings = editor.AnswerOpening(texts.ValueSetting);
+                var parts = new List<Part>(system.Parts);
+                parts.AddRange(editor.Current.SettingsMade);
+                foreach (var part in parts)
+                {
+                    if (!part.IsSetting || !fits(part.Setting))
+                        continue;
 
-                var name = part.Id;
-                var said = Default(system, name);
-                editor.Answer(settings, name, () => chosen(name, said), name == now);
+                    var name = part.Id;
+                    var said = Default(editor, system, name);
+                    editor.AnswerName(settings, name, Symbols.Setting, () => chosen(name, said), name == now);
+                }
+
+                if (settings.Within.Count > 0)
+                    editor.AnswerRule(settings);
+
+                editor.Answer(settings, texts.ValueNewSetting, fresh, false);
             }
 
-            if (settings.Within.Count > 0)
-                editor.AnswerRule(settings);
+            if (states != null && states.Count > 0)
+                States(editor, states, state, stated);
 
-            editor.Answer(settings, texts.ValueNewSetting, fresh, false);
             if (expression != null)
-                editor.Answer(texts.ValueExpression, expression, expressed);
+                editor.Answer(texts.ValueExpression, expression, expressed && state.Length == 0);
+        }
+
+        /// <summary>The states of <paramref name="system" /> whose value may stand where a value of <paramref name="type" /> is asked for, in the order they are written.</summary>
+        public static List<string> Holding(AutomationSystem system, string type)
+        {
+            var states = new List<string>();
+            if (type == null)
+                return states;
+
+            foreach (var state in system.States)
+            {
+                if (SettingTypes.Fits(type, state.IsFlag ? "flag" : state.Type))
+                    states.Add(state.Name);
+            }
+
+            return states;
+        }
+
+        /// <summary>
+        /// Adds to the standing question the value of another state, in a menu of its own holding each of <paramref name="states" />
+        /// under the state mark, <paramref name="now" /> marked; <paramref name="chosen" /> is given the one chosen other than it.
+        /// </summary>
+        public static void States(SprocketEditor editor, IList<string> states, string now, Action<string> chosen)
+        {
+            var opening = editor.AnswerOpening(editor.Texts.ValueState);
+            foreach (var name in states)
+            {
+                var taken = name;
+                editor.AnswerName(opening, taken, Symbols.State, delegate
+                {
+                    if (taken != now)
+                        chosen(taken);
+                }, taken == now);
+            }
+        }
+
+        /// <summary>The state whose value <paramref name="value" /> is, where it is an expression reading that state alone; empty otherwise.</summary>
+        public static string Taken(Literal value)
+        {
+            var read = value.IsExpression ? value.Tree as StateOperand : null;
+            return read == null ? "" : read.Name;
         }
 
         /// <summary>
         /// Asks under <paramref name="mark" />, the mark of the value at <paramref name="at" /> in <paramref name="form" />, where the
         /// value comes from among <paramref name="system" />'s settings; a new setting's panel is handed to <paramref name="making" />,
-        /// and null once it closes, and <paramref name="built" /> is carried out once an expression built for it is put in the form.
+        /// and null once it closes, and <paramref name="built" /> is carried out once an expression built for it is put in the form; the
+        /// value of one of <paramref name="states" />, or of each state holding what it takes where none are given, is offered too, held as the field holds an expression.
         /// </summary>
         public static void Source(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Element mark, Action<ValuesQuestion> making,
-            Action built = null)
+            Action built = null, IList<string> states = null)
         {
             var field = form.Field(at);
             var type = SettingTypes.Of(field);
             var shaped = SettingEditor.Of(field);
+            states = states ?? Holding(system, type);
             Offer(editor, system, kind => SettingTypes.Fits(field, kind), form.SettingAt(at),
                 (setting, said) => form.Choose(at, setting, said),
-                () => making(New(editor, system, shaped != null ? shaped.Name : type, Read(type, form.ValueAt(at)), () => mark,
-                    made => form.Choose(at, made, Default(system, made)), () => making(null))),
-                type == null ? null : (Action)(() => Build(editor, system, form, at, type, built)), form.HeldAt(at).IsExpression);
+                () => making(New(editor, system, shaped != null ? shaped.Name : type, Plain(form, at, type), () => mark,
+                    made => form.Choose(at, made, Default(editor, system, made)), () => making(null))),
+                type == null ? null : (Action)(() => Build(editor, system, form, at, type, built)), form.HeldAt(at).IsExpression,
+                states, Taken(form.HeldAt(at)), name => Put(editor, system, form, at, Literal.Worked(new StateOperand(name))));
+        }
+
+        // The value at at in form as one of type, as it stands without a setting: what its field holds, or the field's default where
+        // a setting gives it, since the field then says the setting's name.
+        static Literal Plain(FieldSet form, int at, string type)
+        {
+            return Read(type, form.SettingAt(at).Length > 0 ? form.Field(at).Default ?? "" : form.ValueAt(at));
         }
 
         /// <summary>Opens the page the expression giving the value at <paramref name="at" /> in <paramref name="form" /> is changed on, as an expression of <paramref name="system" />, carrying out <paramref name="built" /> once it is put back in the form.</summary>
@@ -77,24 +154,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             var setting = form.SettingAt(at);
             var start = held.IsExpression ? held : setting.Length > 0 ? Literal.Setting(setting)
                 : form.ValueAt(at).Trim().Length == 0 ? (Literal?)null : Read(type, form.ValueAt(at));
-            editor.Push(new ExpressionPage(editor, system, type, form.LabelOf(at), start, value =>
+            editor.Push(new ExpressionPage(editor, system, type, form.Field(at).Of ?? form.LabelOf(at), start, value =>
             {
                 Put(editor, system, form, at, value);
                 built?.Invoke();
-            }, made: made));
+            }, mark: form.Field(at).OfMark, made: made));
         }
 
         /// <summary>Has the value at <paramref name="at" /> in <paramref name="form" /> be <paramref name="built" />: an expression held, a setting chosen, or a value of its own.</summary>
-        static void Put(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Literal built)
+        public static void Put(SprocketEditor editor, AutomationSystem system, FieldSet form, int at, Literal built)
         {
             if (built.IsExpression)
             {
                 form.Choose(at, "", "");
-                form.Hold(at, built, ExpressionShown.Of(editor, system, built.Tree));
+                form.Hold(at, built, ExpressionShown.Of(editor, system, built.Tree), ExpressionShown.Pieces(editor, system, built.Tree));
             }
             else if (built.IsSetting)
             {
-                form.Choose(at, built.Text, Default(system, built.Text));
+                form.Choose(at, built.Text, Default(editor, system, built.Text));
             }
             else
             {
@@ -112,9 +189,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             for (var i = 0; i < fields.Count; i++)
             {
                 if (system != null && at < given.Count && given[at].IsSetting)
-                    form.Choose(i, given[at].Text, Default(system, given[at].Text));
+                    form.Choose(i, given[at].Text, Default(editor, system, given[at].Text));
+                else if (at < given.Count && given[at].IsExpression && system == null)
+                    form.Hold(i, given[at], given[at].Tree.Written);
                 else if (at < given.Count && given[at].IsExpression)
-                    form.Hold(i, given[at], system == null ? given[at].Tree.Written : ExpressionShown.Of(editor, system, given[at].Tree));
+                    form.Hold(i, given[at], ExpressionShown.Of(editor, system, given[at].Tree), ExpressionShown.Pieces(editor, system, given[at].Tree));
 
                 at += fields[i].Covers;
             }
@@ -137,14 +216,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }, closed);
         }
 
-        /// <summary>The default of the setting <paramref name="setting" /> of <paramref name="system" />, as a person reads it, or empty where it has none.</summary>
-        public static string Default(AutomationSystem system, string setting)
+        /// <summary>
+        /// The default of the setting <paramref name="setting" /> of <paramref name="system" />, or of one made for it on the page
+        /// <paramref name="editor" /> shows, as a person reads it, or empty where it has none.
+        /// </summary>
+        public static string Default(SprocketEditor editor, AutomationSystem system, string setting)
         {
-            var part = system?.FindPart(setting);
+            var part = editor == null ? system?.FindPart(setting) : editor.SettingNamed(system, setting);
             return part != null && part.HasDefault ? SettingEditor.Said(part, part.Default) : "";
         }
 
-        /// <summary>What a value a person typed reads as, as one of <paramref name="type" />, or a value of its own where it reads as none.</summary>
+        /// <summary>What a value a person typed reads as, as one of <paramref name="type" />, a length from its seconds, or a value of its own where it reads as none.</summary>
         public static Literal Read(string type, string said)
         {
             if (type == "text")
@@ -152,6 +234,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             var values = new List<Literal>();
             ValueLine.Read(said, values);
+            if (type == "duration")
+                return SettingPanel.Held(type, values.Count == 1 ? values[0] : Literal.Of(0L));
+
             return values.Count == 1 ? values[0] : type == "flag" ? Literal.Of(false) : Literal.Of(0L);
         }
     }

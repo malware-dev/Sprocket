@@ -1,6 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
+using System.Collections.Generic;
 using Lumel;
 using Lumel.Text;
 
@@ -13,6 +16,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         readonly string _wanted;
         readonly string _of;
         readonly string _mark;
+        List<Mention> _subtitled;
+
+        // Stands in the subtitle's template for the value's place while it is split there; no text a player reads holds it.
+        const char Place = '\0';
         readonly State _made;
         readonly Literal? _start;
         readonly Action<Literal> _done;
@@ -45,6 +52,33 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
         /// <inheritdoc />
         public override string Subtitle => _of.Length == 0 ? "" : Template.Fill(Editor.Texts.ExpressionFor, "value", _of);
+
+        /// <inheritdoc />
+        /// <remarks>What the value is for is said on its pill where a player named it, as a sentence says it.</remarks>
+        public override IList<Mention> SubtitlePieces
+        {
+            get
+            {
+                var symbol = MarkImages.SymbolOf(_mark);
+                if (_of.Length == 0 || symbol == null)
+                    return null;
+
+                if (_subtitled != null)
+                    return _subtitled;
+
+                var said = Template.Fill(Editor.Texts.ExpressionFor, "value", Place.ToString());
+                var at = said.IndexOf(Place);
+                _subtitled = new List<Mention>();
+                if (at > 0)
+                    _subtitled.Add(new Mention(said.Substring(0, at), null));
+
+                _subtitled.Add(Mention.Name(_of, symbol));
+                if (at >= 0 && at + 1 < said.Length)
+                    _subtitled.Add(new Mention(said.Substring(at + 1), null));
+
+                return _subtitled;
+            }
+        }
 
         /// <inheritdoc />
         public override bool Asks => true;

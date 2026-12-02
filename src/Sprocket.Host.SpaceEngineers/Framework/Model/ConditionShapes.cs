@@ -15,6 +15,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return (BranchTest)StateTestOf(system, condition) ?? (BranchTest)ComparisonOf(condition) ?? new ExpressionTest(condition);
         }
 
+        /// <summary>What an if of <paramref name="system" /> tests where it tests <paramref name="test" />: the test itself, or the shape of its comparison where it compares with an expression.</summary>
+        /// <remarks>A test of a state holds no expression, so every test of a state the editor makes is stored through this.</remarks>
+        public static BranchTest TestOf(AutomationSystem system, StateTest test)
+        {
+            return test.Value.IsExpression ? TestOf(system, ComparingOf(test)) : test;
+        }
+
+        /// <summary>The trigger of <paramref name="system" /> that starts as <paramref name="test" /> comes to hold: a when on its state, or the shape of its comparison where it compares with an expression.</summary>
+        /// <remarks>A test of a state holds no expression, so every when on a state the editor makes is stored through this.</remarks>
+        public static Trigger TriggerOf(AutomationSystem system, StateTest test)
+        {
+            return test.Value.IsExpression ? TriggerOf(system, new ExpressionTrigger(ComparingOf(test))) : new StateTrigger(test);
+        }
+
         /// <summary>The trigger of <paramref name="system" /> that fires as <paramref name="trigger" /> does, written as a when on a state or on blocks where its condition is that shape.</summary>
         /// <remarks>A when on a state takes no every, so a condition paced by one stays an expression.</remarks>
         public static Trigger TriggerOf(AutomationSystem system, ExpressionTrigger trigger)
@@ -46,6 +60,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 when.Sources.Add(target);
 
             return when;
+        }
+
+        // The state or setting of a test compared with the expression it is compared with.
+        static Comparing ComparingOf(StateTest test)
+        {
+            var tested = test.State.Length != 0 ? (Expression)new StateOperand(test.State) : new Operand(Literal.Setting(test.Setting));
+            return new Comparing(test.Relation, tested, test.Value.Tree);
         }
 
         // A state or a setting compared with a fixed value, a setting, or another state of its system, as a test of a state is.

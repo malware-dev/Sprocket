@@ -38,8 +38,8 @@ public class SlotListTests
     /// <summary>The lines of the slot holding the lamps: what each says.</summary>
     static string[] Lines(Screen screen)
     {
-        var row = screen.Editor.Current!.View.Within().OfType<PartRow>().Single(part => part.Blocks.Count > 0 && part.Within().OfType<SlotChip>().First().Text.Contains("Lamp"));
-        var chip = row.Within().OfType<SlotChip>().First();
+        var row = screen.Editor.Current!.View.Within().OfType<PartRow>().Single(part => part.Blocks.Count > 0 && part.ValueChip.Text.Contains("Lamp"));
+        var chip = row.ValueChip;
         return chip.Pieces.Children.Select(line => line is BlockName block ? block.Name : ((Lumel.Text.Label)line).Text).ToArray();
     }
 
@@ -109,7 +109,7 @@ public class SlotListTests
 
         var row = screen.Editor.Current!.View.Within().OfType<PartRow>().Single(part => part.Signals.Count > 0);
         Assert.Equal(4, row.Signals.Count);
-        var chips = row.Within().OfType<SlotChip>().ToArray();
+        var chips = row.Within().OfType<SlotChip>().Where(chip => chip != row.NameButton).ToArray();
         Assert.Equal("button 1 is pressed", chips[1].Text);
         Assert.Equal(chips[0].Bounds.Y, chips[1].Bounds.Y, 1);
     }

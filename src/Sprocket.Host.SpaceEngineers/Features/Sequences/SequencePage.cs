@@ -350,7 +350,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>The chip of the first part of <paramref name="step" />'s row saying values that are <paramref name="holds" /> to it, or null where its row shows none.</summary>
         Element Chip(Step step, ArgumentRole holds)
         {
-            return Chip(step, slot => (slot as ArgumentsSlot)?.Holds == holds);
+            return Chip(step, slot => slot.Says(holds));
         }
 
         /// <summary>The chip of the first part of <paramref name="step" />'s row that <paramref name="wanted" /> takes, or null where its row shows none.</summary>
@@ -665,14 +665,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var wait = step as Wait;
             if (wait != null)
             {
-                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
+                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
                 return;
             }
 
             var abort = step as Abort;
             if (abort != null)
             {
-                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort))));
+                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression));
                 return;
             }
 
@@ -764,8 +764,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
-            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Value, set.From,
-                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue, Shown(set.Expression)));
+            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
+                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue));
         }
 
         /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
@@ -892,6 +892,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                     var index = _sequence.Steps.IndexOf(wait);
                     _length.Finish(false);
                     _stepwork.BuildLength(index);
+                },
+                state =>
+                {
+                    var index = _sequence.Steps.IndexOf(wait);
+                    _length.Finish(false);
+                    _stepwork.Lasting(index, StateValueQuestion.Of(state));
                 });
             _length.Hang();
         }
@@ -916,7 +922,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
             _stepwork.Repaired(act, delegate
             {
-                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(FieldSet.Read(said, fields), false)))
+                if (ValuesQuestion.Offer(Editor, _sequence.System, fields, act.Arguments, () => Chip(act, holds), said => answered(FieldSet.Read(said, fields), false),
+                    value => answered(new List<Literal> { value }, false), Asking))
                     return;
 
                 if (_values != null)
@@ -957,7 +964,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 if (!cancelled)
                     apply(values);
             };
-            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
+            if (ValuesQuestion.Offer(Editor, _sequence.System, fields, given, () => Chip(step, holds), said => answered(FieldSet.Read(said, fields), false),
+                value => answered(new List<Literal> { value }, false), Asking))
                 return;
 
             if (_values != null)

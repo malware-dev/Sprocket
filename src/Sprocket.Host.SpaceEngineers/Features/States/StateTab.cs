@@ -191,7 +191,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         void ArrangeState(Texts texts, StateRow row, State state, bool editable, string locked)
         {
-            row.Name.Text = state.Name;
+            row.Name.SayName(state.Name);
             row.Name.Command = _changes(CommandKind.RenameState, () => _editor.Rename(row.Name, StateNaming(state)));
             row.Name.CanRename = row.Name.Command != null;
             row.Name.About = editable ? texts.Codex.StateStateRenameAbout : locked;
@@ -203,7 +203,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             row.StartsLead = texts.StateStarts;
             row.StartsAbout = texts.Codex.StateStartsAbout;
             var unstarted = state.Start.IsExpression && MissingParts.Holds(state.Start.Tree);
-            row.Start.Text = unstarted ? texts.StateUnstarted : state.Start.Said;
+            row.Start.Say(unstarted ? texts.StateUnstarted : state.Start.Said);
             row.Unstarted = unstarted;
             row.Start.Command = _changes(CommandKind.ChangeStart, () => Starts(state));
             row.Start.Set(LookStates.Still, row.Start.Command == null);
@@ -218,7 +218,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>Offers renaming the choice <paramref name="choice" /> of <paramref name="type" />, and removing it where nothing holds it there.</summary>
-        void Choice(DeclaredType type, string choice, NamePlate chip)
+        void Choice(DeclaredType type, string choice, SlotChip chip)
         {
             var texts = _editor.Texts;
             var removes = new RemoveChoice(_system, type, choice).Changes;

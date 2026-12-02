@@ -1,17 +1,29 @@
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System.Collections.Generic;
+using Lumel;
 using Lumel.Controls;
+using Lumel.Images;
+using Lumel.Layout;
 using Lumel.Styling;
+using Lumel.Text;
 using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
-    /// <summary>A fillable part of a sentence: a button holding what the part says, in pieces with their icons and marks.</summary>
+    /// <summary>
+    /// What a person presses to open, edit or choose something: a part of a sentence, or a name, holding what it says in pieces
+    /// with their icons and marks; where a name can be given in place, its words with a pencil, which a press turns into a box.
+    /// </summary>
     /// <remarks>Its looks dress the pieces' words, which the button takes as its own.</remarks>
-    public class SlotChip : Button
+    public class SlotChip : Button, IRenamedInPlace
     {
         readonly SlotPieces _pieces;
+        TextBox _box;
+        InPlaceRename _rename;
+        IStyle<TextBox> _boxStyle = Styles.PlateBox;
+        string _about;
 
         /// <summary>An empty part, pressable where it is given a command, its pieces in a line across.</summary>
         public SlotChip() : this(true)
@@ -70,6 +82,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             set { Set(LookStates.Empty, value); }
         }
 
+        /// <summary>Whether words wider than the room given are cut short with an ellipsis, rather than standing past its edge.</summary>
+        public bool Trims
+        {
+            get { return _pieces.Trims; }
+            set { _pieces.Trims = value; }
+        }
+
         /// <summary>What it says, its pieces joined as they read.</summary>
         public new string Text => _pieces.Text;
 
@@ -85,6 +104,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _pieces.Say(pieces, null);
         }
 
+        /// <summary>Says <paramref name="name" />, a name standing alone with no mark, and takes it as the name it is found and pressed by.</summary>
+        public void SayName(string name)
+        {
+            _pieces.Say(name);
+            AutomationId = name;
+        }
+
         /// <summary>Shows <paramref name="part" /> as <paramref name="pieces" />, pressed by the part's own command.</summary>
         /// <remarks>A part standing for a color shows the color in place of its words.</remarks>
         public void Show(SentenceSlot part, IList<Mention> pieces)
@@ -92,6 +118,78 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _pieces.Say(pieces, part.Sample);
             IsEmpty = part.IsEmpty;
             Command = part.Opens;
+        }
+
+        /// <summary>Whether the name it says can be given here, which shows the pencil after it.</summary>
+        public bool CanRename
+        {
+            get { return _rename != null && _rename.CanRename; }
+            set
+            {
+                if (!value && _rename == null)
+                    return;
+
+                Plate();
+                _rename.CanRename = value;
+            }
+        }
+
+        /// <summary>The style of the box the name is typed in, where it is other than the box a name in a row is typed in.</summary>
+        public IStyle<TextBox> WordsBox
+        {
+            set
+            {
+                _boxStyle = value;
+                if (_box != null)
+                    _box.Style = value;
+            }
+        }
+
+        /// <summary>What it is and what pressing it does, said where the pointer rests on it while no name is being typed in it, in markdown-lite; null for nothing.</summary>
+        public string About
+        {
+            get { return _about; }
+            set
+            {
+                _about = value;
+                if (_rename != null)
+                    _rename.About = value;
+                else
+                    Tip = CodexTip.For(Tip, value, true);
+            }
+        }
+
+        /// <inheritdoc />
+        public TextBox Box
+        {
+            get
+            {
+                Plate();
+                return _box;
+            }
+        }
+
+        /// <inheritdoc />
+        public bool IsRenaming => _rename != null && _rename.IsRenaming;
+
+        /// <inheritdoc />
+        public void Begin(string name)
+        {
+            Plate();
+            _rename.Begin(name);
+        }
+
+        /// <inheritdoc />
+        public void End()
+        {
+            _rename?.End();
+        }
+
+        /// <inheritdoc />
+        public void Refuse(string why)
+        {
+            Plate();
+            _rename.Refuse(why);
         }
 
         /// <inheritdoc />
@@ -104,10 +202,37 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <inheritdoc />
+        protected override ElementLook NewLook()
+        {
+            return new SlotChipLook();
+        }
+
+        /// <inheritdoc />
         protected override void Apply(ElementLook look)
         {
             base.Apply(look);
-            _pieces.Dress(Font, FontSize, Color);
+            _pieces.Dress(Font, FontSize, Color, ((SlotChipLook)look).WordsPadding);
+        }
+
+        /// <summary>Makes the box the name is typed in and the pencil, after the words, where they are not made yet.</summary>
+        // Made only for a name renamed in place, so a part of a sentence holds nothing it never uses.
+        void Plate()
+        {
+            if (_box != null)
+                return;
+
+            Glyph pen;
+            Content = null;
+            Content = new HStack
+            {
+                Children =
+                {
+                    _pieces,
+                    new TextBox { Style = _boxStyle, IsVisible = false, MaxLength = NamePlate.NameLongest }.As(out _box),
+                    new Glyph { Symbol = Symbols.Pencil, Style = Styles.Pen, IsVisible = false, Align = Align.Center, Placement = FixedSize.Size(24f, 24f) }.As(out pen)
+                }
+            };
+            _rename = new InPlaceRename(this, _pieces, _box, pen) { About = _about };
         }
     }
 }

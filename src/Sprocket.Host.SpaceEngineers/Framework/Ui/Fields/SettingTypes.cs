@@ -5,13 +5,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
     {
         /// <summary>
         /// The type a setting standing in for what <paramref name="field" /> asks for holds, as the language names it: <c>flag</c>,
-        /// <c>text</c>, <c>integer</c> or <c>real</c>; or null where no setting can.
+        /// <c>text</c>, <c>integer</c>, <c>real</c> or <c>duration</c>; or null where no setting can.
         /// </summary>
-        /// <remarks>A value of several parts, such as a color's channels, or one of a host's words, has no setting of its type.</remarks>
+        /// <remarks>
+        /// A value of several parts, such as a color's channels, or one of a host's words, has no setting of its type, except two
+        /// words meaning on and off, which hold a flag.
+        /// </remarks>
         public static string Of(Field field)
         {
-            if (field.IsOnOff)
+            if (field.HoldsOnOff)
                 return "flag";
+
+            if (field.Holds != null)
+                return field.Holds;
 
             if (field.Covers != 1 || field.TakesSlots || field.Edits == FieldEditor.Chosen && field.Words != null && field.Words.Count > 0)
                 return null;

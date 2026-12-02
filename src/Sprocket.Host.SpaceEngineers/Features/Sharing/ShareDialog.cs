@@ -28,7 +28,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
         readonly string _blueprint;
         readonly string[] _words;
         readonly ListField _who;
-        readonly TextBox _search;
+        readonly SearchBox _search;
         readonly List<KeyValuePair<long, CheckBox>> _ticks = new List<KeyValuePair<long, CheckBox>>();
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
                 players.Children.Add(tick);
             }
 
-            _search = new TextBox { Style = Styles.Search, Focusable = true, Hint = texts.PickSearch };
+            _search = new SearchBox { Style = Styles.Search, Hint = texts.PickSearch };
             _search.Edited += Narrow;
             var picking = new VStack
             {

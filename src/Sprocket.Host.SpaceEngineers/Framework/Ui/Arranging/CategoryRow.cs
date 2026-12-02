@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Lumel;
@@ -26,7 +27,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             set
             {
                 _category = value ?? "";
-                _name.Text = _category.ToUpperInvariant();
+                _name.SayName(_category.ToUpperInvariant());
             }
         }
 
@@ -52,7 +53,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             {
                 _name.Command = value;
                 _name.CanRename = false;
-                _name.Boxed = value != null;
+                _name.Style = value != null ? Styles.CategoryChipBoxed : Styles.CategoryChip;
             }
         }
 
@@ -63,7 +64,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
         }
 
         /// <summary>The name, which is given in place.</summary>
-        public NamePlate Plate => _name;
+        public SlotChip Plate => _name;
 
         /// <summary>What pressing the bin does, which is removing the category, or null where it cannot be.</summary>
         public ICommand Removes

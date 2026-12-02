@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Writing;
@@ -106,17 +107,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>
         /// Where <paramref name="fields" /> ask for one value, chosen among words, offers those words in a menu under the part
         /// pressed, the one <paramref name="given" /> holds marked, as a state's values are offered, and answers whether it did.
-        /// <paramref name="chosen" /> is given another word chosen, written as a line of values, as the panel would answer.
+        /// <paramref name="chosen" /> is given another word chosen, written as a line of values, as the panel would answer. Where a
+        /// setting of <paramref name="system" /> could stand in for the value, the menu offers after the words every other source the
+        /// value's mark offers, and <paramref name="sourced" /> is given the value chosen there; a new setting's panel is handed to
+        /// <paramref name="making" /> to hang.
         /// </summary>
-        public static bool Offer(SprocketEditor editor, IList<Field> fields, IList<Literal> given, Action<string> chosen)
+        public static bool Offer(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Func<Element> part,
+            Action<string> chosen, Action<Literal> sourced, Action<ValuesQuestion> making)
         {
             if (fields.Count != 1 || fields[0].Edits != FieldEditor.Chosen || fields[0].Words == null)
                 return false;
 
             var field = fields[0];
+            var now = given.Count > 0 ? given[0] : default(Literal);
             var filled = new List<string>();
             ColorChannels.Shown(given, fields, filled);
-            var holds = filled.Count == 0 ? "" : field.Shown(filled[0]);
+            var holds = filled.Count == 0 || now.IsSetting ? "" : field.Shown(filled[0]);
             editor.AskHere("");
             for (var i = 0; i < field.Words.Count; i++)
             {
@@ -129,6 +135,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 }, marked);
             }
 
+            var type = system == null ? null : SettingTypes.Of(field);
+            if (type == null)
+                return true;
+
+            var setting = now.IsSetting ? now.Text : "";
+            var start = now.IsSetting ? default(Literal) : now;
+            SettingSources.Others(editor, system, kind => SettingTypes.Fits(type, kind), setting,
+                (chose, said) =>
+                {
+                    if (chose != setting)
+                        sourced(Literal.Setting(chose));
+                },
+                () => making(SettingSources.New(editor, system, type, start, part, made => sourced(Literal.Setting(made)), delegate { })),
+                () => editor.Push(new ExpressionPage(editor, system, type, field.Of ?? field.Title(editor.Texts), given.Count == 0 ? (Literal?)null : now, sourced)),
+                false, SettingSources.Holding(system, type), "", state => sourced(Literal.Worked(new StateOperand(state))));
             return true;
         }
 
@@ -151,7 +172,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (system == null || type == null)
                     return false;
 
-                editor.Push(new ExpressionPage(editor, system, type, title, now, built => give(new List<Literal> { built })));
+                editor.Push(new ExpressionPage(editor, system, type, field.Of ?? title, now, built => give(new List<Literal> { built }), mark: field.OfMark));
                 return true;
             }
 
@@ -236,12 +257,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Asks under the mark of the value at <paramref name="at" /> where the value comes from: a fixed value, one of the system's
-        /// settings that hold what it takes, or a new setting, made in a panel hung from <paramref name="mark" />.
+        /// settings that hold what it takes, or a new setting, made in a panel hung from <paramref name="mark" />, or one of
+        /// <see cref="States" />.
         /// </summary>
         void Source(int at, Element mark)
         {
-            SettingSources.Source(Editor, _system, _form, at, mark, made => Making = made, Built);
+            SettingSources.Source(Editor, _system, _form, at, mark, made => Making = made, Built, States);
         }
+
+        /// <summary>The states whose value the one value asked can be, offered where the value comes from; null where none is.</summary>
+        public IList<string> States { get; set; }
 
         /// <summary>Answers at once with an expression just built, where it is the one value asked: there is nothing left to give.</summary>
         void Built()

@@ -527,11 +527,8 @@
   <data name="Sprocket.Pick.StateSetTo" xml:space="preserve">
     <value>Sett til</value>
   </data>
-  <data name="Sprocket.Pick.StateFixedValue" xml:space="preserve">
-    <value>en fast verdi</value>
-  </data>
-  <data name="Sprocket.Pick.StateValueOf" xml:space="preserve">
-    <value>verdien til en annen tilstand</value>
+  <data name="Sprocket.Pick.StateValue" xml:space="preserve">
+    <value>verdi</value>
   </data>
   <data name="Sprocket.Pick.StateCheck" xml:space="preserve">
     <value>Sjekk</value>
@@ -1281,6 +1278,9 @@
   </data>
   <data name="Sprocket.Value.Setting" xml:space="preserve">
     <value>En innstilling</value>
+  </data>
+  <data name="Sprocket.Value.State" xml:space="preserve">
+    <value>En tilstand</value>
   </data>
   <data name="Sprocket.Value.NewSetting" xml:space="preserve">
     <value>Ny innstilling…</value>

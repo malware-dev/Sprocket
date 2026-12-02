@@ -692,13 +692,9 @@
     <value>Set to</value>
     <comment>Heading, shown in capitals, over the value a step sets one of the logic system's states to, in the picker that sets one; the state's name labels the value.</comment>
   </data>
-  <data name="Sprocket.Pick.StateFixedValue" xml:space="preserve">
-    <value>a fixed value</value>
-    <comment>Label to the left of the buttons for the state's own values, over the label before the logic system's other states, in the column headed Set to, Check or Watch for of the selector that sets, tests or watches one of the logic system's states.</comment>
-  </data>
-  <data name="Sprocket.Pick.StateValueOf" xml:space="preserve">
-    <value>the value of another state</value>
-    <comment>Label before the logic system's other states holding the same kind of value, under the state's own values, in the picker that sets, tests or watches one of its states: choosing one takes whatever that state holds.</comment>
+  <data name="Sprocket.Pick.StateValue" xml:space="preserve">
+    <value>value</value>
+    <comment>Label to the left of the field for the state's value, whatever gives it, in the column headed Set to, Check or Watch for of the selector that sets, tests or watches one of the logic system's states.</comment>
   </data>
   <data name="Sprocket.Pick.StateCheck" xml:space="preserve">
     <value>Check</value>
@@ -1695,6 +1691,10 @@
   <data name="Sprocket.Value.Setting" xml:space="preserve">
     <value>A setting</value>
     <comment>Choice in the menu under a value's link mark, after Sprocket.Value.Fixed: opens a menu of the logic system's settings that fit, and Sprocket.Value.NewSetting, so each installation gives the value.</comment>
+  </data>
+  <data name="Sprocket.Value.State" xml:space="preserve">
+    <value>A state</value>
+    <comment>Choice in the menu under a state's value, after Sprocket.Value.Setting: opens a menu of the logic system's other states that hold the same, the value then being the one the chosen state holds.</comment>
   </data>
   <data name="Sprocket.Value.NewSetting" xml:space="preserve">
     <value>New setting…</value>

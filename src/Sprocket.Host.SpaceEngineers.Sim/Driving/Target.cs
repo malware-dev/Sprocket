@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers;
 using Sprocket.Host.SpaceEngineers.Features.Developing;
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Home;
 using Sprocket.Host.SpaceEngineers.Features.Installations;
 using Sprocket.Host.SpaceEngineers.Features.Library;
@@ -210,6 +211,9 @@ namespace Sprocket.Sim.Driving
 
         /// <summary>Types <paramref name="words" /> over whatever is in the home screen's search box, as a keyboard would.</summary>
         public static void Search(this HomePage page, string words) => Retype(page.SearchBox, words);
+
+        /// <summary>Types <paramref name="words" /> over whatever is in the expression tray's search box, as a keyboard would.</summary>
+        public static void Search(this ExpressionTray tray, string words) => Retype((TextBox)tray.Search.Keyboard, words);
 
         /// <summary>Types <paramref name="words" /> over whatever is in the box that narrows a column's kinds, as a keyboard would.</summary>
         public static void SearchKinds(this StageColumn column, string words) => Retype(column.KindNarrow, words);
