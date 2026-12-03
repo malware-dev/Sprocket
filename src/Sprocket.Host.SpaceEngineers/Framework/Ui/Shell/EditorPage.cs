@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
 using Lumel;
@@ -85,6 +86,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>The words under the heading, or empty for none.</summary>
         public virtual string Subtitle => "";
 
+        /// <summary>The words under the heading in pieces, where they name a player's names among other words, or null for <see cref="Subtitle" /> alone.</summary>
+        /// <remarks>Read every tick; a page hands back the same list while the words stand.</remarks>
+        public virtual IList<Mention> SubtitlePieces => null;
+
         /// <summary>Whether the heading's words have changed since this was last asked, which clears it.</summary>
         public virtual bool TakeRetitle()
         {
@@ -103,6 +108,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
         /// <summary>The page's number, counted on as pages are opened, which the changes made on it carry.</summary>
         public int Opened { get; set; }
+
+        /// <summary>The settings made on this page, which has no history of its own, that its logic system is given with the change its Done makes.</summary>
+        public List<Part> SettingsMade { get; } = new List<Part>();
+
+        /// <summary>The states made on this page, which has no history of its own, that its logic system is given with the change its Done makes.</summary>
+        public List<State> StatesMade { get; } = new List<State>();
 
         /// <summary>Whether the page was opened on something made as it opened, which is taken back if left untouched.</summary>
         public bool IsMade { get; private set; }
@@ -260,7 +271,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>What has to happen before the header's button can be pressed, said as its note while it cannot.</summary>
         public virtual string PrimaryWaits => "";
 
-        /// <summary>Does what the header's button says; on a page that edits, that is leaving it, keeping what it was opened on.</summary>
+        /// <summary>Does what the header's button says; on a page that edits, that is leaving it, saving what it was opened on.</summary>
         public virtual void Primary()
         {
             if (Edits)
@@ -346,7 +357,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// </summary>
         /// <remarks>
         /// A page that answers false has asked or pushed something of its own. Where a change made here still stands, it asks
-        /// whether to keep it, and goes back once answered.
+        /// whether to save it, and goes back once answered.
         /// </remarks>
         public virtual bool Leaving()
         {
@@ -354,8 +365,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         }
 
         /// <summary>
-        /// Whether nothing changed here is left to answer for; where something is, asks whether to keep it, as a picker does,
-        /// and goes on with <paramref name="then" /> either way: keeping leaves the changes, discarding takes them back first.
+        /// Hands on the work done here as it stands, each part not given yet <c>missing</c>, as Done would hand it on; the page
+        /// is about to go with the editor. Nothing where nothing here is unfinished.
+        /// </summary>
+        /// <remarks>Asked of every open page, the topmost first, before the editor is dropped or closes every page at once.</remarks>
+        public virtual void StoreUnfinished()
+        {
+        }
+
+        /// <summary>
+        /// Whether nothing changed here is left to answer for; where something is, asks whether to save it, as a picker does,
+        /// and goes on with <paramref name="then" /> either way: saving leaves the changes, discarding takes them back first.
         /// </summary>
         /// <remarks>The changes made on the pages opened from this one were answered for there, and stay.</remarks>
         protected bool Answered(Action then)
@@ -363,10 +383,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             if (!Editor.Changed(this))
                 return true;
 
-            Editor.Ask(Editor.Texts.PickKeepQuestion);
-            Editor.Answer(Editor.Texts.PickKeepThem, delegate
+            Editor.Ask(Editor.Texts.PickSaveQuestion);
+            Editor.Answer(Editor.Texts.PickSaveThem, delegate
             {
-                Editor.Keep(this);
+                Editor.Save(this);
                 then();
             }, true);
             Editor.Answer(Editor.Texts.PickDiscardThem, delegate

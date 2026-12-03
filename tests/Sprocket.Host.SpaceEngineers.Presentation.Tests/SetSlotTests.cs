@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.Installations;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
@@ -204,7 +205,7 @@ public class SetSlotTests
         var blocks = rows.Where(row => row.Mark == Symbols.Block && row.Name != whole).ToList();
         Assert.Equal(2, blocks.Count);
         Assert.Null(rows.Single(row => row.Name == whole).Marks);
-        Assert.All(blocks, row => Assert.Equal("Installation 2: new, fill it", row.Marks));
+        Assert.All(blocks, row => Assert.Equal("\"Installation 2\": new, fill it", NamedText.Plain(row.Marks)));
     }
 
     /// <summary>A slot nothing names keeps the blocks another installation filled it with, and that installation has nothing to fill again.</summary>
@@ -220,6 +221,7 @@ public class SetSlotTests
 
         Assert.Equal(new[] { Declared(screen, Inner) }, port.FilledWith(whole));
         Assert.DoesNotContain(editor.Blueprint().View.Within().OfType<Lumel.Text.Label>(), label => label.Text.Contains("fill again"));
+        Assert.DoesNotContain(editor.Blueprint().View.Within().OfType<Lumel.Text.RichText>(), text => (text.Markdown ?? "").Contains("fill again"));
     }
 
     /// <summary>While its logic system is switched on, a slot is neither opened nor refilled from its screen, and its name says why.</summary>
@@ -229,7 +231,7 @@ public class SetSlotTests
         var screen = Built(out var system);
         Off(screen, Light, Cockpit);
         var editor = screen.Editor;
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
         system.Annotation = "Cycles the airlock.";
         editor.SwitchSystem(system, true);
@@ -306,7 +308,7 @@ public class SetSlotTests
         Off(screen, Inner, Outer);
         Off(screen, Light, Cockpit);
         Remove(screen, 0);
-        screen.Editor.BackKeeping();
+        screen.Editor.BackSaving();
         screen.Run(2);
         return screen;
     }

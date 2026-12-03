@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Model
@@ -21,7 +22,46 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                     return true;
             }
 
-            return false;
+            return Reads(system, state);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="step" /> reads the state called <paramref name="state" />: tests it, sets another state from it,
+        /// or works it into an expression. Setting the state itself reads nothing of it.
+        /// </summary>
+        public static bool Reads(Step step, string state)
+        {
+            var test = (step as Branch)?.Test as StateTest;
+            if (test != null && (test.State == state || test.Other == state))
+                return true;
+
+            var sets = step as SetState;
+            if (sets != null && sets.From == state)
+                return true;
+
+            var reads = false;
+            ExpressionSites.Each(step, tree => tree.Walk(e => reads |= (e as StateOperand)?.Name == state));
+            return reads;
+        }
+
+        /// <summary>Whether <paramref name="trigger" /> reads the state called <paramref name="state" />: watches it, or works it into an expression.</summary>
+        public static bool Reads(Trigger trigger, string state)
+        {
+            var watched = (trigger as StateTrigger)?.Test;
+            if (watched != null && (watched.State == state || watched.Other == state))
+                return true;
+
+            var reads = false;
+            ExpressionSites.Each(trigger, tree => tree.Walk(e => reads |= (e as StateOperand)?.Name == state));
+            return reads;
+        }
+
+        /// <summary>Whether an expression a step or trigger of <paramref name="system" /> holds reads the state called <paramref name="state" />.</summary>
+        static bool Reads(AutomationSystem system, string state)
+        {
+            var reads = false;
+            ExpressionSites.Each(system, (tree, wanted) => tree.Walk(e => reads |= (e as StateOperand)?.Name == state));
+            return reads;
         }
 
         /// <summary>Whether a state of the type <paramref name="type" /> starts at, is set to or is compared with its choice <paramref name="choice" />.</summary>
@@ -52,7 +92,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                     return true;
             }
 
-            return false;
+            var expressed = false;
+            ExpressionSites.Each(system, (tree, wanted) => expressed |= ExpressionChoices.Names(system, tree, wanted, type, choice));
+            return expressed;
         }
 
         /// <summary>Whether any state or setting of <paramref name="system" /> holds the type called <paramref name="type" />.</summary>
@@ -93,15 +135,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 if (sets.From == was)
                     sets.From = now;
             }
+
+            ExpressionSites.Rewrite(system, (tree, wanted) => tree.Renamed(was, now, true));
         }
 
         /// <summary>
         /// Changes every mention of the choice <paramref name="was" /> of <paramref name="type" /> to <paramref name="now" />:
-        /// the starting values, the values set, the values compared with, and the settings' defaults and answers.
+        /// the starting values, the values set, the values compared with, the settings' defaults and answers, and the choice
+        /// where an expression names it.
         /// </summary>
         /// <remarks>Run after the type's own choice is renamed, as it reads each state's type off the system.</remarks>
         public static void RenameChoice(AutomationSystem system, string type, string was, string now)
         {
+            ExpressionSites.Rewrite(system, (tree, wanted) => ExpressionChoices.Renamed(system, tree, wanted, type, was, now));
             var old = Literal.Name(was);
             var renamed = Literal.Name(now);
             foreach (var state in system.States)
@@ -172,6 +218,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                     return one.Text == other.Text;
                 case ValueKind.Duration:
                     return one.Length.Ticks == other.Length.Ticks;
+                case ValueKind.Expression:
+                    return one.Tree.Written == other.Tree.Written;
             }
 
             return one.Value.Bits == other.Value.Bits;

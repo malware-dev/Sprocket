@@ -1,9 +1,11 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.States;
 using Sprocket.Host.SpaceEngineers.Features.Triggers.Edits;
 using Sprocket.Host.SpaceEngineers.Framework.Editing;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
@@ -96,6 +98,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                     row.Indented = trigger.Category.Length > 0;
                     row.Grips(editable, editable ? texts.Codex.TriggerDrag : locked);
                     Word(row, trigger);
+                    Readable(row.Starts);
+                    Readable(row.Does);
                     continue;
                 }
 
@@ -122,7 +126,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             return new AddOption(texts.SystemTrigger, null, new[]
             {
                 new AddOption(SentenceText.WhenWord, texts.Codex.SystemWhenAbout,
-                    _changes(CommandKind.StartWhen, () => _editor.Starts.StartSequence(_system, new WhenTrigger(""), placed))),
+                    SourceSwitch.Options(texts, true, false, from => _changes(CommandKind.StartWhen, () => _editor.Starts.StartSequence(_system, new WhenTrigger(""), placed, from)), true)),
                 new AddOption(SentenceText.EveryWord, texts.Codex.SystemEveryAbout,
                     _changes(CommandKind.StartEvery, () => _editor.Starts.StartSequence(_system, new EveryTrigger(_editor.NewLength), placed)))
             });
@@ -152,12 +156,66 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 _values.Hang();
         }
 
+        // Has each part of slots given an expression show it as it reads.
+        void Readable(List<SentenceSlot> slots)
+        {
+            foreach (var slot in slots)
+                (slot as ArgumentsSlot)?.ShowExpressions(Shown, Pieces);
+        }
+
+        // How expression reads where it stands in a trigger, or null where there is none.
+        string Shown(Expression expression) => expression == null ? null : ExpressionShown.Of(_editor, _system, expression);
+
+        IList<Mention> Pieces(Expression expression) => expression == null ? null : ExpressionShown.Pieces(_editor, _system, expression);
+
         /// <summary>Opens the panel the rate of <paramref name="every" /> is given in, which changes it as it closes.</summary>
         void OpenRate(EveryTrigger every)
         {
             if (_rate != null)
                 _rate.Finish(false);
 
+            // A rate that is an expression is changed on the page the expression is built on, which has its words; one that is
+            // a state alone asks where it comes from instead, the state marked.
+            var alone = every.IntervalExpression as StateOperand;
+            if (alone != null)
+            {
+                RateSources(every, alone.Name);
+                return;
+            }
+
+            if (every.IntervalExpression != null)
+            {
+                BuildRate(every);
+                return;
+            }
+
+            Pace(every);
+        }
+
+        /// <summary>Asks under the rate's chip of <paramref name="every" />, which comes from the state <paramref name="state" />, where it comes from instead.</summary>
+        void RateSources(EveryTrigger every, string state)
+        {
+            Func<Element> chip = () => RateChip(every);
+            if (_values != null)
+                _values.Finish(true);
+
+            SettingSources.Offer(_editor, _system, type => type == "duration", "",
+                (setting, said) =>
+                {
+                    if (setting.Length == 0)
+                        Pace(every);
+                    else
+                        Rated(every, Literal.Setting(setting));
+                },
+                () => _values = SettingSources.New(_editor, _system, "duration", Literal.Of(every.Interval), chip, made => Rated(every, Literal.Setting(made)), delegate { }),
+                () => BuildRate(every), true,
+                SettingSources.Holding(_system, "duration"), state, name => Rated(every, StateValueQuestion.Of(name)),
+                () => _values = SettingSources.NewState(_editor, _system, "duration", Literal.Of(every.Interval), chip, name => Rated(every, StateValueQuestion.Of(name)), delegate { }));
+        }
+
+        /// <summary>Opens the panel a rate of its own for <paramref name="every" /> is given in, which changes it as it closes.</summary>
+        void Pace(EveryTrigger every)
+        {
             _rate = new LengthQuestion(_editor, _system, every.Interval, every.IntervalSetting, true, () => RateChip(every),
                 (interval, setting, cancelled) =>
                 {
@@ -165,10 +223,41 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                         return;
 
                     var now = setting.Length > 0 || !interval.HasValue ? every.Interval : interval.Value;
-                    if (now != every.Interval || setting != every.IntervalSetting)
-                        _editor.Do(_system, new SetCadence(every, every.Interval, every.IntervalSetting, now, setting));
+                    if (now != every.Interval || setting != every.IntervalSetting || every.IntervalExpression != null)
+                        _editor.Do(_system, new SetCadence(every, every.Interval, every.IntervalSetting, now, setting, every.IntervalExpression));
+                },
+                () =>
+                {
+                    _rate.Finish(false);
+                    BuildRate(every);
+                },
+                state =>
+                {
+                    _rate.Finish(false);
+                    Rated(every, StateValueQuestion.Of(state));
                 });
             _rate.Hang();
+        }
+
+        /// <summary>Opens the page the rate of <paramref name="every" /> is built on as an expression, which changes it as one edit when done.</summary>
+        void BuildRate(EveryTrigger every)
+        {
+            var start = every.IntervalExpression != null ? Literal.Worked(every.IntervalExpression)
+                : every.IntervalSetting.Length > 0 ? Literal.Setting(every.IntervalSetting)
+                : Literal.Of(every.Interval);
+            _editor.Push(new ExpressionPage(_editor, _system, "duration", "", start, built => Rated(every, built)));
+        }
+
+        /// <summary>Has <paramref name="every" /> fire as often as <paramref name="built" /> says, as one edit: an expression, a setting or a length of its own.</summary>
+        void Rated(EveryTrigger every, Literal built)
+        {
+            if (_system.IndexOfTrigger(every) < 0)
+                return;
+
+            var edit = built.IsExpression ? new SetCadence(every, every.Interval, every.IntervalSetting, every.Interval, "", every.IntervalExpression, built.Tree)
+                : built.IsSetting ? new SetCadence(every, every.Interval, every.IntervalSetting, every.Interval, built.Text, every.IntervalExpression)
+                : new SetCadence(every, every.Interval, every.IntervalSetting, built.Length, "", every.IntervalExpression);
+            _editor.Do(_system, edit);
         }
 
         /// <summary>The chip of <paramref name="every" />'s rate, or null where its row does not show one.</summary>
@@ -214,11 +303,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             var every = trigger as EveryTrigger;
             if (every != null)
-                row.Starts.Add(new DurationSlot(every.Interval, every.IntervalSetting, _changes(CommandKind.OpenTrigger, () => OpenRate(every))));
+                row.Starts.Add(new DurationSlot(every.Interval, every.IntervalSetting, Shown(every.IntervalExpression), Pieces(every.IntervalExpression), _changes(CommandKind.OpenTrigger, () => OpenRate(every))));
 
             var watch = trigger as StateTrigger;
             if (watch != null)
                 Watched(row, watch);
+
+            // A condition that is an expression reads as it does, and opens its builder.
+            var expressed = trigger as ExpressionTrigger;
+            if (expressed != null)
+                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition));
 
             Doing(row, trigger);
 
@@ -233,7 +327,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (trigger is EveryTrigger)
                 return TriggerKind.Every;
 
-            return trigger is WhenTrigger || trigger is StateTrigger ? TriggerKind.When : TriggerKind.Signal;
+            return trigger is WhenTrigger || trigger is StateTrigger || trigger is ExpressionTrigger ? TriggerKind.When : TriggerKind.Signal;
         }
 
         /// <summary>Gives <paramref name="row" /> the parts of a when on one of the system's states: the state, how it compares, and with what.</summary>
@@ -242,7 +336,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var test = watch.Test;
             var opens = Starts(watch, OpeningColumn.Blocks);
             row.Starts.Add(new SystemStateSlot(test.State, opens));
-            row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(),
+            row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_system.FindState(test.State)?.IsOrdered == true),
                 _changes(CommandKind.OpenTrigger, () => RelateWatch(watch)), ArgumentRole.Compared));
             row.Starts.Add(StateValueQuestion.Part(_system, test.State, test.Value, test.Other,
                 _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked))), ArgumentRole.Checked));
@@ -250,7 +344,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
         /// <summary>
         /// Offers the values the state <paramref name="watch" /> watches can hold in a menu under the part pressed, and changes what
-        /// it starts on to the one chosen; the value of another state opens the selector.
+        /// it starts on to the one chosen, the value of another state as that state's name.
         /// </summary>
         void CompareWatch(StateTrigger watch, Func<Element> part)
         {
@@ -258,17 +352,28 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             StateValueQuestion.Offer(_editor, _system, test.State, test.Value, test.Other, part, value =>
             {
                 var now = test.Copy();
-                now.Value = value;
-                now.Other = "";
-                _editor.Do(_system, new SetWatch(watch, test, now));
-            }, () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks));
+                var other = SettingSources.Taken(value);
+                now.Value = other.Length == 0 ? value : default(Literal);
+                now.Other = other;
+                _editor.Starts.Rewatch(_system, watch, now);
+            }, () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks), Asking);
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, and changes what <paramref name="watch" /> starts on to the one chosen.</summary>
+        /// <summary>Holds <paramref name="question" />, a panel just opened on a value, in place of any other, to hang until it closes.</summary>
+        void Asking(ValuesQuestion question)
+        {
+            if (_values != null && _values != question)
+                _values.Finish(true);
+
+            _values = question;
+        }
+
+        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a length, and changes what <paramref name="watch" /> starts on to the one chosen.</summary>
         void RelateWatch(StateTrigger watch)
         {
             _editor.AskHere("");
-            foreach (var related in new[] { Relation.Is, Relation.IsNot })
+            var state = _system.FindState(watch.Test.State);
+            foreach (var related in ComparisonQuestion.StateRelations(state != null && state.IsOrdered))
             {
                 var relation = related;
                 _editor.Answer(ComparisonQuestion.Said(relation), delegate
@@ -316,29 +421,38 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// <summary>
         /// Opens the panel the values <paramref name="when" /> starts on are given in, asked for by <paramref name="fields" />: what
         /// it compares with where they are <paramref name="holds" /> <see cref="ArgumentRole.Checked" />, what it reads with
-        /// otherwise; hung from the part saying them, and changing the trigger as it closes. The selector where a value is chosen
-        /// on a screen of its own.
+        /// otherwise; hung from the part saying them, and changing the trigger as it closes. The expression page or the page text is written on
+        /// where the one value is an expression or such a text, and the selector where a value is chosen on a screen of its own.
         /// </summary>
         void Compare(WhenTrigger when, List<Field> fields, ArgumentRole holds)
         {
+            var checks = holds == ArgumentRole.Checked;
+            var given = checks ? new[] { when.Value } : when.Arguments;
+            Action<List<Literal>> apply = values =>
+            {
+                if (_system.IndexOfTrigger(when) < 0)
+                    return;
+
+                var now = when.Copy();
+                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
+                _editor.Do(_system, new ChangeTrigger(when, now));
+            };
+            if (ValuesQuestion.Opens(_editor, _system, fields, given, apply))
+                return;
+
             if (ValuesQuestion.Chooses(fields))
             {
                 _editor.Starts.ChangeTrigger(_system, when, OpeningColumn.Arguments);
                 return;
             }
 
-            var checks = holds == ArgumentRole.Checked;
-            var given = checks ? new[] { when.Value } : when.Arguments;
-            Action<string, bool> answered = (said, cancelled) =>
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
             {
-                if (cancelled || _system.IndexOfTrigger(when) < 0)
-                    return;
-
-                var now = when.Copy();
-                ComparisonQuestion.Give(now.Arguments, FieldSet.Read(said, fields), checks, value => now.Value = value);
-                _editor.Do(_system, new ChangeTrigger(when, now));
+                if (!cancelled)
+                    apply(values);
             };
-            if (ValuesQuestion.Offer(_editor, fields, given, said => answered(said, false)))
+            if (ValuesQuestion.Offer(_editor, _system, fields, given, () => Chip(when, holds), said => answered(FieldSet.Read(said, fields), false),
+                value => answered(new List<Literal> { value }, false), Asking))
                 return;
 
             if (_values != null)
@@ -360,7 +474,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             foreach (var part in row.Starts)
             {
-                if ((part as ArgumentsSlot)?.Holds == holds)
+                if (part.Says(holds))
                     return row.ChipOf(part);
             }
 
@@ -437,7 +551,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var sequence = _system.FindSequence(trigger.Runs);
             row.DoesLead = SentenceText.Then(row.Kind, trigger.Stops);
             row.Does.Add(new SequenceSlot(trigger.Runs, sequence == null || !sequence.HasName ? "" : sequence.Name,
-                _changes(CommandKind.TriggerTarget, () => _editor.Starts.ChangeTrigger(_system, trigger, OpeningColumn.Nothing))));
+                _changes(CommandKind.TriggerTarget, () => _editor.Starts.Repoint(_system, trigger))));
         }
 
         /// <summary>Opens what starts <paramref name="trigger" /> at <paramref name="opens" />, while the system may be changed.</summary>

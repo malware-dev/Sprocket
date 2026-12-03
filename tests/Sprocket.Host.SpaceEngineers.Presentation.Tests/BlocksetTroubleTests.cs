@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel.Text;
@@ -15,7 +16,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// <summary>What is wrong with one blockset is said on its row and on its installation panel, which leads to where it is mended.</summary>
 public class BlocksetTroubleTests
 {
-    const string Why = "Sequence 1, step 1: Airlock Inner Door was lost.";
+    const string Why = "\"Sequence 1\", step 1: \"Airlock Inner Door\" was lost.";
 
     /// <summary>A stopped installation whose lost block is still gone says it was lost.</summary>
     [Fact]
@@ -25,7 +26,7 @@ public class BlocksetTroubleTests
         sim.Machine.Grind(sim.Machine.Fitted.First(fitting => fitting.Name == "Airlock Inner Door"));
         Run(sim, 1, 400);
 
-        Assert.Equal("Stopped at step 1 of Sequence 1: Airlock Inner Door was lost.", sim.Editor.RootRows()[0].Problem);
+        Assert.Equal("Stopped at step 1 of \"Sequence 1\": \"Airlock Inner Door\" was lost.", NamedText.Plain(sim.Editor.RootRows()[0].Problem));
     }
 
     /// <summary>A stopped installation whose lost block is back says so on its panel, where a button switches it on.</summary>
@@ -39,8 +40,8 @@ public class BlocksetTroubleTests
         sim.Editor.RootRows()[0].Opens!.Execute();
         Run(sim, 401, 500);
 
-        const string restored = "Stopped at step 1 of Sequence 1: Airlock Inner Door was lost but is now restored.";
-        Assert.Contains(sim.Editor.Current.View!.Within().OfType<Label>(), label => label.Text == restored && label.IsVisible);
+        const string restored = "Stopped at step 1 of \"Sequence 1\": \"Airlock Inner Door\" was lost but is now restored.";
+        Assert.Contains(sim.Editor.Current.View!.Within().OfType<RichText>(), text => NamedText.Plain(text.Markdown) == restored && text.IsVisible);
 
         sim.Editor.Screen.Flip!.Execute();
         Run(sim, 501, 520);
@@ -72,7 +73,7 @@ public class BlocksetTroubleTests
         sim.Editor.GoToRoot();
         sim.Tick();
 
-        Assert.Contains("Airlock Inner Door, which this trigger watches, was lost.", sim.Editor.RootRows()[0].Problem);
+        Assert.Contains("\"Airlock Inner Door\", which this trigger watches, was lost.", NamedText.Plain(sim.Editor.RootRows()[0].Problem));
     }
 
     /// <summary>The blockset's row says what is wrong in place of what it is doing, and the blueprint's heading is marked broken with it, so the trouble shows from the blueprint down.</summary>
@@ -83,7 +84,7 @@ public class BlocksetTroubleTests
 
         var row = sim.Editor.RootRows()[0];
         Assert.True(row.Problems > 0);
-        Assert.Equal(Why, row.Problem);
+        Assert.Equal(Why, NamedText.Plain(row.Problem));
 
         var heading = sim.Editor.RootHeadings().Single();
         Assert.Equal(sim.Editor.RootRows()[0].Problems, heading.Problems);
@@ -124,7 +125,7 @@ public class BlocksetTroubleTests
         Run(sim, 401, 500);
 
         Assert.IsType<BlueprintPage>(sim.Editor.Current);
-        Assert.Contains(sim.Editor.Current.View!.Within().OfType<Label>(), label => label.Text == Why && label.IsVisible);
+        Assert.Contains(sim.Editor.Current.View!.Within().OfType<RichText>(), text => NamedText.Plain(text.Markdown) == Why && text.IsVisible);
         Assert.Equal(NoticeLevel.Problem, sim.Editor.Current.Standing);
         Run(sim, 501, 501);
         Assert.Equal(NoticeLevel.Problem, sim.Editor.Screen.Standing);
@@ -162,7 +163,7 @@ public class BlocksetTroubleTests
         Run(sim, 401, 500);
 
         var slot = Assert.Single(sim.Editor.Parts());
-        Assert.Equal("Port Button was lost.", slot.Problem);
+        Assert.Equal("\"Port Button\" was lost.", NamedText.Plain(slot.Problem));
         Assert.NotNull(slot.Fills);
     }
 

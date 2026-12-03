@@ -60,9 +60,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Writing
         public void Show(Texts texts)
         {
             _markup.Text = texts.WritingMarkup;
-            _markup.Tip = CodexTip.For(_markup.Tip, texts.Codex.WritingMarkupAbout);
+            _markup.Tip = CodexTip.For(_markup.Tip, texts.Codex.WritingMarkupAbout, true);
             _preview.Text = _previewing.IsVisible ? texts.WritingEdit : texts.WritingPreview;
-            _preview.Tip = CodexTip.For(_preview.Tip, _previewing.IsVisible ? null : texts.Codex.WritingPreviewAbout);
+            _preview.Tip = CodexTip.For(_preview.Tip, _previewing.IsVisible ? null : texts.Codex.WritingPreviewAbout, true);
         }
 
         /// <summary>Shows the text as it will read in place of its box, or the box again.</summary>

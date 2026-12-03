@@ -37,7 +37,7 @@ public class SlotTests
     [Fact]
     public void APartThatCannotBePressedStaysStill()
     {
-        var chip = new SlotChip();
+        var chip = new Chip();
         chip.Say("Airlock");
         chip.Restyle();
         ((IInputTarget)chip).IsPointerOver = true;
@@ -57,13 +57,13 @@ public class SlotTests
         Assert.Equal(Palette.None, chip.Border);
     }
 
-    static SlotChip Pressable()
+    static Chip Pressable()
     {
-        var chip = new SlotChip { Command = new RelayCommand(() => { }) };
+        var chip = new Chip { Command = new RelayCommand(() => { }) };
         chip.Say("Airlock");
         chip.Restyle();
         return chip;
     }
 
-    static Label Words(SlotChip chip) => chip.Within().OfType<Label>().Single();
+    static Label Words(Chip chip) => chip.Within().OfType<Label>().Single();
 }

@@ -1,6 +1,4 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
-using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
-using Lumel;
 using Lumel.Layout;
 using Lumel.Text;
 using Lumel.Styling;
@@ -9,22 +7,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 {
     /// <summary>A name that can be given in place: its words with a pencil, which a press turns into a box holding the name.</summary>
     /// <remarks>The editor's chrome runs the renaming itself (<see cref="SprocketEditor.Rename" />), alike for a heading and a row.</remarks>
-    public partial class NamePlate : HStack
+    public partial class NamePlate : HStack, IRenamedInPlace
     {
         /// <summary>How long a name in a row may be: the most the game's own text boxes in the terminal take.</summary>
         public const int NameLongest = 512;
 
         readonly bool _title;
+        readonly InPlaceRename _rename;
         bool _emphasized;
-        bool _renaming;
-        bool _canRename;
-        string _about;
 
         /// <summary>A plate in a heading's size where <paramref name="title" />, and in a row's otherwise.</summary>
         public NamePlate(bool title)
         {
             _title = title;
             CreateView();
+            _rename = new InPlaceRename(this, _name, _box, _pen);
+            _rename.SizePen(_title ? TextSizes.Title : TextSizes.Body);
         }
 
         /// <summary>The words the plate shows while the name is not being typed.</summary>
@@ -67,68 +65,39 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>Whether the name can be given here, which shows the pencil.</summary>
         public bool CanRename
         {
-            get { return _canRename; }
-            set
-            {
-                _canRename = value;
-                _pen.IsVisible = value;
-            }
-        }
-
-        /// <summary>Whether the plate is drawn as a button, for a name a press opens a menu about rather than renames.</summary>
-        public bool Boxed
-        {
-            get { return Style == Styles.PlateButton; }
-            set { Style = value ? Styles.PlateButton : Styles.Plate; }
+            get { return _rename.CanRename; }
+            set { _rename.CanRename = value; }
         }
 
         /// <summary>What the plate is and what pressing it does, said where the pointer rests on it while the name is not being typed, in markdown-lite; null for nothing.</summary>
         public string About
         {
-            get { return _about; }
-            set
-            {
-                _about = value;
-                if (!_renaming)
-                    Tip = CodexTip.For(Tip, value);
-            }
+            get { return _rename.About; }
+            set { _rename.About = value; }
         }
 
-        /// <summary>The box the name is typed in, while it is being given.</summary>
-        public TextBox Box => _box;
+        /// <inheritdoc />
+        public TextBox Box => _rename.Box;
 
-        /// <summary>Whether the name is being typed.</summary>
-        public bool IsRenaming => _renaming;
+        /// <inheritdoc />
+        public bool IsRenaming => _rename.IsRenaming;
 
-        /// <summary>Puts <paramref name="name" /> in the box, all of it selected, in place of the words and the pencil's light.</summary>
+        /// <inheritdoc />
         public void Begin(string name)
         {
-            _renaming = true;
-            _pen.Base.Tint = Palette.None;
-            Tip = null;
-            _name.IsVisible = false;
-            _box.IsVisible = true;
-            _box.Text = name;
-            _box.SelectAll();
+            _rename.Begin(name);
         }
 
-        /// <summary>Shows the words again in place of the box.</summary>
+        /// <inheritdoc />
         public void End()
         {
-            _renaming = false;
-            _pen.Base.Tint = Palette.Faint;
-            _name.IsVisible = true;
-            _box.IsVisible = false;
-            Refuse(null);
-            Tip = CodexTip.For(Tip, _about);
+            _rename.End();
         }
 
-        /// <summary>Marks the box as holding a name that cannot be given, saying <paramref name="why" /> on the box and the plate, or clears the mark for null.</summary>
+        /// <inheritdoc />
         public void Refuse(string why)
         {
-            _box.Set(LookStates.Wrong, why != null);
-            _box.Tip = KeptTip.For(_box.Tip, why);
-            Tip = why == null ? null : KeptTip.For(Tip, why);
+            _rename.Refuse(why);
         }
     }
 }

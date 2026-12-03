@@ -32,7 +32,7 @@
     <value>En **plass** er et navngitt sted i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term), som den indre døra, som hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) fyller med sine egne blokker eller sitt eget [![](mark:signal)&amp;nbsp;signal](Term.Signal class=term). En påkrevd plass som står tom, eller som har mistet blokkene sine, fylles på nytt på [installasjonspanelet](Term.InstallationPanel class=term).</value>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>![](mark:state)&amp;nbsp;**Tilstandene** i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) er det det husker mellom jobbene. Hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) har sine egne. En tilstand har én verdi om gangen. De fleste er på eller av, mens andre, som slusetilstanden i en luftsluse, har ett av alternativene i en egendefinert [tilstandstype](Term.Type class=term).</value>
+    <value>![](mark:state)&amp;nbsp;**Tilstandene** i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) er det det husker mellom jobbene. Hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) har sine egne. En tilstand har én verdi om gangen. De fleste er på eller av. Andre har et tall, en tekst eller en tidslengde, for eksempel et antall sykluser, eller et alternativ fra en egendefinert [tilstandstype](Term.Type class=term), som slusetilstanden i en luftsluse.</value>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
     <value>En **tilstandstype** bestemmer hvilke verdier en [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) kan ha. For eksempel kan slusetilstanden i en luftsluse være *inne*, *sluser inn*, *sluser ut* eller *ute*. Flere tilstander kan bruke samme tilstandstype.</value>
@@ -122,7 +122,7 @@
     <value>Tilbake</value>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
-    <value>Lukk editoren</value>
+    <value>Lukk editoren. Shift+Escape lukker den fra alle sider og lagrer det alle åpne sider inneholder, også når det ikke er ferdig.</value>
   </data>
   <data name="Sprocket.Chrome.PinHint" xml:space="preserve">
     <value>[Hold Alt for å utforske]{.hint}</value>
@@ -180,7 +180,7 @@
     <value>Start et nytt [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) på denne [konstruksjonen](Term.Construct class=term).</value>
   </data>
   <data name="Sprocket.Systems.OpenInstanceAbout" xml:space="preserve">
-    <value>Åpne [installasjonspanelet](Term.InstallationPanel class=term) for **{name}**.</value>
+    <value>Åpne [installasjonspanelet](Term.InstallationPanel class=term) for {name}.</value>
   </data>
   <data name="Sprocket.Systems.MakeBlueprintAbout" xml:space="preserve">
     <value>Lagre en kopi av dette [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) i [biblioteket](Term.Library class=term) som en [![](mark:blueprint)&amp;nbsp;plantegning](Term.Blueprint class=term).</value>
@@ -195,10 +195,10 @@
     <value>Oppdater [![](mark:blueprint)&amp;nbsp;plantegningen](Term.Blueprint class=term) fra [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) på denne [konstruksjonen](Term.Construct class=term).</value>
   </data>
   <data name="Sprocket.Systems.EditBlueprint" xml:space="preserve">
-    <value>Åpner editoren for [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) **{name}**.</value>
+    <value>Åpner editoren for [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) {name}.</value>
   </data>
   <data name="Sprocket.Systems.AddAnotherAbout" xml:space="preserve">
-    <value>Installer [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) **{name}** på et annet sett med blokker.</value>
+    <value>Installer [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) {name} på et annet sett med blokker.</value>
   </data>
   <data name="Sprocket.Slot.UseBlockAbout" xml:space="preserve">
     <value>Blokken denne plassen hadde, er borte, og denne har samme navn. Velger du den, blir den plassens blokk.</value>
@@ -242,7 +242,7 @@
     <value>Kopier denne sekvensen. Kopien starter avslått.</value>
   </data>
   <data name="Sprocket.System.OpenSequence" xml:space="preserve">
-    <value>Åpne **{name}** for å se og endre [stegene](Term.Step class=term).</value>
+    <value>Åpne {name} for å se og endre [stegene](Term.Step class=term).</value>
   </data>
   <data name="Sprocket.Trigger.Delete" xml:space="preserve">
     <value>Slett denne utløseren</value>
@@ -352,9 +352,6 @@
   <data name="Sprocket.Pick.DoneFirst" xml:space="preserve">
     <value>Velg noe i hver kolonne først.</value>
   </data>
-  <data name="Sprocket.Pick.ClearTyped" xml:space="preserve">
-    <value>Tøm det som er skrevet</value>
-  </data>
   <data name="Sprocket.Pick.EveryKind" xml:space="preserve">
     <value>Vis alle sorter igjen</value>
   </data>
@@ -366,9 +363,6 @@
   </data>
   <data name="Sprocket.Pick.KindAbout" xml:space="preserve">
     <value>Vis bare én sort blokk.</value>
-  </data>
-  <data name="Sprocket.Pick.SourceAbout" xml:space="preserve">
-    <value>Velg hva dette arbeider med.</value>
   </data>
   <data name="Sprocket.Member.Waits" xml:space="preserve">
     <value>Dette er [![](mark:awaited)&amp;nbsp;avventbart](Term.Awaitable class=term). [![](mark:sequence)&amp;nbsp;Sekvensen](Term.Sequence class=term) går rett videre mens det virker, og et `wait for pending tasks`-[steg](Term.Step class=term) nedenfor venter til det er ferdig.</value>
@@ -410,7 +404,7 @@
     <value>Dra for å flytte tilstanden.</value>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Bytt [tilstandstypen](Term.Type class=term) til denne [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term). Startverdien blir den første verdien i den nye.</value>
+    <value>Endre hva denne [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term) inneholder. Den starter på nytt med det første alternativet i en [tilstandstype](Term.Type class=term), med av for på eller av, med 0 for et tall, tom for en tekst og med ett sekund for en tidslengde.</value>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">
     <value>Verdien [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term) har når [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) starter.</value>
@@ -423,9 +417,6 @@
   </data>
   <data name="Sprocket.Pick.TypeNameAbout" xml:space="preserve">
     <value>Hver [plass](Term.Slot class=term), [tilstandstype](Term.Type class=term) og [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) må ha sitt eget navn.</value>
-  </data>
-  <data name="Sprocket.Pick.StateValueOfAbout" xml:space="preserve">
-    <value>Bruk den verdien en annen [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) har når dette kjører.</value>
   </data>
   <data name="Sprocket.Pick.SlotMatched" xml:space="preserve">
     <value>Dette bruker [plasser](Term.Slot class=term) [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) har fra før. Gi dem nye navn på fanen `Installasjonspanel`.</value>
@@ -580,6 +571,9 @@
   </data>
   <data name="Sprocket.Sequence.SystemStateAbout" xml:space="preserve">
     <value>Velg en annen [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term), eller en annen verdi for den.</value>
+  </data>
+  <data name="Sprocket.Part.SetsAbout" xml:space="preserve">
+    <value>Velg hvilken [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) dette [steget](Term.Step class=term) setter.</value>
   </data>
   <data name="Sprocket.Admin.EveryWorldAbout" xml:space="preserve">
     <value>Alle verdener følger disse innstillingene der den egne står på `Standard`. På en dedikert server gjelder de verdenene den kjører, og i ditt eget spill alle verdener du spiller eller er vert for.</value>
@@ -1617,7 +1611,7 @@
     <comment>Codex entry on the block member "speed" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.ToolbarSlotIsPressed" xml:space="preserve">
-    <value>En [![](mark:trigger)&amp;nbsp;utløser](Term.Trigger class=term) utløses når den valgte plassen på verktÃ¸ylinjen trykkes.</value>
+    <value>En [![](mark:trigger)&amp;nbsp;utløser](Term.Trigger class=term) utløses når den valgte plassen på verktøylinjen trykkes.</value>
     <comment>Codex entry on the block member "toolbar slot is pressed" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.GetsATargetLock" xml:space="preserve">
@@ -3841,5 +3835,149 @@
   </data>
   <data name="Sprocket.Share.BlueprintAbout" xml:space="preserve">
     <value>Velg hvem du vil dele denne plantegningen med.</value>
+  </data>
+  <data name="Sprocket.Term.Expression" xml:space="preserve">
+    <value>En **formel** er en verdi som regnes ut fra [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term), [![](mark:setting)&amp;nbsp;innstillinger](Term.Setting class=term) og [![](mark:state)&amp;nbsp;tilstander](Term.LogicSystemStates class=term), med +, -, × og ÷ og funksjonene abs, min, max, clamp og sign; round, floor og ceil; sqrt, pow, exp, log og log10; og sin, cos, tan, asin, acos, atan og atan2, som regner i grader. Den bygges på sin egen side ved å dra utregninger og verdier på plass. En blokkverdi som leses fra flere blokker settes sammen som summen, gjennomsnittet, den laveste eller den høyeste av dem. Den regnes ut hver gang [steget](Term.Step class=term) som bruker den, kjøres. Lag en med «Formel…», fra en verdis ![](mark:link)&amp;nbsp;lenkemerke eller fra menyen under verdien et steg setter en tilstand til. En formel kan også være betingelsen et hvis eller et `when` sjekker: velg «Formel…» i kildemenyen under hvis, `otherwise if` eller `when`, ved siden av «Blokker…», «Eksisterende plass…» og «Tilstander…». En betingelse bygges av sammenligningene is, is not, is above, is at least, is below og is at most, og av not, and og or, som bare tilbys der. En blokkverdi, innstilling eller tilstand som er på eller av, satt der en betingelse står, sammenlignes med på, og den sammenligningen kan endres som alle andre. I en betingelse kan en blokkverdi som leses fra flere blokker også sjekkes på noen av dem eller på alle. Der på eller av settes i stedet for å sjekkes, som verdien et steg setter en tilstand til, er det én verdi alene: på, av, eller en blokkverdi, innstilling eller tilstand som er på eller av. Ingenting regnes ut der. En verdi som må være fastsatt på forhånd, får ingen: en tilstands startverdi, en innstillings standardverdi og svaret til en [installasjon](Term.Installation class=term).</value>
+  </data>
+  <data name="Sprocket.Expression.ReadingAbout" xml:space="preserve">
+    <value>Slipp den på en tom plass, og velg så blokker og en av blokkenes [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term). Flere blokker settes alltid sammen: som summen, med mindre du velger gjennomsnitt, laveste eller høyeste.</value>
+  </data>
+  <data name="Sprocket.Expression.LowestAbout" xml:space="preserve">
+    <value>Den laveste av de to verdiene.</value>
+  </data>
+  <data name="Sprocket.Expression.HighestAbout" xml:space="preserve">
+    <value>Den høyeste av de to verdiene.</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedAbout" xml:space="preserve">
+    <value>Verdien rundet av til et antall desimaler: 2 gjør 3,14159 til 3,14, og 0 gir et helt tall.</value>
+  </data>
+  <data name="Sprocket.Expression.WithoutSignAbout" xml:space="preserve">
+    <value>Verdien uten minustegn, så -5 blir 5.</value>
+  </data>
+  <data name="Sprocket.Expression.ClampedAbout" xml:space="preserve">
+    <value>Den første verdien, holdt mellom den andre som laveste og den tredje som høyeste: 12 mellom 0 og 10 gir 10. Er det laveste over det høyeste, får det steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.SignOfAbout" xml:space="preserve">
+    <value>-1 når verdien er under null, 0 når den er null, og 1 når den er over null.</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedDownAbout" xml:space="preserve">
+    <value>Verdien rundet ned til et helt tall: 2,7 gir 2, og -2,3 gir -3.</value>
+  </data>
+  <data name="Sprocket.Expression.RoundedUpAbout" xml:space="preserve">
+    <value>Verdien rundet opp til et helt tall: 2,3 gir 3, og -2,7 gir -2.</value>
+  </data>
+  <data name="Sprocket.Expression.SquareRootAbout" xml:space="preserve">
+    <value>Kvadratroten av verdien: 9 gir 3. Kvadratroten av et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.PowerAbout" xml:space="preserve">
+    <value>Den første verdien opphøyd i den andre: 2 opphøyd i 3 gir 8.</value>
+  </data>
+  <data name="Sprocket.Expression.ExponentialAbout" xml:space="preserve">
+    <value>Tallet e, omtrent 2,718, opphøyd i verdien.</value>
+  </data>
+  <data name="Sprocket.Expression.NaturalLogarithmAbout" xml:space="preserve">
+    <value>Den naturlige logaritmen til verdien, altså med grunntall e. Null eller et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.CommonLogarithmAbout" xml:space="preserve">
+    <value>Logaritmen til verdien med grunntall 10: 1000 gir 3. Null eller et negativt tall får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.SineAbout" xml:space="preserve">
+    <value>Sinus av en vinkel i grader: 90 gir 1.</value>
+  </data>
+  <data name="Sprocket.Expression.CosineAbout" xml:space="preserve">
+    <value>Cosinus av en vinkel i grader: 0 gir 1.</value>
+  </data>
+  <data name="Sprocket.Expression.TangentAbout" xml:space="preserve">
+    <value>Tangens av en vinkel i grader: 45 gir 1. Tangens av 90 eller 270 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcSineAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har sinus lik verdien: 1 gir 90. En verdi under -1 eller over 1 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcCosineAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har cosinus lik verdien: 1 gir 0. En verdi under -1 eller over 1 får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentAbout" xml:space="preserve">
+    <value>Vinkelen i grader som har tangens lik verdien: 1 gir 45.</value>
+  </data>
+  <data name="Sprocket.Expression.ArcTangentOfPointAbout" xml:space="preserve">
+    <value>Vinkelen i grader til punktet der den første verdien er hvor langt opp og den andre hvor langt bortover: 1 og 1 gir 45, og 1 og -1 gir 135.</value>
+  </data>
+  <data name="Sprocket.Expression.AddAbout" xml:space="preserve">
+    <value>Legger sammen de to verdiene. Hvis en av dem er en tekst, settes de sammen som tekst.</value>
+  </data>
+  <data name="Sprocket.Expression.SubtractAbout" xml:space="preserve">
+    <value>Trekker den andre verdien fra den første.</value>
+  </data>
+  <data name="Sprocket.Expression.MultiplyAbout" xml:space="preserve">
+    <value>Ganger de to verdiene.</value>
+  </data>
+  <data name="Sprocket.Expression.DivideAbout" xml:space="preserve">
+    <value>Deler den første verdien på den andre. Deling på null får steget til å feile.</value>
+  </data>
+  <data name="Sprocket.Expression.NegateAbout" xml:space="preserve">
+    <value>Verdien med motsatt fortegn: 5 blir -5.</value>
+  </data>
+  <data name="Sprocket.Expression.BinAbout" xml:space="preserve">
+    <value>Slipp en verdi eller en utregning her for å fjerne den og la plassen stå tom.</value>
+  </data>
+  <data name="Sprocket.Expression.AsideAbout" xml:space="preserve">
+    <value>Slipp en verdi eller en utregning her for å legge den til side og la plassen den hadde stå tom. Det som er lagt til side, er ikke en del av verdien.</value>
+  </data>
+  <data name="Sprocket.Expression.OptimizeAbout" xml:space="preserve">
+    <value>Regner ut delene som bare består av faste verdier, og fjerner det som ikke endrer noe, som × 1 eller + 0. Hva formelen blir til, er det samme som før. Det som ville endret seg, er markert i formelen.</value>
+  </data>
+  <data name="Sprocket.Expression.AlwaysAbout" xml:space="preserve">
+    <value>Dette blir alltid `{value}`. Trykk `Forenkle` for å sette inn `{value}` i stedet.</value>
+  </data>
+  <data name="Sprocket.Expression.NoDifferenceAbout" xml:space="preserve">
+    <value>Dette endrer ingenting her. Trykk `Forenkle` for å ta det bort.</value>
+  </data>
+  <data name="Sprocket.Expression.EmptyAbout" xml:space="preserve">
+    <value>Tom: slipp en verdi eller en utregning her.</value>
+  </data>
+  <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
+    <value>Regnes ut av denne formelen. Trykk for å endre den. Merket ved siden av velger en annen kilde for verdien.</value>
+  </data>
+  <data name="Sprocket.Expression.ChangeAbout" xml:space="preserve">
+    <value>Trykk for å velge en annen i stedet.</value>
+  </data>
+  <data name="Sprocket.Expression.SettingAbout" xml:space="preserve">
+    <value>Slipp den på en tom plass, og velg så hvilken innstilling.</value>
+  </data>
+  <data name="Sprocket.Expression.StateAbout" xml:space="preserve">
+    <value>Slipp den på en tom plass, og velg så hvilken tilstand.</value>
+  </data>
+  <data name="Sprocket.Expression.TypedAbout" xml:space="preserve">
+    <value>Slipp den på en tom plass, og still inn verdien med en gang.</value>
+  </data>
+  <data name="Sprocket.Expression.IsAbout" xml:space="preserve">
+    <value>På der de to verdiene er like, og av der de er forskjellige.</value>
+  </data>
+  <data name="Sprocket.Expression.IsNotAbout" xml:space="preserve">
+    <value>På der de to verdiene er forskjellige, og av der de er like.</value>
+  </data>
+  <data name="Sprocket.Expression.AboveAbout" xml:space="preserve">
+    <value>På der den første verdien er høyere enn den andre.</value>
+  </data>
+  <data name="Sprocket.Expression.AtLeastAbout" xml:space="preserve">
+    <value>På der den første verdien er lik den andre eller høyere.</value>
+  </data>
+  <data name="Sprocket.Expression.BelowAbout" xml:space="preserve">
+    <value>På der den første verdien er lavere enn den andre.</value>
+  </data>
+  <data name="Sprocket.Expression.AtMostAbout" xml:space="preserve">
+    <value>På der den første verdien er lik den andre eller lavere.</value>
+  </data>
+  <data name="Sprocket.Expression.NotAbout" xml:space="preserve">
+    <value>På der det den holder er av, og av der den er på.</value>
+  </data>
+  <data name="Sprocket.Expression.AndAbout" xml:space="preserve">
+    <value>På der begge er på. Der den første er av, ses det ikke på den andre.</value>
+  </data>
+  <data name="Sprocket.Expression.OrAbout" xml:space="preserve">
+    <value>På der en av dem er på. Der den første er på, ses det ikke på den andre.</value>
+  </data>
+  <data name="Sprocket.Pick.StateTypedValueAbout" xml:space="preserve">
+    <value>Skriv inn verdien her.</value>
   </data>
 </root>

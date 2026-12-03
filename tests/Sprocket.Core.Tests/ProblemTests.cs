@@ -145,7 +145,7 @@ public class ProblemTests
         ship.Editor.Tick(1800);
 
         var step = ship.Editor.StepRows()[0];
-        Assert.Equal("There are no pending tasks to wait for here, because no step above it takes time.", step.Problem);
+        Assert.Equal("There are no pending tasks to wait for here, because no step above it takes time.", NamedText.Plain(step.Problem));
         Assert.Equal(NoticeLevel.Warning, step.Level);
     }
 
@@ -214,7 +214,7 @@ public class ProblemTests
 
         var rows = ship.Editor.Rows();
         Assert.Equal(1, rows[0].Problems);
-        Assert.Equal("Inner Door was lost.", rows[0].Problem);
+        Assert.Equal("\"Inner Door\" was lost.", NamedText.Plain(rows[0].Problem));
     }
 
     /// <summary>
@@ -236,7 +236,7 @@ public class ProblemTests
         ship.Runner.Tick(1200);
         ship.Editor.Tick(1200);
 
-        Assert.Equal("This trigger can't fire, for an unknown reason.", ship.Editor.Triggers()[0].Problem);
+        Assert.Equal("This trigger can't fire, for an unknown reason.", NamedText.Plain(ship.Editor.Triggers()[0].Problem));
 
         Assert.Equal("", ship.Editor.Rows()[0].Problem);
         Assert.Equal(0, ship.Editor.Rows()[0].Problems);
@@ -268,7 +268,7 @@ public class ProblemTests
         ship.Editor.PressRow(0);
 
         var sentence = ship.Editor.Sentence();
-        Assert.Equal("This trigger can't fire, for an unknown reason.", sentence.Bar.Problem);
+        Assert.Equal("This trigger can't fire, for an unknown reason.", NamedText.Plain(sentence.Bar.Problem));
         Assert.All(ship.Editor.StepRows(), step => Assert.False(step.HasProblem));
     }
 
@@ -336,8 +336,8 @@ public class ProblemTests
         ship.Editor.Tick(1200);
 
         Assert.False(installation.Enabled);
-        Assert.Equal("Stopped in " + ship.Sequence.Name + ": its trigger couldn't fire, for an unknown reason.",
-            SequenceText.Stopped(new Texts(), installation.Halt, system, false));
+        Assert.Equal("Stopped in \"" + ship.Sequence.Name + "\": its trigger couldn't fire, for an unknown reason.",
+            NamedText.Plain(SequenceText.Stopped(new Texts(), installation.Halt, system, false)));
     }
 
     /// <summary>A step's own trouble marks the step, and only the step.</summary>

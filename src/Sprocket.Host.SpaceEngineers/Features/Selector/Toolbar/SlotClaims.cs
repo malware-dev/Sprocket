@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 using System.Collections.Generic;
 using Lumel.Text;
@@ -239,16 +240,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
 
                         var sequence = system.FindSequence(answered.Runs);
                         var named = system.IsBlueprint && through != null
-                            ? SystemSummary.DescribeInstanceOf(_editor.Texts, _editor.Runner.Bindings, system, through)
-                            : system.Name;
-                        var said = Template.Fill(_editor.Texts.SlotAnswers, "system", named);
-                        return Template.Fill(said, "sequence",
-                            sequence == null ? "" : sequence.HasName ? sequence.Name : SequenceText.DefaultName(_editor.Texts, sequence.Number));
+                            ? SystemSummary.NameInstanceOf("system", _editor.Texts, _editor.Runner.Bindings, system, through)
+                            : NamedText.Name("system", MarkImages.LogicSystem, system.Name);
+                        return NamedText.Fill(_editor.Texts.SlotAnswers, named,
+                            NamedText.Name("sequence", MarkImages.Sequence,
+                                sequence == null ? "" : sequence.HasName ? sequence.Name : SequenceText.DefaultName(_editor.Texts, sequence.Number)));
                     }
                 }
             }
 
-            return _editor.Texts.SlotElsewhere;
+            return NamedText.Words(_editor.Texts.SlotElsewhere);
         }
 
         static bool Taken(List<SlotOccupant> taking, SlotOccupant holder)
@@ -287,7 +288,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
             if (holder.Trigger == null)
             {
                 arguments.Set("button", holder.At.Slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                _editor.AskHere(_editor.Texts.ButtonElsewhere, arguments);
+                _editor.AskHere(NamedText.Placed(_editor.Texts.ButtonElsewhere, "block", MarkImages.Block), arguments);
                 return;
             }
 
@@ -296,7 +297,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
             arguments.Set("blockset", holder.System.IsBlueprint && holder.Instance != null
                 ? SystemSummary.DescribeInstanceOf(_editor.Texts, _editor.Runner.Bindings, holder.System, holder.Instance)
                 : holder.System.Name);
-            _editor.AskHere(holder.Trigger.Stops ? _editor.Texts.ButtonStops : _editor.Texts.ButtonStarts,
+            _editor.AskHere(NamedText.Placed(holder.Trigger.Stops ? _editor.Texts.ButtonStops : _editor.Texts.ButtonStarts, "block", MarkImages.Block),
                 arguments);
         }
 

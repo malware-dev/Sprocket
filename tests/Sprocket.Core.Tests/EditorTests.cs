@@ -433,7 +433,7 @@ public class EditorTests
 
     /// <summary>Done keeps what was just made, left untouched or not; only Back takes it back.</summary>
     [Fact]
-    public void DoneKeepsWhatWasJustMade()
+    public void DoneSavesWhatWasJustMade()
     {
         var ship = Build();
         var editor = ship.Editor;
@@ -796,14 +796,14 @@ public class EditorTests
         // Nothing has been walked back, so there is nothing to put back.
         Assert.NotNull(editor.Screen.Undo);
         Assert.Null(editor.Screen.Redo);
-        var added = Filled.With(editor.Texts.ChangeAddStep, "number", "1", "place", SequenceText.Called(editor.Texts, sequence), "thing",
+        var added = Filled.With(editor.Texts.ChangeAddStep, "number", "1", "place", $"\"{SequenceText.Called(editor.Texts, sequence)}\"", "thing",
             editor.Reads(0));
-        Assert.Equal(added, editor.Screen.UndoText);
+        Assert.Equal(added, NamedText.Plain(editor.Screen.UndoText));
 
         editor.Screen.Undo!.Execute();
         ship.Tick();
         Assert.Empty(sequence.Steps);
-        Assert.Equal(added, editor.Screen.RedoText);
+        Assert.Equal(added, NamedText.Plain(editor.Screen.RedoText));
 
         editor.Screen.Redo!.Execute();
         ship.Tick();
@@ -820,8 +820,8 @@ public class EditorTests
         ship.Tick();
 
         Assert.Null(editor.Screen.Redo);
-        Assert.Equal(Filled.With(editor.Texts.ChangeRename, "was", SequenceText.DefaultName(editor.Texts, sequence.Number), "now", "Let me out"),
-            editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeRename, "was", $"\"{SequenceText.DefaultName(editor.Texts, sequence.Number)}\"", "now", "\"Let me out\""),
+            NamedText.Plain(editor.Screen.UndoText));
     }
 
     /// <summary>
@@ -1008,7 +1008,7 @@ public class EditorTests
         var system = ship.Automation.Systems[0];
         var sequence = ship.Automation.Sequences[0];
 
-        editor.BackKeeping();
+        editor.BackSaving();
         ship.Tick();
 
         // On its own screen: renameable, the same way a sequence is.
@@ -1022,7 +1022,7 @@ public class EditorTests
         ship.Tick();
         Assert.True(sequence.CanRun(sequence.System.First));
 
-        editor.BackKeeping();
+        editor.BackSaving();
         ship.Tick();
 
         // On the ship's list: the system's own heading carries its switch.
@@ -1065,8 +1065,8 @@ public class EditorTests
         Assert.Empty(system.Triggers);
 
         // One step back, on the system, brings it back where it was, still run by its trigger.
-        Assert.Equal(Filled.With(ship.Editor.Texts.ChangeDeleteSequence, "thing", SequenceText.DefaultName(ship.Editor.Texts, 1)),
-            ship.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(ship.Editor.Texts.ChangeDeleteSequence, "thing", $"\"{SequenceText.DefaultName(ship.Editor.Texts, 1)}\""),
+            NamedText.Plain(ship.Editor.Screen.UndoText));
         ship.Editor.Screen.Undo!.Execute();
         ship.Tick();
 
@@ -1243,12 +1243,12 @@ public class EditorTests
         var ship = Build();
         StartOnTheButton(ship.Editor);
 
-        ship.Editor.BackKeeping();
+        ship.Editor.BackSaving();
 
         Assert.Equal("Airlock", ship.Editor.Screen.Title());
         Assert.True(ship.Editor.Screen.CanGoBack);
 
-        ship.Editor.BackKeeping();
+        ship.Editor.BackSaving();
         Assert.Equal("Automation for Test Rig", ship.Editor.Screen.Title());
     }
 
@@ -1572,12 +1572,12 @@ public class EditorTests
         editor.NewSystem("Airlock");
         editor.PressStart("when");
         editor.PressBlock("Airlock Button");
-        editor.BackKeeping();
+        editor.BackSaving();
 
         Assert.Empty(ship.Automation.Sequences);
 
         // And one more back off the system itself.
-        editor.BackKeeping();
+        editor.BackSaving();
         Assert.Equal("Automation for Test Rig", editor.Screen.Title());
     }
 
@@ -1602,7 +1602,7 @@ public class EditorTests
         editor.PressChoice("Discard them");
         Assert.Equal("Airlock", editor.Screen.Title());
 
-        editor.BackKeeping();
+        editor.BackSaving();
         Assert.Equal("Automation for Test Rig", editor.Screen.Title());
     }
 
@@ -1639,7 +1639,7 @@ public class EditorTests
 
         // What starts it is a row of its own, naming the sequence back, and the name it was just
         // given did not touch it.
-        editor.BackKeeping();
+        editor.BackSaving();
         ship.Tick();
 
         Assert.Equal("Airlock", editor.Screen.Title());

@@ -40,6 +40,11 @@ Subscribe to Sprocket Automation on the Steam Workshop, then find any programmab
 **Automation**. Not sure what something does? Rest the pointer on it for a tip, and hold Alt to keep the tip open and
 explore the words it links.
 
+## For modders
+
+Got a mod with blocks in it? Or do you wish to augment other blocks, modded or otherwise? Sprocket has a mod API, so players
+can automate them just like the game's own. Here's [the guide](https://malforge.github.io/spaceengineers/sprocket/).
+
 ## Why I made it
 
 I want more players to have a go at complex automation, programmer or not. Timer chains get fragile fast, and the

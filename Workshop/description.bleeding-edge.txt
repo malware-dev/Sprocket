@@ -1,6 +1,6 @@
 [h1]Sprocket Automation (Bleeding Edge)[/h1]
 
-Heads-up: this is the [b]Bleeding Edge[/b] version. New features and bug fixes show up here first, before they're done. So yeah, it [i]will[/i] break now and then. Looking for the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841033860]stable one[/url]?
+Heads-up: this is the [b]Bleeding Edge[/b] version. New features and bug fixes show up here first, before they're done. So yeah, it [i]will[/i] break now and then. And logic systems you save here may not load in the stable version until it catches up, so don't switch back and forth on a world you care about. Looking for the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841033860]stable one[/url]?
 
 Event controllers, timer blocks, sensors... sure, there's already a way to automate stuff in Space Engineers. But it takes up a whole bunch of space, it's limited in what it can do, and it's fragile. One railgun shot to your automation bay and you get to set [i]everything[/i] up again. Yay.
 
@@ -26,6 +26,9 @@ Find any programmable block in the terminal and press [b]Automation[/b]. That's 
 Admins get an [b]Admin[/b] button at the top of Sprocket's home screen. To see it, you need to be an admin (in single player, you always are) with creative tools switched on in the admin menu (Alt+F10), or be in a creative world.
 
 That's where you keep Sprocket in check on your world or server: how hard it may work and what players may share. If Sprocket is costing your server too much, that's the place to look. It's also where you switch on logging, if we're trying to track down a problem. Keep logging [i]off[/i] during normal play though, at least on servers, so it doesn't put pressure on performance. Settings can be made for this world or as defaults for every world.
+
+[h2]For modders[/h2]
+Got a mod with blocks in it? Or do you wish to augment other blocks, modded or otherwise? Sprocket has a mod API, so players can automate them just like the game's own. Here's the guide: https://malforge.github.io/spaceengineers/sprocket/
 
 [h2]Why I made it[/h2]
 I want more players to have a go at complex automation, programmer or not. Timer chains get fragile fast, and the programmable block wants you to write [i]code[/i]. That's a pretty steep wall if all you want is an airlock that cycles itself. Honestly? I'd love for Keen to take a look at this, and maybe take Space Engineers somewhere similar.

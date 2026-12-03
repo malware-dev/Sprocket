@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Lumel.Input;
 using Lumel.Text;
 
@@ -75,12 +76,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             if (_editor.Program.Incompatible)
             {
-                _notice.Text = _editor.Texts.SalvageDifferent;
+                _notice.Text = NamedText.Words(_editor.Texts.SalvageDifferent);
                 _notice.Detail = _editor.Texts.SalvageDifferentDetail;
             }
             else
             {
-                _notice.Text = _editor.Texts.SalvageBroken;
+                _notice.Text = NamedText.Words(_editor.Texts.SalvageBroken);
                 _notice.Detail = _editor.Texts.SalvageBrokenDetail;
             }
 
@@ -109,7 +110,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             _notice.Leaving = false;
             _notice.Level = NoticeLevel.Info;
-            _notice.Text = Template.Fill(_editor.Texts.LeaseHolder, "holder", _editor.Holder);
+            _notice.Text = NamedText.Fill(_editor.Texts.LeaseHolder, NamedText.Name("holder", null, _editor.Holder));
             _notice.Detail = _editor.Texts.LeaseDetail;
             _notice.Diagnostic = "";
             _notice.Expanded = _open;
@@ -126,7 +127,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             _notice.Leaving = false;
             _notice.Level = NoticeLevel.Warning;
-            _notice.Text = Template.Fill(_editor.Texts.PausedBanner, "construct", _editor.World.Name);
+            _notice.Text = NamedText.Fill(_editor.Texts.PausedBanner, NamedText.Name("construct", null, _editor.World.Name));
             _notice.Detail = "";
             _notice.Diagnostic = "";
             _notice.Expanded = false;

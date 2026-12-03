@@ -65,6 +65,8 @@ public class SlotCategoryTests
 
         var row = Category(screen, "Category 1");
         var name = row.Plate.Within().OfType<Lumel.Text.Label>().First();
+        // The words are put away under the box before they are first laid out, so their look is worked out here.
+        name.Restyle();
         Assert.Equal(name.FontSize, row.Plate.Box.FontSize);
         Assert.Equal(name.Font, row.Plate.Box.Font);
     }

@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
@@ -24,26 +25,44 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             var asks = !string.IsNullOrEmpty(question);
             _question.IsVisible = asks;
-            _question.Document = !asks ? null : arguments == null ? Markdown.Parse(question) : Template.Parse(question);
+            _question.Document = !asks ? null : arguments == null ? Markdown.Parse(question, true) : Template.Parse(question, true);
             _question.Arguments = arguments;
 
             while (Items.Count > 1)
                 Items.Remove(Items[Items.Count - 1]);
 
-            for (var i = 0; i < answers.Count; i++)
+            Fill(this, answers, taken);
+            Anchor = anchor;
+            layer.Open(this);
+        }
+
+        // Puts answers into menu, an answer with answers within it opening them as a menu of its own.
+        static void Fill(Menu menu, IList<ChoiceEntry> answers, ChoiceEntry taken)
+        {
+            foreach (var answer in answers)
             {
-                var answer = answers[i];
                 if (answer.IsRule)
                 {
-                    Items.Add(new Separator());
+                    menu.Items.Add(new Separator());
                     continue;
                 }
 
-                Items.Add(new MenuItem { Style = Styles.MenuItem, Text = answer.Text, Command = answer.Command, IsChosen = answer == taken });
-            }
+                if (answer.Within.Count == 0)
+                {
+                    var item = new MenuItem { Style = Styles.MenuItem, Command = answer.Command, IsChosen = answer == taken };
+                    if (answer.Mark == null)
+                        item.Text = answer.Text;
+                    else
+                        item.Content = new MarkedName { Style = Styles.MenuName, Name = answer.Text, Mark = answer.Mark };
 
-            Anchor = anchor;
-            layer.Open(this);
+                    menu.Items.Add(item);
+                    continue;
+                }
+
+                var within = new Menu { Style = Styles.Menu };
+                Fill(within, answer.Within, taken);
+                menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = answer.Text, Submenu = within, IsChosen = taken != null && answer.Holds(taken) });
+            }
         }
     }
 }

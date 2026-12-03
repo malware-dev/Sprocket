@@ -77,15 +77,15 @@ public class CodexTests
     {
         var screen = Screen.Fresh("tick", "3");
         var editor = screen.Editor;
-        var kept = new List<bool>();
-        editor.KeepTips = kept.Add;
+        var saved = new List<bool>();
+        editor.SaveTips = saved.Add;
         var at = screen.Scene.Find(editor.Texts.SystemsNew);
         var heading = FirstLink(screen, out var term, CodexPages.LogicSystem);
 
         var mark = screen.Scene.Find("?");
         screen.Do(((int)mark.X).ToString(), ((int)mark.Y).ToString(), "tick", "3");
         Assert.False(editor.TipsShown);
-        Assert.Equal(new[] { false }, kept);
+        Assert.Equal(new[] { false }, saved);
         Assert.Null(term.TipAt(term.FromScreen(heading + new Vector2(4f, 6f))));
         Assert.Equal(Palette.Faint, term.LinkColor);
 
@@ -94,7 +94,7 @@ public class CodexTests
 
         screen.Do(((int)mark.X).ToString(), ((int)mark.Y).ToString(), "tick", "3");
         Assert.True(editor.TipsShown);
-        Assert.Equal(new[] { false, true }, kept);
+        Assert.Equal(new[] { false, true }, saved);
         Assert.NotNull(term.TipAt(term.FromScreen(heading + new Vector2(4f, 6f))));
         Assert.Equal(Palette.Link, term.LinkColor);
     }
@@ -122,18 +122,18 @@ public class CodexTests
         Assert.Equal(screen.Editor.Texts.Codex.ChromeTipsOn, shown.Text);
     }
 
-    /// <summary>A kept tip's plain version gives each link as its words alone, and keeps its pictures and escapes.</summary>
+    /// <summary>An essential tip's plain version gives each link as its words alone, and keeps its pictures and escapes.</summary>
     [Fact]
-    public void AKeptTipsPlainVersionHasNoLinks()
+    public void AnEssentialTipsPlainVersionHasNoLinks()
     {
-        var kept = new KeptTip("Keep a ![](mark:blueprint)&nbsp;[blueprint](Term.Blueprint), and [a \\] b](Term.Other).");
+        var essential = new EssentialTip("Keep a ![](mark:blueprint)&nbsp;[blueprint](Term.Blueprint), and [a \\] b](Term.Other).");
 
-        Assert.Equal("Keep a ![](mark:blueprint)&nbsp;blueprint, and a \\] b.", kept.Plain.Text);
+        Assert.Equal("Keep a ![](mark:blueprint)&nbsp;blueprint, and a \\] b.", essential.Plain.Text);
     }
 
-    /// <summary>With tips off, a kept tip shows its plain version, so no link in it opens a tip of its own.</summary>
+    /// <summary>With tips off, an essential tip shows its plain version, so no link in it opens a tip of its own.</summary>
     [Fact]
-    public void AKeptTipShowsNoLinksWithTipsOff()
+    public void AnEssentialTipShowsNoLinksWithTipsOff()
     {
         var screen = Screen.Fresh("press \"+ logic system\" type Airlock enter".Split(' '));
         var editor = screen.Editor;
@@ -154,7 +154,7 @@ public class CodexTests
 
         var shown = screen.Scene.ShownTip;
         Assert.NotNull(shown);
-        Assert.Equal(((KeptTip)page.Moves.ToLibrary.Tip!).Plain.Text, shown.Text);
+        Assert.Equal(((EssentialTip)page.Moves.ToLibrary.Tip!).Plain.Text, shown.Text);
         Assert.DoesNotContain("(Term.", shown.Text);
     }
 
@@ -246,7 +246,7 @@ public class CodexTests
         editor.NewSystem("Airlock");
         screen.Run(2);
 
-        var plus = Target.Within(editor.Current!.View!).OfType<PlusMenu>().First(menu => menu.IsVisible && menu.Choices.Count(c => c.Adds != null) > 1);
+        var plus = Target.Within(editor.Current!.View!).OfType<PlusMenu>().First(menu => menu.IsVisible && menu.Choices.Count(c => c.Adds != null || c.Choices != null) > 1);
         Press(screen, Middle(plus));
         var menu = editor.Windows!.Top!;
         var row = Target.Within(menu).OfType<Lumel.Menus.MenuItem>().First(item => item.Tip != null);

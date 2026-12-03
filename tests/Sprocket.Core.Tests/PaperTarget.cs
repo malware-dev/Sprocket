@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.Triggers;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System.Text;
 
@@ -42,7 +43,7 @@ static class PaperTarget
             paper.Append("  ").AppendLine(screen.Subtitle);
 
         if (editor.Notice != null && !editor.Notice.Leaving)
-            paper.Append("notice (").Append(editor.Notice.Level).Append("): ").AppendLine(editor.Notice.Text);
+            paper.Append("notice (").Append(editor.Notice.Level).Append("): ").AppendLine(NamedText.Plain(editor.Notice.Text));
 
         if (editor.Current is SequencePage sequence)
             paper.Append(Draw(world, editor, sequence));
@@ -87,8 +88,8 @@ static class PaperTarget
         foreach (var step in editor.StepRows())
             paper.Append("  ").Append(step.Number).Append(". ").AppendLine(Say(world, step));
 
-        paper.Append("  undo: ").Append(Blank(editor.Screen.UndoText))
-            .Append("  redo: ").AppendLine(Blank(editor.Screen.RedoText));
+        paper.Append("  undo: ").Append(Blank(NamedText.Plain(editor.Screen.UndoText)))
+            .Append("  redo: ").AppendLine(Blank(NamedText.Plain(editor.Screen.RedoText)));
 
         return paper.ToString();
     }

@@ -13,7 +13,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             CreateView();
 
-            Message = Template.Parse(message);
+            Message = Template.Parse(message, true);
             MessageArguments = arguments;
             YesText = ok;
             YesCommand = new RelayCommand(Close);

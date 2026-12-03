@@ -81,7 +81,7 @@ public class VocabularyTests
     [Fact]
     public void EveryShapeReadsAndIsWrittenBackAsItWas()
     {
-        const string written = "sprocket 2\n\n"
+        const string written = "sprocket 3 alpha 6\n\n"
             + "let door1 = block 'Door/LargeBlockDoor' [ 1 ]\n"
             + "let light = block 'InteriorLight/SmallLight' [ 2 ]\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
@@ -131,7 +131,7 @@ public class VocabularyTests
     [Fact]
     public void AMoveInTotalAndOneWithoutAreWrittenBackAsTheyWere()
     {
-        const string written = "sprocket 2\n\n"
+        const string written = "sprocket 3 alpha 6\n\n"
             + "let piston = block 'ExtendedPistonBase/LargePistonBase' [ 1 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Arm\n{\n"
             + "    sequence 1 {\n"
@@ -157,7 +157,7 @@ public class VocabularyTests
     public void AComparisonReadsWhateverItsSpacing(string line)
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 2\n\nlet light = block 'InteriorLight/SmallLight' [ 2 ]\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\nlet light = block 'InteriorLight/SmallLight' [ 2 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Lamp\n{\n    sequence 1 {\n        " + line + "\n        }\n    }\n}\n",
             program, new Values()));
 
@@ -341,9 +341,9 @@ public class VocabularyTests
         var ship = new Ship();
         var ways = new[] { "up", "down" };
         var amount = Field.Between("by", "0", "10");
-        amount.Entry = FieldInput.Decimal;
+        amount.Entry = FieldInput.Real;
         ship.Rig.Entity(ship.Left.Id).Kind.WithValue("brighter", "brighter",
-            OwnValue.Number<IMyTerminalBlock, double>(arguments => arguments[1].Real, (_, more) => more)
+            OwnValue.Real<IMyTerminalBlock, double>(arguments => arguments[1].Real, (_, more) => more)
                 .Taking(Field.Among("way", ways, ways), amount));
 
         var cycle = ship.Program.AddSequence(new EveryTrigger(600));
@@ -370,7 +370,7 @@ public class VocabularyTests
         var ship = new Ship();
         var level = 0.0;
         ship.Rig.Entity(ship.Left.Id).Kind.WithValue("level", "level",
-                OwnValue.Number<IMyTerminalBlock>(_ => level).Writing<IMyTerminalBlock>((_, value) => level = value.Number))
+                OwnValue.Real<IMyTerminalBlock>(_ => level).Writing<IMyTerminalBlock>((_, value) => level = value.Number))
             .Looked("A test value.");
 
         var cycle = ship.Program.AddSequence((Trigger)null!);
@@ -400,7 +400,7 @@ public class VocabularyTests
         var ship = new Ship();
         var at = 0;
         ship.Rig.Entity(ship.Door.Id).Kind.WithValue("speed", "speed",
-                OwnValue.OneOf<IMyTerminalBlock>(new ChoiceType(BlockKinds.Own, "level", "low", "high"), _ => at).Writing<IMyTerminalBlock>((_, given) => at = (int)given.Whole))
+                OwnValue.OneOf<IMyTerminalBlock>(new ChoiceType(BlockKinds.Own, "level", "low", "high"), _ => at).Writing<IMyTerminalBlock>((_, given) => at = (int)given.Integer))
             .Looked("A test value.");
 
         var cycle = ship.Program.AddSequence(new EveryTrigger(600));
@@ -424,7 +424,7 @@ public class VocabularyTests
         var ship = new Ship();
         var level = 0.0;
         ship.Rig.Entity(ship.Left.Id).Kind.WithValue("level", "level",
-                OwnValue.Number<IMyTerminalBlock>(_ => level).Writing<IMyTerminalBlock>((_, value) => level = value.Number))
+                OwnValue.Real<IMyTerminalBlock>(_ => level).Writing<IMyTerminalBlock>((_, value) => level = value.Number))
             .Looked("A test value.").Between("0", "10");
 
         var cycle = ship.Program.AddSequence(new EveryTrigger(600));
@@ -444,7 +444,7 @@ public class VocabularyTests
         var kind = new EntityKind("Test/Block", "Block");
         Assert.Throws<InvalidOperationException>(() => kind.Between("0", "10"));
 
-        kind.WithValue("level", "level", OwnValue.Number<IMyTerminalBlock>(_ => 0.0))
+        kind.WithValue("level", "level", OwnValue.Real<IMyTerminalBlock>(_ => 0.0))
             .WithEvent("bumped", Reading.Of<IMyTerminalBlock>(_ => false), SignalEdge.Rising, "bumped");
         Assert.Throws<InvalidOperationException>(() => kind.Between("0", "10"));
     }
@@ -453,7 +453,7 @@ public class VocabularyTests
     [Fact]
     public void ASetOfAnOwnValueReadsAndIsWrittenBack()
     {
-        var written = "sprocket 2\n\n"
+        var written = "sprocket 3 alpha 6\n\n"
             + "let door1 = block 'Door/LargeBlockDoor' [ 1 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Airlock\n{\n"
             + "    sequence 1 {\n"
@@ -594,9 +594,9 @@ public class VocabularyTests
     {
         var ship = new Ship();
         var by = Field.Called("by");
-        by.Entry = FieldInput.Decimal;
+        by.Entry = FieldInput.Real;
         ship.Rig.Entity(ship.Left.Id).Kind.WithValue("brighter", "brighter",
-            OwnValue.Number<IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by));
+            OwnValue.Real<IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by));
 
         var cycle = ship.Program.AddSequence(new EveryTrigger(600));
         var test = new Comparison
@@ -663,7 +663,7 @@ public class VocabularyTests
     public void ASignalWrittenInPlaceIsAnsweredOnItsBlocks()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 2\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Bell\n{\n    whenever sprocket.toolbar(1, 2, 3) on [ panel2 ] then run 1\n\n"
@@ -726,7 +726,7 @@ public class VocabularyTests
     public void ASignalOnTwoBlocksIsAnsweredOnBoth()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 2\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n"
@@ -746,7 +746,7 @@ public class VocabularyTests
     public void ASignalPickedOnOneBlockIsNotOneOnSeveral()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 2\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n",
@@ -763,7 +763,7 @@ public class VocabularyTests
     [Fact]
     public void ASignalVariableIsWrittenOnlyWhereAllOfItAnswers()
     {
-        const string head = "sprocket 2\n\n"
+        const string head = "sprocket 3 alpha 6\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n"

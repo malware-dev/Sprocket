@@ -25,6 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>What it is called on screen, in the language the editor speaks, or null where that is <see cref="Name" />.</summary>
         public Func<Texts, string> Worded;
 
+        /// <summary>What the value is the value of, said under the title of the page an expression for it is built on, or null where that is the field's label.</summary>
+        public string Of;
+
+        /// <summary>The locator of the mark of the kind of thing <see cref="Of" /> names where a player named it, such as a state, or null.</summary>
+        public string OfMark;
+
         /// <summary>What it is called on screen in <paramref name="texts" />' language.</summary>
         public string Title(Texts texts)
         {
@@ -122,6 +128,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>What may be typed into the box.</summary>
         public FieldInput Entry;
 
+        /// <summary>
+        /// The type a setting or an expression standing in for the value holds, as the language names it, where what may be typed
+        /// does not say it: <c>duration</c> for a length typed in seconds; null otherwise.
+        /// </summary>
+        public string Holds;
+
         /// <summary>How many characters text may run to, typed in a box or written over several lines, or zero for no limit: what the block or the game itself holds.</summary>
         public int Longest;
 
@@ -144,6 +156,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         public bool IsOnOff =>
             Edits == FieldEditor.Chosen && Words != null && Words.Count == 2
             && Words.Contains(Literal.Of(true).Said) && Words.Contains(Literal.Of(false).Said);
+
+        /// <summary>
+        /// Whether what it holds is on or off and nothing else: a choice between on and off, or between two words of its own that
+        /// mean them, such as "wait" and "move on".
+        /// </summary>
+        public bool HoldsOnOff =>
+            IsOnOff || Edits == FieldEditor.Chosen && Means != null && Means.Count == 2
+            && Means.Contains(Literal.Of(true).Said) && Means.Contains(Literal.Of(false).Said);
 
         /// <summary>One field standing over several values, filled in by a control of its own.</summary>
         public static Field Holding(string name, FieldEditor edits, int spans)
@@ -433,12 +453,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 return "";
 
             if (Words != null && Words.Count > 0)
-                return Knows(said) ? "" : Template.Fill(Template.Fill(texts.ValueOneOf, "words", Listed(texts)), "name", called);
+                return Knows(said) ? "" : Template.Fill(Template.Fill(Template.Fill(texts.ValueOneOf, "words", Listed(texts)), "name", called), "value", said);
 
             double low, high;
             bool hasLow = Reads(Least, out low);
             bool hasHigh = Reads(Most, out high);
-            bool numeric = Entry == FieldInput.Whole || Entry == FieldInput.Decimal;
+            bool numeric = Entry == FieldInput.Integer || Entry == FieldInput.Real;
 
             if (!hasLow && !hasHigh && !numeric)
                 return "";
@@ -447,9 +467,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             if (!Reads(said, out value))
                 return Template.Fill(texts.ValueNumber, "name", called);
 
-            long whole;
-            if (Entry == FieldInput.Whole
-                && !long.TryParse(said, NumberStyles.Integer, CultureInfo.InvariantCulture, out whole))
+            long integer;
+            if (Entry == FieldInput.Integer
+                && !long.TryParse(said, NumberStyles.Integer, CultureInfo.InvariantCulture, out integer))
             {
                 return Template.Fill(texts.ValueWhole, "name", called);
             }
@@ -458,7 +478,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 return "";
 
             if ((hasLow && (Above ? value <= low : value < low)) || (hasHigh && value > high))
-                return Template.Fill(Template.Fill(texts.ValueWithin, "range", Within(texts, hasLow, hasHigh)), "name", called);
+                return Template.Fill(Template.Fill(Template.Fill(texts.ValueWithin, "range", Within(texts, hasLow, hasHigh)), "name", called), "value", said);
 
             return "";
         }
@@ -492,9 +512,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// </summary>
         public string Shown(string said)
         {
-            long whole;
-            if (Entry != FieldInput.Decimal || string.IsNullOrEmpty(said)
-                || !long.TryParse(said, NumberStyles.Integer, CultureInfo.InvariantCulture, out whole))
+            long integer;
+            if (Entry != FieldInput.Real || string.IsNullOrEmpty(said)
+                || !long.TryParse(said, NumberStyles.Integer, CultureInfo.InvariantCulture, out integer))
             {
                 return said;
             }

@@ -57,15 +57,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Members
         /// <summary>
         /// The member stage of a pick of <paramref name="picked" />: what happens to the blocks where <paramref name="forEvents" />,
         /// what can be checked of them where <paramref name="forTests" />, only what starts something for a signal slot where
-        /// <paramref name="signalsOnly" />, and otherwise what can be done to them.
+        /// <paramref name="signalsOnly" />, and otherwise what can be done to them; what an expression can read of them where <paramref name="forReadings" />.
         /// </summary>
-        public MemberStage(SprocketEditor editor, PickChoices picked, bool forEvents, bool forTests, bool signalsOnly)
+        public MemberStage(SprocketEditor editor, PickChoices picked, bool forEvents, bool forTests, bool signalsOnly, bool forReadings = false)
         {
             _editor = editor;
             _picked = picked;
             _forEvents = forEvents;
             _forTests = forTests;
-            _offers = new MemberOffers(editor, forEvents, forTests, signalsOnly);
+            _offers = new MemberOffers(editor, forEvents, forTests, signalsOnly, forReadings);
             _occupancy = new SlotOccupancy(editor);
         }
 
@@ -85,7 +85,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Members
             }
         }
 
-        /// <summary>What the codex says of what is chosen in the organized list, or empty where it says nothing.</summary>
+        /// <summary>What is said of what is chosen in the organized list: the words of the mod that adds it, or the codex's page; empty where neither says anything.</summary>
         public string ChosenAbout
         {
             get
@@ -94,6 +94,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Members
                 var block = _picked.Blocks.Count == 0 ? null : _editor.World.FindEntity(_picked.Blocks[0]);
                 if (at < 0 || block == null || _editor.ShowsTerminal)
                     return "";
+
+                // A mod's member is described by the mod that adds it, whose words stand before any codex page of its name.
+                var member = block.Kind.FindAction(_picked.Member, _picked.Form);
+                if (member != null && member.About != null)
+                    return member.About;
 
                 return _editor.Codex.Member(block.Kind, _offers.Names[at], _offers.IsStatusWord(at));
             }

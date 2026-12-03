@@ -69,7 +69,7 @@ public class BlockNameTests
     {
         var sim = Built();
         var trigger = (MomentTrigger)sim.Editor.Program.Systems[0].Triggers[0];
-        var chip = sim.Editor.Triggers()[0].Within().OfType<SlotChip>().First();
+        var chip = sim.Editor.Triggers()[0].Within().OfType<Chip>().First();
 
         Assert.Empty(chip.Within().OfType<BlockName>());
         Assert.Equal(Assert.Single(trigger.Sources), chip.Text);
@@ -118,7 +118,7 @@ public class BlockNameTests
     [Fact]
     public void NewWordsOverTheSameBlocksMakeNothingNew()
     {
-        var chip = new SlotChip();
+        var chip = new Chip();
         chip.Say(new List<Mention> { new("Inner Door", "Door"), new(" or ", null), new("Outer Door", "Door") });
         var before = chip.Within().Skip(1).ToList();
 

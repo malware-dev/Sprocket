@@ -5,7 +5,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
     /// <summary>Something the person at the editor needs told above whatever page is showing.</summary>
     public class Notice
     {
-        /// <summary>The one line it always says.</summary>
+        /// <summary>The one line it always says, as Markdown.</summary>
         public string Text { get; set; } = "";
 
         /// <summary>The rest of it, shown only while <see cref="Expanded" />, or empty.</summary>

@@ -7,6 +7,8 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
 using System.Collections.Generic;
@@ -176,7 +178,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             Action change = () => Narrowing(own, expects,
                 () => named(With(system, () => Changed(system, shown, own, declared, expects, numbers, holds))));
             if (forecast.Shared)
-                Ask(own.Id, change, () => named(make()));
+                Ask(own.Id, MarkText.OfSlot(false, type), change, () => named(make()));
             else
                 change();
         }
@@ -196,7 +198,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             else if (forecast.Changes == null)
                 named(NewSlotName(system, called, true));
             else if (forecast.Shared)
-                Ask(forecast.Changes.Id, () => named(keeps), () => named(NewSlotName(system, called, true)));
+                Ask(forecast.Changes.Id, Symbols.Signal, () => named(keeps), () => named(NewSlotName(system, called, true)));
             else
                 named(keeps);
         }
@@ -251,16 +253,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>
-        /// Asks whether the picks change the slot <paramref name="slot" /> for everything that uses it, which carries out
+        /// Asks whether the picks change the slot <paramref name="slot" />, under <paramref name="symbol" />, for everything that uses it, which carries out
         /// <paramref name="everyone" />, or give what is being changed a slot of its own, which carries out <paramref name="alone" />
         /// and is what Enter takes.
         /// </summary>
-        void Ask(string slot, Action everyone, Action alone)
+        void Ask(string slot, string symbol, Action everyone, Action alone)
         {
             var texts = _editor.Texts;
             var arguments = new Arguments();
             arguments.Set("slot", slot);
-            _editor.Ask(texts.SlotSharedQuestion, arguments);
+            _editor.Ask(NamedText.PlacedUnder(texts.SlotSharedQuestion, "slot", symbol), arguments);
             _editor.Answer(texts.SlotSharedEveryone, everyone);
             _editor.Answer(texts.SlotSharedOwn, alone, true);
         }

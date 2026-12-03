@@ -74,7 +74,7 @@ namespace Sprocket.Sim.Simulation
         EditorScene(Ship ship)
         {
             _ship = ship;
-            Kept();
+            SaveChoices();
             _view = new EditorWindow(_ship.Editor, _workspace);
             _workspace.Open(_view);
         }
@@ -137,7 +137,7 @@ namespace Sprocket.Sim.Simulation
             _ship.Editor.Invalidate();
         }
 
-        /// <summary>Where the program is being kept, for the line at the bottom of the window.</summary>
+        /// <summary>where the program is being stored, for the line at the bottom of the window.</summary>
         public string Where => _ship.Where;
 
         /// <summary>
@@ -173,7 +173,7 @@ namespace Sprocket.Sim.Simulation
         public void Reopen()
         {
             _view.Close();
-            Kept();
+            SaveChoices();
             _view = new EditorWindow(_ship.Editor, _workspace);
             _workspace.Open(_view);
             _ship.Editor.Opened();
@@ -182,17 +182,20 @@ namespace Sprocket.Sim.Simulation
         /// <summary>What the player has chosen, which the editor keeps here where the game keeps it in a file.</summary>
         public PlayerSettings Player => _player;
 
-        /// <summary>Opens the editor again for a player who has not been offered any callout, as one is after an update.</summary>
-        public void MeetCallouts()
+        /// <summary>
+        /// Opens the editor again for a player who has been offered no callout since release 1.0, as one is after an update, so
+        /// every callout there is is due, with callouts offered where <paramref name="offered" /> says.
+        /// </summary>
+        public void MeetCallouts(bool offered = true)
         {
-            _player = new PlayerSettings(true);
+            _player = new PlayerSettings(true, new ModRelease(1, 0), callouts: offered);
             Reopen();
         }
 
         /// <summary>Has the editor keep the player's choices here.</summary>
-        void Kept()
+        void SaveChoices()
         {
-            _ship.Editor.Callouts.Keeping(() => _player, kept => _player = kept);
+            _ship.Editor.Callouts.Saving(() => _player, saved => _player = saved);
         }
 
         /// <summary>The frame the ship is on, which the screen is timed by.</summary>

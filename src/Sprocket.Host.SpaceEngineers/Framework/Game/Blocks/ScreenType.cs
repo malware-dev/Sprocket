@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Sandbox.Definitions;
 using Sandbox.Game.GameSystems.TextSurfaceScripts;
 using Sandbox.ModAPI;
@@ -124,17 +125,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 (provider, which) => Surface(provider, which).BackgroundColor));
             Value(kind, "font", OwnValue.Text<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).Font));
-            Value(kind, "font size", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "font size", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).FontSize));
             Value(kind, "alignment", OwnValue.OneOf<IMyTextSurfaceProvider, Picked>(ChoiceTypes.Alignment, picked,
                 (provider, which) => Position(TextAlignments, Surface(provider, which).Alignment)));
-            Value(kind, "padding", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "padding", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).TextPadding));
             Value(kind, "app color", OwnValue.Color<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ScriptForegroundColor));
             Value(kind, "app background color", OwnValue.Color<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ScriptBackgroundColor));
-            Value(kind, "image interval", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "image interval", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ChangeInterval));
             Value(kind, "keep aspect ratio", OwnValue.Flag<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).PreserveAspectRatio));
@@ -326,7 +327,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         static Field Decimal(string name, string least, string most)
         {
             var field = Field.Between(name, least, most);
-            field.Entry = FieldInput.Decimal;
+            field.Entry = FieldInput.Real;
             return field;
         }
 
@@ -351,11 +352,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             return at < 0 ? 1 : at;
         }
 
-        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show.</summary>
+        // What a screen shows, read into it to compare with what a step would write: one buffer, which reading reuses.
+        readonly StringBuilder _onScreen = new StringBuilder();
+
+        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show, where it does not show those words already.</summary>
         /// <remarks>A screen set to show nothing or an app keeps that.</remarks>
-        static void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
+        void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
         {
-            Surface(provider, shown.Which).WriteText(shown.Text);
+            var surface = Surface(provider, shown.Which);
+            _onScreen.Clear();
+            surface.ReadText(_onScreen);
+            if (!Says(_onScreen, shown.Text))
+                surface.WriteText(shown.Text);
+        }
+
+        /// <summary>Whether <paramref name="written" /> holds exactly <paramref name="text" />.</summary>
+        static bool Says(StringBuilder written, string text)
+        {
+            if (written.Length != text.Length)
+                return false;
+
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (written[i] != text[i])
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>Replaces the images a screen shows with the one a step chose, and has it show text and images.</summary>
@@ -406,7 +429,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             /// <summary>The screen its slot holds, first among <paramref name="arguments" />, counted from 1; the first where none is.</summary>
             public static Picked Read(IList<Literal> arguments)
             {
-                var given = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Integer ? arguments[0].Whole : 1;
+                var given = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Integer ? arguments[0].Integer : 1;
                 return new Picked { Screen = given < 1 || given > int.MaxValue ? 0 : (int)given - 1 };
             }
         }

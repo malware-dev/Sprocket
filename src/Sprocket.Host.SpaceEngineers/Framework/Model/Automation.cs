@@ -52,10 +52,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>What somebody wrote above the program's first line, or empty.</summary>
         public string Annotation { get; set; } = "";
 
-        /// <summary>The attributes written above it that Sprocket does not use, kept as written, or null where there are none.</summary>
-        public KeptAttributes Attributes { get; set; }
+        /// <summary>The attributes written above it that Sprocket does not use, held as written, or null where there are none.</summary>
+        public UnusedAttributes Attributes { get; set; }
 
-        /// <summary>What the construct's automation is doing, which the world keeps apart from the program; one of its own until a Sprocket hands over the construct's.</summary>
+        /// <summary>What the construct's automation is doing, which the world stores apart from the program; one of its own until a Sprocket hands over the construct's.</summary>
         public ConstructMemory Memory { get; set; } = new ConstructMemory();
 
         /// <summary>The construct's big owners the automation was last confirmed for, as the game's player identities; empty until the construct had any.</summary>
@@ -96,7 +96,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>
         /// Says the unreadable original is safe somewhere else, so this may be saved after all.
         /// </summary>
-        public void Kept()
+        public void OriginalIsSafe()
         {
             Intact = true;
             Incompatible = false;
@@ -575,8 +575,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             Trigger copy;
             var every = trigger as EveryTrigger;
             var when = trigger as WhenTrigger;
+            var expressed = trigger as ExpressionTrigger;
             if (every != null)
-                copy = new EveryTrigger(every.Interval) { IntervalSetting = every.IntervalSetting };
+                copy = new EveryTrigger(every.Interval) { IntervalSetting = every.IntervalSetting, IntervalExpression = every.IntervalExpression?.Copied() };
             else if (when != null)
             {
                 var made = new WhenTrigger(when.EventId);
@@ -585,12 +586,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 made.Value = when.Value;
                 made.Interval = when.Interval;
                 made.IntervalSetting = when.IntervalSetting;
+                made.IntervalExpression = when.IntervalExpression?.Copied();
                 made.Key = when.Key;
                 for (var i = 0; i < when.Arguments.Count; i++)
                     made.Arguments.Add(when.Arguments[i]);
 
                 copy = made;
             }
+            else if (expressed != null)
+                copy = expressed.Copy();
             else
             {
                 var signal = (SignalTrigger)trigger;
@@ -635,7 +639,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             var wait = step as Wait;
             if (wait != null)
-                return Annotated(new Wait(wait.Ticks) { Setting = wait.Setting }, step);
+                return Annotated(new Wait(wait.Ticks) { Setting = wait.Setting, Expression = wait.Expression?.Copied() }, step);
 
             var run = step as Run;
             if (run != null)
@@ -646,7 +650,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             var abort = step as Abort;
             if (abort != null)
-                return Annotated(new Abort { Message = abort.Message, Setting = abort.Setting, Level = abort.Level }, step);
+                return Annotated(new Abort { Message = abort.Message, Setting = abort.Setting, Expression = abort.Expression?.Copied(), Level = abort.Level }, step);
 
             var opens = step as If;
             if (opens != null)
@@ -667,7 +671,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             var sets = step as SetState;
             if (sets != null)
-                return Annotated(new SetState { State = sets.State, Value = sets.Value, From = sets.From }, step);
+                return Annotated(new SetState { State = sets.State, Value = sets.Value, From = sets.From, Expression = sets.Expression?.Copied() }, step);
 
             return null;
         }
@@ -681,6 +685,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             var compared = test as Comparison;
             if (compared != null)
                 return Copied(compared);
+
+            var worked = test as ExpressionTest;
+            if (worked != null)
+                return worked.Copy();
 
             var host = test as HostTest;
             return host != null ? (BranchTest)host.Copy() : ((StateTest)test).Copy();

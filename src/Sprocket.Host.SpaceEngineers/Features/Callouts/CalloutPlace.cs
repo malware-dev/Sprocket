@@ -16,6 +16,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         LibraryImport,
 
         /// <summary>The plus that adds a slot, in a logic system's installation panel.</summary>
-        SlotAdd
+        SlotAdd,
+
+        /// <summary>The close mark in the editor's header, which Shift+Escape stands in for from any page.</summary>
+        HeaderClose,
+
+        /// <summary>The plus that adds a state, in a logic system's States tab.</summary>
+        StateAdd,
+
+        /// <summary>The Expression… entry of any open menu a source or a value is chosen in.</summary>
+        ExpressionEntry,
+
+        /// <summary>The mark beside a value that chooses where the value comes from, in any open panel.</summary>
+        ValueSource
     }
 }

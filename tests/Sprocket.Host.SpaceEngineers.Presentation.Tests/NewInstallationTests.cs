@@ -38,7 +38,7 @@ public class NewInstallationTests
         Assert.Null(port.Halt);
         SystemSummary.Failing(sim.Editor.Runner, system, port, out var waiting);
         Assert.Equal(SequenceProblem.EmptySlot, waiting.Problem);
-        Assert.Contains(Labels(sim), label => label.Text == "Sequence 1: The slot signal slot 1 is empty. Fill it on the installation panel.");
+        Assert.Contains(Remarks(sim), text => text == "\"Sequence 1\": The slot \"signal slot 1\" is empty. Fill it on the installation panel.");
 
         sim.Editor.Parts()[0].Fills!.Execute();
         sim.Tick();
@@ -48,19 +48,19 @@ public class NewInstallationTests
         Run(sim);
 
         Assert.Null(SystemSummary.Failing(sim.Editor.Runner, system, port, out _));
-        Assert.Contains(Labels(sim), label => label.Text == sim.Texts.BlueprintFilled);
+        Assert.Contains(Remarks(sim), text => text == sim.Texts.BlueprintFilled);
 
         sim.Editor.Screen.Flip!.Execute();
         Run(sim);
 
         Assert.True(port.Enabled);
         Assert.Null(port.Halt);
-        Assert.DoesNotContain(Labels(sim), label => label.Text == "Every slot is filled.");
+        Assert.DoesNotContain(Remarks(sim), text => text == "Every slot is filled.");
     }
 
-    /// <summary>The labels on the page the editor is on that can be seen.</summary>
-    static List<Label> Labels(Simulation sim) =>
-        sim.Editor.Current.View!.Within().OfType<Label>().Where(label => label.IsVisible).ToList();
+    /// <summary>The words of every remark on show, with each name in quotes.</summary>
+    static List<string> Remarks(Simulation sim) =>
+        sim.Editor.Current.View!.Within().OfType<RichText>().Where(text => text.IsVisible).Select(text => NamedText.Plain(text.Markdown)).ToList();
 
     static void Run(Simulation sim)
     {

@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
 
@@ -20,14 +21,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>Shows <paramref name="type" /> in <paramref name="row" />: its name, the words before its choices, a chip per choice, and the way to add one.</summary>
         public static void Show(Texts texts, TypeRow row, DeclaredType type)
         {
-            row.Name.Text = type.Name;
+            row.Name.SayName(type.Name);
             row.Lead = texts.StateCanBe;
             row.ChoiceChips.Show(type.Choices);
             foreach (var choice in type.Choices)
             {
                 var chip = row.ChoiceChips[choice];
-                chip.Text = choice;
-                chip.Boxed = type.Choices.Count > 2;
+                chip.SayName(choice);
+                chip.Style = type.Choices.Count > 2 ? Styles.PlateChipBoxed : Styles.PlateChip;
             }
 
             row.AddChoice.Text = StatusRow.Plus + texts.StateChoiceAdd;

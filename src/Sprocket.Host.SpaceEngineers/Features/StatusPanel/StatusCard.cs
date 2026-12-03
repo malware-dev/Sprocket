@@ -3,7 +3,6 @@ using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel.Drawing;
 using Lumel.Layout;
-using Lumel.Text;
 using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
@@ -11,6 +10,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
     /// <summary>One installation on the status panel that wants looking at, in its share of a column: its mark, its logic system and its name close together, and what is wrong.</summary>
     public partial class StatusCard : Grid
     {
+        bool _spoken;
+        StatusItem _spokenItem;
+        string _spokenConstruct;
+        Texts _spokenTexts;
+
         /// <summary>A card showing nothing yet.</summary>
         public StatusCard()
         {
@@ -46,9 +50,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
             _underName.Placement = FixedSize.Height(size.UnderName);
             _underName.IsVisible = true;
 
-            _sentence.Style = size.Sentence;
+            _sentence.Style = size.Said;
             _sentence.Base.Color = look.Ink;
-            _sentence.Text = Said(look.Texts, status, item);
+            _sentence.Base.StrongColor = look.Ink;
+            // The card is shown every frame: its sentence is made again only when what it says about changes.
+            if (!_spoken || !item.Same(_spokenItem) || status.Construct != _spokenConstruct || look.Texts != _spokenTexts)
+            {
+                _spoken = true;
+                _spokenItem = item;
+                _spokenConstruct = status.Construct;
+                _spokenTexts = look.Texts;
+                _sentence.Markdown = Said(look.Texts, status, item);
+            }
             _sentence.IsVisible = true;
         }
 
@@ -71,7 +84,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
             }
 
             if (StatusLook.Tall(graphics, _body, wide) > high)
-                _name.Style = _sentence.Style;
+                _name.Style = size.Sentence;
 
             if (StatusLook.Tall(graphics, _body, wide) > high)
                 _mark.Style = size.BannerMark;
@@ -101,14 +114,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
             return item.Blueprint ? SystemSummary.Describe(texts, item.Logic, item.Number) : "";
         }
 
-        /// <summary>What is wrong with the installation, naming the step and the block where they are known.</summary>
+        /// <summary>What is wrong with the installation, naming the step and the block where they are known, as Markdown.</summary>
         static string Said(Texts texts, ConstructStatus status, StatusItem item)
         {
             if (item.Level == StatusLevel.Paused)
-                return Template.Fill(texts.PausedBanner, "construct", status.Construct);
+                return NamedText.Fill(texts.PausedBanner, NamedText.Name("construct", null, status.Construct));
 
             if (item.Level == StatusLevel.Off)
-                return texts.PanelSwitchedOff;
+                return NamedText.Words(texts.PanelSwitchedOff);
 
             var fault = item.Fault;
             if (item.Halted)

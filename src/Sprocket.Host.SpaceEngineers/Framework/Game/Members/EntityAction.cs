@@ -206,6 +206,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// </summary>
         public Category Category { get; set; }
 
+        /// <summary>The heading of the group of its own a mod stands the member in, in the player's language, or null where it stands in its <see cref="Category" />.</summary>
+        public string Group { get; set; }
+
+        /// <summary>What the mod that adds the member says of it, in the player's language, or null for a member the codex describes.</summary>
+        public string About { get; set; }
+
         /// <summary>The type the host provides that this is a member of, or null for a member of the block itself.</summary>
         /// <remarks>Its options receive the number of the thing it acts on first, from 1, ahead of the step's own values.</remarks>
         public HostType Type { get; set; }
@@ -388,14 +394,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What the first of <paramref name="given" /> that this cannot take is called; empty where nothing names it, and null
         /// where it takes them all.
         /// </summary>
-        /// <remarks>Asked when a program is bound, never while it runs.</remarks>
-        public string Refused(IList<Literal> given)
+        /// <remarks>Asked when a program is bound, never while it runs. A number is held to the bounds the member gives it unless <paramref name="bounded" /> is false, for a value only its kind is known of.</remarks>
+        public string Refused(IList<Literal> given, bool bounded = true)
         {
             var some = new List<Literal>(given.Count);
             for (var i = 0; i < given.Count; i++)
             {
                 some.Add(given[i]);
-                if (!Converts(some, null))
+                if (!(bounded ? Converts(some, null) : Takes(some)))
                     return Called(i);
             }
 
@@ -598,9 +604,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             switch (kind)
             {
                 case ValueKind.Integer:
-                    return FieldInput.Whole;
+                    return FieldInput.Integer;
                 case ValueKind.Real:
-                    return FieldInput.Decimal;
+                    return FieldInput.Real;
                 case ValueKind.Text:
                     return FieldInput.Text;
             }
@@ -614,10 +620,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             kind = ValueKind.Text;
             switch (entry)
             {
-                case FieldInput.Whole:
+                case FieldInput.Integer:
                     kind = ValueKind.Integer;
                     return true;
-                case FieldInput.Decimal:
+                case FieldInput.Real:
                     kind = ValueKind.Real;
                     return true;
                 case FieldInput.Text:
@@ -669,10 +675,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 case Primitive.UInt32:
                 case Primitive.Int64:
                 case Primitive.UInt64:
-                    return FieldInput.Whole;
+                    return FieldInput.Integer;
                 case Primitive.Single:
                 case Primitive.Double:
-                    return FieldInput.Decimal;
+                    return FieldInput.Real;
                 case Primitive.Char:
                 case Primitive.String:
                     return FieldInput.Text;
@@ -682,7 +688,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         }
 
         /// <summary>
-        /// Gives a box the bounds of a small whole-number type, where nobody has given it any.
+        /// Gives a box the bounds of a small integer type, where nobody has given it any.
         /// </summary>
         static void Bound(ref Field field, Primitive type)
         {

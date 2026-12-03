@@ -5,22 +5,28 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
     {
         /// <summary>
         /// The type a setting standing in for what <paramref name="field" /> asks for holds, as the language names it: <c>flag</c>,
-        /// <c>text</c>, <c>integer</c> or <c>real</c>; or null where no setting can.
+        /// <c>text</c>, <c>integer</c>, <c>real</c> or <c>duration</c>; or null where no setting can.
         /// </summary>
-        /// <remarks>A value of several parts, such as a color's channels, or one of a host's words, has no setting of its type.</remarks>
+        /// <remarks>
+        /// A value of several parts, such as a color's channels, or one of a host's words, has no setting of its type, except two
+        /// words meaning on and off, which hold a flag.
+        /// </remarks>
         public static string Of(Field field)
         {
-            if (field.IsOnOff)
+            if (field.HoldsOnOff)
                 return "flag";
+
+            if (field.Holds != null)
+                return field.Holds;
 
             if (field.Covers != 1 || field.TakesSlots || field.Edits == FieldEditor.Chosen && field.Words != null && field.Words.Count > 0)
                 return null;
 
             switch (field.Entry)
             {
-                case FieldInput.Whole:
+                case FieldInput.Integer:
                     return "integer";
-                case FieldInput.Decimal:
+                case FieldInput.Real:
                     return "real";
                 case FieldInput.Text:
                     return "text";
@@ -29,11 +35,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             return null;
         }
 
-        /// <summary>Whether a setting holding <paramref name="type" /> may stand in for what <paramref name="field" /> asks for: one of its type, or a whole number for a real.</summary>
+        /// <summary>Whether a setting holding <paramref name="type" /> may stand in for what <paramref name="field" /> asks for: one of its type, or an integer for a real.</summary>
         public static bool Fits(Field field, string type)
         {
             var wanted = Of(field);
-            return wanted != null && (type == wanted || wanted == "real" && type == "integer");
+            return wanted != null && Fits(wanted, type);
+        }
+
+        /// <summary>Whether a value of the type <paramref name="type" /> may stand where the type <paramref name="wanted" /> is asked for: one of its type, or an integer for a real.</summary>
+        public static bool Fits(string wanted, string type)
+        {
+            return type == wanted || wanted == "real" && type == "integer";
         }
     }
 }

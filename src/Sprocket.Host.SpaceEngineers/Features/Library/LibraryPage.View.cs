@@ -1,20 +1,20 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel;
+using Lumel.Controls;
 using Lumel.Images;
 using Lumel.Layout;
-using Lumel.Text;
 using Lumel.Viewing;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Library
 {
     public sealed partial class LibraryPage
     {
-        TextBox _hereSearch;
+        SearchBox _hereSearch;
         VStack _here;
         ScrollView _hereScroll;
         LibraryMoves _moves;
-        TextBox _search;
+        SearchBox _search;
         Glyph _import;
         VStack _list;
         ScrollView _listScroll;
@@ -37,7 +37,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                         Placement = Flex.Grow,
                         Children =
                         {
-                            new TextBox { Style = Styles.Search, Focusable = true }.As(out _hereSearch),
+                            new SearchBox { Style = Styles.Search }.As(out _hereSearch),
                             new ScrollView
                             {
                                 Style = Styles.ScrollView,
@@ -58,7 +58,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                                 Base = { Spacing = Gaps.Parts },
                                 Children =
                                 {
-                                    new TextBox { Style = Styles.Search, Focusable = true, Placement = Flex.Grow }.As(out _search),
+                                    new SearchBox { Style = Styles.Search, Placement = Flex.Grow }.As(out _search),
                                     new Glyph { Symbol = Symbols.Import, Style = Styles.Icon, Align = Align.Center, Placement = FixedSize.Size(32f, 32f) }.As(out _import)
                                 }
                             },

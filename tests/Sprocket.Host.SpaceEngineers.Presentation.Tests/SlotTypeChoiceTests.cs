@@ -98,7 +98,7 @@ public class SlotTypeChoiceTests
         screen.Run(2);
 
         var panel = screen.Editor.Asked();
-        Assert.Empty(Target.Within(panel.Window).OfType<SlotChip>());
+        Assert.Empty(Target.Within(panel.Window).OfType<Chip>());
         Assert.Contains(Target.Within(panel.Window).OfType<Lumel.Text.Label>(), label => label.Text == screen.Editor.Texts.SlotAnySignal);
     }
 
@@ -155,7 +155,7 @@ public class SlotTypeChoiceTests
     /// <summary>Presses the slot's type in its panel, opening the picker of types.</summary>
     static SlotTypePage Open(Screen screen)
     {
-        Target.Within(screen.Editor.Asked().Window).OfType<SlotChip>().Single().Command!.Execute();
+        Target.Within(screen.Editor.Asked().Window).OfType<Chip>().Single().Command!.Execute();
         screen.Run(2);
         return Assert.IsType<SlotTypePage>(screen.Editor.Current);
     }

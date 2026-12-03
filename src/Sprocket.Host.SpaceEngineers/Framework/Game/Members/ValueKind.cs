@@ -12,7 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         Flag,
 
         /// <summary>
-        /// A whole number, held exactly.
+        /// An integer, held exactly.
         /// </summary>
         /// <remarks>An entity id runs to seventeen digits, past the 2^53 a <c>double</c> holds exactly.</remarks>
         Integer,
@@ -30,7 +30,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         Color,
 
         /// <summary>One of a list of names a member gives, written as the name: <c>closed</c>.</summary>
-        /// <remarks>Kept as the name rather than as a position in the list, so a list that gains a name keeps its meaning.</remarks>
+        /// <remarks>Stored as the name rather than as a position in the list, so a list that gains a name keeps its meaning.</remarks>
         Name,
 
         /// <summary>Slots, by name, for a parameter that takes slots.</summary>
@@ -42,6 +42,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 
         /// <summary>One of a system blueprint's settings, by name, standing in for the value each installation gives it.</summary>
         /// <remarks>Never handed to a block: the installation's value takes its place first.</remarks>
-        Setting
+        Setting,
+
+        /// <summary>An expression, worked out when the step holding it is reached.</summary>
+        /// <remarks>Never handed to a block: the value it comes to takes its place first.</remarks>
+        Expression
     }
 }

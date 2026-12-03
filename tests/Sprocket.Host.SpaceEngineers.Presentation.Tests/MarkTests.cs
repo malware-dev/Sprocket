@@ -99,7 +99,7 @@ public class MarkTests
         Assert.Equal(new[] { "signal slot 1", "block slot 1", "block slot 2" }, editor.SystemSlots().Select(row => row.Name));
     }
 
-    /// <summary>A slot's panel put away keeps nothing changed in it.</summary>
+    /// <summary>A slot's panel put away saves nothing changed in it.</summary>
     [Fact]
     public void DiscardingASlotsChangesTakesThemBack()
     {
@@ -115,9 +115,9 @@ public class MarkTests
         Assert.Equal(new[] { "signal slot 1", "block slot 1", "block slot 2" }, editor.SystemSlots().Select(row => row.Name));
     }
 
-    /// <summary>Done in a slot's panel keeps its changes without asking.</summary>
+    /// <summary>Done in a slot's panel saves its changes without asking.</summary>
     [Fact]
-    public void DoneKeepsASlotsChanges()
+    public void DoneSavesASlotsChanges()
     {
         var screen = Slots();
         var editor = screen.Editor;

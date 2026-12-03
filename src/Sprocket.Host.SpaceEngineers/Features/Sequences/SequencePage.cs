@@ -1,9 +1,11 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
 using Sprocket.Host.SpaceEngineers.Features.States;
 using Sprocket.Host.SpaceEngineers.Framework.Editing;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
@@ -16,7 +18,6 @@ using System.Collections.Generic;
 using Lumel;
 using Lumel.Input;
 using Lumel.Layout;
-using Lumel.Text;
 using Run = Sprocket.Host.SpaceEngineers.Framework.Model.Run;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Sequences
@@ -153,10 +154,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         public string LockedText => Editable
             ? ""
             : Editor.Holder != null
-                ? Template.Fill(Editor.Texts.SequenceHeld, "holder", Editor.Holder)
+                ? NamedText.Fill(Editor.Texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
                 : _cleaning
-                    ? Editor.Texts.SequenceCleaning
-                    : Template.Fill(Editor.Texts.SystemLocked, "name", _sequence.System.Name);
+                    ? NamedText.Words(Editor.Texts.SequenceCleaning)
+                    : NamedText.Fill(Editor.Texts.SystemLocked, NamedText.Name("name", MarkImages.LogicSystem, _sequence.System.Name));
 
         /// <summary>The line saying what the sequence is doing.</summary>
         public SequenceBar Bar => _bar;
@@ -178,6 +179,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         public override bool IsAbout(AutomationSystem system)
         {
             return system == _sequence.System;
+        }
+
+        // How expression reads where it stands in a step, or null where there is none.
+        string Shown(Expression expression)
+        {
+            if (expression == null)
+                return null;
+
+            return _sequence.System == null ? expression.Written : ExpressionShown.Of(Editor, _sequence.System, expression);
+        }
+
+        IList<Mention> Pieces(Expression expression)
+        {
+            return expression == null || _sequence.System == null ? null : ExpressionShown.Pieces(Editor, _sequence.System, expression);
         }
 
         /// <inheritdoc />
@@ -292,7 +307,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             }
 
             var status = SequenceSummary.Status(_sequence, state);
-            _bar.Status = status == SequenceStatus.Stopped ? _account.CalledOff(texts, state) : SequenceText.Status(texts, status);
+            _bar.Status = status == SequenceStatus.Stopped ? _account.CalledOff(texts, state) : NamedText.Words(SequenceText.Status(texts, status));
             _bar.JustRan = state != null && state.LastFiredTick >= 0 && tick - state.LastFiredTick < JustRanTicks;
             _bar.LastRun = Editor.Ago.Said(SequenceSummary.TicksSinceRun(state, tick));
             _bar.Skipped = _account.Skips(texts, state?.SkippedCount ?? 0, state?.RefusedCount ?? 0, state?.HeldBy);
@@ -335,7 +350,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>The chip of the first part of <paramref name="step" />'s row saying values that are <paramref name="holds" /> to it, or null where its row shows none.</summary>
         Element Chip(Step step, ArgumentRole holds)
         {
-            return Chip(step, slot => (slot as ArgumentsSlot)?.Holds == holds);
+            return Chip(step, slot => slot.Says(holds));
         }
 
         /// <summary>The chip of the first part of <paramref name="step" />'s row that <paramref name="wanted" /> takes, or null where its row shows none.</summary>
@@ -365,14 +380,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var editable = Editable;
             _add.Show(new AddOption(texts.SequenceStep, null, Last(texts)));
             _locked.IsVisible = !editable;
-            _locked.Text = LockedText;
+            _locked.Markdown = LockedText;
 
             var locked = editable
                 ? ""
                 : Editor.Holder != null
-                    ? Template.Fill(texts.SequenceHeld, "holder", Editor.Holder)
+                    ? NamedText.Fill(texts.SequenceHeld, NamedText.Name("holder", null, Editor.Holder))
                     : _cleaning
-                        ? texts.SequenceCleaning
+                        ? NamedText.Words(texts.SequenceCleaning)
                         : texts.Codex.SystemTurnOffToEdit;
 
             var ends = new Dictionary<Step, object>();
@@ -443,6 +458,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 row.DraggedWithCount = step is If ? Within(i) : Kind(step) == StepKind.OtherwiseIf ? Branch(i) : 0;
                 row.Slots.Clear();
                 Word(row, step);
+                foreach (var slot in row.Slots)
+                    (slot as ArgumentsSlot)?.ShowExpressions(Shown, Pieces);
+
                 row.Deletes = closes ? null : Changes(CommandKind.DeleteStep, () => _stepwork.Remove(index));
                 row.Copies = closes || handler || branch && Kind(step) != StepKind.OtherwiseIf
                     ? null
@@ -487,7 +505,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var kinds = new List<AddOption>
             {
-                new AddOption(texts.SequenceDoSomething, texts.Codex.SequenceDoSomethingAbout, Changes(CommandKind.AddAction, () => _stepwork.AddAction(at))),
+                new AddOption(texts.SequenceDoSomething, texts.Codex.SequenceDoSomethingAbout,
+                    SourceSwitch.Options(texts, false, false, from => Changes(CommandKind.AddAction, () => _stepwork.AddAction(at, from)))),
                 new AddOption(SentenceText.WaitWord, texts.Codex.TermDelay, Changes(CommandKind.AddWait, () => AddWait(at)))
             };
 
@@ -500,7 +519,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             kinds.Add(new AddOption(SentenceText.RunWord, texts.Codex.TermRunAndStop, Changes(CommandKind.AddRun, () => _stepwork.AddRun(false, at))));
             kinds.Add(new AddOption(SentenceText.StopWord, texts.Codex.TermRunAndStop, Changes(CommandKind.AddStop, () => _stepwork.AddRun(true, at))));
             kinds.Add(new AddOption(SentenceText.SetStateWords, texts.Codex.SequenceSetStateAbout, Changes(CommandKind.AddSetState, () => _stepwork.AddSetState(at))));
-            kinds.Add(new AddOption(SentenceText.IfWord, texts.Codex.TermIf, Changes(CommandKind.AddIf, () => _stepwork.AddIf(at))));
+            kinds.Add(new AddOption(SentenceText.IfWord, texts.Codex.TermIf,
+                SourceSwitch.Options(texts, true, _stepwork.ChecksMods, from => Changes(CommandKind.AddIf, () => _stepwork.AddIf(at, from)), true)));
             return kinds;
         }
 
@@ -537,7 +557,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 var ends = _sequence.Otherwise(_sequence.OpenOf(index)) < 0;
                 row.Adds.Add(new AddOption(texts.SequenceBranch, texts.Codex.SequenceBranchAbout, new[]
                 {
-                    new AddOption(SentenceText.OtherwiseIfWords, texts.Codex.SequenceOtherwiseIfAbout, Changes(CommandKind.AddBranch, () => _stepwork.AddBranch(index))),
+                    new AddOption(SentenceText.OtherwiseIfWords, texts.Codex.SequenceOtherwiseIfAbout,
+                        SourceSwitch.Options(texts, true, _stepwork.ChecksMods, from => Changes(CommandKind.AddBranch, () => _stepwork.AddBranch(index, from)), true)),
                     new AddOption(SentenceText.OtherwiseWord, texts.Codex.SequenceOtherwiseAbout,
                         ends ? Changes(CommandKind.AddBranch, () => _stepwork.AddLast(index)) : null)
                 }));
@@ -546,7 +567,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             {
                 row.Adds.Add(new AddOption(SentenceText.IfWord, texts.Codex.SequenceOtherwiseTestAbout, new[]
                 {
-                    new AddOption(SentenceText.IfWord, texts.Codex.SequenceOtherwiseTestAbout, Changes(CommandKind.AddBranch, () => _stepwork.GiveTest(step)))
+                    new AddOption(SentenceText.IfWord, texts.Codex.SequenceOtherwiseTestAbout,
+                        SourceSwitch.Options(texts, true, _stepwork.ChecksMods, from => Changes(CommandKind.AddBranch, () => _stepwork.GiveTest(step, from)), true))
                 }));
             }
         }
@@ -625,6 +647,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 if (host != null)
                     row.Slots.Add(new HostSlot(host, Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, host, OpeningColumn.Blocks))));
 
+                // A condition that is an expression reads as it does, and opens its builder.
+                var worked = branch.Test as ExpressionTest;
+                if (worked != null)
+                    row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What)), worked.Condition));
+
                 return;
             }
 
@@ -638,14 +665,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var wait = step as Wait;
             if (wait != null)
             {
-                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Changes(CommandKind.StepSlot, () => Open(wait, false))));
+                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
                 return;
             }
 
             var abort = step as Abort;
             if (abort != null)
             {
-                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, abort.Level, Changes(CommandKind.StepSlot, () => Open(abort))));
+                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression));
                 return;
             }
 
@@ -735,10 +762,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>
         void Setting(StepRow row, SetState set)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.ChangeSetState(set));
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
-            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Value, set.From,
-                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue))), ArgumentRole.NewValue));
+            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
+                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue));
         }
 
         /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
@@ -746,10 +773,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var opens = Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, test, OpeningColumn.Blocks));
             row.Slots.Add(new SystemStateSlot(test.State, opens));
-            row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(),
+            row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_sequence.System.FindState(test.State)?.IsOrdered == true),
                 Changes(CommandKind.StepSlot, () => _stepwork.RelateState(step, test)), ArgumentRole.Compared));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, test.State, test.Value, test.Other,
-                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked))), ArgumentRole.Checked));
+                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking)), ArgumentRole.Checked));
         }
 
         /// <summary>A row for a step, whose opening words explain their term with the codex's page on it.</summary>
@@ -845,34 +872,96 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             Open(wait, true);
         }
 
-        /// <summary>Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip.</summary>
+        /// <summary>
+        /// Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip; the page its expression is built on
+        /// where it is one, and the menu of where it comes from where it lasts as long as a state alone, the state marked.
+        /// </summary>
         void Open(Wait wait, bool added)
         {
             if (_length != null)
                 _length.Finish(false);
 
+            var alone = wait.Expression as StateOperand;
+            if (alone != null)
+            {
+                Sources(wait, alone.Name);
+                return;
+            }
+
+            if (wait.Expression != null)
+            {
+                _stepwork.BuildLength(_sequence.Steps.IndexOf(wait));
+                return;
+            }
+
+            Lengthen(wait, added);
+        }
+
+        /// <summary>Asks under the chip of <paramref name="wait" />, which lasts as long as the state <paramref name="state" />, where its length comes from instead.</summary>
+        void Sources(Wait wait, string state)
+        {
+            var system = _sequence.System;
+            Func<Element> chip = () => Chip<DurationSlot>(wait);
+            Action<Literal> last = built => _stepwork.Lasting(_sequence.Steps.IndexOf(wait), built);
+            if (_values != null)
+                _values.Finish(true);
+
+            SettingSources.Offer(Editor, system, type => type == "duration", "",
+                (setting, said) =>
+                {
+                    if (setting.Length == 0)
+                        Lengthen(wait, false);
+                    else
+                        last(Literal.Setting(setting));
+                },
+                () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Length), chip, made => last(Literal.Setting(made)), delegate { }),
+                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), true,
+                SettingSources.Holding(system, "duration"), state, name => last(StateValueQuestion.Of(name)),
+                () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Length), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
+        }
+
+        /// <summary>Opens the panel a length of its own for <paramref name="wait" /> is given in, hung from its chip.</summary>
+        void Lengthen(Wait wait, bool added)
+        {
             _length = new LengthQuestion(Editor, _sequence.System, wait.Length, wait.Setting, false, () => Chip<DurationSlot>(wait),
-                (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled));
+                (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled),
+                () =>
+                {
+                    var index = _sequence.Steps.IndexOf(wait);
+                    _length.Finish(false);
+                    _stepwork.BuildLength(index);
+                },
+                state =>
+                {
+                    var index = _sequence.Steps.IndexOf(wait);
+                    _length.Finish(false);
+                    _stepwork.Lasting(index, StateValueQuestion.Of(state));
+                });
             _length.Hang();
         }
 
         /// <summary>
         /// Opens the panel the values <paramref name="act" /> gives, asked for by <paramref name="fields" />, are given in, hung
-        /// from the part of its row saying them, which are <paramref name="holds" /> to it; the selector where a value is chosen
-        /// on a screen of its own.
+        /// from the part of its row saying them, which are <paramref name="holds" /> to it; the expression page or the page text is
+        /// written on where the one value is an expression or such a text, and the selector where a value is chosen on a screen of its own.
         /// </summary>
         void Give(Act act, List<Field> fields, ArgumentRole holds)
         {
+            if (ValuesQuestion.Opens(Editor, _sequence.System, fields, act.Arguments, values => _stepwork.Closed(act, values, false)))
+                return;
+
             if (ValuesQuestion.Chooses(fields))
             {
                 _stepwork.EditStep(act, OpeningColumn.Arguments);
                 return;
             }
 
-            Action<string, bool> answered = (said, cancelled) => _stepwork.Closed(act, FieldSet.Read(said, fields), cancelled);
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
+                _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
             _stepwork.Repaired(act, delegate
             {
-                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(said, false)))
+                if (ValuesQuestion.Offer(Editor, _sequence.System, fields, act.Arguments, () => Chip(act, holds), said => answered(FieldSet.Read(said, fields), false),
+                    value => answered(new List<Literal> { value }, false), Asking))
                     return;
 
                 if (_values != null)
@@ -887,28 +976,34 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// Opens the panel the values <paramref name="test" />, the test of <paramref name="step" />, takes are given in, asked
         /// for by <paramref name="fields" />: what it compares with where they are <paramref name="holds" />
         /// <see cref="ArgumentRole.Checked" />, what it reads with otherwise; hung from the part saying them, and changing the test
-        /// as one edit as it closes. The selector where a value is chosen on a screen of its own.
+        /// as one edit as it closes. The expression page or the page text is written on where the one value is an expression or such a text, and the selector where a value is chosen on a screen of its own.
         /// </summary>
         void Compare(Step step, Comparison test, List<Field> fields, ArgumentRole holds)
         {
+            var checks = holds == ArgumentRole.Checked;
+            var given = checks ? new[] { test.Value } : test.Arguments;
+            Action<List<Literal>> apply = values =>
+            {
+                var now = test.Copy();
+                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
+                _stepwork.Retest(step, test, now);
+            };
+            if (ValuesQuestion.Opens(Editor, _sequence.System, fields, given, apply))
+                return;
+
             if (ValuesQuestion.Chooses(fields))
             {
                 _stepwork.EditTest(step, test, OpeningColumn.Arguments);
                 return;
             }
 
-            var checks = holds == ArgumentRole.Checked;
-            var given = checks ? new[] { test.Value } : test.Arguments;
-            Action<string, bool> answered = (said, cancelled) =>
+            Action<List<Literal>, bool> answered = (values, cancelled) =>
             {
-                if (cancelled)
-                    return;
-
-                var now = test.Copy();
-                ComparisonQuestion.Give(now.Arguments, FieldSet.Read(said, fields), checks, value => now.Value = value);
-                _stepwork.Retest(step, test, now);
+                if (!cancelled)
+                    apply(values);
             };
-            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(said, false)))
+            if (ValuesQuestion.Offer(Editor, _sequence.System, fields, given, () => Chip(step, holds), said => answered(FieldSet.Read(said, fields), false),
+                value => answered(new List<Literal> { value }, false), Asking))
                 return;
 
             if (_values != null)
@@ -925,8 +1020,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 _abort.Finish(false);
 
             _abort = new AbortQuestion(Editor, _sequence.System, abort, () => Chip<ArgumentsSlot>(abort),
-                (message, setting, level, cancelled) => _stepwork.Closed(abort, message, setting, level, cancelled));
+                (message, setting, expression, level, cancelled) => _stepwork.Closed(abort, message, setting, expression, level, cancelled));
             _abort.Hang();
+        }
+
+        /// <summary>Holds <paramref name="question" />, a panel just opened on a value, in place of any other, to hang until it closes.</summary>
+        void Asking(ValuesQuestion question)
+        {
+            if (_values != null && _values != question)
+                _values.Finish(true);
+
+            _values = question;
         }
 
         /// <summary>The places the row at <paramref name="from" /> may land, counted among the rows it does not carry.</summary>

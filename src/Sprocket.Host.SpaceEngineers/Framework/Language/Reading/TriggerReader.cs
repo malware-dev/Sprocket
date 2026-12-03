@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
@@ -24,8 +25,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             for (var i = 0; when != null && i < when.Sources.Count; i++)
                 SystemReader.Uses(statement, when.Sources[i], system, program, false, trouble);
 
+            var watched = trigger as ExpressionTrigger;
+            if (watched != null)
+                StepReader.Used(statement, watched.Condition, system, program, trouble);
+
             var needed = trigger as SignalTrigger;
-            if (needed != null && needed.IsWritten)
+            if (needed != null && needed.Unsaid)
+            {
+                for (var i = 0; i < needed.Sources.Count; i++)
+                    SystemReader.Uses(statement, needed.Sources[i], system, program, false, trouble);
+            }
+            else if (needed != null && needed.IsWritten)
             {
                 for (var i = 0; i < needed.Sources.Count; i++)
                     SystemReader.Uses(statement, needed.Sources[i], system, program, false, trouble);
@@ -33,7 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 for (var i = 0; needed.At != null && !system.IsBlueprint && i < needed.Sources.Count; i++)
                     trouble.Takes(statement, needed.Sources[i], needed.At);
             }
-            else if (needed != null)
+            else if (needed != null && needed.Part.Length > 0)
             {
                 SystemReader.Uses(statement, needed.Part, system, program, true, trouble);
                 Takes(statement, needed, system, program, trouble);
@@ -107,6 +117,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         static Trigger Kind(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
+            // A condition read as one expression stands alone before 'every' or 'then'.
+            if (statement.Key == Keyword.When && (statement.Says(1, Keyword.Then) || statement.Says(1, Keyword.Every)))
+                return Expressed(statement, system, trouble);
+
+            // A comparison with a side not given yet, when count > missing then, is the condition it is.
+            Expression unfinished;
+            if (statement.Key == Keyword.When && !StepReader.IsQuantifier(statement, 0) && ExpressionReader.ComparesMissing(statement, 0))
+                return ExpressionReader.ComparedMissing(statement, 0, system, trouble, out unfinished) ? Expressed(statement, unfinished, 3, system, trouble) : null;
+
             if (statement.Key == Keyword.When && !StepReader.IsQuantifier(statement, 0) && StateReader.Called(statement, statement.ValueAt(0)) != null)
                 return Watched(statement, system, trouble);
 
@@ -115,6 +134,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (statement.Key == Keyword.Every)
                 return Every(statement, system, trouble);
+
+            // whenever missing then run 1: a signal not given yet.
+            if (statement.ValueAt(0).Says(Keyword.Missing) && statement.Says(1, Keyword.Then))
+                return new SignalTrigger();
 
             var slot = Kinds.Named(statement, statement.ValueAt(0), Keywords.Name(Keyword.Slot));
             if (!statement.Says(1, Keyword.Then) || (slot == null && !ScriptQuotes.Named(statement.ValueAt(0)) && !statement.IsMember(0)))
@@ -154,6 +177,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         static Trigger Written(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
             var member = statement.Parts(0);
+            if (member.Count == 1 && member[0].Says(Keyword.Missing) && statement.Arguments(0).Count == 0)
+            {
+                // whenever missing on [ pad ] then run 1: the blocks chosen, their signal not given yet.
+                var unsaid = new SignalTrigger { Unsaid = true };
+                return StepReader.Names(statement.On(0), unsaid.Sources, statement, system, trouble) ? unsaid : null;
+            }
+
             if (member.Count < 2 || !ScriptQuotes.Whole(member))
             {
                 trouble.Say(statement, "expected a signal qualified by its namespace, like sprocket.finishes_closing on [ inner ].");
@@ -219,23 +249,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var at = 4;
             if (statement.Says(at, Keyword.Every))
             {
-                var setting = SettingReader.Referenced(statement, statement.ValueAt(at + 1), system);
                 Duration interval;
-                if (setting != null)
-                {
-                    if (!SettingReader.Owe(statement, setting, system, SettingReader.Lasting, "a duration", trouble))
-                        return null;
-
-                    when.IntervalSetting = setting;
-                }
-                else if (!StepReader.Lasting(statement.ValueAt(at + 1), 1, out interval))
-                {
-                    trouble.Say(statement, "expected a duration after 'every', like 30t.");
+                string setting;
+                Expression worked;
+                if (!Paced(statement, at + 1, system, trouble, out interval, out setting, out worked))
                     return null;
-                }
-                else
-                    when.Interval = interval;
 
+                when.Interval = interval;
+                when.IntervalSetting = setting;
+                when.IntervalExpression = worked;
                 at += 2;
             }
 
@@ -246,6 +268,97 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             return when;
+        }
+
+        /// <summary>
+        /// How often a <c>when</c> looks, the value at <paramref name="at" /> after its <c>every</c>: a duration, a setting holding
+        /// one, or an expression coming to one; or false and trouble where it is none of those.
+        /// </summary>
+        static bool Paced(Statement statement, int at, AutomationSystem system, ScriptTrouble trouble, out Duration interval, out string setting,
+            out Expression worked)
+        {
+            interval = default(Duration);
+            setting = "";
+            worked = null;
+            if (ExpressionReader.Is(statement, statement.ValueAt(at), system))
+            {
+                Literal value;
+                if (!ExpressionReader.Read(statement, statement.ValueAt(at), system, trouble, out value))
+                    return false;
+
+                worked = value.Tree;
+                return true;
+            }
+
+            var named = SettingReader.Referenced(statement, statement.ValueAt(at), system);
+            if (named != null)
+            {
+                if (!SettingReader.Owe(statement, named, system, SettingReader.Lasting, "a duration", trouble))
+                    return false;
+
+                setting = named;
+                return true;
+            }
+
+            if (StepReader.Lasting(statement.ValueAt(at), 1, out interval))
+                return true;
+
+            trouble.Say(statement, "expected a duration after 'every', like 30t.");
+            return false;
+        }
+
+        /// <summary>
+        /// <c>when average gearbox.fill on [ tanks ] &lt; setting(Low) or alarm == on then</c>: a trigger fired as an expression
+        /// comes to be on; or null and trouble where it is not one, reads neither a block nor a state, or is paced by an
+        /// <c>every</c> with no block to look at.
+        /// </summary>
+        static Trigger Expressed(Statement statement, AutomationSystem system, ScriptTrouble trouble)
+        {
+            Expression condition;
+            return ExpressionReader.Condition(statement, statement.ValueAt(0), system, trouble, out condition)
+                ? Expressed(statement, condition, 1, system, trouble)
+                : null;
+        }
+
+        /// <summary>The trigger fired as <paramref name="condition" /> comes to be on, its every or then standing at <paramref name="at" />; or null and trouble as <see cref="Expressed(Statement, AutomationSystem, ScriptTrouble)" /> says.</summary>
+        static Trigger Expressed(Statement statement, Expression condition, int at, AutomationSystem system, ScriptTrouble trouble)
+        {
+            // An unfinished condition may not read anything yet.
+            var when = new ExpressionTrigger(condition);
+            var unfinished = MissingParts.Holds(condition);
+            if (!unfinished && !when.ReadsBlocks && !when.ReadsStates)
+            {
+                trouble.Say(statement, "expected a condition that reads a block or a state; a when watches what can change.");
+                return null;
+            }
+
+            if (statement.Says(at, Keyword.Every))
+            {
+                if (!unfinished && !when.ReadsBlocks)
+                {
+                    trouble.Say(statement, "unexpected 'every'; a when that reads no block is checked as a step sets its states, and takes no every.");
+                    return null;
+                }
+
+                Duration interval;
+                string setting;
+                Expression worked;
+                if (!Paced(statement, at + 1, system, trouble, out interval, out setting, out worked))
+                    return null;
+
+                when.Interval = interval;
+                when.IntervalSetting = setting;
+                when.IntervalExpression = worked;
+                at += 2;
+            }
+
+            if (!statement.Says(at, Keyword.Then))
+            {
+                trouble.Say(statement, "expected 'then'.");
+                return null;
+            }
+
+            return when.Simplest();
         }
 
         /// <summary>
@@ -276,6 +389,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         static Trigger Every(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
+            Literal worked;
+            if (ExpressionReader.Is(statement, statement.ValueAt(0), system))
+                return ExpressionReader.Read(statement, statement.ValueAt(0), system, trouble, out worked) ? new EveryTrigger(0) { IntervalExpression = worked.Tree } : null;
+
             var setting = SettingReader.Referenced(statement, statement.ValueAt(0), system);
             if (setting != null)
             {

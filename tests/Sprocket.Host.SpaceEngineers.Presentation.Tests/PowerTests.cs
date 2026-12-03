@@ -59,6 +59,27 @@ public class PowerTests
     }
 
     /// <summary>
+    /// Whether a recharge waits, chosen between its own two words, offers under them the sources an on or off value has, as any
+    /// other option does.
+    /// </summary>
+    [Fact]
+    public void ARechargesWaitingOffersTheSourcesOfAnOnOrOff()
+    {
+        var screen = OnABattery();
+        screen.Editor.PressChoice("recharge");
+        screen.Run(2);
+        screen.Do("press", "\"move", "on\"");
+        screen.Editor.PressPrimary();
+        screen.Run(2);
+
+        var row = screen.Editor.StepRows().Single(step => screen.Editor.Reads(screen.Editor.StepRows().IndexOf(step)).Contains("move on"));
+        row.Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options).Opens!.Execute();
+        screen.Run(1);
+
+        Assert.Equal(new[] { "wait", "move on", screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueState, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+    }
+
+    /// <summary>
     /// A thruster's override is offered in percent, held to nought to a hundred, and set in Sprocket's namespace; the game's
     /// override in newtons, its setter and its steps are not listed.
     /// </summary>
@@ -75,7 +96,7 @@ public class PowerTests
         screen.Run(2);
         var field = Assert.Single(screen.Editor.Picking().Fields);
         Assert.Equal("override (0 - 100)", field.Label(new Texts()));
-        Assert.Equal("Override must be between 0 and 100.", field.Refuses(new Texts(), "Override", "101"));
+        Assert.Equal("This value is 101, but Override can only hold a value between 0 and 100. You can give a value within that.", field.Refuses(new Texts(), "Override", "101"));
 
         screen.Editor.Typed("40");
         screen.Run(2);

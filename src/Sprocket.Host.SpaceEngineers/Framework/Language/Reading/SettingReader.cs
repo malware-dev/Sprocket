@@ -16,13 +16,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>The built-in type a setting holds a length of time of.</summary>
         public const string Duration = "duration";
 
-        const string Integer = "integer";
+        /// <summary>The built-in type a setting holds an integer of.</summary>
+        public const string Integer = "integer";
 
-        const string Real = "real";
+        /// <summary>The built-in type a setting holds a real of.</summary>
+        public const string Real = "real";
 
-        const string Text = "text";
+        /// <summary>The built-in type a setting holds text of.</summary>
+        public const string Text = "text";
 
-        const string Color = "color";
+        /// <summary>The built-in type a setting holds a color of.</summary>
+        public const string Color = "color";
 
         // The built-in types a setting may hold, besides the types a system declares.
         static readonly string[] BuiltIn = { Flag, Text, Integer, Real, Duration, Color };
@@ -111,6 +115,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
+            if (ExpressionReader.Is(statement, statement.ValueAt(5)))
+            {
+                trouble.Constant(statement);
+                return;
+            }
+
             if (!ScriptQuotes.Ends(statement, 6, trouble))
                 return;
 
@@ -131,6 +141,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
+            if (ExpressionReader.Is(statement, statement.ValueAt(1)))
+            {
+                trouble.Constant(statement);
+                return;
+            }
+
             if (!ScriptQuotes.Ends(statement, 2, trouble))
                 return;
 
@@ -142,7 +158,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// The value at <paramref name="at" /> as one of the type <paramref name="part" />, a setting, holds, a whole number
+        /// The value at <paramref name="at" /> as one of the type <paramref name="part" />, a setting, holds, an integer
         /// standing for a real one; or false and trouble where it is none.
         /// </summary>
         /// <remarks>A choice of a declared type is written bare, or with its type as a kind, <c>side(inside)</c>.</remarks>
@@ -162,7 +178,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <paramref name="written" /> as one of <paramref name="type" />; or false where it is none, with
         /// <paramref name="said" /> true where trouble already says why.
         /// </summary>
-        static bool Typed(Statement statement, Value written, string type, AutomationSystem system, ScriptTrouble trouble, out bool said,
+        public static bool Typed(Statement statement, Value written, string type, AutomationSystem system, ScriptTrouble trouble, out bool said,
             out Literal value)
         {
             said = false;
@@ -201,7 +217,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     if (written.Form != ValueForm.Integer)
                         return false;
 
-                    value = Literal.Of(written.Whole);
+                    value = Literal.Of(written.Integer);
                     return true;
 
                 case Real:

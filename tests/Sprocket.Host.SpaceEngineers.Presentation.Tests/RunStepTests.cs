@@ -27,6 +27,10 @@ public class RunStepTests
         var offered = answers.Skip(2).Select(answer => answer.Text).ToList();
         Assert.Equal(new[] { "Cycle Out" }, offered);
         Assert.DoesNotContain(offered, text => text.Contains(first.Name));
+
+        // A sequence is offered as every name a player gave is shown alone: under its kind's mark. The new one is words.
+        Assert.Null(answers[0].Mark);
+        Assert.All(answers.Skip(2), answer => Assert.Equal(Symbols.Sequence, answer.Mark));
     }
 
     /// <summary>Running a new sequence makes it, adds the step running it with a wait after it, and opens it; one step back takes all of it.</summary>

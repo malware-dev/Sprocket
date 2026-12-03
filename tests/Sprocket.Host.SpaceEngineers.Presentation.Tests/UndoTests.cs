@@ -21,8 +21,8 @@ public class UndoTests
         var editor = screen.Editor;
         Light(screen);
 
-        Assert.Equal(Filled.With(editor.Texts.ChangeAddStep, "number", "1", "place", SequenceText.Called(editor.Texts, editor.Program.Sequences[0]),
-            "thing", SentenceText.Short(editor.Reads(0))), editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeAddStep, "number", "1", "place", $"\"{SequenceText.Called(editor.Texts, editor.Program.Sequences[0])}\"",
+            "thing", SentenceText.Short(editor.Reads(0))), NamedText.Plain(editor.Screen.UndoText));
         editor.Screen.Undo!.Execute();
         screen.Run(2);
 
@@ -72,13 +72,13 @@ public class UndoTests
         editor.StepRows()[1].Deletes!.Execute();
         screen.Run(2);
         var deleted = Filled.With(editor.Texts.ChangeRemoveStep, "number", "2", "place",
-            SequenceText.Called(editor.Texts, editor.Program.Sequences[0]), "thing", SentenceText.Short(second));
-        Assert.Equal(deleted, editor.Screen.UndoText);
+            $"\"{SequenceText.Called(editor.Texts, editor.Program.Sequences[0])}\"", "thing", SentenceText.Short(second));
+        Assert.Equal(deleted, NamedText.Plain(editor.Screen.UndoText));
 
         editor.Screen.Undo!.Execute();
         screen.Run(2);
         Assert.Equal(second, editor.Reads(1));
-        Assert.Equal(deleted, editor.Screen.RedoText);
+        Assert.Equal(deleted, NamedText.Plain(editor.Screen.RedoText));
     }
 
     /// <summary>
@@ -91,13 +91,13 @@ public class UndoTests
         var screen = Built();
         var editor = screen.Editor;
         Light(screen);
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
         Assert.IsType<LogicSystemPage>(editor.Current);
 
         var also = Filled.With(editor.Texts.UndoAlso, "change", Filled.With(editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(editor.Says(0))));
-        Assert.StartsWith(also.Substring(0, also.IndexOf("{screens}", StringComparison.Ordinal)), editor.Screen.UndoText);
-        Assert.Contains(SequenceText.Called(editor.Texts, editor.Program.Sequences[0]), editor.Screen.UndoText);
+        Assert.StartsWith(also.Substring(0, also.IndexOf("{screens}", StringComparison.Ordinal)), NamedText.Plain(editor.Screen.UndoText));
+        Assert.Contains(SequenceText.Called(editor.Texts, editor.Program.Sequences[0]), NamedText.Plain(editor.Screen.UndoText));
         editor.Screen.Undo!.Execute();
         screen.Run(2);
 
@@ -118,7 +118,7 @@ public class UndoTests
         var editor = screen.Editor;
         var system = editor.Program.Systems[0];
         Light(screen);
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
         system.Enabled = false;
         var slot = editor.SlotOf("Airlock Light");
@@ -154,7 +154,7 @@ public class UndoTests
         Assert.IsType<SequencePage>(editor.Current);
 
         var adding = editor.Texts.ChangeAddTrigger;
-        Assert.StartsWith(adding.Substring(0, adding.IndexOf("{thing}", StringComparison.Ordinal)), editor.Screen.UndoText);
+        Assert.StartsWith(adding.Substring(0, adding.IndexOf("{thing}", StringComparison.Ordinal)), NamedText.Plain(editor.Screen.UndoText));
         editor.Screen.Undo!.Execute();
         screen.Run(2);
 
@@ -170,7 +170,7 @@ public class UndoTests
         var screen = Built();
         var editor = screen.Editor;
         var system = editor.Program.Systems[0];
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
         editor.SwitchSystem(system, true);
         screen.Run(2);
@@ -179,7 +179,7 @@ public class UndoTests
         screen.Run(2);
         Assert.Equal("Front airlock", system.Name);
 
-        Assert.Equal(Filled.With(editor.Texts.ChangeRenameSystem, "was", "Airlock", "now", "Front airlock"), editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeRenameSystem, "was", "\"Airlock\"", "now", "\"Front airlock\""), NamedText.Plain(editor.Screen.UndoText));
         editor.Screen.Undo!.Execute();
         screen.Run(2);
         Assert.Equal("Airlock", system.Name);
@@ -219,13 +219,13 @@ public class UndoTests
         var screen = Built();
         var editor = screen.Editor;
         var system = editor.Program.Systems[0];
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
         var before = editor.Screen.UndoText;
 
         editor.NewSequence(system);
         screen.Run(2);
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
 
         Assert.Single(editor.Program.Sequences);
@@ -239,14 +239,14 @@ public class UndoTests
         var screen = Built();
         var editor = screen.Editor;
         Light(screen);
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
 
         editor.Rows()[0].Copies!.Execute();
         screen.Run(2);
         Assert.Equal(2, editor.Program.Sequences.Count);
-        Assert.Equal(Filled.With(editor.Texts.ChangeCopySequence, "thing", SequenceText.Called(editor.Texts, editor.Program.Sequences[1])),
-            editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeCopySequence, "thing", $"\"{SequenceText.Called(editor.Texts, editor.Program.Sequences[1])}\""),
+            NamedText.Plain(editor.Screen.UndoText));
 
         editor.Screen.Undo!.Execute();
         screen.Run(2);
@@ -266,7 +266,7 @@ public class UndoTests
         var system = editor.Program.Systems[0];
         editor.GoToRoot();
         screen.Run(2);
-        Assert.Equal(Filled.With(editor.Texts.ChangeAddSystem, "thing", "Hangar"), editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeAddSystem, "thing", "\"Hangar\""), NamedText.Plain(editor.Screen.UndoText));
 
         system.Enabled = true;
         screen.Run(2);
@@ -291,7 +291,7 @@ public class UndoTests
         screen.Run(2);
         Assert.Equal("Ferry", editor.World.Name);
 
-        Assert.Equal(Filled.With(editor.Texts.ChangeRenameConstruct, "was", was, "now", "Ferry"), editor.Screen.UndoText);
+        Assert.Equal(Filled.With(editor.Texts.ChangeRenameConstruct, "was", $"\"{was}\"", "now", "\"Ferry\""), NamedText.Plain(editor.Screen.UndoText));
         editor.Screen.Undo!.Execute();
         screen.Run(2);
         Assert.Equal(was, editor.World.Name);
@@ -318,7 +318,7 @@ public class UndoTests
         Assert.False(system.Enabled);
         editor.OpenBlueprintSystem(0);
         screen.Run(2);
-        Assert.StartsWith(Filled.With(editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(editor.Says(0))), editor.Screen.UndoText);
+        Assert.StartsWith(Filled.With(editor.Texts.ChangeAddTrigger, "thing", SentenceText.Short(editor.Says(0))), NamedText.Plain(editor.Screen.UndoText));
     }
 
     /// <summary>Another program read in place of the one there starts every way back again.</summary>

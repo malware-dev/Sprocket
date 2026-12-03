@@ -1,9 +1,11 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.States;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
@@ -40,6 +42,159 @@ public class StateEditingTests
     /// <summary>The airlock with a sequence that sets where.</summary>
     const string Setting = Head + "    sequence 1 {\n        set where to outside\n    }\n}\n";
 
+    /// <summary>A blueprint with a flag setting and a sequence with no steps yet.</summary>
+    const string Armed = "sprocket 3 alpha 6\n\n"
+        + "system blueprint \"6d1e4b2a-8c3f-4a7e-9b15-2e7c9a4f1d63\" as Malware.Alarm\n{\n"
+        + "    optional slot Armed expects flag = on\n\n"
+        + "    sequence 1 {\n    }\n}\n";
+
+    /// <summary>
+    /// In a blueprint, what a state made new in the selector is set to has the mark a value has there, offering the settings
+    /// that hold what it holds; the one chosen is what the step sets it to.
+    /// </summary>
+    [Fact]
+    public void ANewStateInABlueprintIsSetToASetting()
+    {
+        var screen = OnSequence(Armed, out var sequence);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, editor.Texts.PickNewState);
+        Page(screen).Head.Fields[0].Text = "alarm";
+        screen.Run(1);
+        var form = Page(screen).Form;
+        var at = form.Count - 1;
+        form.MarkOf(at)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("Armed");
+        screen.Run(1);
+        Assert.Equal("Armed", form.SettingAt(at));
+        Assert.Equal("Set alarm to Armed", editor.Screen.Title());
+        editor.PressPrimary();
+        screen.Run(1);
+
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("alarm", set.State);
+        Assert.True(set.Value.IsSetting);
+        Assert.Equal("Armed", set.Value.Text);
+    }
+
+    /// <summary>A state made new in the selector can be used in the expression it is set to, before it is made.</summary>
+    [Fact]
+    public void ANewStateIsOfferedInItsOwnExpression()
+    {
+        var screen = OnSequence(Armed, out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, editor.Texts.PickNewState);
+        Page(screen).Head.Fields[0].Text = "alarm";
+        screen.Run(1);
+        var form = Page(screen).Form;
+        form.MarkOf(form.Count - 1)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.ValueExpression);
+        screen.Run(2);
+
+        var panel = Assert.IsType<ExpressionPage>(editor.Current).Panel;
+        Assert.Empty(editor.Program.Systems[0].States);
+        Assert.True(panel.Tray.PieceFor(ValueSource.State).IsVisible, "the state being made is not offered");
+    }
+
+    /// <summary>
+    /// What a state of choices is set to in the selector has a mark offering what its row's menu offers: another state of its
+    /// type, as A state, and an expression.
+    /// </summary>
+    [Fact]
+    public void AStateOfChoicesIsSetToOneOfThem()
+    {
+        var screen = OnSequence(Program, out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, "where");
+        var form = Page(screen).Form;
+        form.MarkOf(form.Count - 1)!.Command!.Execute();
+        screen.Run(1);
+        var answer = editor.Screen.Answers.Single(state => state.Text == editor.Texts.ValueState);
+        Assert.Contains(editor.Texts.ValueExpression, editor.Answers());
+        Assert.Equal(new[] { "there", "", editor.Texts.ValueNewState }, answer.Within.Select(state => state.Text).ToArray());
+    }
+
+    /// <summary>A state of choices no other state shares its type with offers under its mark in the selector no other state, only a new one.</summary>
+    [Fact]
+    public void AStateOfChoicesAloneInItsTypeOffersNoOtherState()
+    {
+        var screen = OnSequence(Head.Replace("    let there = outside\n", "") + "    sequence 1 {\n    }\n}\n", out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, "where");
+        var form = Page(screen).Form;
+        form.MarkOf(form.Count - 1)!.Command!.Execute();
+        screen.Run(1);
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        Assert.Equal(new[] { editor.Texts.ValueNewState }, states.Select(answer => answer.Text).ToArray());
+    }
+
+    /// <summary>
+    /// A state of choices takes another state of its type from its mark in the selector: the field holds that state as its name
+    /// under the state mark, Done stores the state's name, and a fixed value is offered again to go back to the words.
+    /// </summary>
+    [Fact]
+    public void AStateOfChoicesTakesAnotherStateInTheSelector()
+    {
+        var screen = OnSequence(Program, out var sequence);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        PickState(screen, "where");
+        var form = Page(screen).Form;
+        var at = form.Count - 1;
+        form.MarkOf(at)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("there");
+        screen.Run(1);
+
+        var marked = Assert.Single(form.ExpressionAt(at)!.Pieces.Children.OfType<MarkedName>());
+        Assert.Equal("there", marked.Name);
+        Assert.Equal(Symbols.State, marked.Mark);
+        form.MarkOf(at)!.Command!.Execute();
+        screen.Run(1);
+        Assert.Contains(editor.Texts.ValueFixed, editor.Answers());
+        Assert.Contains(editor.Texts.ValueState, editor.Answers());
+        editor.Unask();
+        screen.Run(1);
+
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.Equal("there", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).From);
+    }
+
+    /// <summary>The selector opened on an if comparing a state of choices with another state holds that state in the value's field.</summary>
+    [Fact]
+    public void TheSelectorOpensHoldingAChoicesStateTaken()
+    {
+        var screen = OnSequence(Head + "    sequence 1 {\n        if where == there then {\n        }\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.ChooseSource(editor.Texts.PickSourceStates);
+        screen.Run(2);
+
+        var form = Page(screen).Form;
+        var marked = Assert.Single(form.ExpressionAt(form.Count - 1)!.Pieces.Children.OfType<MarkedName>());
+        Assert.Equal("there", marked.Name);
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.Equal("there", Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test).Other);
+    }
+
     /// <summary>Set state asks which state and what to set it to, and adds the step, which reads as the script says it.</summary>
     [Fact]
     public void SetStateAddsTheStep()
@@ -62,21 +217,22 @@ public class StateEditingTests
         Assert.Equal("set where to outside", SequenceText.Step(editor.Runner.Bindings, sequence, set, null));
     }
 
-    /// <summary>A state can be set to what another state of its type holds, which the step keeps as that state's name.</summary>
+    /// <summary>
+    /// A state of choices is set to what another state of its type holds from A state in the menu under its value, each other
+    /// state under the state mark, and the step stores that state's name.
+    /// </summary>
     [Fact]
     public void AStateIsSetToAnotherStatesValue()
     {
-        var screen = OnSequence(Program, out var sequence);
+        var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.SetStateWords);
+        Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        PickState(screen, "where");
-        Assert.Equal(new[] { "inside", "outside" }, Words(screen));
-        Page(screen).Others["there"].Pick(HeldModifier.Alone, 1);
-        screen.Run(1);
-        Assert.Equal("Set where to there", editor.Screen.Title());
-        editor.PressPrimary();
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
+        Assert.Equal(new[] { "there" }, states.Select(answer => answer.Text).ToArray());
+        Assert.Equal(Symbols.State, states[0].Mark);
+        states[0].Command!.Execute();
         screen.Run(1);
 
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
@@ -103,9 +259,9 @@ public class StateEditingTests
         var screen = OnSequence(Program, out var sequence);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.IfWord);
+        editor.PressAdd(SentenceText.IfWord, editor.Texts.PickSourceStates);
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, "where");
         Relate(screen, "is not");
         Give(screen, "inside");
@@ -129,9 +285,10 @@ public class StateEditingTests
         var editor = screen.Editor;
 
         var end = editor.StepRows().Single(row => row.Kind == StepKind.End);
-        Assert.Single(end.Adds).Choices!.Single(choice => choice.Text == SentenceText.OtherwiseIfWords).Adds!.Execute();
+        Assert.Single(end.Adds).Choices!.Single(choice => choice.Text == SentenceText.OtherwiseIfWords)
+            .Choices!.Single(choice => choice.Text == editor.Texts.PickSourceStates).Adds!.Execute();
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, "there");
         Give(screen, "inside");
         Assert.Equal("Otherwise if there is inside", editor.Screen.Title());
@@ -154,9 +311,11 @@ public class StateEditingTests
         var row = editor.StepRows()[0];
         row.Slots.OfType<EntitiesSlot>().Single().Opens!.Execute();
         screen.Run(1);
-        Assert.IsType<PickPage>(editor.Current);
+        Assert.Contains(editor.Texts.PickSourceBlocks, editor.Answers());
 
-        ToStates(screen);
+        editor.ChooseSource(editor.Texts.PickSourceStates);
+        screen.Run(1);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, "where");
         Give(screen, "inside");
         editor.PressPrimary();
@@ -169,7 +328,7 @@ public class StateEditingTests
         Assert.IsType<SequencePage>(editor.Current);
     }
 
-    /// <summary>The selector an if on a state is changed with opens on States, and switching back to Blocks offers the blocks again.</summary>
+    /// <summary>Changing an if on a state asks first which source, States marked, and Blocks offers the blocks instead.</summary>
     [Fact]
     public void AnIfOnAStateOpensOnStates()
     {
@@ -178,16 +337,20 @@ public class StateEditingTests
 
         editor.StepRows()[0].Slots[0].Opens!.Execute();
         screen.Run(1);
-        Assert.IsType<StatePage>(editor.Current);
+        Assert.Contains(editor.Texts.PickSourceStates, editor.Answers());
 
-        Press(screen, SourceBox(screen, editor.Texts.PickSourceStates), editor.Texts.PickSourceBlocks);
+        editor.ChooseSource(editor.Texts.PickSourceBlocks);
+        screen.Run(1);
         Assert.IsType<PickPage>(editor.Current);
         Assert.NotEmpty(editor.Pick().Stages[0].Entries());
     }
 
-    /// <summary>A step setting a state reads as the state, "to", and its value, and pressing the state opens the picker on what it sets.</summary>
+    /// <summary>
+    /// A step setting a state reads as the state, "to", and its value; pressing the state offers the logic system's states in a
+    /// menu, the one it sets marked, and another of the same type is set to the same value as one edit.
+    /// </summary>
     [Fact]
-    public void ASetsRowOpensItsPicker()
+    public void ASetsStateIsChosenFromAMenuUnderIt()
     {
         var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
@@ -199,12 +362,61 @@ public class StateEditingTests
 
         row.Slots[0].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal("Set where to outside", editor.Screen.Title());
+        Assert.IsType<SequencePage>(editor.Current);
+        Assert.Equal(new[] { "where", "there", "cycling", "", editor.Texts.PickNewState }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("where", editor.Screen.Default!.Text);
 
-        Give(screen, "inside");
+        editor.PressAnswer("there");
+        screen.Run(1);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("there", set.State);
+        Assert.Equal("outside", set.Value.Text);
+
+        editor.Screen.Undo!.Execute();
+        screen.Run(1);
+        Assert.Equal("where", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
+    }
+
+    /// <summary>A state of another type, chosen from the menu under the state a step sets, is given its value on the picker that made the step.</summary>
+    [Fact]
+    public void AStateOfAnotherTypeIsSetOnItsPicker()
+    {
+        var screen = OnSequence(Setting, out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("cycling");
+        screen.Run(1);
+        Assert.Equal("cycling", Chosen(screen));
+
+        Give(screen, "on");
         editor.PressPrimary();
         screen.Run(1);
-        Assert.Equal("inside", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).Value.Text);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("cycling", set.State);
+        Assert.True(set.Value.Flag);
+    }
+
+    /// <summary>A new state, chosen from the menu under the state a step sets, is made on the picker that made the step, which opens making it.</summary>
+    [Fact]
+    public void ANewStateIsSetFromTheMenu()
+    {
+        var screen = OnSequence(Setting, out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.PickNewState);
+        screen.Run(1);
+        Assert.Equal(editor.Texts.PickNewState, Chosen(screen));
+
+        Page(screen).Head.Fields[0].Text = "alarm";
+        Give(screen, "on");
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.True(screen.Editor.Program.Systems[0].FindState("alarm")!.IsFlag);
+        Assert.Equal("alarm", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
     }
 
     /// <summary>The value a step sets a state to is chosen from a menu under it, the value it has marked, as one edit.</summary>
@@ -217,7 +429,7 @@ public class StateEditingTests
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
         Assert.True(editor.Screen.HasQuestion);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueNewSetting, editor.Texts.PickStateValueOf }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         Assert.Equal("outside", editor.Screen.Default!.Text);
 
         editor.PressAnswer("inside");
@@ -247,21 +459,7 @@ public class StateEditingTests
         Assert.Equal("outside", editor.Screen.Default!.Text);
     }
 
-    /// <summary>The value of another state, in the menu under a set's value, opens the selector the step was made in.</summary>
-    [Fact]
-    public void AnotherStatesValueOpensTheSelector()
-    {
-        var screen = OnSequence(Setting, out _);
-        var editor = screen.Editor;
-
-        Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
-        screen.Run(1);
-        editor.PressAnswer(editor.Texts.PickStateValueOf);
-        screen.Run(1);
-        Assert.Equal("Set where to outside", editor.Screen.Title());
-    }
-
-    /// <summary>A state set to another state's value has that state's name for its value, and a menu under it marks the value of another state.</summary>
+    /// <summary>A state set to another state's value has that state's name for its value, and a menu under it marks that state among the states.</summary>
     [Fact]
     public void AValueTakenFromAnotherStateIsMarkedInTheMenu()
     {
@@ -272,7 +470,9 @@ public class StateEditingTests
         Assert.Equal("there", Assert.IsType<SystemStateSlot>(row.Slots[1]).Name);
         row.Slots[1].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(editor.Texts.PickStateValueOf, editor.Screen.Default!.Text);
+        Assert.Equal("there", editor.Screen.Default!.Text);
+        Assert.Equal(Symbols.State, editor.Screen.Default!.Mark);
+        Assert.Contains(editor.Screen.Default, editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList());
 
         editor.PressAnswer("inside");
         screen.Run(1);
@@ -281,7 +481,80 @@ public class StateEditingTests
         Assert.Equal("", set.From);
     }
 
-    /// <summary>A flag no other state holds the like of is offered on, off and a new setting, and no other state's value.</summary>
+    /// <summary>A number state set to its own value has that value given in its panel, hung under the state's name, as any number state's.</summary>
+    [Fact]
+    public void ANumberStateSetToItsOwnValueOpensItsPanel()
+    {
+        const string program = "sprocket 3 alpha 6\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let 'state 1' = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set 'state 1' to 'state 1'\n"
+            + "    }\n}\n";
+        var screen = OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        screen.Run(5);
+
+        var at = screen.Drawings.Last(d => d.IsText && d.Text == "state 1").At;
+        var point = Screen.Ui(at.X + 4f, at.Y + 8f);
+        screen.Scene.MoveTo(point);
+        screen.Scene.Press(point, 1);
+        screen.Run(2);
+
+        var giving = Assert.IsType<SequencePage>(editor.Current).Giving;
+        Assert.NotNull(giving);
+        Assert.True(giving.Window.IsOpen, "the panel was not hung");
+        HoldsState(giving, "state 1");
+        Assert.Equal("state 1", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).From);
+    }
+
+    /// <summary>The value an if compares a number state with, taken from another state, is given in its panel, hung under that state's name.</summary>
+    [Fact]
+    public void AnIfComparingANumberStateWithAnotherOpensItsPanel()
+    {
+        const string program = "sprocket 3 alpha 6\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let count = 0\n"
+            + "    let limit = 3\n\n"
+            + "    sequence 1 {\n"
+            + "        if count == limit then {\n"
+            + "        }\n"
+            + "    }\n}\n";
+        var screen = OnSequence(program, out _);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots.OfType<SystemStateSlot>().Single(part => part.Name == "limit").Opens!.Execute();
+        screen.Run(2);
+
+        var giving = Assert.IsType<SequencePage>(editor.Current).Giving;
+        Assert.NotNull(giving);
+        Assert.True(giving.Window.IsOpen, "the panel was not hung");
+        HoldsState(giving, "limit");
+    }
+
+    /// <summary>The value a when compares a number state with, taken from another state, is given in its panel, hung under that state's name.</summary>
+    [Fact]
+    public void AWhenComparingANumberStateWithAnotherOpensItsPanel()
+    {
+        const string program = "sprocket 3 alpha 6\n\n"
+            + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let count = 0\n"
+            + "    let limit = 3\n\n"
+            + "    when count == limit then run 1\n\n"
+            + "    sequence 1 {\n    }\n}\n";
+        var screen = OnSystem(program, out _);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts.OfType<SystemStateSlot>().Single(part => part.Name == "limit").Opens!.Execute();
+        screen.Run(2);
+
+        var giving = Assert.IsType<LogicSystemPage>(editor.Current).Giving;
+        Assert.NotNull(giving);
+        Assert.True(giving.Window.IsOpen, "the panel was not hung");
+        HoldsState(giving, "limit");
+    }
+
+    /// <summary>A flag no other state holds the like of is offered on, off, a setting, a new state and an expression, and no other state's value.</summary>
     [Fact]
     public void AFlagsMenuOffersNoOtherStatesValue()
     {
@@ -290,7 +563,9 @@ public class StateEditingTests
 
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "on", "off", editor.Texts.ValueNewSetting }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "on", "off", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
+        Assert.Equal(new[] { editor.Texts.ValueNewState }, states.Select(answer => answer.Text).ToArray());
     }
 
     /// <summary>The value an if on a state checks is chosen from a menu under it, as one edit.</summary>
@@ -319,7 +594,7 @@ public class StateEditingTests
 
         editor.Triggers()[0].Starts[2].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueNewSetting, editor.Texts.PickStateValueOf }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         editor.PressAnswer("inside");
         screen.Run(1);
         Assert.Equal("inside", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Text);
@@ -336,9 +611,9 @@ public class StateEditingTests
         var screen = OnSystem(Program, out var system);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.WhenWord);
+        editor.PressAdd(SentenceText.WhenWord, editor.Texts.PickSourceStates);
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, editor.Texts.PickNewState);
         Page(screen).Head.Fields[0].Text = "alarm";
         Give(screen, "on");
@@ -358,6 +633,23 @@ public class StateEditingTests
         Assert.DoesNotContain(system.Triggers, trigger => trigger is StateTrigger);
     }
 
+    /// <summary>A new state's column on the selector of a when, more columns than fit, is scrolled to, as a selector of blocks scrolls to its new column.</summary>
+    [Fact]
+    public void ANewStatesColumnIsScrolledTo()
+    {
+        var screen = OnSystem(Program, out _);
+        var editor = screen.Editor;
+
+        editor.PressAdd(SentenceText.WhenWord, editor.Texts.PickSourceStates);
+        screen.Run(1);
+        PickState(screen, editor.Texts.PickNewState);
+        screen.Run(30);
+
+        var view = Assert.IsType<Lumel.Viewing.ScrollView>(editor.Current.View);
+        Assert.Equal(4, editor.Pick().Stages.Count);
+        Assert.True(view.HorizontalOffset > 0f, "the selector stayed at its first column, the new state's column out of reach");
+    }
+
     /// <summary>When state makes a trigger started as the state comes to hold a value, which runs a new sequence.</summary>
     [Fact]
     public void WhenStateMakesATrigger()
@@ -370,9 +662,9 @@ public class StateEditingTests
         editor.Push(new LogicSystemPage(editor, system));
         screen.Run(1);
 
-        editor.PressAdd(SentenceText.WhenWord);
+        editor.PressAdd(SentenceText.WhenWord, editor.Texts.PickSourceStates);
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, "where");
         Give(screen, "outside");
         editor.Pick().Stages[2].Entries().First(entry => entry.Text == editor.Texts.PickNewSequence).Pick(HeldModifier.Alone, 1);
@@ -396,7 +688,7 @@ public class StateEditingTests
 
         var type = Assert.Single(Target.Within(view).OfType<TypeRow>());
         Assert.Equal("side", type.Name.Text);
-        Assert.Equal(new[] { "inside", "outside" }, Target.Within(type).OfType<NamePlate>().Skip(1).Select(chip => chip.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside" }, Target.Within(type).OfType<Chip>().Skip(1).Select(chip => chip.Text).ToArray());
 
         var states = Target.Within(view).OfType<StateRow>().ToList();
         Assert.Equal(new[] { "where", "there", "cycling" }, states.Select(row => row.Name.Text).ToArray());
@@ -561,7 +853,10 @@ public class StateEditingTests
 
         Target.Within(view).OfType<StateRow>().Last().TypeButton.Command!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { editor.Texts.StateFlag, "side", StatusRow.Plus + editor.Texts.PickNewType }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { editor.Texts.StateFlag, editor.Texts.SettingKindInteger, editor.Texts.SettingKindReal, editor.Texts.SettingKindText,
+                editor.Texts.SettingKindDuration, "side", StatusRow.Plus + editor.Texts.PickNewType },
+            editor.Screen.Answers.Where(answer => !answer.IsRule).Select(answer => answer.Text).ToArray());
+        Assert.True(editor.Screen.Answers[5].IsRule, "the declared types stand apart, after a line");
 
         editor.PressAnswer("side");
         screen.Run(1);
@@ -645,9 +940,9 @@ public class StateEditingTests
             + "    sequence 1 {\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.IfWord);
+        editor.PressAdd(SentenceText.IfWord, editor.Texts.PickSourceStates);
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, editor.Texts.PickNewState);
 
         Assert.IsType<SwitchField>(Page(screen).Form.Fields[Page(screen).Form.Count - 1]);
@@ -711,9 +1006,9 @@ public class StateEditingTests
         var screen = OnSequence(Program, out _);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.IfWord);
+        editor.PressAdd(SentenceText.IfWord, editor.Texts.PickSourceStates);
         screen.Run(1);
-        ToStates(screen);
+        Assert.IsType<StatePage>(editor.Current);
         PickState(screen, editor.Texts.PickNewState);
         var form = Page(screen).Head;
         form.Fields[0].Text = "where";
@@ -790,7 +1085,7 @@ public class StateEditingTests
     }
 
     /// <summary>
-    /// A state named like one of the choices is offered as a state, apart from the choices, and choosing it sets the state
+    /// A state named like one of the choices is offered under A state, apart from the choices, and choosing it sets the state
     /// from that state rather than to the choice.
     /// </summary>
     [Fact]
@@ -801,21 +1096,20 @@ public class StateEditingTests
             + "    type side = inside | outside\n\n"
             + "    let where = inside\n"
             + "    let inside = outside\n\n"
-            + "    sequence 1 {\n    }\n}\n";
+            + "    sequence 1 {\n        set where to outside\n    }\n}\n";
         var screen = OnSequence(program, out var sequence);
         screen.Scene.Speak("no");
         screen.Run(1);
         var editor = screen.Editor;
 
-        editor.PressAdd(SentenceText.SetStateWords);
+        Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        PickState(screen, "where");
+        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
 
-        Assert.Equal(new[] { "inside", "outside" }, Words(screen));
-
-        Page(screen).Others["inside"].Pick(HeldModifier.Alone, 1);
-        screen.Run(1);
-        editor.PressPrimary();
+        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single();
+        Assert.Equal("inside", state.Text);
+        Assert.Equal(Symbols.State, state.Mark);
+        state.Command!.Execute();
         screen.Run(1);
 
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
@@ -910,7 +1204,21 @@ public class StateEditingTests
         Assert.NotNull(system.FindState("there"));
     }
 
-    static Screen OnSystem(string program, out AutomationSystem system)
+    /// <summary>Asserts the one value <paramref name="giving" /> asks for holds the value of the state <paramref name="name" />, shown as that state's name under its mark.</summary>
+    internal static void HoldsState(ValuesQuestion giving, string name)
+    {
+        var held = giving.Form.HeldAt(0);
+        Assert.Equal(name, Assert.IsType<StateOperand>(held.Tree).Name);
+        var chip = giving.Form.ExpressionAt(0)!;
+        Assert.True(chip.IsVisible, "the field does not show what it holds");
+        var marked = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
+        Assert.Equal(name, marked.Name);
+        Assert.Equal(Symbols.State, marked.Mark);
+        // A name alone in a control wears no pill; only a name among other words does.
+        Assert.False(marked.Pill);
+    }
+
+    internal static Screen OnSystem(string program, out AutomationSystem system)
     {
         var screen = Screen.Holding(program);
         var editor = screen.Editor;
@@ -922,7 +1230,7 @@ public class StateEditingTests
         return screen;
     }
 
-    static Screen OnSequence(string program, out Sequence sequence)
+    internal static Screen OnSequence(string program, out Sequence sequence)
     {
         var screen = Screen.Holding(program);
         var editor = screen.Editor;
@@ -933,18 +1241,6 @@ public class StateEditingTests
         editor.Push(new SequencePage(editor, sequence));
         screen.Run(1);
         return screen;
-    }
-
-    /// <summary>The Source box heading the selector's first column, showing <paramref name="shows" />.</summary>
-    static ListField SourceBox(Screen screen, string shows) =>
-        Target.Within(screen.Editor.Pick().Stages[0]).OfType<ListField>().First(field => field.Text == shows);
-
-    /// <summary>Switches the selector showing, on blocks, to the logic system's states, through its Source box.</summary>
-    static void ToStates(Screen screen)
-    {
-        var texts = screen.Editor.Texts;
-        Press(screen, SourceBox(screen, texts.PickSourceBlocks), texts.PickSourceStates);
-        Assert.IsType<StatePage>(screen.Editor.Current);
     }
 
     static void PickState(Screen screen, string name)
@@ -987,7 +1283,7 @@ public class StateEditingTests
     }
 
     /// <summary>Chooses <paramref name="word" /> in <paramref name="field" />: presses its button, flips its switch, or in a list, types its first letter until it shows.</summary>
-    static void Press(Screen screen, IField field, string word)
+    internal static void Press(Screen screen, IField field, string word)
     {
         if (field is ListField)
         {

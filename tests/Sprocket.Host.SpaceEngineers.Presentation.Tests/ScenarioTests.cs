@@ -85,6 +85,31 @@ public class ScenarioTests
         Assert.Equal(2, sim.Machine.Log.Count(line => line == "Opened:on"));
     }
 
+    /// <summary>The text count's panel counts to three a second apart, stays there without being written again, and words typed over it are written over.</summary>
+    [Fact]
+    public void TheTextCountCountsToThreeAndStays()
+    {
+        var scenario = new TextCount();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        var shown = new List<string>();
+        for (var i = 0; i < 300; i++)
+        {
+            sim.Tick();
+            if (shown.Count == 0 || shown[shown.Count - 1] != scenario.Panel.Text)
+                shown.Add(scenario.Panel.Text);
+        }
+
+        Assert.Equal(TextCount.Last, scenario.Panel.Text);
+        Assert.Contains("Count: 2", shown);
+        var writes = scenario.Panel.Face.Writes;
+        Run(sim);
+        Assert.Equal(writes, scenario.Panel.Face.Writes);
+
+        scenario.Panel.Text = "Typed";
+        Run(sim);
+        Assert.Equal(TextCount.Last, scenario.Panel.Text);
+    }
+
     /// <summary>The kept count's first logic system is kept to its programmable block, and its second is listed everywhere.</summary>
     [Fact]
     public void TheKeptCountKeepsOneSystemToItsBlock()
@@ -316,8 +341,8 @@ public class ScenarioTests
         Settle(sim);
 
         Assert.Equal(2, sim.Roster.Count);
-        var fore = sim.Roster.Kept(sim.Machine.Sprocket.Block)!;
-        var aft = sim.Roster.Kept(aftHero.Block)!;
+        var fore = sim.Roster.Stored(sim.Machine.Sprocket.Block)!;
+        var aft = sim.Roster.Stored(aftHero.Block)!;
         Assert.Equal(new[] { "Fore" }, fore.Program.Systems[0].Instances.Select(instance => instance.Name));
         Assert.Equal(new[] { "Aft" }, aft.Program.Systems[0].Instances.Select(instance => instance.Name));
         Cycles(sim, "Fore Button", "Fore Inner Door");
@@ -341,7 +366,7 @@ public class ScenarioTests
         var built = scenario.Build(BlockDefinitions.FromGame());
         var sim = built.Sim;
         var aftHero = built.Deck.Blocks.Single(fitting => fitting.Name == "Aft Automation");
-        var fore = sim.Roster.Kept(sim.Machine.Sprocket.Block)!;
+        var fore = sim.Roster.Stored(sim.Machine.Sprocket.Block)!;
 
         var screen = fore.Editor;
         screen.NewSystem("Lights");
@@ -353,7 +378,7 @@ public class ScenarioTests
         Settle(sim);
 
         Assert.Contains(fore, closed);
-        Assert.Same(fore, sim.Roster.Kept(sim.Machine.Sprocket.Block));
+        Assert.Same(fore, sim.Roster.Stored(sim.Machine.Sprocket.Block));
         Assert.NotSame(screen, fore.Editor);
         Assert.False(fore.Editor.CanUndoConstruct());
     }
@@ -371,7 +396,7 @@ public class ScenarioTests
         var aftHero = built.Deck.Blocks.Single(fitting => fitting.Name == "Aft Automation");
         var parted = sim.Machine.Split(built.Deck.Parts(scenario.Bridge).Single(part => part.Contains(aftHero)));
         Settle(sim);
-        var fore = sim.Roster.Kept(sim.Machine.Sprocket.Block)!;
+        var fore = sim.Roster.Stored(sim.Machine.Sprocket.Block)!;
 
         var screen = fore.Editor;
         screen.NewSystem("Lights");
@@ -521,7 +546,7 @@ public class ScenarioTests
             Assert.Equal("3", (string)battery.Element("CurrentStoredPower"));
     }
 
-    /// <summary>Every button a scenario's program is started from holds Sprocket's action on the block that keeps the automation, as the blueprint writes it.</summary>
+    /// <summary>Every button a scenario's program is started from holds Sprocket's action on the block that stores the automation, as the blueprint writes it.</summary>
     [Theory]
     [MemberData(nameof(All))]
     public void EveryButtonIsWiredInTheBlueprint(string name)

@@ -174,7 +174,7 @@ public sealed class Rig
             .Carrying("Radius", "Radius", ValueKind.Real, "1", "50000"));
 
         // A value that may only be one of a listed few, which is the last shape a block's own value
-        // comes in. The game reports a charge mode as a whole number and keeps its three words on
+        // comes in. The game reports a charge mode as an integer and keeps its three words on
         // the terminal control, and these are the game's own numbers for them.
         rig.Weld(new Plain(14, "Standby Battery", Type<MyObjectBuilder_BatteryBlock>(),
                 "LargeBlockBatteryBlock", "Battery"))
@@ -478,7 +478,7 @@ public sealed class Rig
         return Weld(new Panel(id, name, Type<MyObjectBuilder_ButtonPanel>(), subtype, "Button Panel", buttons));
     }
 
-    /// <summary>A programmable block, named, which is a block the automation can be kept in.</summary>
+    /// <summary>A programmable block, named, which is a block the automation can be stored in.</summary>
     public Programmable Programmable(long id, string name)
     {
         return Weld(new Programmable(id, name, Type<MyObjectBuilder_MyProgrammableBlock>(), "LargeProgrammableBlock",

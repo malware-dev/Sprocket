@@ -1,5 +1,5 @@
 # Sprocket Script Language Specification
-Version 2
+Version 3
 
 Sprocket is an imperative, event-driven domain-specific language designed for programming automated systems on constructs within host environments. Programs are written and read by the host's editor first: they carry what it needs to find everything again, such as GUIDs and entity ids. They are also kept plain text, so a person can read one and repair it by hand when that is needed.
 
@@ -86,13 +86,15 @@ optional slot button expects signal
 | **Integer** | `60`, `74857693847562934` | 64-bit signed whole integer. |
 | **Real** | `0.25`, `1E-05` | Floating-point value, denoted by a decimal point or an exponent. An integer may substitute for a real where accepted. |
 | **Duration** | `600t`, `2s`, `1.5s` | Token pairing a numeric scalar with a unit suffix: `t` (game ticks) or `s` (seconds, where `1s = 60t`). Seconds can have fractional parts and round to the nearest whole tick (`0.25s` = 15t, `0.01s` = 1t). |
-| **Flag** | `on`, `off` | The two choices of the built-in type `flag`, resolved as any choice is (§9.2). |
+| **Flag** | `on`, `off` | The two choices of the built-in type `flag`, resolved as any choice is (§9.2). The language's truth value: `on` is true and `off` is false. Comparisons give a flag, and `if`, `when`, `not`, `and` and `or` take one. |
 | **Choice** | `inside`, `side(inside)`, `gearbox.door_status(closed)` | A choice of a type the system declares (§9.1) or of a host type (§5.2). Written bare, or with its type as a kind (§4.3). |
 | **Color** | `#FF8800`, `#FF8800CC` | Hexadecimal color literal (RGB or RGBA). |
-| **Vector** | `(3 0 -2)` | Three space-separated integers or reals enclosed in parentheses. |
+| **Vector** | `(3 0 -2)` | Three space-separated integers or reals enclosed in parentheses. No operator stands between them: `(3 + 4)` is an expression (§4.4). |
 | **List** | `[ 1, "two", three ]` | Comma-separated elements in square brackets. May nest lists and vectors: `[ 7, [ (0 2 -1), (3 0 0) ] ]`. |
 | **Block** | `block 'Door/LargeBlockDoor' [ … ]` | Concrete hardware block binding descriptor. |
 | **Setting** | `'Open angle'`, `setting('Open angle')` | Stands in for a literal wherever the language takes one: the value of the named setting (§8), which each instance supplies. The setting's type must suit the place, as a literal there would. |
+| **Expression** | `10 + setting(Margin)` | A value worked out, when it is used, from literals, settings, states and readings (§4.4). |
+| **Missing** | `missing`, `integer(missing)` | A part not given yet (§4.5). |
 
 ### 4.1 Identifiers vs. IDs (References)
 
@@ -128,6 +130,46 @@ if setting('Outer light') == on then { ... }
 * A kind is written like a function call, and is told from one by its name. A function always belongs to a host's namespace, so a function whose name is also a kind's is written with it: `gearbox.side(1)`.
 * A kind may itself have a kind: `type(side)(inside)` is a choice of the type `side` where a slot is also called `side`.
 
+### 4.4 Expressions
+
+```sprocket
+set gearbox.ride_height on [ pad ] to (sum gearbox.fill on [ tanks ] * 10) + setting(Margin)
+call gearbox.show_text("Pressure: " + average gearbox.pressure on [ vents ]) on [ panel ]
+wait setting(Delay) * 2
+```
+
+* An expression stands wherever a literal does, and its type must suit the place as a literal's would.
+* **Operands:** literals, settings, states, and readings.
+* **Readings:** `<member>[(<arguments>)] on [ <names> ]` reads the value of one block; naming more than one block is an error. A member that takes options is given them in parentheses, and each may be an expression. `sum`, `average`, `min` or `max` before it combines the values of every block named. Over no blocks, `sum` is 0; the others have no value, and the step fails. `any` or `all` before it, with a comparison after it, compares the value of each block named and gives a flag: whether the comparison holds on any of them, or on all of them. Over no blocks, `any` is `off` and `all` is `on`.
+* **Operators**, binding tightest first: `-` and `not` before an operand; `*` and `/`; `+` and `-`; the comparisons; `and`; `or`. Parentheses group. A `-` written against its number, as in `(3 0 -2)`, is part of the number.
+* **Comparisons** give a flag. `==` and `!=` compare two values of one type; `<`, `<=`, `>` and `>=` compare integers, reals and durations. Comparisons do not chain: `a < b < c` is an error.
+* **Flags:** `not`, `and` and `or` take flags and give a flag. `and` and `or` evaluate their right side only where the left side does not already decide the result.
+* **Functions**, on numbers:
+  * `abs(<a>)`, `min(<a>, <b>, ...)`, `max(<a>, <b>, ...)` and `clamp(<a>, <low>, <high>)` give an integer where every argument is an integer, and a real otherwise. `clamp` fails the step where `<low>` is above `<high>`.
+  * `sign(<a>)` gives the integer -1, 0 or 1.
+  * `round(<a>, <decimals>)` rounds to that many decimals. The decimals are an integer literal: `0` gives an integer, more give a real. `floor(<a>)` and `ceil(<a>)` give the integer at or below, and at or above, `<a>`.
+  * `sqrt(<a>)`, `pow(<a>, <b>)`, `exp(<a>)`, `log(<a>)` (natural) and `log10(<a>)` give a real.
+  * `sin(<a>)`, `cos(<a>)` and `tan(<a>)` take an angle in degrees. `asin(<a>)`, `acos(<a>)`, `atan(<a>)` and `atan2(<y>, <x>)` give one in degrees. All of them give a real.
+  * A function whose result is no number fails the step, as dividing by zero does: the square root or logarithm of a negative number, `asin` or `acos` outside -1 to 1, a result too large to hold.
+* **Numbers:** an integer with a real gives a real; `/` always gives a real. Dividing by zero fails the step.
+* **Text:** `+` with text on either side joins the two, writing the other side as text.
+* **Durations:** `+` and `-` between durations; `*` and `/` by a number.
+* An expression is evaluated whenever its value is needed: each time its step is reached, and on each check of its `when` or `every`.
+
+### 4.5 Missing Parts
+
+```sprocket
+call gearbox.rotate_to(missing, 2) on [ hinge ]
+set missing on [ lamp ] to on
+wait missing * 2
+let count = integer(missing)
+whenever missing then run missing
+```
+
+* `missing` stands for a part of a statement not given yet, where a value, an operand, a member, a signal, a state or a sequence is written. Where no type is known, as in a state's starting value, it is written with its type as a kind: `integer(missing)`.
+* A statement holding `missing` is an error. `missing` exists only so that unfinished work is stored, and shown where it stands until the part is given; such a statement is never carried out.
+* `missing` is a contextual keyword (§2.3): a name spelled `missing` is quoted only where one of those parts stands, as in `set 'missing' to 3`.
+
 ---
 
 ## 5. Host Integration
@@ -150,7 +192,7 @@ Every member exposed by a host on a block is an **action**, a **value**, a **fun
   * Parentheses are written **only** when arguments are present. Writing empty parentheses `()` is a syntax error.
   * Argument counts and types must match the member's parameter signature. Supplying incompatible types or an integer exceeding parameter limits is an error.
   * A parameter may take slots. Its argument is a list of slot names in square brackets: `call gearbox.move_items([ cargo ], "Ingot/Iron", 100) on [ output ]`. The parameter's signature says what the slots must hold, blocks or things of a host type.
-  * A setting may stand in for an argument, as for any literal (§4): `call gearbox.rotate_to(setting('Open angle'), 2) on [ hinge ]`.
+  * A setting or an expression may stand in for an argument, as for any literal (§4): `call gearbox.rotate_to(setting('Open angle') + 10, 2) on [ hinge ]`.
 * **Return Types:** Values and functions return a flag, integer, real, text, color, or a choice of a host type.
 
 ### 5.2 Host Types
@@ -293,10 +335,13 @@ A state is a persistent, mutable memory cell scoped to an instance of a system o
 let where = inside
 let home = side(outside)
 let cycling = off
+let count = 0
+let label = "Idle"
 ```
 
 * **Declaration:** `let <name> = <value>`. The starting value is mandatory.
-* **Typing:** The state's type is inferred entirely from its initial value; a type is never written in the declaration. It must be a flag (`on` or `off`) or a choice of a declared type. Other types are an error.
+* **Typing:** The state's type is inferred entirely from its initial value; a type is never written in the declaration. It must be a flag (`on` or `off`), an integer, a real, a text, a duration, or a choice of a declared type. Other types are an error. A whole number starts an integer state; `real(0)` or `0.0` starts a real one.
+* **Values:** A state is only ever given a value of its own type, or an integer where it holds a real.
 * **Scoping:** States must be declared after their associated types and before any statement referencing them.
 * **Names:** Within a single system, no two things of the same kind share a name, except sequences, which are told apart by their numbers (§4.1). Things of different kinds may share one (§4.2). In a plain system, a state cannot share a name with a file-level variable. Names in other systems do not count.
 * **Referencing:** States are referenced by name (without block brackets `[]`, `any`, or `all`). They are mutated via `set`, queried via `if`, and watched via `when`.
@@ -337,7 +382,8 @@ when average gearbox.fill on [ tank1, tank2 ] < 0.25 then run 7
   * `all`: The condition must hold across all specified blocks. Fires once when the final block satisfies the condition.
   * `sum`: Numeric values are summed across all blocks and compared once. Valid only on integers and reals.
   * `average`: Numeric values are averaged across all blocks and compared once. Valid only on integers and reals.
-  * **No blocks:** Over an empty set, `sum` is 0, `any` is false and `all` is true. `average` has no value, and the step fails.
+  * `min` and `max`: The lowest or highest value across all blocks, compared once. Valid only on integers and reals.
+  * **No blocks:** Over an empty set, `sum` is 0, `any` is false and `all` is true. `average`, `min` and `max` have no value, and the step fails.
 * **Polling Interval (`every`):** Sets the evaluation frequency. Defaults to `10t` if omitted. Hosts that provide push event updates for member changes may evaluate immediately, bypassing the poll timer.
 
 ### 10.3 State Watchers (`when`)
@@ -359,6 +405,18 @@ every 600t stop 3
 
 * **Syntax:** `every <duration> <step>`
 * Fires the target step periodically at fixed time intervals.
+
+### 10.5 Expression Watchers
+
+```sprocket
+when average gearbox.fill on [ tanks ] < setting(Low) or alarm == on then run 7
+```
+
+* **Syntax:** `when <expression> [every <duration>] then <step>`, where the expression gives a flag (§4.4). The watchers in §10.2 and §10.3 are expressions of this kind.
+* Fires when the expression becomes true, and not again until it has been false.
+* Checked on its `every` and on the host's updates for the blocks it reads, as a block watcher is, and whenever a state it reads is set. `every` is written only where the expression reads a block.
+* An `any` that is the whole expression fires for each block, as in §10.2. Inside a larger expression it is one flag.
+* An expression that reads neither a block nor a state is an error.
 
 ---
 
@@ -392,7 +450,7 @@ sequence 2 as 'Shallow Drill' exclusive Drilling {
 | :--- | :--- |
 | `call <member>[(<args>)] on [ <names> ]` | Invokes an action on all blocks identified by `<names>`. |
 | `set <member> on [ <names> ] to <value>` | Assigns a writable host block property. Where an id names both an action and a value, `set` always means the value. |
-| `set <state> to <value>` | Updates a system state within the current instance. Value must be a valid choice, flag, or another state of identical type. |
+| `set <state> to <value>` | Updates a system state within the current instance. Value must be of the state's type (§9.3), or another state holding that type or, where it holds a real, an integer. |
 | `run <sequence>` | Starts a sequence of the same system asynchronously. If it is already running, or another sequence with the same `exclusive` id is, does nothing. Self-recursion or cyclical invocation chains produce an error. |
 | `stop <sequence>` | Halts a sequence of the same system if running. A sequence can stop itself, terminating execution immediately. |
 | `abort [saying <text>] [as <level>]` | Ends the sequence it is in, at once. `saying` gives the reason the sequence shows, as written. `as` says how it shows: `note`, the default; `warning`; or `problem`, which also switches off the installation it ran on, with the reason. |
@@ -465,7 +523,7 @@ else {
 * **Comparisons:**
   * `==` and `!=`: Evaluated across all types.
   * `<`, `>`, `<=`, `>=`: Valid only on integers and reals.
-* **Aggregations:** Uses `any`, `all`, `sum`, or `average` under the same evaluation rules as `when`.
+* **Aggregations:** Uses `any`, `all`, `sum`, `average`, `min`, or `max` under the same evaluation rules as `when`.
 * **Disabling:** Placing `//` before an `if` statement disables the entire conditional block, including all subsequent `else if` and `else` branches. A step inside can be switched off on its own.
 
 ### 12.2 Condition on States
@@ -480,7 +538,7 @@ else if where == outside then {
 ```
 
 * **Syntax:** `if <state or setting> <comparison> <value> then { ... }`
-* Evaluates equality (`==` or `!=`) against a choice, flag, or another state of matching type; comparing with a value of another type is an error.
+* Evaluates equality (`==` or `!=`) against a value of the state's type, or another state of that type; a state holding an integer, a real or a duration is also compared with `<`, `<=`, `>` and `>=`. Comparing with a value of another type is an error.
 * A setting is tested the same way, on the instance's value: `if setting('Outer light') == on then { ... }`.
 * Block conditions and state conditions may be freely mixed within the same `if / else if / else` chain.
 
@@ -499,6 +557,15 @@ else {
 * Decided when the program is bound to its construct, not when the step is reached, and again whenever the host gains or loses that namespace.
 * Members in that namespace, inside a branch taken only while it is installed, are no error where the host lacks it.
 * Combines with `else if` and `else` as any other condition does.
+
+### 12.4 Condition as an Expression
+
+```sprocket
+if all gearbox.pressurized on [ vent ] == on and not cycling then { ... }
+```
+
+* **Syntax:** `if <expression> then { ... }`, where the expression gives a flag (§4.4). The conditions in §12.1 and §12.2 are expressions of this kind.
+* The expression is evaluated once, when the step is reached.
 
 ---
 

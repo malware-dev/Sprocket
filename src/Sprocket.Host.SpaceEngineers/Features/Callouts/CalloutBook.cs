@@ -20,7 +20,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         {
             new Callout("share", new ModRelease(1, 1), texts => texts.CalloutShare, CalloutPlace.HeaderShare, CalloutPlace.HomeShare, CalloutPlace.LibraryShare),
             new Callout("import", new ModRelease(1, 1), texts => texts.CalloutImport, CalloutPlace.LibraryImport),
-            new Callout("settings", new ModRelease(1, 1), texts => texts.CalloutSettings, CalloutPlace.SlotAdd)
+            new Callout("settings", new ModRelease(1, 1), texts => texts.CalloutSettings, CalloutPlace.SlotAdd),
+            new Callout("exit", new ModRelease(1, 2), texts => texts.CalloutExit, CalloutPlace.HeaderClose),
+            new Callout("expressions", new ModRelease(1, 2), texts => texts.CalloutExpressions, CalloutPlace.ExpressionEntry),
+            new Callout("valuesources", new ModRelease(1, 2), texts => texts.CalloutValueSources, CalloutPlace.ValueSource),
+            new Callout("statevalues", new ModRelease(1, 2), texts => texts.CalloutStateValues, CalloutPlace.StateAdd)
         };
 
         readonly IList<Callout> _all;
@@ -28,7 +32,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
 
         PlayerSettings _held = new PlayerSettings(true);
         Func<PlayerSettings> _read;
-        Action<PlayerSettings> _keep;
+        Action<PlayerSettings> _save;
         CoachMark _mark;
         Callout _hung;
 
@@ -42,7 +46,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         {
             _all = all;
             _read = () => _held;
-            _keep = choices => _held = choices;
+            _save = choices => _held = choices;
         }
 
         /// <summary>The callouts due and not yet dismissed in this editor's session, in the order they are offered.</summary>
@@ -57,21 +61,25 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         /// <summary>The player's choices as they stand.</summary>
         public PlayerSettings Choices => _read();
 
-        /// <summary>Has the callouts read and keep the player's choices through <paramref name="read" /> and <paramref name="keep" />.</summary>
-        public void Keeping(Func<PlayerSettings> read, Action<PlayerSettings> keep)
+        /// <summary>Has the callouts read and save the player's choices through <paramref name="read" /> and <paramref name="save" />.</summary>
+        public void Saving(Func<PlayerSettings> read, Action<PlayerSettings> save)
         {
             _read = read;
-            _keep = keep;
+            _save = save;
         }
 
         /// <summary>Works out which callouts are due as the editor opens.</summary>
-        /// <remarks>A callout is due where its release is newer than the one recorded as seen, or, for a player with none recorded, is the current one; and it has not been dismissed. The current release is recorded as seen once none is due.</remarks>
+        /// <remarks>A callout is due where its release is newer than the one recorded as seen, or, for a player with none recorded, is the current one; and it has not been dismissed. The current release is recorded as seen once none is due. None is due while the player has callouts off.</remarks>
         public void Begin()
         {
             Close();
             _due.Clear();
 
+            // Turned off, nothing is offered and nothing recorded as seen, so turning them on again offers what is still new.
             var choices = _read();
+            if (!choices.Callouts)
+                return;
+
             for (var i = 0; i < _all.Count; i++)
             {
                 var callout = _all[i];
@@ -162,14 +170,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         {
             var choices = _read();
             if (!choices.Seen.HasValue || choices.Seen.Value < ModVersion.Release)
-                _keep(choices.WithSeen(ModVersion.Release));
+                _save(choices.WithSeen(ModVersion.Release));
         }
 
         /// <summary>Records <paramref name="callout" /> as dismissed, so no place offers it again.</summary>
         void Dismiss(Callout callout)
         {
             _due.Remove(callout);
-            _keep(_read().WithDismissed(callout.Id));
+            _save(_read().WithDismissed(callout.Id));
             if (_due.Count == 0)
                 RecordSeen();
 

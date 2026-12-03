@@ -6,9 +6,9 @@ source when a world loads, as C# 6 under a whitelist. Everything else here is or
 
 ## Setup
 
-- Windows, Space Engineers and the .NET SDK. Lumel, the UI framework, and the network mixin are source packages from
-  the public malforge feed. A restore that fails on a `Mal.*` package means the machine lacks the feed; CONTRIBUTING.md
-  has the one-time setup.
+- Windows, Space Engineers and the .NET SDK. Lumel, the UI framework, the network mixin and mod support are source
+  packages from the public malforge feed. A restore that fails on a `Mal.*` package means the machine lacks the feed;
+  CONTRIBUTING.md has the one-time setup.
 - The simulator draws with the font mods Sprocket requires, read from Steam's Workshop folder. Without them it stops
   and says so: load a world with Sprocket in the game once, which downloads them.
 - An `mdk.local.ini` beside a project (gitignored) names the game's `binarypath=` and, for the mod, where it deploys
@@ -65,6 +65,9 @@ profile restyles every file.
   does not have yet: every commit (`git log --oneline origin/<published branch>..<source>`) and the format version it
   writes beside the one published. He approves that content, not only the act of uploading. An upload that would carry
   more than he asked for is not made: it waits, or is built from the published branch with only what was asked for.
+- Only `main` builds into the stable folder; every other local build that deploys goes into the Bleeding Edge folder,
+  which is experimental by nature. So a local folder is never uploaded as it stands: an upload is built from its
+  published branch at the approved commit, and the packed folder is checked against that commit before it goes out.
 - A pack clears the deployed folder before it writes, so a pack that fails on a file the running game holds leaves the
   mod half deployed. Check the folder after a failed pack.
 - Never close, kill or restart a game the developer is running. After a deploy, say what takes it in: code and the
@@ -84,9 +87,13 @@ profile restyles every file.
 - Sprocket runs inside the game's update loop, on servers with many players and constructs. Nothing runs per tick or
   per frame without a reason written beside it, repeating work joins the world's `Rota`, and a claim about cost is
   proved by a test that counts.
+- A new trigger or step comes with its row in the cost test, `LanguageCostTests`, proving 0 bytes on its repeating
+  path.
 - Before adding a way to report, store, show or choose something, find the one the repository already has and add a
   case to it. A new thing looks and behaves like its nearest sibling: its control, mark, wording and what a press
   opens. A behavior added to one screen goes to the screens of the same kind in the same change.
+- A change to how one case of something works reaches every case of it. Before it is done, every other case in the
+  repository is found and given the same change, or listed for the maintainer with why it differs.
 - Anything a program names that does not exist is an error the player sees where it can be mended, never ignored.
 - Change only the behavior that was asked for. Where a change shows two behaviors that disagree, keep both and raise it.
 - A failing test is a finding: fix its cause. A test is never weakened, shortened or deleted to pass, and a gap in the
@@ -109,8 +116,8 @@ profile restyles every file.
 
 ## Lumel
 
-- Lumel, the UI framework, and `Mal.MdkModMixin.Network` are packages. Their code is not in this repository and is not
-  changed here.
+- Lumel, the UI framework, `Mal.MdkModMixin.Network` and `Mal.MdkModMixin.SprocketModSupport`, what another mod uses
+  to give its blocks members in Sprocket, are packages. Their code is not in this repository and is not changed here.
 - A control, layout or drawing primitive with nothing of Sprocket in it belongs in Lumel, with its colors and sizes as
   properties. A common control Lumel lacks is requested in an issue on Lumel's repository, never built here.
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Lumel.Input;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
@@ -22,6 +23,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>What choosing it does, or null where the editor refuses it.</summary>
         public ICommand Command { get; private set; }
 
+        /// <summary>The mark of the kind of thing it names, one of the symbols, where it is a name a player gave; null for words.</summary>
+        public string Mark { get; set; }
+
         /// <summary>The tip on an action at the foot of the screen, or empty for none.</summary>
         public string About { get; set; } = "";
 
@@ -33,5 +37,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
         /// <summary>Whether it is a line between answers rather than an answer.</summary>
         public bool IsRule { get; private set; }
+
+        /// <summary>The answers it opens beside itself, in a menu of answers, or none for an answer that is chosen.</summary>
+        public List<ChoiceEntry> Within { get; } = new List<ChoiceEntry>();
+
+        /// <summary>An answer reading <paramref name="text" /> that opens the answers <see cref="Within" /> it rather than being chosen.</summary>
+        public static ChoiceEntry Opening(string text)
+        {
+            return new ChoiceEntry(text, false, null);
+        }
+
+        /// <summary>Whether <paramref name="answer" /> is this one or stands among those it opens.</summary>
+        public bool Holds(ChoiceEntry answer)
+        {
+            if (answer == this)
+                return true;
+
+            foreach (var within in Within)
+            {
+                if (within.Holds(answer))
+                    return true;
+            }
+
+            return false;
+        }
     }
 }

@@ -20,7 +20,7 @@ public class ScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 2\n\n";
+    const string Version = "sprocket 3 alpha 6\n\n";
 
     const string Head = Version + "system \"" + Identity + "\" as ";
 
@@ -157,7 +157,7 @@ public class ScriptTests
     public void AProgramReadsAsAScript()
     {
         Assert.Equal(
-            "sprocket 2\n" +
+            "sprocket 3 alpha 6\n" +
             "\n" +
             "let inner = block 'Door/LargeBlockDoor' [ 74857693847562934, \"Airlock Inner Door\" ]\n" +
             "\n" +
@@ -218,7 +218,7 @@ public class ScriptTests
         system.AddTrigger(pressed);
 
         const string written =
-            "sprocket 2\n" +
+            "sprocket 3 alpha 6\n" +
             "\n" +
             "let inner = block 'Door/LargeBlockDoor' [ 74857693847562934 ]\n" +
             "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 74857693847562937 ]\n" +
@@ -259,9 +259,9 @@ public class ScriptTests
     /// A system with no identity, or one that is not a GUID, is trouble and is not read.
     /// </summary>
     [Theory]
-    [InlineData("sprocket 2\n\nsystem Airlock {\n}\n")]
-    [InlineData("sprocket 2\n\nsystem \"airlock\" as Airlock\n{\n}\n")]
-    [InlineData("sprocket 2\n\nsystem \"00000000-0000-0000-0000-000000000000\" as Airlock\n{\n}\n")]
+    [InlineData("sprocket 3 alpha 6\n\nsystem Airlock {\n}\n")]
+    [InlineData("sprocket 3 alpha 6\n\nsystem \"airlock\" as Airlock\n{\n}\n")]
+    [InlineData("sprocket 3 alpha 6\n\nsystem \"00000000-0000-0000-0000-000000000000\" as Airlock\n{\n}\n")]
     public void ASystemWithoutAnIdentityIsTrouble(string text)
     {
         var after = new Automation();
@@ -793,7 +793,7 @@ public class ScriptTests
         Assert.True(off.IsOff);
         Assert.Equal("open", off.ActionId);
         Assert.Equal(new[] { "inner" }, off.Targets);
-        Assert.Equal(2, off.Arguments[0].Whole);
+        Assert.Equal(2, off.Arguments[0].Integer);
         Assert.Equal("Not yet", off.Annotation);
         Assert.True(steps[3].IsOff);
         Assert.False(steps[4].IsOff);
@@ -947,7 +947,7 @@ public class ScriptTests
     /// A length of time no clock could keep is trouble, rather than the time it wraps onto.
     /// </summary>
     /// <remarks>
-    /// A duration is read into a whole number of ticks, and the number in the text is not bounded by
+    /// A duration is read into an integer count of ticks, and the number in the text is not bounded by
     /// one: <c>every 4294967296t</c> came out as an interval of nothing and ran every tick, and
     /// <c>wait -5t</c> as no wait at all.
     /// </remarks>
@@ -1199,7 +1199,7 @@ public class ScriptTests
         Assert.Null(after.Systems[0].OriginChanged);
     }
 
-    /// <summary>A blueprint as the library keeps it carries no <c>from</c>; a logic system written alone with its link does.</summary>
+    /// <summary>A blueprint as the library stores it carries no <c>from</c>; a logic system written alone with its link does.</summary>
     [Fact]
     public void ABlueprintAsStoredCarriesNoFrom()
     {
@@ -1267,12 +1267,12 @@ public class ScriptTests
         Assert.DoesNotContain(ScriptAttributes.LastSequence, Save(after));
     }
 
-    /// <summary>A <c>lastSequence</c> that is no whole number above 0 is trouble.</summary>
+    /// <summary>A <c>lastSequence</c> that is no integer above 0 is trouble.</summary>
     [Theory]
     [InlineData("\"4\"")]
     [InlineData("0")]
     [InlineData("4.5")]
-    public void ALastSequenceThatIsNoWholeNumberIsTrouble(string value)
+    public void ALastSequenceThatIsNoIntegerIsTrouble(string value)
     {
         var after = new Automation();
         var trouble = Load(Version + "#@ lastSequence: " + value + "\nsystem \"" + Identity + "\" as Airlock\n{\n}\n", after);
@@ -1339,7 +1339,7 @@ public class ScriptTests
     [Fact]
     public void APathAmongABlocksKeysComesBackAsWritten()
     {
-        const string written = "sprocket 2\n\nlet door1 = block 'Door/LargeBlockDoor' "
+        const string written = "sprocket 3 alpha 6\n\nlet door1 = block 'Door/LargeBlockDoor' "
             + "[ 74857693847562934, [ (0 2 -1), (3 0 0) ], \"Hangar Door\" ]\n\n"
             + Using;
 
@@ -1360,7 +1360,7 @@ public class ScriptTests
     public void AListThatIsNotCellsIsTrouble(string key)
     {
         var after = new Automation();
-        Assert.NotEqual("", Load("sprocket 2\n\nlet door1 = block 'Door/LargeBlockDoor' [ 7, " + key + " ]\n", after));
+        Assert.NotEqual("", Load("sprocket 3 alpha 6\n\nlet door1 = block 'Door/LargeBlockDoor' [ 7, " + key + " ]\n", after));
         Assert.False(after.Intact);
     }
 
@@ -1369,7 +1369,7 @@ public class ScriptTests
     {
         var after = new Automation();
         Assert.NotEqual("", Load(
-            "sprocket 2\n\nlet door1 = block 'Door/LargeBlockDoor' [ 74857693847562934, (3 0 -2) ]\n", after));
+            "sprocket 3 alpha 6\n\nlet door1 = block 'Door/LargeBlockDoor' [ 74857693847562934, (3 0 -2) ]\n", after));
 
         Assert.False(after.Intact);
     }
@@ -1422,9 +1422,9 @@ public class ScriptTests
     /// Every sort of value a key can be, out and back.
     /// </summary>
     /// <remarks>
-    /// The kind is the syntax here - a whole number reads back as one because that is what it looks
+    /// The kind is the syntax here - an integer reads back as one because that is what it looks
     /// like - so this is the test that the kinds are told apart at all. The integer is the one that
-    /// matters: a double holds whole numbers exactly only to about 9.0x10^15, and an id is longer than
+    /// matters: a double holds integers exactly only to about 9.0x10^15, and an id is longer than
     /// that.
     /// </remarks>
     [Fact]
@@ -1452,9 +1452,9 @@ public class ScriptTests
         var keys = after.Refs[0].Keys;
         Assert.Equal(6, keys.Count);
 
-        long whole;
-        Assert.True(read.TryInteger(keys[0].Kind, keys[0].Value, out whole));
-        Assert.Equal(74857693847562934L, whole);
+        long integer;
+        Assert.True(read.TryInteger(keys[0].Kind, keys[0].Value, out integer));
+        Assert.Equal(74857693847562934L, integer);
 
         double real;
         Assert.True(read.TryReal(keys[1].Kind, keys[1].Value, out real));
@@ -1505,7 +1505,7 @@ public class ScriptTests
     public void AnAnnotationWithNothingUnderItIsTrouble()
     {
         var after = new Automation();
-        Assert.NotEqual("", Load("sprocket 2\n\n# about nothing at all\n", after));
+        Assert.NotEqual("", Load("sprocket 3 alpha 6\n\n# about nothing at all\n", after));
         Assert.False(after.Intact);
     }
 
@@ -1524,12 +1524,13 @@ public class ScriptTests
     [Theory]
     [InlineData("sprocket 1 alpha 11")]
     [InlineData("sprocket 1 alpha 12")]
-    [InlineData("sprocket 2 alpha 4")]
-    [InlineData("sprocket 3 alpha 1")]
+    [InlineData("sprocket 2 alpha 5")]
+    [InlineData("sprocket 3 alpha 7")]
+    [InlineData("sprocket 4 alpha 1")]
     public void ASaveFromAnotherVersionOrDraftOfTheFormatIsRefusedAndNotWrittenBack(string head)
     {
         var after = new Automation();
-        var trouble = Load(Save(Airlock()).Replace("sprocket 2", head), after);
+        var trouble = Load(Save(Airlock()).Replace("sprocket 3 alpha 6", head), after);
 
         Assert.NotEqual("", trouble);
         Assert.False(after.Intact);
@@ -1538,21 +1539,27 @@ public class ScriptTests
     }
 
     /// <summary>
-    /// A save from a draft of version 2 that a build wrote is read as the finished version, and written back as
-    /// <c>sprocket 2</c> with no draft: the finished version says what its last draft says.
+    /// A save of version 2, finished or from any of its drafts a build wrote, or from an earlier draft of version 3, is read
+    /// and written back in the current format, <c>sprocket 3 alpha 6</c>, saying what it said.
     /// </summary>
     [Theory]
     [InlineData("sprocket 2 alpha 1")]
     [InlineData("sprocket 2 alpha 2")]
     [InlineData("sprocket 2 alpha 3")]
-    public void ASaveFromADraftOfTheFinishedVersionIsReadAndWrittenFinished(string head)
+    [InlineData("sprocket 2")]
+    [InlineData("sprocket 3 alpha 1")]
+    [InlineData("sprocket 3 alpha 2")]
+    [InlineData("sprocket 3 alpha 3")]
+    [InlineData("sprocket 3 alpha 4")]
+    [InlineData("sprocket 3 alpha 5")]
+    public void ASaveOfVersionTwoIsReadAndWrittenInTheCurrentFormat(string head)
     {
         var after = new Automation();
         var saved = Save(Airlock());
 
-        Assert.Equal("", Load(saved.Replace("sprocket 2\n", head + "\n"), after));
+        Assert.Equal("", Load(saved.Replace("sprocket 3 alpha 6\n", head + "\n"), after));
         Assert.Equal(saved, Save(after));
-        Assert.StartsWith("sprocket 2\n", saved);
+        Assert.StartsWith("sprocket 3 alpha 6\n", saved);
     }
 
     [Fact]

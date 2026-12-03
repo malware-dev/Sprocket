@@ -52,6 +52,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <paramref name="admits" /> says which of the blocks able to do what is asked are listed, or null for all of
         /// them. <paramref name="signalsOnly" /> offers only what the construct does to start something, for a signal slot.
         /// <paramref name="forTests" /> offers what an if can test.
+        /// <paramref name="forReadings" /> offers what an expression can read: what an if can test, without what it is compared to.
         /// <paramref name="facet" /> is the name of the facet the step acts on, where what it does is a member of a type the host
         /// provides.
         /// </remarks>
@@ -59,10 +60,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             IList<long> targets, MemberKey chosen, ReachKind chosenForm, Action<PickAnswer> done,
             bool asksAll = false, Quantifier quantifier = Quantifier.Any, IList<Literal> arguments = null,
             OpeningColumn opens = OpeningColumn.Blocks, OutcomeColumn aim = null, Func<GridEntity, bool> admits = null,
-            bool signalsOnly = false, bool forTests = false, string facet = "")
+            bool signalsOnly = false, bool forTests = false, string facet = "", bool forReadings = false, bool checksBlocks = false)
             : base(editor)
         {
             _picked.Facet = facet ?? "";
+            _picked.Checks = forReadings && checksBlocks;
+            forTests = forTests || forReadings;
             _opens = opens;
             _aim = aim;
             if (aim != null)
@@ -100,13 +103,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
             _arrived = _picked.Copy();
             _arguments = new PickArguments(editor, this, _picked, _arrived, arguments, () => IsComplete, forEvents, forTests,
-                opens == OpeningColumn.Arguments);
+                opens == OpeningColumn.Arguments, forReadings);
             if (flipped != null)
                 _arguments.Arrive(Literal.Of(EntityAction.Toggle));
 
             _arguments.Target.SourceName = () => _slotHeading?.NewName ?? "";
-            _members = new MemberStage(editor, _picked, forEvents, forTests, signalsOnly);
-            _blocks = new BlockStage(editor, _picked, editor.Opener, admits, forEvents, forTests, asksAll, signalsOnly);
+            _members = new MemberStage(editor, _picked, forEvents, forTests, signalsOnly, forReadings);
+            _blocks = new BlockStage(editor, _picked, editor.Opener, admits, forEvents, forTests, asksAll, signalsOnly, forReadings);
         }
 
         /// <summary>Asks which blocks fill a slot: the blocks alone, only those <paramref name="fits" /> allows, starting from <paramref name="targets" />.</summary>
@@ -222,6 +225,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <inheritdoc />
         public override bool CanPrimary => IsComplete;
 
+        /// <summary>
+        /// Whether what this hands its pick to takes blocks with nothing chosen to do to them yet, as a step does, written with
+        /// its member <c>missing</c>; set by whoever opens it.
+        /// </summary>
+        public bool TakesUnfinished { get; set; }
+
         /// <inheritdoc />
         public override string PrimaryAbout => "";
 
@@ -248,12 +257,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
         /// <summary>The strip the pick is drawn in.</summary>
         public PickStrip Strip => _strip;
-
-        /// <summary>
-        /// The choice between this and a selector of the logic system's states, offered in the heading of the blocks column,
-        /// or null where the pick is about blocks alone. Set before the page is shown.
-        /// </summary>
-        public SourceSwitch Source { get; set; }
 
         /// <summary>Whether anything here differs from what was chosen when it opened: the blocks, what is done to them, any or all, or the values.</summary>
         bool Moved
@@ -361,16 +364,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
         /// <summary>Asks before throwing away what was picked here, where there is something to lose and something to do with it.</summary>
         /// <remarks>
-        /// Both answers go back; the one Enter takes keeps the work, which finishes the pick as Done does.
+        /// Both answers go back; the one Enter takes saves the work, which finishes the pick as Done does.
         /// </remarks>
         public override bool Leaving()
         {
             if (!IsComplete || !Moved)
                 return true;
 
-            Editor.Ask(Editor.Texts.PickKeepQuestion);
-            Editor.AnswerPrimary(Editor.Texts.PickKeepThem, true);
-            Editor.Answer(Editor.Texts.PickDiscardThem, () => Editor.Pop());
+            Editor.Ask(Editor.Texts.PickSaveQuestion);
+            Editor.AnswerPrimary(Editor.Texts.PickSaveThem, true);
+            Editor.Answer(Editor.Texts.PickDiscardThem, () => Editor.Left(this));
 
             return false;
         }
@@ -395,14 +398,45 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 return;
             }
 
-            Give(form.Answer);
+            Give(_arguments.Given(form.Values));
+        }
+
+        /// <inheritdoc />
+        /// <remarks>
+        /// A pick that is whole finishes as Done would, each value still to be given, or that will not do, <c>missing</c>. One
+        /// with nothing yet to be about, no blocks or no member, has nothing to hand on.
+        /// </remarks>
+        public override void StoreUnfinished()
+        {
+            // Blocks chosen and nothing to do to them yet: a step that takes that hands them on with its member missing.
+            if (!IsComplete && TakesUnfinished && _picked.Blocks.Count > 0)
+            {
+                Finish(new PickAnswer(_picked.Blocks, default(MemberKey), _picked.Reading, new List<Literal>(), ReachKind.Action, Facet));
+                return;
+            }
+
+            if (!IsComplete)
+                return;
+
+            var arguments = _strip.Arguments;
+            if (_forEvents && _picked.Form != ReachKind.Value || !_strip.ShowsArguments || arguments == null || arguments.Form.Count == 0)
+            {
+                Finish(new PickAnswer(_picked.Blocks, Written(AnswerId, _picked.Form), _picked.Reading, null, _picked.Form, Facet));
+                return;
+            }
+
+            Give(_arguments.Given(arguments.Form.Unfinished));
         }
 
         /// <summary>Finishes with the values <paramref name="said" /> gives, written as a line of values.</summary>
         public void Give(string said)
         {
-            var arguments = _arguments.Read(said);
+            Give(_arguments.Read(said));
+        }
 
+        /// <summary>Finishes with <paramref name="arguments" />, the values the chosen thing is given.</summary>
+        void Give(List<Literal> arguments)
+        {
             // Toggle on a switch is the game's toggle for it, which takes nothing.
             if (Vocabulary.Toggles(_picked.Form, arguments))
             {
@@ -428,7 +462,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 _finish = Editor.Act(CommandKind.Primary, Primary);
 
             if (_blocks.Column == null)
-                _strip.Add(_blocks.Make(_strip.Width, Source, ListsSlots, Slotted, _fits != null, MoveOn));
+                _strip.Add(_blocks.Make(_strip.Width, ListsSlots, Slotted, _fits != null, MoveOn));
 
             _blocks.Fill(Limit);
 
@@ -558,6 +592,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             answer.SlotName = _slotHeading?.NewName ?? "";
             foreach (var slot in PickedSlots)
                 answer.Slots.Add(slot);
+
+            if (Slotted != null)
+                Editor.MakeWithNext(this, Slotted);
 
             _done(answer);
         }

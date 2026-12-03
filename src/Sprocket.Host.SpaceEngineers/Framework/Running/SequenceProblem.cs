@@ -4,7 +4,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
     /// <summary>
     /// Why a sequence cannot work.
     /// </summary>
-    /// <remarks>Persisted: each value's number is kept in saves, so a number is never changed or given to another value.</remarks>
+    /// <remarks>Persisted: each value's number is stored in saves, so a number is never changed or given to another value.</remarks>
     public enum SequenceProblem
     {
         /// <summary>Nothing is wrong.</summary>
@@ -114,6 +114,34 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// namespace, the game's included, offers on its blocks.
         /// </summary>
         /// <remarks>Found when the program is bound; the fault's words are the name as written, and the name written with more detail mends it.</remarks>
-        Ambiguous = 24
+        Ambiguous = 24,
+
+        /// <summary>The last run ended because a mod's awaitable action failed.</summary>
+        /// <remarks>A problem a sequence's catch handles; the words come from the mod.</remarks>
+        Failed = 25,
+
+        /// <summary>One of its steps divides by zero in a value it works out.</summary>
+        /// <remarks>The run ends there.</remarks>
+        DividedByZero = 26,
+
+        /// <summary>One of its steps takes the average, smallest or largest value of a reading over no blocks.</summary>
+        /// <remarks>The run ends there.</remarks>
+        NoValue = 27,
+
+        /// <summary>One of its steps reads the value of one block from a slot that holds several, with nothing to combine them.</summary>
+        /// <remarks>The run ends there.</remarks>
+        ManyBlocks = 28,
+
+        /// <summary>One of its steps works out a number too large for an integer, a real or a length of time.</summary>
+        /// <remarks>The run ends there.</remarks>
+        Overflowed = 29,
+
+        /// <summary>One of its steps, or a trigger starting it, reads a state whose starting value is not given yet.</summary>
+        /// <remarks>Unfinished work, as <see cref="Unfilled" /> is: the sequence starts nothing until the state is given one.</remarks>
+        Unstarted = 30,
+
+        /// <summary>One of its steps works out a number that does not exist, such as the square root of a negative number.</summary>
+        /// <remarks>The run ends there.</remarks>
+        NoNumber = 31
     }
 }
