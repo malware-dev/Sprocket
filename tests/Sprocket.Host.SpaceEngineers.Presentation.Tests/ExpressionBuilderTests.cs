@@ -113,6 +113,32 @@ public class ExpressionBuilderTests
         Assert.Equal(made.Name, Assert.IsType<StateOperand>(Assert.IsType<DraftValue>(panel.Draft.Root).Atom).Name);
     }
 
+    /// <summary>A state made in the builder goes again when the page is backed out of without Done.</summary>
+    [Fact]
+    public void AStateMadeInTheBuilderGoesWhenThePageIsLeft()
+    {
+        var screen = Builder(null, _ => { });
+        var panel = Panel(screen);
+        var system = screen.Editor.Program.Systems[0];
+        system.Enabled = false;
+        var states = system.States.Count;
+
+        Drag(screen, panel.Tray.PieceFor(ValueSource.State), panel.ShownFor(panel.Draft.Root)!);
+        screen.Editor.PressAnswer(screen.Editor.Texts.SettingKindInteger);
+        screen.Run(2);
+        Assert.IsType<ValuesQuestion>(screen.Editor.Panels.Topmost()).Done();
+        screen.Run(3);
+        Assert.Equal(states + 1, system.States.Count);
+
+        screen.Editor.Screen.Back!.Execute();
+        screen.Run(2);
+        screen.Editor.PressAnswer(screen.Editor.Texts.PickDiscardThem);
+        screen.Run(2);
+
+        Assert.Equal(states, system.States.Count);
+        Assert.IsNotType<ExpressionPage>(screen.Editor.Current);
+    }
+
     /// <summary>The question a source dropped in a place asks, which value or which blocks, hangs under that place, not under the tray it was taken from.</summary>
     [Theory]
     [InlineData(ValueSource.Setting)]

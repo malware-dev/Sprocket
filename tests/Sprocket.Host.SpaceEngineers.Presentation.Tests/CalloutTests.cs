@@ -201,7 +201,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "import", "settings", "exit" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Library").Run(3);
         Assert.Equal("import", screen.Editor.Callouts.Shown?.Id);
@@ -213,22 +213,46 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "settings", "exit" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "settings", "exit", "expressions", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Airlock").Run(3).Do("press", "Installation panel").Run(3);
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
         PressBubble(screen).Run(2);
         Assert.Equal(Before, screen.Player().Seen);
 
-        // The last one is met at the header's close mark on the home page, and the release is then seen.
+        // The next is met at the header's close mark on the home page.
         screen.Do("escape").Run(3);
         Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The next is met at a sequence's plus, and the last at the States tab's plus, and the release is then seen.
+        screen.Do("press", "Airlock").Run(3).Do("press", texts.SystemSequences).Run(3).Do("press", "+ sequence").Run(3);
+        Assert.Equal("expressions", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        screen.Do("escape").Run(3).Do("press", texts.SystemState).Run(3);
+        Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
 
         screen.Scene.Reopen();
         screen.Run(3);
         Assert.Empty(screen.Editor.Callouts.Due);
+    }
+
+    /// <summary>A callout hanging from a tab's plus shows as soon as that tab is chosen, and one on another tab's plus waits for its own tab.</summary>
+    [Fact]
+    public void ACalloutOnATabShowsWhenTheTabIsChosen()
+    {
+        var screen = Meeting(LogicSystem);
+        var texts = screen.Editor.Texts;
+        PressBubble(screen).Run(2);
+
+        screen.Do("press", texts.SystemState).Run(3);
+        Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
+        Assert.Null(screen.Editor.Current.CalloutAnchor(CalloutPlace.SlotAdd));
     }
 
     /// <summary>A player already offered this release has no callout of it, however often the editor opens.</summary>

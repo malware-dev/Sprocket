@@ -19,6 +19,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         SlotAdd,
 
         /// <summary>The close mark in the editor's header, which Shift+Escape stands in for from any page.</summary>
-        HeaderClose
+        HeaderClose,
+
+        /// <summary>The plus that adds a step at the end of a sequence.</summary>
+        SequenceAdd,
+
+        /// <summary>The plus that adds a state, in a logic system's States tab.</summary>
+        StateAdd
     }
 }

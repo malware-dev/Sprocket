@@ -4011,6 +4011,14 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <value>Shift+Escape is an emergency exit from any page. It saves your work as best it can, so a half-finished change can leave the program not working.</value>
     <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
   </data>
+  <data name="Sprocket.Callout.Expressions" xml:space="preserve">
+    <value>Choose Expression… here to check a condition or work out a value.</value>
+    <comment>Callout over the plus that adds a step at the end of a sequence; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
+  </data>
+  <data name="Sprocket.Callout.StateValues" xml:space="preserve">
+    <value>States can hold numbers, text and lengths of time.</value>
+    <comment>Callout over the plus that adds a state in a logic system's States tab; shown once to a player after an update, until it is pressed.</comment>
+  </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**New:** {said}</value>
     <comment>Every callout's words, which point out a function an update brought. {said} is the callout's own sentence. The stars make "New:" bold.</comment>
