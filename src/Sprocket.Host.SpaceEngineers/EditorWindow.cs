@@ -83,6 +83,7 @@ namespace Sprocket.Host.SpaceEngineers
 
         // Whether the screen changed since the callouts last looked for a place to hang from.
         bool _calloutsDue;
+        WindowLayer _layer;
 
         Element _raisedBy;
 
@@ -250,6 +251,9 @@ namespace Sprocket.Host.SpaceEngineers
             Input.PreviewPointerDown += PressReaching;
             Input.PreviewWheel += Turning;
             _editor.Callouts.Changed += CalloutsChanged;
+            _layer = Windows;
+            if (_layer != null)
+                _layer.Opened += WindowOpened;
             _editor.Callouts.Begin();
             _calloutsDue = true;
         }
@@ -260,10 +264,19 @@ namespace Sprocket.Host.SpaceEngineers
             _calloutsDue = true;
         }
 
+        /// <summary>Has the callouts look for a place to hang, as a menu or panel opening may show one.</summary>
+        void WindowOpened(Window window)
+        {
+            if (window != this)
+                _calloutsDue = true;
+        }
+
         /// <inheritdoc />
         protected override void OnClosed(CloseReason reason)
         {
             _editor.Callouts.Changed -= CalloutsChanged;
+            if (_layer != null)
+                _layer.Opened -= WindowOpened;
             _editor.Callouts.Close();
             _editor.Reworded -= SayPinHint;
             EndRename();
@@ -350,7 +363,7 @@ namespace Sprocket.Host.SpaceEngineers
             if (place == CalloutPlace.HeaderClose)
                 return _close;
 
-            return _shownPage?.CalloutAnchor(place);
+            return _shownPage?.CalloutAnchor(place) ?? OpenWindowAnchors.Find(_layer, this, place, _editor.Texts);
         }
 
         /// <summary>

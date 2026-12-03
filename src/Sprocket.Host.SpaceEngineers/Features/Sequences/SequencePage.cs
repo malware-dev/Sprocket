@@ -1,4 +1,3 @@
-using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
@@ -58,12 +57,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             _account = new LastRunText(sequence);
             _stepwork = new StepEditing(editor, sequence);
             _ties = new WaitCoverage(_stepwork.Lasting);
-        }
-
-        /// <inheritdoc />
-        public override Element CalloutAnchor(CalloutPlace place)
-        {
-            return place == CalloutPlace.SequenceAdd ? _add : null;
         }
 
         /// <summary>The id of the sequence the page shows.</summary>

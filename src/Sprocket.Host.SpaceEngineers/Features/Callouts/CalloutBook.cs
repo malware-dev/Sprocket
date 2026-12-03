@@ -22,7 +22,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
             new Callout("import", new ModRelease(1, 1), texts => texts.CalloutImport, CalloutPlace.LibraryImport),
             new Callout("settings", new ModRelease(1, 1), texts => texts.CalloutSettings, CalloutPlace.SlotAdd),
             new Callout("exit", new ModRelease(1, 2), texts => texts.CalloutExit, CalloutPlace.HeaderClose),
-            new Callout("expressions", new ModRelease(1, 2), texts => texts.CalloutExpressions, CalloutPlace.SequenceAdd),
+            new Callout("expressions", new ModRelease(1, 2), texts => texts.CalloutExpressions, CalloutPlace.ExpressionEntry),
+            new Callout("valuesources", new ModRelease(1, 2), texts => texts.CalloutValueSources, CalloutPlace.ValueSource),
             new Callout("statevalues", new ModRelease(1, 2), texts => texts.CalloutStateValues, CalloutPlace.StateAdd)
         };
 

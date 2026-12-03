@@ -4012,8 +4012,12 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Choose Expression… here to check a condition or work out a value.</value>
-    <comment>Callout over the plus that adds a step at the end of a sequence; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
+    <value>Expression… works out a condition or a value.</value>
+    <comment>Callout beside the Expression… entry, in the first menu a player opens that offers it; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
+  </data>
+  <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
+    <value>Press this mark to choose other sources for this value, like a setting or an expression.</value>
+    <comment>Callout beside the link mark next to a value, in the first panel a player opens that has one; shown once to a player after an update, until it is pressed. Names examples only, so it stays true as sources are added.</comment>
   </data>
   <data name="Sprocket.Callout.StateValues" xml:space="preserve">
     <value>States can hold numbers, text and lengths of time.</value>

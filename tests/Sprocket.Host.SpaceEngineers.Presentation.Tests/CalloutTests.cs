@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Versioning;
 using VRage.Game.ModAPI.Ingame.Utilities;
 using Xunit;
@@ -201,7 +202,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "valuesources", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Library").Run(3);
         Assert.Equal("import", screen.Editor.Callouts.Shown?.Id);
@@ -213,7 +214,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "settings", "exit", "expressions", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "settings", "exit", "expressions", "valuesources", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Airlock").Run(3).Do("press", "Installation panel").Run(3);
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
@@ -226,13 +227,21 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         PressBubble(screen).Run(2);
         Assert.Equal(Before, screen.Player().Seen);
 
-        // The next is met at a sequence's plus, and the last at the States tab's plus, and the release is then seen.
+        // The next is met beside Expression… in the menu of the step it may add, the next at the mark beside a delay's length,
+        // and the last at the States tab's plus, and the release is then seen.
         screen.Do("press", "Airlock").Run(3).Do("press", texts.SystemSequences).Run(3).Do("press", "+ sequence").Run(3);
+        Assert.Null(screen.Editor.Callouts.Shown);
+        screen.Do("press", "+ step").Run(3).Do("press", SentenceText.IfWord).Run(30);
         Assert.Equal("expressions", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
         Assert.Equal(Before, screen.Player().Seen);
 
-        screen.Do("escape").Run(3).Do("press", texts.SystemState).Run(3);
+        screen.Do("press", SentenceText.WaitWord).Run(30);
+        Assert.Equal("valuesources", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        screen.Do("escape").Run(3).Do("escape").Run(3).Do("press", texts.SystemState).Run(3);
         Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
