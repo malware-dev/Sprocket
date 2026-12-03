@@ -120,7 +120,9 @@ namespace Sprocket.GameTests
             said = editor.ShownCalloutSaid() ?? "?";
             pressed = _input.PressNamed(said);
             yield return 2 * PluginUpdates.PerSecond;
-            _report.Check("callout settings dismissed", pressed && editor.CalloutDismissed("settings") && editor.DueCallouts().Count == 0,
+            // Release 1.1's bubbles are all met at this point; a later release's stay due until met where they hang.
+            var left = editor.DueCallouts();
+            _report.Check("callout settings dismissed", pressed && editor.CalloutDismissed("settings") && !left.Contains("share") && !left.Contains("import") && !left.Contains("settings"),
                 $"the pointer {(pressed ? "found" : "did not find")} the bubble saying \"{said}\"; settings dismissed {editor.CalloutDismissed("settings")}, still due: {string.Join(", ", editor.DueCallouts())}, release seen {editor.SeenRelease() ?? "none"}");
             shot = _tour.Tour(editor, new[] { new[] { "callout none left", "stay" } }, "");
             while (shot.MoveNext())

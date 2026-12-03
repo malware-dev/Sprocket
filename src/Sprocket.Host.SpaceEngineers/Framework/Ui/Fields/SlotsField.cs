@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
     /// <summary>A value that is slots of a logic system, chosen on a selector: the chip a sentence names them with, spelled as their names with commas between.</summary>
     public class SlotsField : VStack, IField
     {
-        readonly SlotChip _select;
+        readonly Chip _select;
         readonly string _unselected;
         readonly string _mark;
         Func<string, List<string>> _read = Split;
@@ -23,7 +23,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             _unselected = unselected;
             _mark = mark;
             Align = Align.Right;
-            _select = new SlotChip { Focusable = true };
+            _select = new Chip { Focusable = true };
             _select.Command = new RelayCommand(Select);
             Children.Add(_select);
             Text = "";

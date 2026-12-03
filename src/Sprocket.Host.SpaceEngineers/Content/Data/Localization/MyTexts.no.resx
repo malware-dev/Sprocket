@@ -527,11 +527,8 @@
   <data name="Sprocket.Pick.StateSetTo" xml:space="preserve">
     <value>Sett til</value>
   </data>
-  <data name="Sprocket.Pick.StateFixedValue" xml:space="preserve">
-    <value>en fast verdi</value>
-  </data>
-  <data name="Sprocket.Pick.StateValueOf" xml:space="preserve">
-    <value>verdien til en annen tilstand</value>
+  <data name="Sprocket.Pick.StateValue" xml:space="preserve">
+    <value>verdi</value>
   </data>
   <data name="Sprocket.Pick.StateCheck" xml:space="preserve">
     <value>Sjekk</value>
@@ -1282,8 +1279,14 @@
   <data name="Sprocket.Value.Setting" xml:space="preserve">
     <value>En innstilling</value>
   </data>
+  <data name="Sprocket.Value.State" xml:space="preserve">
+    <value>En tilstand</value>
+  </data>
   <data name="Sprocket.Value.NewSetting" xml:space="preserve">
     <value>Ny innstilling…</value>
+  </data>
+  <data name="Sprocket.Value.NewState" xml:space="preserve">
+    <value>Ny tilstand…</value>
   </data>
   <data name="Sprocket.Value.ByDefault" xml:space="preserve">
     <value>{value} som standard</value>
@@ -2894,6 +2897,12 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Callout.Settings" xml:space="preserve">
     <value>Legg til en innstilling her.</value>
+  </data>
+  <data name="Sprocket.Callout.Expressions" xml:space="preserve">
+    <value>Velg Formel… her for å sjekke en betingelse eller regne ut en verdi.</value>
+  </data>
+  <data name="Sprocket.Callout.StateValues" xml:space="preserve">
+    <value>Tilstander kan holde tall, tekst og tidsrom.</value>
   </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**Nytt:** {said}</value>

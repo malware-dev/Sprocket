@@ -405,6 +405,20 @@ namespace Sprocket.GameTests
             return true;
         }
 
+        /// <summary>The first line of a program in the format the mod writes, as its <c>ScriptFormat.Line</c> says, or null where no mod is loaded.</summary>
+        public static string FormatLine()
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var format = assembly.GetType("Sprocket.Host.SpaceEngineers.Framework.Language.Format.ScriptFormat", false);
+                var field = format?.GetField("Line", BindingFlags.Static | BindingFlags.Public);
+                if (field != null)
+                    return (string)field.GetValue(null);
+            }
+
+            return null;
+        }
+
         /// <summary>The glyph the mod's <c>Symbols</c> names <paramref name="name" />, such as <c>Share</c>, or null where it has none.</summary>
         public static string Symbol(string name)
         {
@@ -616,7 +630,7 @@ namespace Sprocket.GameTests
 
         /// <summary>
         /// The public property <paramref name="name" /> of <paramref name="thing" />, the one its own type declares where it hides one
-        /// of its base's, such as a slot chip's words over its button's text; or null where it has none.
+        /// of its base's, such as a chip's words over its button's text; or null where it has none.
         /// </summary>
         public static object? Get(object? thing, string name)
         {

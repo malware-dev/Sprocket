@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
@@ -57,6 +58,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             _account = new LastRunText(sequence);
             _stepwork = new StepEditing(editor, sequence);
             _ties = new WaitCoverage(_stepwork.Lasting);
+        }
+
+        /// <inheritdoc />
+        public override Element CalloutAnchor(CalloutPlace place)
+        {
+            return place == CalloutPlace.SequenceAdd ? _add : null;
         }
 
         /// <summary>The id of the sequence the page shows.</summary>
@@ -350,7 +357,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>The chip of the first part of <paramref name="step" />'s row saying values that are <paramref name="holds" /> to it, or null where its row shows none.</summary>
         Element Chip(Step step, ArgumentRole holds)
         {
-            return Chip(step, slot => (slot as ArgumentsSlot)?.Holds == holds);
+            return Chip(step, slot => slot.Says(holds));
         }
 
         /// <summary>The chip of the first part of <paramref name="step" />'s row that <paramref name="wanted" /> takes, or null where its row shows none.</summary>
@@ -665,14 +672,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var wait = step as Wait;
             if (wait != null)
             {
-                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
+                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
                 return;
             }
 
             var abort = step as Abort;
             if (abort != null)
             {
-                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort))));
+                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression));
                 return;
             }
 
@@ -764,8 +771,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
-            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Value, set.From,
-                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue, Shown(set.Expression)));
+            row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
+                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue));
         }
 
         /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
@@ -872,19 +879,57 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             Open(wait, true);
         }
 
-        /// <summary>Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip.</summary>
+        /// <summary>
+        /// Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip; the page its expression is built on
+        /// where it is one, and the menu of where it comes from where it lasts as long as a state alone, the state marked.
+        /// </summary>
         void Open(Wait wait, bool added)
         {
             if (_length != null)
                 _length.Finish(false);
 
-            // A wait whose length is an expression is changed on the page the expression is built on, which has its words.
+            var alone = wait.Expression as StateOperand;
+            if (alone != null)
+            {
+                Sources(wait, alone.Name);
+                return;
+            }
+
             if (wait.Expression != null)
             {
                 _stepwork.BuildLength(_sequence.Steps.IndexOf(wait));
                 return;
             }
 
+            Lengthen(wait, added);
+        }
+
+        /// <summary>Asks under the chip of <paramref name="wait" />, which lasts as long as the state <paramref name="state" />, where its length comes from instead.</summary>
+        void Sources(Wait wait, string state)
+        {
+            var system = _sequence.System;
+            Func<Element> chip = () => Chip<DurationSlot>(wait);
+            Action<Literal> last = built => _stepwork.Lasting(_sequence.Steps.IndexOf(wait), built);
+            if (_values != null)
+                _values.Finish(true);
+
+            SettingSources.Offer(Editor, system, type => type == "duration", "",
+                (setting, said) =>
+                {
+                    if (setting.Length == 0)
+                        Lengthen(wait, false);
+                    else
+                        last(Literal.Setting(setting));
+                },
+                () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Length), chip, made => last(Literal.Setting(made)), delegate { }),
+                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), true,
+                SettingSources.Holding(system, "duration"), state, name => last(StateValueQuestion.Of(name)),
+                () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Length), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
+        }
+
+        /// <summary>Opens the panel a length of its own for <paramref name="wait" /> is given in, hung from its chip.</summary>
+        void Lengthen(Wait wait, bool added)
+        {
             _length = new LengthQuestion(Editor, _sequence.System, wait.Length, wait.Setting, false, () => Chip<DurationSlot>(wait),
                 (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled),
                 () =>
@@ -892,6 +937,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                     var index = _sequence.Steps.IndexOf(wait);
                     _length.Finish(false);
                     _stepwork.BuildLength(index);
+                },
+                state =>
+                {
+                    var index = _sequence.Steps.IndexOf(wait);
+                    _length.Finish(false);
+                    _stepwork.Lasting(index, StateValueQuestion.Of(state));
                 });
             _length.Hang();
         }
@@ -916,7 +967,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
             _stepwork.Repaired(act, delegate
             {
-                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(FieldSet.Read(said, fields), false)))
+                if (ValuesQuestion.Offer(Editor, _sequence.System, fields, act.Arguments, () => Chip(act, holds), said => answered(FieldSet.Read(said, fields), false),
+                    value => answered(new List<Literal> { value }, false), Asking))
                     return;
 
                 if (_values != null)
@@ -957,7 +1009,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 if (!cancelled)
                     apply(values);
             };
-            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
+            if (ValuesQuestion.Offer(Editor, _sequence.System, fields, given, () => Chip(step, holds), said => answered(FieldSet.Read(said, fields), false),
+                value => answered(new List<Literal> { value }, false), Asking))
                 return;
 
             if (_values != null)

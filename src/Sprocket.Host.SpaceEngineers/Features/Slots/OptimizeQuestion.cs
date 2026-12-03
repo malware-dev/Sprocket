@@ -141,7 +141,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             return false;
         }
 
-        /// <summary>The blocks <paramref name="references" /> name, as the construct calls them, each after its mark and in bold, separated by commas.</summary>
+        /// <summary>The blocks <paramref name="references" /> name, as the construct calls them, each on a pill with its mark inside, separated by commas.</summary>
         string Blocks(IList<string> references)
         {
             var called = new List<string>();
@@ -154,7 +154,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             return Joined(called, MarkImages.Block);
         }
 
-        /// <summary>The slots <paramref name="names" /> of <paramref name="system" />, each after the mark of what it holds and in bold, separated by commas.</summary>
+        /// <summary>The slots <paramref name="names" /> of <paramref name="system" />, each on a pill with the mark of what it holds inside, separated by commas.</summary>
         static string Slots(AutomationSystem system, IList<string> names)
         {
             var named = new string[names.Count];
@@ -164,7 +164,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             return string.Join(", ", named);
         }
 
-        /// <summary>Each of <paramref name="names" /> after <paramref name="mark" /> and in bold, separated by commas.</summary>
+        /// <summary>Each of <paramref name="names" /> on a pill with <paramref name="mark" /> inside, separated by commas.</summary>
         static string Joined(IList<string> names, string mark)
         {
             var named = new string[names.Count];

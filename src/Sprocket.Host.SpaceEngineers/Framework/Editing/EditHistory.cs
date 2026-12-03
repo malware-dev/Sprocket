@@ -253,7 +253,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
             return wording.Text;
         }
 
-        /// <summary>What the screen of <paramref name="screen" /> is called: the sequence's, slot's, installation's or logic system's name, after its mark and in bold, as Markdown.</summary>
+        /// <summary>What the screen of <paramref name="screen" /> is called: the sequence's, slot's, installation's or logic system's name, on a pill with its mark inside, as Markdown.</summary>
         string ScreenName(object screen)
         {
             var sequence = screen as Sequence;

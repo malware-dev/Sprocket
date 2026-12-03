@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel;
 using Lumel.Controls;
@@ -151,7 +152,7 @@ public class SequenceCategoryTests
         Put(screen, "Cycle In", "Cycling");
         var plate = Category(screen, "Cycling").Plate;
         Assert.False(plate.CanRename);
-        Assert.True(plate.Boxed);
+        Assert.Same(Styles.CategoryChipBoxed, plate.Style);
 
         Open(screen, "Cycling");
 

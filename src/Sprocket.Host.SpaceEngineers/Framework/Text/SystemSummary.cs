@@ -87,7 +87,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             return Template.Fill(named, "name", Describe(texts, bindings, system));
         }
 
-        /// <summary>The place <paramref name="key" /> filled with what <see cref="DescribeInstanceOf" /> says, the installation and its logic system each after its mark and in bold.</summary>
+        /// <summary>The place <paramref name="key" /> filled with what <see cref="DescribeInstanceOf" /> says, the installation and its logic system each on a pill with its mark inside.</summary>
         public static NamedPart NameInstanceOf(string key, Texts texts, Bindings bindings, AutomationSystem system, SystemInstance instance)
         {
             return NamedText.Inner(key, NamedText.Fill(texts.SystemsInstanceOf,

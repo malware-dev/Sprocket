@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
-using Lumel.Images;
 using Lumel.Input;
 using Lumel.Layout;
 using Lumel.Text;
@@ -38,14 +37,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
             Width = width;
             CanNarrow = canNarrow;
-            _search.IsVisible = canNarrow;
+            _narrow.IsVisible = canNarrow;
             Say(texts);
             ShowsHidden = false;
 
-            _narrow.Edited += () => Typed(_narrow, _narrowClear, Narrowed);
-            _narrowClear.Command = new RelayCommand(() => Emptied(_narrow, _narrowClear, Narrowed));
-            _kindNarrow.Edited += () => Typed(_kindNarrow, _kindNarrowClear, KindsNarrowed);
-            _kindNarrowClear.Command = new RelayCommand(() => Emptied(_kindNarrow, _kindNarrowClear, KindsNarrowed));
+            _narrow.Edited += () => Narrowed?.Invoke(_narrow.Text);
+            _kindNarrow.Edited += () => KindsNarrowed?.Invoke(_kindNarrow.Text);
 
             // The list hangs off this line and is reachable only while it hangs there, so its rows cannot be pressed through it.
             _kindLine.Command = new RelayCommand(delegate
@@ -71,8 +68,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         {
             _narrow.Hint = texts.PickSearch;
             _kindNarrow.Hint = texts.PickSearch;
-            _narrowClear.Tip = EssentialTip.For(_narrowClear.Tip, texts.Codex.PickClearTyped);
-            _kindNarrowClear.Tip = EssentialTip.For(_kindNarrowClear.Tip, texts.Codex.PickClearTyped);
             _kindClear.Tip = EssentialTip.For(_kindClear.Tip, texts.Codex.PickEveryKind);
             _showHidden = texts.Codex.PickShowHidden;
             _hideHidden = texts.Codex.PickHideHidden;
@@ -157,13 +152,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         public bool CanNarrow { get; }
 
         /// <summary>The box the column is narrowed by typing into.</summary>
-        public TextBox Narrow => _narrow;
+        public TextBox Narrow => (TextBox)_narrow.Keyboard;
 
         /// <summary>What the column is narrowed to, put in its box only while nobody is typing there.</summary>
         public string NarrowText
         {
             get { return _narrow.Text; }
-            set { Put(_narrow, _narrowClear, value); }
+            set { Put(_narrow, value); }
         }
 
         /// <summary>Whether the column can be narrowed to one kind of block.</summary>
@@ -217,13 +212,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         public Collection Kinds => _kindRows.Children;
 
         /// <summary>The box the list of kinds is narrowed by typing into.</summary>
-        public TextBox KindNarrow => _kindNarrow;
+        public TextBox KindNarrow => (TextBox)_kindNarrow.Keyboard;
 
         /// <summary>What the list of kinds is narrowed to, put in its box only while nobody is typing there.</summary>
         public string KindText
         {
             get { return _kindNarrow.Text; }
-            set { Put(_kindNarrow, _kindNarrowClear, value); }
+            set { Put(_kindNarrow, value); }
         }
 
         /// <summary>The links to each way of looking at what the column offers, in order, or none where there is only one way.</summary>
@@ -320,26 +315,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             _kinds.Close();
         }
 
-        /// <summary>Puts <paramref name="text" /> in <paramref name="box" /> unless somebody is typing there, and arms its cross.</summary>
-        static void Put(TextBox box, Glyph clear, string text)
+        /// <summary>Puts <paramref name="text" /> in <paramref name="box" /> unless somebody is typing there.</summary>
+        static void Put(SearchBox box, string text)
         {
-            if (!box.IsFocused)
+            if (!box.Keyboard.IsFocused)
                 box.Text = text ?? "";
-
-            clear.IsVisible = box.Text.Length != 0;
-        }
-
-        static void Typed(TextBox box, Glyph clear, Action<string> told)
-        {
-            clear.IsVisible = box.Text.Length != 0;
-            if (told != null)
-                told(box.Text);
-        }
-
-        static void Emptied(TextBox box, Glyph clear, Action<string> told)
-        {
-            box.Text = "";
-            Typed(box, clear, told);
         }
     }
 }

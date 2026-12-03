@@ -2,12 +2,13 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
-using System.Collections.Generic;
 using System;
 using Lumel;
+using Lumel.Drawing;
 using Lumel.Controls;
 using Lumel.Layout;
 using Lumel.Text;
+using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 {
@@ -15,74 +16,83 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     /// The shelves of the expression page that pieces are dragged from, the calculations, the comparisons and what joins flags,
     /// the fixed values to type and the kinds of value to choose, with the bin beside them that parts are dropped in to remove them.
     /// </summary>
-    public partial class ExpressionTray : HStack
+    public partial class ExpressionTray : VStack
     {
-        readonly List<Element> _calculationPieces = new List<Element>();
+        // The height the tray stood at when the search was first typed into, held until it is cleared, or 0 while nothing is held.
+        float _held;
 
         /// <summary>A tray whose pieces are each handed to <paramref name="grab" /> with their grip and what dragging them carries.</summary>
         public ExpressionTray(Action<DragHandle, Element, Dragged> grab)
         {
             CreateView();
-            // Each group of calculations starts a line of its own.
-            foreach (var group in ExpressionOffers.CalculationGroups)
-            {
-                var pieces = Pieces();
-                foreach (var kind in group)
-                {
-                    var piece = Piece(new Dragged { Kind = kind }, grab);
-                    pieces.Children.Add(piece);
-                    _calculationPieces.Add(piece);
-                }
-
-                _calculationGroups.Children.Add(pieces);
-            }
+            _search.Edited += OnSearched;
+            foreach (var kind in ExpressionOffers.Calculations)
+                _calculations.Add(Piece(new Dragged { Kind = kind }, grab));
 
             foreach (var kind in ExpressionOffers.Conditions)
-                _conditions.Children.Add(Piece(new Dragged { Kind = kind }, grab));
+                _conditions.Add(Piece(new Dragged { Kind = kind }, grab));
 
             foreach (var kind in ExpressionOffers.Typables)
-                _typed.Children.Add(Piece(new Dragged { Source = ValueSource.Typed, Typed = kind }, grab));
+                _typed.Add(Piece(new Dragged { Source = ValueSource.Typed, Typed = kind }, grab));
 
             foreach (var source in ExpressionOffers.Sources)
-                _sources.Children.Add(Piece(new Dragged { Source = source }, grab));
+                _sources.Add(Piece(new Dragged { Source = source }, grab));
         }
 
         /// <summary>The bin parts are dropped in to remove them.</summary>
         public Element Bin => _bin;
 
+        /// <summary>The box every shelf is searched from.</summary>
+        public SearchBox Search => _search;
+
+        /// <summary>The shelf of calculations.</summary>
+        public ExpressionShelf Calculations => _calculations;
+
+        /// <summary>The shelf of comparisons and what joins and turns over flags.</summary>
+        public ExpressionShelf Conditions => _conditions;
+
+        /// <summary>The shelf of values typed in.</summary>
+        public ExpressionShelf Typed => _typed;
+
+        /// <summary>The shelf of values chosen once they are dropped.</summary>
+        public ExpressionShelf Sources => _sources;
+
         /// <summary>The piece for the calculation <paramref name="kind" />.</summary>
         public Element PieceFor(JoinKind kind)
         {
             var at = ExpressionOffers.PlaceOf(ExpressionOffers.Calculations, kind);
-            return at >= 0 ? _calculationPieces[at] : _conditions.Children[ExpressionOffers.PlaceOf(ExpressionOffers.Conditions, kind)];
+            return at >= 0 ? _calculations[at] : _conditions[ExpressionOffers.PlaceOf(ExpressionOffers.Conditions, kind)];
         }
 
         /// <summary>The piece for the kind of value <paramref name="source" />.</summary>
-        public Element PieceFor(ValueSource source) => _sources.Children[ExpressionOffers.PlaceOf(ExpressionOffers.Sources, source)];
+        public Element PieceFor(ValueSource source) => _sources[ExpressionOffers.PlaceOf(ExpressionOffers.Sources, source)];
 
         /// <summary>The piece for a value of <paramref name="kind" /> typed in.</summary>
-        public Element PieceFor(KindClass kind) => _typed.Children[ExpressionOffers.PlaceOf(ExpressionOffers.Typables, kind)];
+        public Element PieceFor(KindClass kind) => _typed[ExpressionOffers.PlaceOf(ExpressionOffers.Typables, kind)];
 
         /// <summary>Brings the words to <paramref name="texts" />.</summary>
         public void Show(Texts texts)
         {
-            _calculations.Text = texts.ExpressionCalculations;
-            _conditionsHeading.Text = texts.ExpressionCompare;
-            _typedHeading.Text = texts.ExpressionTyped;
-            _values.Text = texts.ExpressionCurrentValues;
+            _search.Hint = texts.PickSearch;
+            _calculations.Show(texts.ExpressionCalculations);
+            _conditions.Show(texts.ExpressionCompare);
+            _typed.Show(texts.ExpressionTyped);
+            _sources.Show(texts.ExpressionCurrentValues);
             _binWords.Text = texts.ExpressionBin;
             _bin.Tip = CodexTip.For(null, texts.Codex.ExpressionBinAbout, true);
             for (var i = 0; i < ExpressionOffers.Calculations.Count; i++)
-                Word(_calculationPieces[i], ExpressionWords.Symbol(texts, ExpressionOffers.Calculations[i]), ExpressionWords.About(texts, ExpressionOffers.Calculations[i]));
+                _calculations.Word(i, ExpressionWords.Symbol(texts, ExpressionOffers.Calculations[i]), ExpressionWords.About(texts, ExpressionOffers.Calculations[i]));
 
             for (var i = 0; i < ExpressionOffers.Conditions.Count; i++)
-                Word(_conditions.Children[i], ExpressionWords.Symbol(texts, ExpressionOffers.Conditions[i]), ExpressionWords.About(texts, ExpressionOffers.Conditions[i]));
+                _conditions.Word(i, ExpressionWords.Symbol(texts, ExpressionOffers.Conditions[i]), ExpressionWords.About(texts, ExpressionOffers.Conditions[i]));
 
             for (var i = 0; i < ExpressionOffers.Typables.Count; i++)
-                Word(_typed.Children[i], ExpressionWords.Said(texts, ExpressionOffers.Typables[i]), texts.Codex.ExpressionTypedAbout);
+                _typed.Word(i, ExpressionWords.Said(texts, ExpressionOffers.Typables[i]), texts.Codex.ExpressionTypedAbout);
 
             for (var i = 0; i < ExpressionOffers.Sources.Count; i++)
-                Word(_sources.Children[i], ExpressionWords.Said(texts, ExpressionOffers.Sources[i]), ExpressionWords.About(texts, ExpressionOffers.Sources[i]));
+                _sources.Word(i, ExpressionWords.Said(texts, ExpressionOffers.Sources[i]), ExpressionWords.About(texts, ExpressionOffers.Sources[i]));
+
+            Narrow();
         }
 
         /// <summary>
@@ -94,40 +104,56 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         public void Offer(AutomationSystem system, KindClass usable, ITypeScope types, bool tests, bool single, State made = null)
         {
             for (var i = 0; i < ExpressionOffers.Calculations.Count; i++)
-                _calculationPieces[i].IsVisible = !single && ExpressionOffers.Offers(ExpressionOffers.Calculations[i], usable, types);
+                _calculations.Offer(i, !single && ExpressionOffers.Offers(ExpressionOffers.Calculations[i], usable, types));
 
             for (var i = 0; i < ExpressionOffers.Conditions.Count; i++)
-                _conditions.Children[i].IsVisible = tests && !single && ExpressionOffers.Offers(ExpressionOffers.Conditions[i], usable, types);
+                _conditions.Offer(i, tests && !single && ExpressionOffers.Offers(ExpressionOffers.Conditions[i], usable, types));
 
             for (var i = 0; i < ExpressionOffers.Typables.Count; i++)
-                _typed.Children[i].IsVisible = (ExpressionOffers.Typables[i] & usable) != KindClass.None;
+                _typed.Offer(i, (ExpressionOffers.Typables[i] & usable) != KindClass.None);
 
-            PieceFor(ValueSource.Setting).IsVisible = ExpressionOffers.Settings(system, usable, types).Count > 0;
-            PieceFor(ValueSource.State).IsVisible = ExpressionOffers.States(system, usable, types, made).Count > 0;
-            foreach (var group in _calculationGroups.Children)
-                group.IsVisible = AnyShown((Flow)group);
-
-            _calculationGroups.Parent.IsVisible = AnyShown(_calculationGroups);
-            _conditions.Parent.IsVisible = AnyShown(_conditions);
-            _typed.Parent.IsVisible = AnyShown(_typed);
+            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.Setting), system.IsBlueprint || ExpressionOffers.Settings(system, usable, types).Count > 0);
+            _sources.Offer(ExpressionOffers.PlaceOf(ExpressionOffers.Sources, ValueSource.State), true);
+            Release();
+            Narrow();
         }
 
-        // Puts words and tip on piece.
-        static void Word(Element piece, string words, string tip)
+        /// <inheritdoc />
+        /// <remarks>While a search is typed, at least as tall as the tray stood at its first letter, so what is under it stays put.</remarks>
+        protected override Vector2 MeasureContent(IGraphics g, Vector2 available)
         {
-            ((Label)((HStack)piece).Children[1]).Text = words;
-            piece.Tip = CodexTip.For(null, tip, true);
+            var measured = base.MeasureContent(g, available);
+            return _held > measured.Y ? new Vector2(measured.X, _held) : measured;
         }
 
-        static bool AnyShown(Panel pieces)
+        // Holds the height the tray stands at as a search starts, lets it go as the search is cleared, and narrows the shelves.
+        void OnSearched()
         {
-            foreach (var piece in pieces.Children)
-            {
-                if (piece.IsVisible)
-                    return true;
-            }
+            if (_search.Text.Length == 0)
+                _held = 0f;
+            else if (_held == 0f)
+                _held = Bounds.Height;
 
-            return false;
+            InvalidateMeasure();
+            Narrow();
+        }
+
+        // Lets the held height go, so a change other than the search sizes the tray; the next letter typed holds again.
+        void Release()
+        {
+            if (_held == 0f)
+                return;
+
+            _held = 0f;
+            InvalidateMeasure();
+        }
+
+        void Narrow()
+        {
+            _calculations.Narrow(_search.Text);
+            _conditions.Narrow(_search.Text);
+            _typed.Narrow(_search.Text);
+            _sources.Narrow(_search.Text);
         }
 
         // A piece: a grip and the words, dragged as a copy of itself.

@@ -132,7 +132,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         public static bool ReadArgument(Statement statement, Value argument, AutomationSystem system, ScriptTrouble trouble, out Literal value)
         {
             value = default(Literal);
-            if (ExpressionReader.Is(statement, argument))
+            if (ExpressionReader.Is(statement, argument, system))
                 return ExpressionReader.Read(statement, argument, system, trouble, out value);
 
             bool shared;
@@ -280,7 +280,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             var written = statement.ValueAt(at + 1);
-            if (ExpressionReader.Is(statement, written))
+            if (ExpressionReader.Is(statement, written, system))
                 return ExpressionReader.Read(statement, written, system, trouble, out value);
 
             var ordered = relation != Relation.Is && relation != Relation.IsNot;
@@ -583,7 +583,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 if (Lasting(statement.ValueAt(0), 0, out length))
                     return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(length), statement) : null;
 
-                if (ExpressionReader.Is(statement, statement.ValueAt(0)))
+                if (ExpressionReader.Is(statement, statement.ValueAt(0), system))
                 {
                     Literal worked;
                     if (!ExpressionReader.Read(statement, statement.ValueAt(0), system, trouble, out worked) || !ScriptQuotes.Ends(statement, 1, trouble))
@@ -641,8 +641,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (statement.ValueAt(0).Form == ValueForm.Identifier && statement.Word(0) == AbortWords.Saying)
             {
                 var message = statement.ValueAt(1);
-                var setting = message.Form == ValueForm.Text || ExpressionReader.Is(statement, message) ? null : SettingReader.Referenced(statement, message, system);
-                if (ExpressionReader.Is(statement, message))
+                var setting = message.Form == ValueForm.Text || ExpressionReader.Is(statement, message, system) ? null : SettingReader.Referenced(statement, message, system);
+                if (ExpressionReader.Is(statement, message, system))
                 {
                     Literal worked;
                     if (!ExpressionReader.Read(statement, message, system, trouble, out worked))
@@ -733,7 +733,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return null;
 
             var given = statement.ValueAt(2);
-            if (ExpressionReader.Is(statement, given))
+            if (ExpressionReader.Is(statement, given, system))
             {
                 Literal worked;
                 if (!ExpressionReader.Read(statement, given, system, trouble, out worked))

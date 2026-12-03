@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
 using Lumel;
@@ -53,6 +54,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 shown.Mark.Tip = CodexTip.For(shown.Mark.Tip, part.MarkAbout, true);
                 shown.Lead.Text = part.Lead;
                 shown.After.Text = part.After;
+                if (part.Pieces != null)
+                    shown.Say(part.Pieces);
             }
         }
 
@@ -101,6 +104,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 shape = shape * 2 + (string.IsNullOrEmpty(part.Lead) ? 0 : 1);
                 shape = shape * 2 + (string.IsNullOrEmpty(part.After) ? 0 : 1);
                 shape = shape * 2 + (string.IsNullOrEmpty(part.Mark) ? 0 : 1);
+                shape = shape * 2 + (part.Pieces == null ? 0 : 1);
             }
 
             return shape;
@@ -140,7 +144,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                     Children.Add(part.Mark);
                 }
 
-                Children.Add(part.Plate);
+                Children.Add(heading[i].Pieces == null ? (Element)part.Plate : part.Words);
 
                 if (!string.IsNullOrEmpty(heading[i].After))
                     Children.Add(part.After);
@@ -160,6 +164,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             public readonly Label Lead;
             public readonly NamePlate Plate;
             public readonly Label After;
+            public readonly SlotPieces Words;
+            readonly Label _sample;
             public readonly RelayCommand Renames;
 
             public Part(HeadingRow row, int index)
@@ -172,6 +178,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 After = new Label { Style = Styles.TitleLead };
 
                 Plate = new NamePlate(true) { Command = Renames };
+                Words = new SlotPieces(true);
+                _sample = new Label { Style = Styles.TitleName };
+            }
+
+            /// <summary>Says <paramref name="pieces" /> in place of the plate, in the words a title's name is shown in, each name on its pill.</summary>
+            public void Say(IList<Mention> pieces)
+            {
+                _sample.Restyle();
+                var room = _sample.Padding;
+                Words.Dress(_sample.Font, _sample.FontSize, _sample.Color, new Thickness(0f, room.Top, 0f, room.Bottom));
+                Words.Say(pieces);
             }
         }
     }

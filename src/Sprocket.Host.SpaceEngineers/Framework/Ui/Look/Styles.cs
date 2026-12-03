@@ -24,6 +24,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>How thick the dotted line under a term is.</summary>
         public const float TermLine = 2f;
 
+        /// <summary>The room after the words of a name that can be renamed in place, before its pencil.</summary>
+        public const float NameTrail = 8f;
+
         /// <summary>How many ticks a tip stays open while the pointer crosses from what it explains onto it.</summary>
         public const int TipGrace = 15;
 
@@ -61,13 +64,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink }
         };
 
-        /// <summary>A name or a sentence with names in it written as rich text, in the bright ink, each name a player gave in it after its mark and in bold.</summary>
+        /// <summary>A name or a sentence with names in it written as rich text, in the bright ink, each name a player gave in it on a pill with the mark of its kind inside.</summary>
         public static readonly IStyle<RichText> NameRemark = NameSpans.Dress(new RichTextStyle
         {
             Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Body, Color = Palette.Ink }
         });
 
-        /// <summary>A name a player gave as a part of a sentence shows it, in the words' own font, size and color, which the part sets.</summary>
+        /// <summary>A name a player gave among the other words of a part of a sentence, on its pill, in the words' own font, size and color, which the part sets.</summary>
         public static readonly IStyle<RichText> ChipName = NameSpans.Dress(new RichTextStyle());
 
         /// <summary>The name of something listed inside a group, a size under the group's own.</summary>
@@ -222,7 +225,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A name in a heading, spaced as its box is so the box takes its place without moving it; in italics where it is set apart.</summary>
         public static readonly IStyle<Label> TitleName = new LabelStyle(Title)
         {
-            Base = { Padding = new Thickness(0f, 4f, 8f, 4f) },
+            Base = { Padding = new Thickness(0f, 4f, NameTrail, 4f) },
             [LookStates.Emphasized] = { Font = TextSizes.Italic }
         };
 
@@ -263,7 +266,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A name in a row that can be renamed in place, spaced as its box is so the box takes its place without moving it; in italics where it is set apart.</summary>
         public static readonly IStyle<Label> PlateName = new LabelStyle(Name)
         {
-            Base = { Padding = new Thickness(8f, 4f) },
+            Base = { Padding = new Thickness(8f, 4f, NameTrail, 4f) },
             [LookStates.Emphasized] = { Font = TextSizes.Italic }
         };
 
@@ -282,18 +285,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [State.FocusVisible] = { Background = Palette.Panel }
         };
 
-        /// <summary>A name that opens a menu rather than being renamed at a press, drawn as the game's button around its words.</summary>
-        public static readonly IStyle<Stack> PlateButton = new StackStyle
+        /// <summary>
+        /// A name in a row that can be renamed in place, its words spaced as its box is so the box takes their place without
+        /// moving them; lit under the pointer where pressing it renames.
+        /// </summary>
+        public static readonly IStyle<Chip> PlateChip = new ChipStyle
         {
-            Base = { Background = Palette.Panel, Border = Palette.ControlEdge, Padding = new Thickness(8f, 4f) },
+            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, WordsPadding = new Thickness(8f, 4f, NameTrail, 4f), HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click },
+            PointerOver = { Background = Palette.Panel },
+            [State.FocusVisible] = { Background = Palette.Panel }
+        };
+
+        /// <summary>A name in a row that opens a menu rather than being renamed at a press, drawn as the game's button around its words.</summary>
+        public static readonly IStyle<Chip> PlateChipBoxed = new ChipStyle
+        {
+            Base =
+            {
+                Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, WordsPadding = new Thickness(8f, 4f),
+                Background = Palette.Panel, Border = Palette.ControlEdge, Padding = new Thickness(8f, 4f)
+            },
             PointerOver = { Background = Palette.PanelHot, Border = Palette.ControlEdgeHot },
             [State.FocusVisible] = { Background = Palette.PanelHot, Border = Palette.ControlEdgeHot }
         };
 
-        /// <summary>The pencil beside a name that can be renamed, whose color the view sets while the name is typed.</summary>
+        /// <summary>The pencil beside a name that can be renamed, whose size its name sets and whose color the view sets while the name is typed.</summary>
         public static readonly IStyle<Glyph> Pen = new GlyphStyle
         {
-            Base = { Font = Symbols.Font, FontSize = TextSizes.Small, Tint = Palette.Faint }
+            Base = { Font = Symbols.Font, Tint = Palette.Faint }
         };
 
         /// <summary>The arrow between two parts of a heading.</summary>
@@ -338,16 +356,46 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { FontSize = TextSizes.Tiny }
         };
 
-        /// <summary>A category's name on the installation panel: a section's name a size down, with room after it before the pencil that renames it.</summary>
-        public static readonly IStyle<Label> CategoryName = new LabelStyle(H2)
+        /// <summary>A category's name on the installation panel, renamed in place: a section's name a size down, with room after it before the pencil that renames it.</summary>
+        public static readonly IStyle<Chip> CategoryChip = new ChipStyle(PlateChip)
         {
-            Base = { Padding = new Thickness(0f, 0f, 8f, 0f) }
+            Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, NameTrail, 0f) }
+        };
+
+        /// <summary>A category's name on the installation panel where a press opens its panel: a section's name a size down, drawn as the game's button around its words.</summary>
+        public static readonly IStyle<Chip> CategoryChipBoxed = new ChipStyle(PlateChipBoxed)
+        {
+            Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, 8f, 0f) }
         };
 
         /// <summary>The box a category's name is typed in: the name's own face and size, its words where the name's stood, on a well.</summary>
         public static readonly IStyle<TextBox> CategoryBox = new TextBoxStyle(PlateBox)
         {
             Base = { FontSize = TextSizes.Tiny, Padding = new Thickness(0f, 4f, 8f, 4f) }
+        };
+
+        /// <summary>A chosen row's name, renamed in place: the face and size of the row's name, its words where the name's stood.</summary>
+        public static readonly IStyle<Chip> RowNameChip = new ChipStyle(PlateChip)
+        {
+            Base = { WordsPadding = new Thickness(0f, 4f, NameTrail, 4f) }
+        };
+
+        /// <summary>A chosen inner row's name, renamed in place: the face and size of an inner row's name, its words where the name's stood.</summary>
+        public static readonly IStyle<Chip> InnerRowNameChip = new ChipStyle(RowNameChip)
+        {
+            Base = { FontSize = TextSizes.Small }
+        };
+
+        /// <summary>The box a chosen row's name is typed in: the name's own face and size, its words where the name's stood, on a well.</summary>
+        public static readonly IStyle<TextBox> RowNameBox = new TextBoxStyle(PlateBox)
+        {
+            Base = { Padding = new Thickness(0f, 4f, 8f, 4f) }
+        };
+
+        /// <summary>The box a chosen inner row's name is typed in: an inner row name's own face and size, its words where the name's stood, on a well.</summary>
+        public static readonly IStyle<TextBox> InnerRowNameBox = new TextBoxStyle(RowNameBox)
+        {
+            Base = { FontSize = TextSizes.Small }
         };
 
         /// <summary>The quiet line under a name: what it is doing, and when it last did anything.</summary>
@@ -388,7 +436,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Color = Palette.Problem }
         };
 
-        /// <summary>A remark in small words under what it is about, each name a player gave in it after its mark and in bold, in the bright ink.</summary>
+        /// <summary>A remark in small words under what it is about, each name a player gave in it on a pill with the mark of its kind inside.</summary>
         public static readonly IStyle<RichText> Remark = NameSpans.Dress(new RichTextStyle(GameTheme.RichText)
         {
             Base =
@@ -401,7 +449,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             }
         });
 
-        /// <summary>A problem said as a remark under what it is about, in the problem's red, each name in it after its mark and in bold.</summary>
+        /// <summary>A problem said as a remark under what it is about, in the problem's red, each name a player gave in it on a pill with the mark of its kind inside.</summary>
         public static readonly IStyle<RichText> ProblemRemark = new RichTextStyle(Remark)
         {
             Base = { Color = Palette.Problem }
@@ -427,7 +475,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Broken] = { Color = Palette.Problem, Background = Palette.ProblemWash, Pattern = ProblemStripes, Padding = new Thickness(16f, 8f) }
         });
 
-        /// <summary>The quieter words beside a status, written as rich text, each name a player gave in them after its mark and in bold.</summary>
+        /// <summary>The quieter words beside a status, written as rich text, each name a player gave in them on a pill with the mark of its kind inside.</summary>
         public static readonly IStyle<RichText> AsideRemark = new RichTextStyle(StatusRemark)
         {
             Base = { Color = Palette.Faint }
@@ -469,7 +517,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Paused] = { Color = Palette.Dim }
         };
 
-        /// <summary>The words of a sentence around the names in it, written as rich text, each name a player gave after its mark and in bold; dim on a paused step.</summary>
+        /// <summary>The words of a sentence around the names in it, written as rich text, each name a player gave on a pill with the mark of its kind inside; dim on a paused step.</summary>
         public static readonly IStyle<RichText> PhraseRemark = NameSpans.Dress(new RichTextStyle
         {
             Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Body, Color = Palette.Muted },
@@ -485,7 +533,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         });
 
         /// <summary>A part of a sentence: the game's button in a name's size, its words in the warning color while nothing fills it, a quiet box where it cannot be pressed, and quieter on a paused step.</summary>
-        public static readonly IStyle<SlotChip> Slot = new SlotStyle
+        public static readonly IStyle<Chip> Slot = new ChipStyle
         {
             Base =
             {
@@ -748,14 +796,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
 
         /// <summary>A slot's name on the installation panel where pressing it opens the slot to be named and described: the game's button, in a name's size; a quiet box where it cannot be pressed.</summary>
         /// <remarks>Padded as a block chip beside it is, so the name stands level with the first block.</remarks>
-        public static readonly IStyle<Button> SlotName = new ButtonStyle(Button)
+        public static readonly IStyle<Chip> SlotName = new ChipStyle(Button)
         {
             Base = { FontSize = TextSizes.Body },
-            [LookStates.Still] = { Color = Palette.Ink, Background = Palette.Well, Border = Palette.None, Padding = new Thickness(16f, 8f) }
+            Still = { Color = Palette.Ink, Background = Palette.Well, Border = Palette.None, Padding = new Thickness(16f, 8f) }
         };
 
         /// <summary>A slot's name on an installation's own page, which is never pressed: the words alone, level with the blocks beside them.</summary>
-        public static readonly IStyle<Button> SlotNamePlain = new ButtonStyle
+        public static readonly IStyle<Chip> SlotNamePlain = new ChipStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, Padding = new Thickness(0f, 8f, 0f, 0f) }
         };
@@ -1002,7 +1050,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Small, Color = Palette.Muted }
         };
 
-        /// <summary>The words of a value, written as rich text, each name a player gave in them after its mark and in bold.</summary>
+        /// <summary>The words of a value, written as rich text, each name a player gave in them on a pill with the mark of its kind inside.</summary>
         public static readonly IStyle<RichText> ValueRemark = NameSpans.Dress(new RichTextStyle
         {
             Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, StrongColor = Palette.Ink, FontSize = TextSizes.Small, Color = Palette.Muted }
@@ -1081,7 +1129,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// The name of a block value, setting or state in an expression being built, pressed to pick another; lifted under the
         /// pointer, and dim on a place what is dragged cannot go.
         /// </summary>
-        public static readonly IStyle<Button> ExpressionName = new ButtonStyle
+        public static readonly IStyle<Chip> ExpressionName = new ChipStyle
         {
             Base =
             {
@@ -1090,13 +1138,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             },
             PointerOver = { Background = Palette.PanelHot },
             [State.FocusVisible] = { Background = Palette.PanelHot },
-            [LookStates.Off] = { Color = Palette.Dim }
-        };
-
-        /// <summary>The small word on a value in an expression being built saying what kind it is, where it cannot be pressed: muted enough to read on the chip, dim on a place what is dragged cannot go.</summary>
-        public static readonly IStyle<Label> ExpressionKindWord = new LabelStyle(Detail)
-        {
-            Base = { Color = Palette.Muted },
             [LookStates.Off] = { Color = Palette.Dim }
         };
 
@@ -1117,7 +1158,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>An expression standing where a value's field would be, framed as a setting standing there is, pressed to change it; lifted under the pointer.</summary>
-        public static readonly IStyle<Button> HeldExpression = new ButtonStyle
+        public static readonly IStyle<Chip> HeldExpression = new ChipStyle
         {
             Base =
             {
@@ -1293,22 +1334,32 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Base = { Font = MyFontEnum.White, StrongFont = MyFontEnum.White, FontSize = TextSizes.Tiny, Color = Palette.Muted, StrongColor = Palette.Ink }
         });
 
-        /// <summary>A box a list is narrowed by typing into, sunk and dim while the list cannot be used.</summary>
-        public static readonly IStyle<TextBox> Search = new TextBoxStyle(Value)
+        /// <summary>The words typed into a search box, standing on the box's plate with none of their own, dim while the box cannot be used.</summary>
+        public static readonly IStyle<TextBox> SearchField = new TextBoxStyle
         {
-            Disabled = { Color = Palette.Dim, HintColor = Palette.Dim, Background = Palette.Well }
+            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Small, Color = Palette.Ink, CaretColor = Palette.Ink, SelectionColor = Palette.Line, HintColor = Palette.Faint },
+            Disabled = { Color = Palette.Dim, HintColor = Palette.Dim }
         };
 
-        /// <summary>The box a long list is searched from: the words and a cross clearing them, as a selector's search has.</summary>
-        public static readonly IStyle<SearchBox> ListSearch = new SearchBoxStyle
+        /// <summary>
+        /// Sprocket's search box: a plate and edge as a typed value has, the words, and at its right a cross the height of a line
+        /// clearing them; the edge lit while it holds the keyboard, sunk while it cannot be used.
+        /// </summary>
+        public static readonly IStyle<SearchBox> Search = new SearchBoxStyle
         {
-            Base = { BoxStyle = Search, ClearStyle = Icon, ClearSymbol = Symbols.Close, ClearSize = 28f, Spacing = Gaps.Within }
+            Base =
+            {
+                Background = Palette.Page, Border = Palette.Line, Padding = new Thickness(12f, 8f), BoxStyle = SearchField, ClearStyle = Icon,
+                ClearSymbol = Symbols.Close, ClearSize = TextSizes.Small, ClearSpacing = Gaps.Parts
+            },
+            Focused = { Border = Palette.ControlEdgeHot },
+            Disabled = { Background = Palette.Well }
         };
 
         /// <summary>A drop-down too long to read through, searched from a box above its rows.</summary>
         public static readonly IStyle<DropDown> ListBoxSearched = new DropDownStyle(ListBox)
         {
-            Base = { SearchStyle = ListSearch }
+            Base = { SearchStyle = Search }
         };
 
         /// <summary>A line over a list saying what it is narrowed by, on a wash of its own.</summary>
@@ -1362,12 +1413,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Still] = { Background = Palette.None }
         };
 
+        /// <summary>A setting's name where it stands in place of a value, its mark in the link color the frame around it is drawn in.</summary>
+        public static readonly IStyle<MarkedName> SettingName = new MarkedNameStyle
+        {
+            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Small, Color = Palette.Ink, MarkTint = Palette.Link }
+        };
+
         /// <summary>The name of a thing to choose, at the size the game writes a block list in; muted where it is listed only to be read about, faint where it heads a group.</summary>
-        public static readonly IStyle<MemberName> PickName = new MemberNameStyle
+        public static readonly IStyle<MarkedName> PickName = new MarkedNameStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink },
             [LookStates.Off] = { Color = Palette.Muted },
             [LookStates.Heading] = { FontSize = TextSizes.Tiny, Color = Palette.Faint }
+        };
+
+        /// <summary>A name a player gave, standing as a menu's answer: its mark, then the name in the size of the menu's words.</summary>
+        public static readonly IStyle<MarkedName> MenuName = new MarkedNameStyle
+        {
+            Base = { Font = MyFontEnum.White, FontSize = TextSizes.Small, Color = Palette.Ink }
         };
 
         /// <summary>A block's picture beside its name in a column, on a well of its own.</summary>

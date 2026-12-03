@@ -608,6 +608,24 @@ public class ExpressionRunTests
         Assert.Equal(3.0, level.Real);
     }
 
+    /// <summary>A real state set from an integer state holds its value as a real, and is the same as that integer state.</summary>
+    [Fact]
+    public void ARealStateTakesAnIntegerStatesValueAsAReal()
+    {
+        var p = new Plant();
+        var system = p.Cycle.System;
+        system.States.Add(new State("count", "integer", Literal.Of(3L)));
+        system.States.Add(new State("level", "real", Literal.Of(0.5)));
+        p.Cycle.Steps.Add(new SetState { State = "level", From = "count" });
+        p.Start();
+
+        var level = p.Runner.States.Read(system, system.First, system.FindState("level")!);
+        Assert.Equal(ValueKind.Real, level.Kind);
+        Assert.Equal(3.0, level.Real);
+        Assert.True(p.Runner.States.Holds(system, system.First, new StateTest { State = "level", Relation = Relation.Is, Other = "count" }));
+        Assert.False(p.Runner.States.Holds(system, system.First, new StateTest { State = "level", Relation = Relation.IsNot, Other = "count" }));
+    }
+
     /// <summary>What a state of each built-in type holds is saved in the world's record and read back exactly by the next load.</summary>
     [Theory]
     [InlineData("integer")]

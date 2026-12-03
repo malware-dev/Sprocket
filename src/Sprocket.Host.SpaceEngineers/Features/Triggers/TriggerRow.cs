@@ -18,10 +18,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
     /// <summary>One trigger as the sentence it reads as: when it happens, then what it does, each part pressed to change it.</summary>
     public partial class TriggerRow : HStack, IReorderable, IDragged, IStandsIn
     {
-        readonly List<SlotChip> _starts = new List<SlotChip>();
+        readonly List<Chip> _starts = new List<Chip>();
         readonly List<Label> _joins = new List<Label>();
         readonly List<Label> _startJoins = new List<Label>();
-        readonly List<SlotChip> _does = new List<SlotChip>();
+        readonly List<Chip> _does = new List<Chip>();
         readonly List<SentenceSlot> _shown = new List<SentenceSlot>();
         readonly List<Mention> _pieces = new List<Mention>();
 
@@ -201,6 +201,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (part is ActionSlot)
                 return texts.Codex.PartWatchedAbout;
 
+            var taken = (part as SystemStateSlot)?.Holds;
+            if (taken != null)
+                return ArgumentsSlot.About(texts, taken.Value);
+
             if (part is SystemStateSlot)
                 return texts.Codex.TriggerStateAbout;
 
@@ -234,7 +238,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             return at >= 0 && at < _does.Count ? _does[at] : null;
         }
 
-        void Part(SlotChip chip, int at, SentenceSlot part, GridWorld world)
+        void Part(Chip chip, int at, SentenceSlot part, GridWorld world)
         {
             if (ReferenceEquals(_shown[at], part))
                 return;
@@ -250,13 +254,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             while (_starts.Count < Starts.Count)
             {
                 _startJoins.Add(new Label { Style = Styles.Phrase, IsVisible = false });
-                _starts.Add(new SlotChip());
+                _starts.Add(new Chip());
             }
 
             while (_does.Count < Does.Count)
             {
                 _joins.Add(new Label { Style = Styles.Phrase, IsVisible = false });
-                _does.Add(new SlotChip());
+                _does.Add(new Chip());
             }
 
             var sentence = _sentence.Children;

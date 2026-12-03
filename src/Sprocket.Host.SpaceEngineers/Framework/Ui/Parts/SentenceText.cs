@@ -621,6 +621,65 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return after.Length == 0 ? said : said.Length == 0 ? after : $"{said} {after}";
         }
 
+        /// <summary>
+        /// <paramref name="slot" /> said as <see cref="Given(ArgumentsSlot)" /> says it, in pieces: the value of each field
+        /// <paramref name="expressed" /> gives pieces for, by its index, said in those pieces, and every other value in words.
+        /// </summary>
+        public static List<Mention> Given(ArgumentsSlot slot, Func<int, IList<Mention>> expressed)
+        {
+            var said = new List<Mention>();
+            if (slot.IsEmpty)
+            {
+                said.Add(new Mention(Empty, null));
+                return said;
+            }
+
+            List<Mention> after = null;
+            for (var i = 0; i < slot.Filled.Count; i++)
+            {
+                if (i < slot.Fields.Count && !slot.Fields[i].IsSaid(slot.Filled[i]))
+                    continue;
+
+                if (string.IsNullOrEmpty(slot.Filled[i]) || i < slot.Fields.Count && slot.Fields[i].Quiet == slot.Filled[i])
+                    continue;
+
+                var pieces = expressed(i);
+                var word = pieces == null ? new List<Mention> { new Mention(Around(slot.Fields, i, slot.Filled[i]), null) } : Around(slot.Fields, i, pieces);
+                if (i < slot.Fields.Count && slot.Fields[i].IsPart)
+                {
+                    after = word;
+                    continue;
+                }
+
+                if (said.Count > 0)
+                    said.Add(new Mention(" ", null));
+
+                said.AddRange(word);
+            }
+
+            if (after != null)
+            {
+                if (said.Count > 0)
+                    said.Add(new Mention(" ", null));
+
+                said.AddRange(after);
+            }
+
+            return said;
+        }
+
+        // The pieces of one expressed value with the words its field puts before it.
+        static List<Mention> Around(IList<Field> fields, int at, IList<Mention> pieces)
+        {
+            var said = new List<Mention>();
+            var lead = at < fields.Count ? fields[at].Lead : null;
+            if (!string.IsNullOrEmpty(lead))
+                said.Add(new Mention(lead + " ", null));
+
+            said.AddRange(pieces);
+            return said;
+        }
+
         /// <summary><paramref name="words" />, cut short with an ellipsis where they run longer than a sentence quotes.</summary>
         public static string Short(string words)
         {
@@ -668,7 +727,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// </summary>
         static bool Marked(GridWorld world, SentenceSlot slot, List<Mention> into)
         {
-            var pieces = (slot as ArgumentsSlot)?.Pieces;
+            var pieces = slot.Pieces;
             if (pieces != null)
             {
                 into.AddRange(pieces);

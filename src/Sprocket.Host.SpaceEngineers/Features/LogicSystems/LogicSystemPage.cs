@@ -260,7 +260,22 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         /// <inheritdoc />
         public override Element CalloutAnchor(CalloutPlace place)
         {
-            return place == CalloutPlace.SlotAdd && _slotPanel != null ? _slotPanel.AddSlot : null;
+            // A tab not chosen keeps its page in the window, so its plus is offered only while its tab is.
+            switch (place)
+            {
+                case CalloutPlace.SlotAdd:
+                    return Chosen(_panelTab) ? _slotPanel?.AddSlot : null;
+                case CalloutPlace.StateAdd:
+                    return Chosen(_stateTab) ? _statePanel?.AddState : null;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Whether <paramref name="tab" /> is the tab chosen.</summary>
+        bool Chosen(Tab tab)
+        {
+            return _tabs.SelectedIndex >= 0 && _tabs.SelectedIndex < _tabs.Tabs.Count && _tabs.Tabs[_tabs.SelectedIndex] == tab;
         }
 
         /// <summary>Keeps the rows by trigger and by sequence, and fills the view.</summary>
@@ -369,7 +384,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             Flag(_sequencesTab, _sequencesMark, sequenced, texts);
             _standing = Worse(triggered, sequenced);
 
-            if (_tabs.SelectedIndex >= 0 && _tabs.SelectedIndex < _tabs.Tabs.Count && _tabs.Tabs[_tabs.SelectedIndex] == _stateTab)
+            if (Chosen(_stateTab))
                 _stateWork.Live();
 
             _triggersWork.Hang();

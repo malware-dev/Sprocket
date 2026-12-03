@@ -373,7 +373,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
             Editor.Ask(Editor.Texts.PickSaveQuestion);
             Editor.AnswerPrimary(Editor.Texts.PickSaveThem, true);
-            Editor.Answer(Editor.Texts.PickDiscardThem, () => Editor.Pop());
+            Editor.Answer(Editor.Texts.PickDiscardThem, () => Editor.Left(this));
 
             return false;
         }
@@ -592,6 +592,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             answer.SlotName = _slotHeading?.NewName ?? "";
             foreach (var slot in PickedSlots)
                 answer.Slots.Add(slot);
+
+            if (Slotted != null)
+                Editor.MakeWithNext(this, Slotted);
 
             _done(answer);
         }

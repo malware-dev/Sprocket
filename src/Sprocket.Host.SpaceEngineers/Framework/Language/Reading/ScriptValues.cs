@@ -32,5 +32,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// is one wherever it stands and a quoted name is never a flag.
         /// </summary>
         public bool Earlier { get; set; }
+
+        /// <summary>Whether the script was written for a format where a state named alone is its value wherever a value goes (<see cref="Format.Upgrades.LoneStates" />).</summary>
+        public bool StatesAlone { get; set; } = true;
     }
 }

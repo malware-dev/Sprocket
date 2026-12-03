@@ -468,10 +468,6 @@
     <value>Select something in every column first.</value>
     <comment>Tooltip on the Done button in the editor's heading bar in the picker, and on the page choosing how often a timer trigger fires, while it cannot be pressed yet.</comment>
   </data>
-  <data name="Sprocket.Pick.ClearTyped" xml:space="preserve">
-    <value>Clear what is typed</value>
-    <comment>Tooltip on the cross at the end of a search box in the picker, which empties the box.</comment>
-  </data>
   <data name="Sprocket.Pick.EveryKind" xml:space="preserve">
     <value>Show every kind again</value>
     <comment>Tooltip on the cross beside the kind of block that the picker's column of blocks is narrowed to; pressing it shows every kind again.</comment>
@@ -563,10 +559,6 @@
   <data name="Sprocket.Pick.TypeNameAbout" xml:space="preserve">
     <value>Every [slot](Term.Slot class=term), [state type](Term.Type class=term) and [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) in a [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) needs its own name.</value>
     <comment>Said where the pointer rests on the name of a new state type in the picker that sets, tests or watches a state.</comment>
-  </data>
-  <data name="Sprocket.Pick.StateValueOfAbout" xml:space="preserve">
-    <value>Use whatever value another [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) has when this runs.</value>
-    <comment>Said where the pointer rests on the other states whose value can be taken, in the picker that sets, tests or watches a state.</comment>
   </data>
   <data name="Sprocket.Pick.SlotMatched" xml:space="preserve">
     <value>This uses [slots](Term.Slot class=term) the [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) has already. Rename them on its `Installation panel` tab.</value>
@@ -4209,7 +4201,7 @@
     <comment>Tip of an empty place in the expression being built.</comment>
   </data>
   <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
-    <value>Worked out by this expression. Press to change it. The mark beside it gives a fixed value or a setting instead.</value>
+    <value>Worked out by this expression. Press to change it. The mark beside it selects another source for the value.</value>
     <comment>Tip of an expression standing in the place of a value's field, after it was built with Sprocket.Value.Expression.</comment>
   </data>
   <data name="Sprocket.Expression.ChangeAbout" xml:space="preserve">

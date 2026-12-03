@@ -232,8 +232,8 @@ public class ActionTests
 
         var rows = screen.Editor.StepRows();
         // The first marked name is the member; the slot after it carries its own mark.
-        var opens = rows[0].Within().OfType<MemberName>().First();
-        var switches = rows[2].Within().OfType<MemberName>().First();
+        var opens = rows[0].Within().OfType<MarkedName>().First();
+        var switches = rows[2].Within().OfType<MarkedName>().First();
 
         Assert.Equal(Symbols.Lasting, opens.Mark);
         Assert.Equal(Symbols.Action, switches.Mark);

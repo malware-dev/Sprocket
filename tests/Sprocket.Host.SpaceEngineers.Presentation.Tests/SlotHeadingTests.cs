@@ -176,7 +176,7 @@ public class SlotHeadingTests
         Assert.True(editor.Screen.Heading[0].Emphasized);
         Assert.Equal(inner, editor.Screen.Heading[0].Text);
         var held = Assert.Single(Target.Within(editor.Pick().Stages[0]).OfType<SlotHeldRow>());
-        Assert.Contains(Target.Within(held).OfType<SlotChip>(), chip => chip.Text == Inner);
+        Assert.Contains(Target.Within(held).OfType<Chip>(), chip => chip.Text == Inner);
 
         editor.PressChoice("close");
         editor.PressPrimary();

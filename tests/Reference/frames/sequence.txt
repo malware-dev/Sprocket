@@ -64,31 +64,28 @@ on screen     Sequence 1
 057  Sprite     Lumel_Fill            {X:428 Y:154 W:1 H:40}  #3F474FFF
 058  Text       at {X:344 Y:162.5141} scale 0.401  #A2C3CDFF  "A"
 059  Text       at {X:371.6875 Y:159.2255} scale 0.833  #DCF5FDFF  "open"
-060  Sprite     Lumel_Fill            {X:437 Y:154 W:209 H:40}  #29363EFF
-061  Sprite     Lumel_Fill            {X:437 Y:154 W:209 H:1}  #3F474FFF
-062  Sprite     Lumel_Fill            {X:437 Y:193 W:209 H:1}  #3F474FFF
+060  Sprite     Lumel_Fill            {X:437 Y:154 W:151 H:40}  #29363EFF
+061  Sprite     Lumel_Fill            {X:437 Y:154 W:151 H:1}  #3F474FFF
+062  Sprite     Lumel_Fill            {X:437 Y:193 W:151 H:1}  #3F474FFF
 063  Sprite     Lumel_Fill            {X:437 Y:154 W:1 H:40}  #3F474FFF
-064  Sprite     Lumel_Fill            {X:645 Y:154 W:1 H:40}  #3F474FFF
-065  Sprite     Lumel_Disc            {X:453 Y:160 W:14 H:28}  #00000078
-066  Sprite     Lumel_Disc            {X:616 Y:160 W:14 H:28}  #00000078
-067  Sprite     Lumel_Fill            {X:467 Y:160 W:149 H:28}  #00000078
-068  Text       at {X:460.5142 Y:163.6339} scale 0.361  #DCF5FDFF  "B"
-069  Text       at {X:482.2329 Y:159.2255} scale 0.833  #DCF5FDFF  "block slot 1"
-070  Text       at {X:1538.156 Y:162.5141} scale 0.401  #A2C3CDFF  "2"
-071  Text       at {X:1582.094 Y:166.9932} scale 0.241  #A2C3CDFF  "e"
-072  Text       at {X:1618.156 Y:162.5141} scale 0.401  #A2C3CDFF  "d"
-073  Sprite     Lumel_Fill            {X:264 Y:218 W:3 H:3}  #85A1A9FF
-074  Sprite     Lumel_Fill            {X:264 Y:224 W:3 H:3}  #85A1A9FF
-075  Sprite     Lumel_Fill            {X:264 Y:230 W:3 H:3}  #85A1A9FF
-076  Sprite     Lumel_Fill            {X:270 Y:218 W:3 H:3}  #85A1A9FF
-077  Sprite     Lumel_Fill            {X:270 Y:224 W:3 H:3}  #85A1A9FF
-078  Sprite     Lumel_Fill            {X:270 Y:230 W:3 H:3}  #85A1A9FF
-079  Text       at {X:284 Y:213.6399} scale 0.694  #85A1A9FF  "2"
-080  Text       at {X:328 Y:214.5141} scale 0.401  #A2C3CDFF  "k"
-081  Sprite     Lumel_Dots            {X:356 Y:234 W:175 H:2}  #4FC3F7FF
-082  Text       at {X:355.6875 Y:211.2255} scale 0.833  #4FC3F7FF  "wait for pending tasks"
-083  Text       at {X:1538.156 Y:214.5141} scale 0.401  #A2C3CDFF  "2"
-084  Text       at {X:1582.094 Y:218.9932} scale 0.241  #A2C3CDFF  "e"
-085  Text       at {X:1618.156 Y:214.5141} scale 0.401  #A2C3CDFF  "d"
-086  Text       at {X:272 Y:259.2255} scale 0.833  #A2C3CDFF  "+ step"
-087  ClearClip  
+064  Sprite     Lumel_Fill            {X:586 Y:154 W:1 H:40}  #3F474FFF
+065  Text       at {X:452.5142 Y:162.5141} scale 0.401  #A2C3CDFF  "B"
+066  Text       at {X:480.2017 Y:159.2255} scale 0.833  #DCF5FDFF  "block slot 1"
+067  Text       at {X:1538.156 Y:162.5141} scale 0.401  #A2C3CDFF  "2"
+068  Text       at {X:1582.094 Y:166.9932} scale 0.241  #A2C3CDFF  "e"
+069  Text       at {X:1618.156 Y:162.5141} scale 0.401  #A2C3CDFF  "d"
+070  Sprite     Lumel_Fill            {X:264 Y:218 W:3 H:3}  #85A1A9FF
+071  Sprite     Lumel_Fill            {X:264 Y:224 W:3 H:3}  #85A1A9FF
+072  Sprite     Lumel_Fill            {X:264 Y:230 W:3 H:3}  #85A1A9FF
+073  Sprite     Lumel_Fill            {X:270 Y:218 W:3 H:3}  #85A1A9FF
+074  Sprite     Lumel_Fill            {X:270 Y:224 W:3 H:3}  #85A1A9FF
+075  Sprite     Lumel_Fill            {X:270 Y:230 W:3 H:3}  #85A1A9FF
+076  Text       at {X:284 Y:213.6399} scale 0.694  #85A1A9FF  "2"
+077  Text       at {X:328 Y:214.5141} scale 0.401  #A2C3CDFF  "k"
+078  Sprite     Lumel_Dots            {X:356 Y:234 W:175 H:2}  #4FC3F7FF
+079  Text       at {X:355.6875 Y:211.2255} scale 0.833  #4FC3F7FF  "wait for pending tasks"
+080  Text       at {X:1538.156 Y:214.5141} scale 0.401  #A2C3CDFF  "2"
+081  Text       at {X:1582.094 Y:218.9932} scale 0.241  #A2C3CDFF  "e"
+082  Text       at {X:1618.156 Y:214.5141} scale 0.401  #A2C3CDFF  "d"
+083  Text       at {X:272 Y:259.2255} scale 0.833  #A2C3CDFF  "+ step"
+084  ClearClip  

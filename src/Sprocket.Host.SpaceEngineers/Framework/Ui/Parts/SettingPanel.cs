@@ -173,14 +173,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>
-        /// What the default opens on: <paramref name="start" /> where what the setting holds is decided and it gives a value of
+        /// What the default opens on: <paramref name="start" />, a length in its seconds, where what the setting holds is decided and it gives a value of
         /// that kind, and otherwise the value a setting of its kind starts at, so a slider opens on a value it can stand at.
         /// </summary>
         Literal Opening(Literal start)
         {
             var shaped = SettingEditor.Find(_editorName);
             var numeric = start.Kind == ValueKind.Real || start.Kind == ValueKind.Integer;
-            return _free || shaped != null && !numeric ? Initial(_system, _typeMade, _type, shaped) : start;
+            return _free || shaped != null && !numeric ? Initial(_system, _typeMade, _type, shaped) : Shown(_type, start);
         }
 
         /// <summary>The name, what the setting holds and the default, as fields.</summary>
@@ -290,14 +290,41 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>Whether another slot or setting of the logic system has <paramref name="said" /> for its name, in any case.</summary>
         bool Clashes(string said)
         {
-            var other = _system.FindPartInAnyCase(NameRules.Clean(said));
+            var clean = NameRules.Clean(said);
+            var other = _system.FindPartInAnyCase(clean) ?? MadeInAnyCase(clean);
             return other != null && other != _part;
         }
 
         bool Taken(string name)
         {
             return _system.HasTypeInAnyCase(name) || _system.HasStateInAnyCase(name) || _system.FindPartInAnyCase(name) != null
-                   || StateReader.IsBuiltInInAnyCase(name);
+                   || MadeInAnyCase(name) != null || StateReader.IsBuiltInInAnyCase(name);
+        }
+
+        // The setting made on the page shown and not given to the logic system yet that is called name, in any case, or null.
+        Part MadeInAnyCase(string name)
+        {
+            if (_editor == null)
+                return null;
+
+            foreach (var made in _editor.Current.SettingsMade)
+            {
+                if (string.Equals(made.Id, name, StringComparison.OrdinalIgnoreCase))
+                    return made;
+            }
+
+            return null;
+        }
+
+        // A name for a new setting, called, or with the first number after it free, that no slot or setting of the logic system
+        // has and no setting made on the page shown has either.
+        string Free(string called)
+        {
+            var name = _system.Free(called);
+            for (var n = 2; MadeInAnyCase(name) != null; n++)
+                name = _system.Free($"{called} {n}");
+
+            return name;
         }
 
         /// <summary>Makes the setting, or changes the one opened, from what the panel says.</summary>
@@ -314,7 +341,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 return;
             }
 
-            var part = new Part(_system.Free(name.Length > 0 ? name : _editor.Texts.SettingNumbered))
+            var part = new Part(Free(name.Length > 0 ? name : _editor.Texts.SettingNumbered))
             {
                 Setting = _type,
                 Editor = _editorName,
@@ -376,7 +403,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             box.Entry = type == "integer" ? FieldInput.Integer : type == "real" || type == "duration" ? FieldInput.Real : FieldInput.Text;
             if (type == "duration")
+            {
                 box.Unit = Template.Fill(texts.WaitPickSeconds, "count", "");
+                box.Holds = type;
+            }
 
             if (shaped != null)
                 box = shaped.Shaped(box);
@@ -406,7 +436,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>A value given in its field, <paramref name="given" />, as a value of <paramref name="type" />: a length from its seconds.</summary>
         public static Literal Held(string type, Literal given)
         {
-            return type == "duration" ? Literal.Of(Duration.OfSeconds(given.Number)) : given;
+            return type == "duration" && given.Kind != ValueKind.Duration ? Literal.Of(Duration.OfSeconds(given.Number)) : given;
         }
     }
 }

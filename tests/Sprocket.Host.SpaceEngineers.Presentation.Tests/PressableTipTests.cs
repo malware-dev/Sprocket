@@ -5,6 +5,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Lumel;
 using Lumel.Controls;
+using Lumel.Images;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -72,15 +73,17 @@ public class PressableTipTests
     /// <summary>
     /// Whether <paramref name="element" /> is of a kind whose words say all a press does, so it needs no tip: a plus with words
     /// says what it adds, the window's primary button finishes what is on the screen, a selector row's check box picks the row
-    /// named beside it, and a field's choice words are the choice.
+    /// named beside it, a field's choice words are the choice, and the cross in a search box empties what was typed, as every
+    /// search's cross does.
     /// </summary>
-    /// <remarks>A mark with no words is never one of these: nothing on it says what it does.</remarks>
+    /// <remarks>Apart from a search box's cross, a mark with no words is never one of these: nothing on it says what it does.</remarks>
     static bool SaysItAll(Element element)
     {
         return element is PlusMenu plus && !string.IsNullOrEmpty(plus.Text)
             || element is Button primary && primary.Style == Styles.Primary
             || element is CheckBox && element.Parent is PickRow
-            || element is Button && Within<WordsField>(element);
+            || element is Button && Within<WordsField>(element)
+            || element is Glyph && element.Parent is SearchBox;
     }
 
     static bool Within<T>(Element element)

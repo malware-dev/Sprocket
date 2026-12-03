@@ -25,6 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>What it is called on screen, in the language the editor speaks, or null where that is <see cref="Name" />.</summary>
         public Func<Texts, string> Worded;
 
+        /// <summary>What the value is the value of, said under the title of the page an expression for it is built on, or null where that is the field's label.</summary>
+        public string Of;
+
+        /// <summary>The locator of the mark of the kind of thing <see cref="Of" /> names where a player named it, such as a state, or null.</summary>
+        public string OfMark;
+
         /// <summary>What it is called on screen in <paramref name="texts" />' language.</summary>
         public string Title(Texts texts)
         {
@@ -122,6 +128,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>What may be typed into the box.</summary>
         public FieldInput Entry;
 
+        /// <summary>
+        /// The type a setting or an expression standing in for the value holds, as the language names it, where what may be typed
+        /// does not say it: <c>duration</c> for a length typed in seconds; null otherwise.
+        /// </summary>
+        public string Holds;
+
         /// <summary>How many characters text may run to, typed in a box or written over several lines, or zero for no limit: what the block or the game itself holds.</summary>
         public int Longest;
 
@@ -144,6 +156,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         public bool IsOnOff =>
             Edits == FieldEditor.Chosen && Words != null && Words.Count == 2
             && Words.Contains(Literal.Of(true).Said) && Words.Contains(Literal.Of(false).Said);
+
+        /// <summary>
+        /// Whether what it holds is on or off and nothing else: a choice between on and off, or between two words of its own that
+        /// mean them, such as "wait" and "move on".
+        /// </summary>
+        public bool HoldsOnOff =>
+            IsOnOff || Edits == FieldEditor.Chosen && Means != null && Means.Count == 2
+            && Means.Contains(Literal.Of(true).Said) && Means.Contains(Literal.Of(false).Said);
 
         /// <summary>One field standing over several values, filled in by a control of its own.</summary>
         public static Field Holding(string name, FieldEditor edits, int spans)

@@ -153,7 +153,7 @@ public class WaitTests
         sim.Tick();
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
-        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
         var pause = answers[1].Within[0].Text;
         Assert.StartsWith("Pause", pause);
 
@@ -173,7 +173,7 @@ public class WaitTests
     static Simulation Pausing(string step, out AutomationSystem system, out Sequence sequence)
     {
         var sim = Simulation.Fresh();
-        var program = "sprocket 3 alpha 5\n\n"
+        var program = "sprocket 3 alpha 6\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Pause\n{\n"
             + "    optional slot Pause expects duration = 2s\n"
             + "    optional slot Glow expects real = 1.5\n\n"

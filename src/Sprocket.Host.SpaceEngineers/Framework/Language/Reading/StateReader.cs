@@ -554,7 +554,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 {
                     var named = system.FindState(stateName);
                     if (named != null)
-                        return Other(statement, named, type, about, trouble, out other);
+                        return Other(statement, named, type, about, trouble, out other, suits);
 
                     trouble.Say(statement, $"no state called '{stateName}'.");
                     return false;
@@ -581,7 +581,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
                 var named = system.FindState(name);
                 if (named != null)
-                    return Other(statement, named, type, about, trouble, out other);
+                    return Other(statement, named, type, about, trouble, out other, suits);
 
                 var part = system.FindPart(name);
                 if (part != null && part.IsSetting)
@@ -604,13 +604,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return false;
         }
 
-        /// <summary>The state <paramref name="named" /> into <paramref name="other" />, where it holds <paramref name="type" />; or false and trouble where it holds another type than <paramref name="about" />.</summary>
-        static bool Other(Statement statement, State named, string type, string about, ScriptTrouble trouble, out string other)
+        /// <summary>
+        /// The state <paramref name="named" /> into <paramref name="other" />, where it holds <paramref name="type" /> or a type
+        /// <paramref name="suits" /> takes; or false and trouble where it holds another type than <paramref name="about" />.
+        /// </summary>
+        static bool Other(Statement statement, State named, string type, string about, ScriptTrouble trouble, out string other,
+            Func<string, bool> suits = null)
         {
             other = "";
-            if ((named.IsFlag ? SettingReader.Flag : named.Type) != type)
+            var held = named.IsFlag ? SettingReader.Flag : named.Type;
+            if (held != type && (suits == null || !suits(held)))
             {
-                trouble.Say(statement, $"state '{named.Name}' is of another type than {about}.");
+                trouble.Say(statement, held == SettingReader.Real && type == SettingReader.Integer
+                    ? $"state '{named.Name}' holds a real and {about} an integer, which cannot hold a fraction; use an expression such as floor({named.Name}), ceil({named.Name}) or round({named.Name}, 0) to say how to round it."
+                    : $"state '{named.Name}' is of another type than {about}.");
                 return false;
             }
 

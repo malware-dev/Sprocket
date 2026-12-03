@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System.Collections.Generic;
@@ -48,6 +49,7 @@ namespace Sprocket.Host.SpaceEngineers
         readonly Glyph _run;
         readonly Glyph _delete;
         readonly Label _subtitle;
+        readonly SlotPieces _subtitleNames;
         readonly Banner _banner = new Banner { Base = { Padding = new Thickness(0f, 0f, Sizes.Bar, 0f) } };
         readonly Grid _page;
         readonly ScrollView _scroll;
@@ -88,7 +90,7 @@ namespace Sprocket.Host.SpaceEngineers
         readonly RelayCommand _ends;
 
         // The plate whose name is being typed, a heading's or a row's, and what giving it does.
-        NamePlate _plate;
+        IRenamedInPlace _plate;
         Naming _renamed;
         HeadingPart _namedArrival;
 
@@ -150,7 +152,8 @@ namespace Sprocket.Host.SpaceEngineers
                             new Glyph { Symbol = Symbols.Close, Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f), Command = new RelayCommand(Back) }.As(out _close)
                         }
                     },
-                    new Label { Style = Styles.Detail }.As(out _subtitle)
+                    new Label { Style = Styles.Detail }.As(out _subtitle),
+                    new SlotPieces(true) { IsVisible = false }.As(out _subtitleNames)
                 }
             }.As(out _head));
             root.Children.Add(new Separator());
@@ -305,7 +308,7 @@ namespace Sprocket.Host.SpaceEngineers
 
             Ask(screen);
 
-            if (_plate != null && _title.IndexOf(_plate) >= 0 && !screen.CanRename)
+            if (_plate != null && _title.IndexOf(_plate as NamePlate) >= 0 && !screen.CanRename)
                 EndRename();
 
             if (_editor.Current != _shownPage)
@@ -522,7 +525,7 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Keeps presses to the plate while the name being typed on it cannot be given as it stands.</summary>
         void Confine()
         {
-            Input.Confined = Blocked.Length > 0 ? _plate : null;
+            Input.Confined = Blocked.Length > 0 ? _plate as Element : null;
         }
 
         /// <summary>Opens the question the screen raised, or puts away the one it no longer asks.</summary>
@@ -588,7 +591,9 @@ namespace Sprocket.Host.SpaceEngineers
             _shownPage = _editor.Current;
 
             // Set once for the life of the page: changing it later would move the page under whoever is reading it.
-            _subtitle.IsVisible = !string.IsNullOrEmpty(screen.Subtitle);
+            var subtitled = !string.IsNullOrEmpty(screen.Subtitle);
+            _subtitle.IsVisible = subtitled && screen.SubtitlePieces == null;
+            _subtitleNames.IsVisible = subtitled && screen.SubtitlePieces != null;
             _seen = -1;
 
             var drawn = _shownPage.View;
@@ -606,6 +611,14 @@ namespace Sprocket.Host.SpaceEngineers
             _scroll.ScrollToVerticalOffset(_shownPage.Scrolled);
         }
 
+        /// <summary>Says <paramref name="pieces" /> under the title, in the words the subtitle is shown in, each name on its pill.</summary>
+        void Subtitled(IList<Mention> pieces)
+        {
+            _subtitle.Restyle();
+            _subtitleNames.Dress(_subtitle.Font, _subtitle.FontSize, _subtitle.Color, null);
+            _subtitleNames.Say(pieces);
+        }
+
         /// <summary>Puts every text in <paramref name="element" /> in the look its terms have while tips are off where <paramref name="plain" />, and takes it out otherwise.</summary>
         static void Plain(Element element, bool plain)
         {
@@ -619,10 +632,12 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Writes what the screen says onto the chrome: the heading, the words and states beside it, what each control does, and the way on.</summary>
         void Dress(EditorScreen screen)
         {
-            _title.Update(screen.Heading, _plate == null ? -1 : _title.IndexOf(_plate));
+            _title.Update(screen.Heading, _plate == null ? -1 : _title.IndexOf(_plate as NamePlate));
             NameArrival(screen);
 
             _subtitle.Text = screen.Subtitle;
+            if (screen.SubtitlePieces != null)
+                Subtitled(screen.SubtitlePieces);
 
             if (_plate != null)
             {
@@ -786,7 +801,7 @@ namespace Sprocket.Host.SpaceEngineers
 
         /// <summary>Begins giving the name <paramref name="naming" /> holds in <paramref name="plate" />, in place, where it can be changed.</summary>
         /// <remarks>Enter gives the name, Escape puts the box away, and the keyboard leaving gives it too; a name that cannot be given keeps the keyboard and every press outside the plate away.</remarks>
-        public void Rename(NamePlate plate, Naming naming)
+        public void Rename(IRenamedInPlace plate, Naming naming)
         {
             if (!naming.CanRename)
                 return;

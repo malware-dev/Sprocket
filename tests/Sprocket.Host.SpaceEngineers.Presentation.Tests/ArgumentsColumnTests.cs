@@ -24,7 +24,7 @@ public class ArgumentsColumnTests
     const string Done = "1394 72";
 
     // The values part of the step's line, after the slot it names.
-    const string Values = "536 192";
+    const string Values = "478 192";
 
     // The slot the step makes, after the button trigger's, which the picker's heading names.
     const string Slot = "block slot 2";

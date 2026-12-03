@@ -23,6 +23,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>What choosing it does, or null where the editor refuses it.</summary>
         public ICommand Command { get; private set; }
 
+        /// <summary>The mark of the kind of thing it names, one of the symbols, where it is a name a player gave; null for words.</summary>
+        public string Mark { get; set; }
+
         /// <summary>The tip on an action at the foot of the screen, or empty for none.</summary>
         public string About { get; set; } = "";
 

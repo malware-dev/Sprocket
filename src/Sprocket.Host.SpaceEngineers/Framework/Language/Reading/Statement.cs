@@ -71,6 +71,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>Whether it was read from a script written for a format earlier than <see cref="Keywords.ContextualDraft" />, where a quoted name is never a flag.</summary>
         public bool Earlier => _reading.Earlier;
 
+        /// <summary>Whether it was read from a script written for a format where a state named alone is its value wherever a value goes.</summary>
+        public bool StatesAlone => _reading.StatesAlone;
+
         /// <summary>Whether it was written with a block, empty or not.</summary>
         public bool HasBlock => _body != null;
 

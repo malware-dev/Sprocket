@@ -23,11 +23,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>
         /// A panel opening on <paramref name="start" />, or on the setting <paramref name="setting" /> of <paramref name="system" /> where
         /// it is not empty, cautioning about cost where it is a <paramref name="rate" />, hung from what <paramref name="chip" /> finds,
-        /// and <paramref name="answered" /> with the length and the setting it closes on and whether it was put away; where <paramref name="expression" /> is given, the link mark offers an expression, which it is carried out for.
+        /// and <paramref name="answered" /> with the length and the setting it closes on and whether it was put away; where <paramref name="expression" /> is given, the link mark offers an expression, which it is carried out for,
+        /// and where <paramref name="stated" /> is given, the value of each state of <paramref name="system" /> holding a length, which it is given the name of.
         /// </summary>
-        /// <remarks>A setting may give the length where <paramref name="system" /> is a blueprint.</remarks>
+        /// <remarks>A setting may give the length only where <paramref name="system" /> is a blueprint; a state or an expression may in any.</remarks>
         public LengthQuestion(SprocketEditor editor, AutomationSystem system, Duration start, string setting, bool rate, Func<Element> chip,
-            Action<Duration?, string, bool> answered, Action expression = null)
+            Action<Duration?, string, bool> answered, Action expression = null, Action<string> stated = null)
             : base(editor)
         {
             _answered = answered;
@@ -37,13 +38,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (held != null && held.HasDefault && held.Default.Kind == ValueKind.Duration)
                 start = held.Default.Length;
 
-            _panel = new DurationPanel(editor.Texts, editor.Input, start) { Cautions = rate, Sourced = system != null && system.IsBlueprint };
+            _panel = new DurationPanel(editor.Texts, editor.Input, start) { Cautions = rate, Sourced = system != null };
             if (!string.IsNullOrEmpty(setting) && _panel.Sourced)
-                _panel.Choose(setting, SettingSources.Default(system, setting));
+                _panel.Choose(setting, SettingSources.Default(editor, system, setting));
 
             _panel.Sourcing += mark => SettingSources.Offer(editor, system, type => type == "duration", _panel.Setting, _panel.Choose,
                 () => Making = SettingSources.New(editor, system, "duration", Literal.Of(_panel.Length ?? Duration.OfSeconds(1)), () => mark,
-                    made => _panel.Choose(made, SettingSources.Default(system, made)), () => Making = null), expression);
+                    made => _panel.Choose(made, SettingSources.Default(editor, system, made)), () => Making = null), expression, false,
+                stated == null ? null : SettingSources.Holding(system, "duration"), "", stated,
+                stated == null ? null : (Action)(() => Making = SettingSources.NewState(editor, system, "duration", Literal.Of(_panel.Length ?? Duration.OfSeconds(1)),
+                    () => mark, stated, () => Making = null)));
             _panel.Submitted += Accept;
             _panel.Cancelled += () => Finish(true);
             _panel.Switched += editor.Prefer;

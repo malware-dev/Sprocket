@@ -34,6 +34,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public string Joined { get; set; } = "";
 
         /// <summary>
+        /// The pieces it is said in where it holds an expression, each state and setting in it under its mark; null where it is
+        /// said in its own words.
+        /// </summary>
+        public virtual IList<Mention> Pieces => null;
+
+        /// <summary>Whether it says the values that are <paramref name="role" /> to the step or trigger holding it.</summary>
+        public virtual bool Says(ArgumentRole role) => false;
+
+        /// <summary>
         /// What each value it asks for wants, one per value, or null where it asks for none.
         /// </summary>
         public virtual IList<Field> Fields => null;

@@ -133,6 +133,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 other = Read(system, instance, compared);
             }
 
+            // A real state is compared with an integer, from a setting or another state, as the real it would hold (spec 9.3).
+            if (tested.Kind == ValueKind.Real && other.Kind == ValueKind.Integer)
+                other = Literal.Of((double)other.Integer);
+
             if (test.Relation != Relation.Is && test.Relation != Relation.IsNot)
                 return Relations.Holds(tested, test.Relation, other);
 

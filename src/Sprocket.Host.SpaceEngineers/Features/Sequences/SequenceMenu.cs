@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Sequences
@@ -33,7 +34,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                     continue;
 
                 var number = other.Number;
-                editor.Answer(SequenceText.Called(texts, other), delegate
+                editor.AnswerName(SequenceText.Called(texts, other), Symbols.Sequence, delegate
                 {
                     if (number != current)
                         chosen(number);

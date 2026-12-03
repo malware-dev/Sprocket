@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
     {
         RichText _heading;
         Label _empty;
-        TextBox _search;
+        SearchBox _search;
         VStack _list;
         Button _new;
 
@@ -35,7 +35,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
                                 {
                                     new RichText { Style = Styles.H1Term }.As(out _heading),
                                     new VStack { Placement = Flex.Grow },
-                                    new TextBox { Style = Styles.Search, Focusable = true, Placement = FixedSize.Width(SearchWide) }.As(out _search)
+                                    new SearchBox { Style = Styles.Search, Placement = FixedSize.Width(SearchWide) }.As(out _search)
                                 }
                             },
                             new Label { Style = Styles.Empty, TextWrapping = TextWrapping.Wrap }.As(out _empty),

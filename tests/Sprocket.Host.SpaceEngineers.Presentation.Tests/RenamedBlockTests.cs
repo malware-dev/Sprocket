@@ -66,5 +66,5 @@ public class RenamedBlockTests
     /// <summary>What the parts of the sentences on the screen say, and their tooltips, which list the blocks filling their slots.</summary>
     static string Said(Screen screen) =>
         string.Join(" ", screen.Legible) + " "
-        + string.Join(" ", screen.Editor.Current.View!.Within().OfType<SlotChip>().Select(chip => chip.Tip?.Text ?? ""));
+        + string.Join(" ", screen.Editor.Current.View!.Within().OfType<Chip>().Select(chip => chip.Tip?.Text ?? ""));
 }

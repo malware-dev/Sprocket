@@ -616,7 +616,7 @@ public class ScreenChoiceTests
         Assert.Null(screen.Editor.Facets());
         Assert.False(screen.Editor.HasChoice("power"), "a member of the blocks was offered for a slot of screens");
         var held = Assert.Single(Target.Within(screen.Editor.Pick().Stages[0]).OfType<SlotHeldRow>());
-        var says = Target.Within(held).OfType<SlotChip>().Select(chip => chip.Text).ToList();
+        var says = Target.Within(held).OfType<Chip>().Select(chip => chip.Text).ToList();
         Assert.Contains("Status Board", says);
         Assert.Contains("Back", says);
         screen.Editor.PressChoice("show text");

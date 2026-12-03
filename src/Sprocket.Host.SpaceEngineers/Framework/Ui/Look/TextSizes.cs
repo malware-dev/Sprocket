@@ -41,6 +41,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A symbol standing beside a line of text.</summary>
         public const float Symbol = 36.48f;
 
+        /// <summary>The pencil's size beside a name, as a fraction of the name's: a title's pencil is the small size beside it.</summary>
+        public const float PenToName = Small / Title;
+
+        /// <summary>The room between a name's words and its pencil, as a fraction of the name's size: half the size, as beside a title.</summary>
+        public const float PenGapToName = 0.5f;
+
         /// <summary>The pencil beside a name that can be changed, a step above an ordinary symbol.</summary>
         public const float Pen = 40.96f;
 

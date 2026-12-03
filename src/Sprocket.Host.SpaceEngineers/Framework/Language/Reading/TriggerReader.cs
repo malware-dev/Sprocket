@@ -280,7 +280,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             interval = default(Duration);
             setting = "";
             worked = null;
-            if (ExpressionReader.Is(statement, statement.ValueAt(at)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(at), system))
             {
                 Literal value;
                 if (!ExpressionReader.Read(statement, statement.ValueAt(at), system, trouble, out value))
@@ -390,7 +390,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         static Trigger Every(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
             Literal worked;
-            if (ExpressionReader.Is(statement, statement.ValueAt(0)))
+            if (ExpressionReader.Is(statement, statement.ValueAt(0), system))
                 return ExpressionReader.Read(statement, statement.ValueAt(0), system, trouble, out worked) ? new EveryTrigger(0) { IntervalExpression = worked.Tree } : null;
 
             var setting = SettingReader.Referenced(statement, statement.ValueAt(0), system);

@@ -19,6 +19,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
+using Sprocket.Host.SpaceEngineers.Features.States.Edits;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
@@ -151,10 +152,10 @@ namespace Sprocket.Host.SpaceEngineers
         public WindowLayer Windows { get; set; }
 
         /// <summary>How the screen showing the editor gives a name in place, or null while nothing shows it.</summary>
-        public Action<NamePlate, Naming> Renamer { get; set; }
+        public Action<IRenamedInPlace, Naming> Renamer { get; set; }
 
         /// <summary>Begins giving the name <paramref name="naming" /> holds in <paramref name="plate" />, in place, on the screen showing the editor.</summary>
-        public void Rename(NamePlate plate, Naming naming)
+        public void Rename(IRenamedInPlace plate, Naming naming)
         {
             Renamer?.Invoke(plate, naming);
         }
@@ -320,6 +321,7 @@ namespace Sprocket.Host.SpaceEngineers
                 Current.RefreshHeading(_screen.Heading);
 
             _screen.Subtitle = Current.Subtitle;
+            _screen.SubtitlePieces = Current.SubtitlePieces;
             _screen.SwitchIsOn = Current.SwitchIsOn;
             _screen.SwitchAbout = Current.SwitchAbout;
             _screen.Running = Current.IsRunning;
@@ -372,12 +374,79 @@ namespace Sprocket.Host.SpaceEngineers
             _screen.Ask(question, arguments, false);
         }
 
-        /// <summary>Gives <paramref name="system" /> the setting <paramref name="setting" />, as one change.</summary>
+        /// <summary>
+        /// Gives <paramref name="system" /> the setting <paramref name="setting" />, as one change; made on a page with no history
+        /// of its own, a selector, it is held by that page and given with the change its Done makes, as a state made there is.
+        /// </summary>
         public void MakeSetting(AutomationSystem system, Part setting)
         {
+            if (!Current.HasHistory)
+            {
+                Current.SettingsMade.Add(setting);
+                return;
+            }
+
             var reslot = new Reslot(system, null);
             reslot.Make(setting, new List<string>());
             Do(system, new ChangeSlots(ChangeKind.AddSlot, reslot));
+        }
+
+        /// <summary>
+        /// Gives <paramref name="system" /> the state <paramref name="state" />, as one change; made on a page with no history of its
+        /// own, a selector, it is held by that page and given with the change its Done makes, as a setting made there is.
+        /// </summary>
+        public void MakeState(AutomationSystem system, State state)
+        {
+            if (!Current.HasHistory)
+            {
+                Current.StatesMade.Add(state);
+                return;
+            }
+
+            Do(system, new AddState(state, system.States.Count));
+        }
+
+        /// <summary>The setting of <paramref name="system" /> called <paramref name="name" />, or one made for it on the page shown and not given yet; null where there is neither.</summary>
+        public Part SettingNamed(AutomationSystem system, string name)
+        {
+            var part = system?.FindPart(name);
+            if (part != null)
+                return part;
+
+            foreach (var made in Current.SettingsMade)
+            {
+                if (made.Id == name)
+                    return made;
+            }
+
+            return null;
+        }
+
+        /// <summary>Hands the settings made on <paramref name="page" /> to the change made next to <paramref name="system" />, which gives them to it.</summary>
+        public void MakeWithNext(EditorPage page, AutomationSystem system)
+        {
+            foreach (var setting in page.SettingsMade)
+                _picks.Make(system, null, setting);
+
+            page.SettingsMade.Clear();
+            foreach (var state in page.StatesMade)
+                _statesMade.Add(new KeyValuePair<AutomationSystem, State>(system, state));
+
+            page.StatesMade.Clear();
+        }
+
+        // The states made on a selector, each with its logic system, that the next change to that system gives it.
+        readonly List<KeyValuePair<AutomationSystem, State>> _statesMade = new List<KeyValuePair<AutomationSystem, State>>();
+
+        /// <summary><paramref name="edit" />, after giving <paramref name="system" /> the states made for it on a selector, as one change.</summary>
+        SystemEdit Stated(AutomationSystem system, SystemEdit edit)
+        {
+            var made = _statesMade.FindAll(pair => pair.Key == system);
+            for (var i = made.Count - 1; i >= 0; i--)
+                edit = new WithMade(new AddState(made[i].Value, system.States.Count + i), edit);
+
+            _statesMade.RemoveAll(pair => pair.Key == system);
+            return edit;
         }
 
         /// <summary>Puts the question <paramref name="question" /> under the control somebody just pressed, to be answered before anything else.</summary>
@@ -403,6 +472,26 @@ namespace Sprocket.Host.SpaceEngineers
         public void Answer(string text, Action chosen)
         {
             Answer(text, chosen, false);
+        }
+
+        /// <summary>
+        /// Adds the answer <paramref name="name" />, a name a player gave to a thing whose mark is <paramref name="mark" />, to the
+        /// standing question, carrying out <paramref name="chosen" />; the one Enter takes where <paramref name="byDefault" />.
+        /// </summary>
+        public void AnswerName(string name, string mark, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.Answer(new ChoiceEntry(name, false, command) { Mark = mark }, byDefault);
+        }
+
+        /// <summary>
+        /// Adds the answer <paramref name="name" />, a name a player gave to a thing whose mark is <paramref name="mark" />, to the
+        /// menu <paramref name="opening" /> opens, carrying out <paramref name="chosen" />; the one Enter takes where <paramref name="byDefault" />.
+        /// </summary>
+        public void AnswerName(ChoiceEntry opening, string name, string mark, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.AnswerWithin(opening, new ChoiceEntry(name, false, command) { Mark = mark }, byDefault);
         }
 
         /// <summary>Adds an answer to the standing question that finishes the page on top, as its primary button does.</summary>
@@ -716,14 +805,14 @@ namespace Sprocket.Host.SpaceEngineers
         public void Do(Sequence sequence, SequenceEdit edit)
         {
             var system = sequence.System;
-            Record(system, new OnSequence(sequence, _picks.Slotted(system, edit)));
+            Record(system, Stated(system, new OnSequence(sequence, _picks.Slotted(system, edit))));
         }
 
         /// <summary>Makes a change to a system and remembers how to take it back.</summary>
         /// <remarks>Every change to a trigger goes through here.</remarks>
         public void Do(AutomationSystem system, SystemEdit edit)
         {
-            Record(system, _picks.Slotted(system, edit));
+            Record(system, _picks.Slotted(system, Stated(system, edit)));
         }
 
         /// <summary>Makes <paramref name="edit" /> to <paramref name="system" /> as the next step of its history.</summary>
@@ -1118,6 +1207,7 @@ namespace Sprocket.Host.SpaceEngineers
             page.Refresh();
 
             _screen.Subtitle = page.Subtitle;
+            _screen.SubtitlePieces = page.SubtitlePieces;
             _screen.SwitchIsOn = page.SwitchIsOn;
             _screen.Standing = page.Standing;
             Walking();

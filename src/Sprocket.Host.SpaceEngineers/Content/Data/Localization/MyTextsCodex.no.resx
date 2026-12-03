@@ -352,9 +352,6 @@
   <data name="Sprocket.Pick.DoneFirst" xml:space="preserve">
     <value>Velg noe i hver kolonne først.</value>
   </data>
-  <data name="Sprocket.Pick.ClearTyped" xml:space="preserve">
-    <value>Tøm det som er skrevet</value>
-  </data>
   <data name="Sprocket.Pick.EveryKind" xml:space="preserve">
     <value>Vis alle sorter igjen</value>
   </data>
@@ -420,9 +417,6 @@
   </data>
   <data name="Sprocket.Pick.TypeNameAbout" xml:space="preserve">
     <value>Hver [plass](Term.Slot class=term), [tilstandstype](Term.Type class=term) og [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) må ha sitt eget navn.</value>
-  </data>
-  <data name="Sprocket.Pick.StateValueOfAbout" xml:space="preserve">
-    <value>Bruk den verdien en annen [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) har når dette kjører.</value>
   </data>
   <data name="Sprocket.Pick.SlotMatched" xml:space="preserve">
     <value>Dette bruker [plasser](Term.Slot class=term) [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) har fra før. Gi dem nye navn på fanen `Installasjonspanel`.</value>
@@ -3942,7 +3936,7 @@
     <value>Tom: slipp en verdi eller en utregning her.</value>
   </data>
   <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
-    <value>Regnes ut av denne formelen. Trykk for å endre den. Merket ved siden av gir en fast verdi eller en innstilling i stedet.</value>
+    <value>Regnes ut av denne formelen. Trykk for å endre den. Merket ved siden av velger en annen kilde for verdien.</value>
   </data>
   <data name="Sprocket.Expression.ChangeAbout" xml:space="preserve">
     <value>Trykk for å velge en annen i stedet.</value>

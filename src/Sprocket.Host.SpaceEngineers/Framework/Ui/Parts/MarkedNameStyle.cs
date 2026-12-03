@@ -2,16 +2,16 @@ using Lumel.Styling;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
-    /// <summary>How a member's name looks: the face, size and color of its words.</summary>
-    public class MemberNameStyle : Style<MemberName, MemberNameLook>
+    /// <summary>How a name shown under its mark looks: the face, size and color of its words, and the tint of its mark.</summary>
+    public class MarkedNameStyle : Style<MarkedName, MarkedNameLook>
     {
         /// <summary>A style with nothing set, which applies as the neutral values.</summary>
-        public MemberNameStyle()
+        public MarkedNameStyle()
         {
         }
 
         /// <summary>A style that is everything <paramref name="basedOn" /> is, with whatever this sets laid over it.</summary>
-        public MemberNameStyle(IStyle<MemberName> basedOn) : base(basedOn)
+        public MarkedNameStyle(IStyle<MarkedName> basedOn) : base(basedOn)
         {
         }
     }

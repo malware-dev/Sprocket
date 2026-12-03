@@ -42,7 +42,7 @@ public class LanguageCostTests
     // sequence for run and stop to name.
     static string Program(string line, string steps)
     {
-        var text = "sprocket 3 alpha 5\n\n";
+        var text = "sprocket 3 alpha 6\n\n";
         for (var i = 1; i <= Doors; i++)
             text += "let door" + i + " = block 'Door/LargeBlockDoor' [ " + (1000 + i) + " ]\n";
 
@@ -99,7 +99,7 @@ public class LanguageCostTests
         var ship = new Rigged();
         ship.Rig.TextPanel(2001, "Panel A");
         ship.Rig.TextPanel(2002, "Panel B");
-        const string text = "sprocket 3 alpha 5\n\n"
+        const string text = "sprocket 3 alpha 6\n\n"
             + "let panelA = block 'TextPanel/LargeTextPanel' [ 2001 ]\n"
             + "let panelB = block 'TextPanel/LargeTextPanel' [ 2002 ]\n\n"
             + "system blueprint \"5b7d9f1a-3c4e-4a6b-8d0f-2a4c6e8b0d25\" as Works.Sign\n{\n"

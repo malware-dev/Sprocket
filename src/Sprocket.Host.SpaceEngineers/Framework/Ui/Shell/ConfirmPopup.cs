@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
@@ -48,7 +49,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
                 if (answer.Within.Count == 0)
                 {
-                    menu.Items.Add(new MenuItem { Style = Styles.MenuItem, Text = answer.Text, Command = answer.Command, IsChosen = answer == taken });
+                    var item = new MenuItem { Style = Styles.MenuItem, Command = answer.Command, IsChosen = answer == taken };
+                    if (answer.Mark == null)
+                        item.Text = answer.Text;
+                    else
+                        item.Content = new MarkedName { Style = Styles.MenuName, Name = answer.Text, Mark = answer.Mark };
+
+                    menu.Items.Add(item);
                     continue;
                 }
 
