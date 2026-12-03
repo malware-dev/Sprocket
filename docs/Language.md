@@ -450,7 +450,7 @@ sequence 2 as 'Shallow Drill' exclusive Drilling {
 | :--- | :--- |
 | `call <member>[(<args>)] on [ <names> ]` | Invokes an action on all blocks identified by `<names>`. |
 | `set <member> on [ <names> ] to <value>` | Assigns a writable host block property. Where an id names both an action and a value, `set` always means the value. |
-| `set <state> to <value>` | Updates a system state within the current instance. Value must be of the state's type (§9.3), or another state of that type. |
+| `set <state> to <value>` | Updates a system state within the current instance. Value must be of the state's type (§9.3), or another state holding that type or, where it holds a real, an integer. |
 | `run <sequence>` | Starts a sequence of the same system asynchronously. If it is already running, or another sequence with the same `exclusive` id is, does nothing. Self-recursion or cyclical invocation chains produce an error. |
 | `stop <sequence>` | Halts a sequence of the same system if running. A sequence can stop itself, terminating execution immediately. |
 | `abort [saying <text>] [as <level>]` | Ends the sequence it is in, at once. `saying` gives the reason the sequence shows, as written. `as` says how it shows: `note`, the default; `warning`; or `problem`, which also switches off the installation it ran on, with the reason. |
