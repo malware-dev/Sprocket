@@ -167,7 +167,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public override string PrimaryText => Editor.Texts.ChromeDone;
 
         /// <inheritdoc />
-        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Held.IsExpression || Setting.Length != 0);
+        public override bool CanPrimary => Chosen != null && Why.Length == 0 && (Word.Length != 0 || Held.IsExpression || Setting.Length != 0)
+            && (_aim == null || _aim.Chosen);
 
         /// <inheritdoc />
         public override string PrimaryAbout => "";

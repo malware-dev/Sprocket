@@ -53,7 +53,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         public override string PrimaryText => Editor.Texts.ChromeDone;
 
         /// <inheritdoc />
-        public override bool CanPrimary => _rate == null || _rate.Length.HasValue || _rate.Setting.Length != 0 || _rate.Held.IsExpression;
+        public override bool CanPrimary => (_rate == null || _rate.Length.HasValue || _rate.Setting.Length != 0 || _rate.Held.IsExpression) && _aim.Chosen;
 
         /// <inheritdoc />
         public override string PrimaryAbout => "";
