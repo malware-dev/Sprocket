@@ -92,6 +92,8 @@ profile restyles every file.
 - Before adding a way to report, store, show or choose something, find the one the repository already has and add a
   case to it. A new thing looks and behaves like its nearest sibling: its control, mark, wording and what a press
   opens. A behavior added to one screen goes to the screens of the same kind in the same change.
+- A change to how one case of something works reaches every case of it. Before it is done, every other case in the
+  repository is found and given the same change, or listed for the maintainer with why it differs.
 - Anything a program names that does not exist is an error the player sees where it can be mended, never ignored.
 - Change only the behavior that was asked for. Where a change shows two behaviors that disagree, keep both and raise it.
 - A failing test is a finding: fix its cause. A test is never weakened, shortened or deleted to pass, and a gap in the

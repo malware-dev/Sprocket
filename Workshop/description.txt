@@ -25,6 +25,9 @@ Admins get an [b]Admin[/b] button at the top of Sprocket's home screen. To see i
 
 That's where you keep Sprocket in check on your world or server: how hard it may work and what players may share. If Sprocket is costing your server too much, that's the place to look. It's also where you switch on logging, if we're trying to track down a problem. Keep logging [i]off[/i] during normal play though, at least on servers, so it doesn't put pressure on performance. Settings can be made for this world or as defaults for every world.
 
+[h2]For modders[/h2]
+Got a mod with blocks in it? Or do you wish to augment other blocks, modded or otherwise? Sprocket has a mod API, so players can automate them just like the game's own. Here's the guide: https://malforge.github.io/spaceengineers/sprocket/
+
 [h2]Why I made it[/h2]
 I want more players to have a go at complex automation, programmer or not. Timer chains get fragile fast, and the programmable block wants you to write [i]code[/i]. That's a pretty steep wall if all you want is an airlock that cycles itself. Honestly? I'd love for Keen to take a look at this, and maybe take Space Engineers somewhere similar.
 
