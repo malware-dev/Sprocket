@@ -98,7 +98,7 @@ public class SystemSwitchTests
         sim.Editor.SwitchOn();
         sim.Tick();
 
-        var chips = sim.Editor.Triggers()[0].Within().OfType<SlotChip>().ToList();
+        var chips = sim.Editor.Triggers()[0].Within().OfType<Chip>().ToList();
         Assert.NotEmpty(chips);
         Assert.All(chips, chip => Assert.EndsWith("must be turned off in order to make changes safely.", chip.Tip?.Text?.TrimEnd()));
 
@@ -107,7 +107,7 @@ public class SystemSwitchTests
         sim.Editor.PressChoice("Switch them off");
         sim.Tick();
 
-        Assert.All(sim.Editor.Triggers()[0].Within().OfType<SlotChip>(), chip => Assert.DoesNotContain("The system must be turned off in order to make changes safely.", chip.Tip?.Text ?? ""));
+        Assert.All(sim.Editor.Triggers()[0].Within().OfType<Chip>(), chip => Assert.DoesNotContain("The system must be turned off in order to make changes safely.", chip.Tip?.Text ?? ""));
     }
 
     /// <summary>Switched on, every button and part of a sentence that cannot be pressed, on each of the logic system's tabs, says why.</summary>
@@ -132,7 +132,7 @@ public class SystemSwitchTests
             sim.Editor.PressTab(tab);
             sim.Tick();
             var silent = sim.Editor.Current!.View.Within()
-                .Where(element => (element is Lumel.Controls.Button || element is SlotChip) && element.Command == null && Shown(element) && element.Tip == null)
+                .Where(element => (element is Lumel.Controls.Button || element is Chip) && element.Command == null && Shown(element) && element.Tip == null)
                 .ToList();
             Assert.True(silent.Count == 0, $"{tab}: {silent.Count} locked without saying why");
         }

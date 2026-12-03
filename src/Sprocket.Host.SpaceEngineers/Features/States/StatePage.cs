@@ -185,7 +185,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public FieldSet Head => _newState.Head;
 
         /// <summary>The choices of the type being made for a new state, one chip each by name, once one is.</summary>
-        public KeyedChildren<string, SlotChip> Choices => _newState.Choices;
+        public KeyedChildren<string, Chip> Choices => _newState.Choices;
 
         /// <summary>The button that adds a choice to the type being made.</summary>
         public Button AddChoice => _newState.AddChoice;

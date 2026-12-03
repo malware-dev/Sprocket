@@ -33,7 +33,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         readonly Glyph _light;
         readonly Label _summary;
         readonly HStack _title;
-        SlotChip _plate;
+        Chip _plate;
         readonly RichText _status;
         readonly Glyph _run;
         readonly Label _lastRun;
@@ -159,7 +159,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// What pressing the name does while the row is chosen, made for the name it is shown on, which renames what the
         /// row stands for; null where that cannot be renamed here.
         /// </summary>
-        public Func<SlotChip, ICommand> Renames { get; set; }
+        public Func<Chip, ICommand> Renames { get; set; }
 
         /// <summary>What the name is, said on it where the row can be renamed.</summary>
         public string RenameText { get; set; }
@@ -330,7 +330,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             if (_plate == null)
             {
-                _plate = new SlotChip { CanRename = true };
+                _plate = new Chip { CanRename = true };
                 _title.Children.Insert(0, _plate);
             }
 

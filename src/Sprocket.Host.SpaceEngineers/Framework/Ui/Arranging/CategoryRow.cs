@@ -64,7 +64,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
         }
 
         /// <summary>The name, which is given in place.</summary>
-        public SlotChip Plate => _name;
+        public Chip Plate => _name;
 
         /// <summary>What pressing the bin does, which is removing the category, or null where it cannot be.</summary>
         public ICommand Removes

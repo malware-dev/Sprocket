@@ -289,7 +289,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// A name in a row that can be renamed in place, its words spaced as its box is so the box takes their place without
         /// moving them; lit under the pointer where pressing it renames.
         /// </summary>
-        public static readonly IStyle<SlotChip> PlateChip = new SlotStyle
+        public static readonly IStyle<Chip> PlateChip = new ChipStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, WordsPadding = new Thickness(8f, 4f, NameTrail, 4f), HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click },
             PointerOver = { Background = Palette.Panel },
@@ -297,7 +297,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>A name in a row that opens a menu rather than being renamed at a press, drawn as the game's button around its words.</summary>
-        public static readonly IStyle<SlotChip> PlateChipBoxed = new SlotStyle
+        public static readonly IStyle<Chip> PlateChipBoxed = new ChipStyle
         {
             Base =
             {
@@ -357,13 +357,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>A category's name on the installation panel, renamed in place: a section's name a size down, with room after it before the pencil that renames it.</summary>
-        public static readonly IStyle<SlotChip> CategoryChip = new SlotStyle(PlateChip)
+        public static readonly IStyle<Chip> CategoryChip = new ChipStyle(PlateChip)
         {
             Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, NameTrail, 0f) }
         };
 
         /// <summary>A category's name on the installation panel where a press opens its panel: a section's name a size down, drawn as the game's button around its words.</summary>
-        public static readonly IStyle<SlotChip> CategoryChipBoxed = new SlotStyle(PlateChipBoxed)
+        public static readonly IStyle<Chip> CategoryChipBoxed = new ChipStyle(PlateChipBoxed)
         {
             Base = { FontSize = TextSizes.Tiny, Color = Palette.Faint, WordsPadding = new Thickness(0f, 0f, 8f, 0f) }
         };
@@ -375,13 +375,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>A chosen row's name, renamed in place: the face and size of the row's name, its words where the name's stood.</summary>
-        public static readonly IStyle<SlotChip> RowNameChip = new SlotStyle(PlateChip)
+        public static readonly IStyle<Chip> RowNameChip = new ChipStyle(PlateChip)
         {
             Base = { WordsPadding = new Thickness(0f, 4f, NameTrail, 4f) }
         };
 
         /// <summary>A chosen inner row's name, renamed in place: the face and size of an inner row's name, its words where the name's stood.</summary>
-        public static readonly IStyle<SlotChip> InnerRowNameChip = new SlotStyle(RowNameChip)
+        public static readonly IStyle<Chip> InnerRowNameChip = new ChipStyle(RowNameChip)
         {
             Base = { FontSize = TextSizes.Small }
         };
@@ -533,7 +533,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         });
 
         /// <summary>A part of a sentence: the game's button in a name's size, its words in the warning color while nothing fills it, a quiet box where it cannot be pressed, and quieter on a paused step.</summary>
-        public static readonly IStyle<SlotChip> Slot = new SlotStyle
+        public static readonly IStyle<Chip> Slot = new ChipStyle
         {
             Base =
             {
@@ -796,14 +796,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
 
         /// <summary>A slot's name on the installation panel where pressing it opens the slot to be named and described: the game's button, in a name's size; a quiet box where it cannot be pressed.</summary>
         /// <remarks>Padded as a block chip beside it is, so the name stands level with the first block.</remarks>
-        public static readonly IStyle<SlotChip> SlotName = new SlotStyle(Button)
+        public static readonly IStyle<Chip> SlotName = new ChipStyle(Button)
         {
             Base = { FontSize = TextSizes.Body },
             Still = { Color = Palette.Ink, Background = Palette.Well, Border = Palette.None, Padding = new Thickness(16f, 8f) }
         };
 
         /// <summary>A slot's name on an installation's own page, which is never pressed: the words alone, level with the blocks beside them.</summary>
-        public static readonly IStyle<SlotChip> SlotNamePlain = new SlotStyle
+        public static readonly IStyle<Chip> SlotNamePlain = new ChipStyle
         {
             Base = { Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, Padding = new Thickness(0f, 8f, 0f, 0f) }
         };
@@ -1129,7 +1129,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// The name of a block value, setting or state in an expression being built, pressed to pick another; lifted under the
         /// pointer, and dim on a place what is dragged cannot go.
         /// </summary>
-        public static readonly IStyle<SlotChip> ExpressionName = new SlotStyle
+        public static readonly IStyle<Chip> ExpressionName = new ChipStyle
         {
             Base =
             {
@@ -1158,7 +1158,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         };
 
         /// <summary>An expression standing where a value's field would be, framed as a setting standing there is, pressed to change it; lifted under the pointer.</summary>
-        public static readonly IStyle<SlotChip> HeldExpression = new SlotStyle
+        public static readonly IStyle<Chip> HeldExpression = new ChipStyle
         {
             Base =
             {

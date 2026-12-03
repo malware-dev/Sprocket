@@ -333,7 +333,7 @@ public class ConditionBuilderTests
         screen.Run(2);
         var chip = (Lumel.Layout.HStack)panel.ShownFor(panel.Draft.Root)!;
         var any = chip.Children.OfType<Lumel.Controls.Button>().Single(button => button.Text == texts.ExpressionKindAny);
-        Assert.Contains(chip.Children.OfType<SlotChip>(), name => name.Text.EndsWith(" open"));
+        Assert.Contains(chip.Children.OfType<Chip>(), name => name.Text.EndsWith(" open"));
 
         any.Command!.Execute();
         screen.Run(2);

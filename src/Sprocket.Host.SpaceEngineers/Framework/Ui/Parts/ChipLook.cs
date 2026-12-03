@@ -4,7 +4,7 @@ using Lumel.Styling;
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
     /// <summary>What a part of a sentence looks like in one state, on top of what any button's words do: the room around its plain words.</summary>
-    public class SlotChipLook : TextLook
+    public class ChipLook : TextLook
     {
         Thickness? _wordsPadding;
 
@@ -23,7 +23,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public override void Merge(ElementLook over)
         {
             base.Merge(over);
-            var look = over as SlotChipLook;
+            var look = over as ChipLook;
             if (look == null)
                 return;
 

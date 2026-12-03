@@ -66,7 +66,7 @@ public class ConditionWordsTests
     /// <summary>The first chip of <paramref name="row" /> that says names in pieces, which is its condition.</summary>
     static SlotPieces Condition(Element row)
     {
-        return row.Within().OfType<SlotChip>().First(chip => chip.IsVisible && chip.Pieces.Children.OfType<MarkedName>().Any()).Pieces;
+        return row.Within().OfType<Chip>().First(chip => chip.IsVisible && chip.Pieces.Children.OfType<MarkedName>().Any()).Pieces;
     }
 
     /// <summary>Asserts <paramref name="pieces" /> read <paramref name="reads" />, naming <paramref name="states" /> in order, each a state on its pill.</summary>

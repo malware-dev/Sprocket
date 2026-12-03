@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
     partial class TypeRow
     {
         DragHandle _grip;
-        SlotChip _name;
+        Chip _name;
         Label _lead;
         Flow _choices;
         Button _add;
@@ -30,7 +30,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 Base = { Spacing = Gaps.Parts, LineSpacing = Gaps.Parts },
                 Children =
                 {
-                    new SlotChip { Style = Styles.PlateChip }.As(out _name),
+                    new Chip { Style = Styles.PlateChip }.As(out _name),
                     new Label { Style = Styles.Aside }.As(out _lead),
                     new Flow { Base = { Spacing = Gaps.Parts, LineSpacing = Gaps.Parts } }.As(out _choices),
                     new Button { Style = Styles.Start }.As(out _add)

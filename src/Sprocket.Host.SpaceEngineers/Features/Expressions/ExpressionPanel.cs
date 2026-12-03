@@ -299,7 +299,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 var combining = Combining(value, shown, kind);
                 if (combining != null)
                     shown.Children.Add(combining);
-                var named = new SlotChip
+                var named = new Chip
                 {
                     Style = Styles.ExpressionName,
                     Trims = true,
@@ -408,7 +408,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             if (others.Count == 0)
                 return Word(words);
 
-            var sign = new SlotChip
+            var sign = new Chip
             {
                 Style = Styles.ExpressionName,
                 Trims = true,

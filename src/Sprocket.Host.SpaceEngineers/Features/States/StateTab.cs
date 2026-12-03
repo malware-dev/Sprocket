@@ -218,7 +218,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>Offers renaming the choice <paramref name="choice" /> of <paramref name="type" />, and removing it where nothing holds it there.</summary>
-        void Choice(DeclaredType type, string choice, SlotChip chip)
+        void Choice(DeclaredType type, string choice, Chip chip)
         {
             var texts = _editor.Texts;
             var removes = new RemoveChoice(_system, type, choice).Changes;

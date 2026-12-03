@@ -688,7 +688,7 @@ public class StateEditingTests
 
         var type = Assert.Single(Target.Within(view).OfType<TypeRow>());
         Assert.Equal("side", type.Name.Text);
-        Assert.Equal(new[] { "inside", "outside" }, Target.Within(type).OfType<SlotChip>().Skip(1).Select(chip => chip.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside" }, Target.Within(type).OfType<Chip>().Skip(1).Select(chip => chip.Text).ToArray());
 
         var states = Target.Within(view).OfType<StateRow>().ToList();
         Assert.Equal(new[] { "where", "there", "cycling" }, states.Select(row => row.Name.Text).ToArray());

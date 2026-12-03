@@ -45,7 +45,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly SpinBox _spin;
         readonly HStack _spacer;
         readonly SettingChip _chip;
-        readonly SlotChip _held;
+        readonly Chip _held;
         readonly Glyph _mark;
 
         string _setting = "";
@@ -75,7 +75,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _box.Tip = CodexTip.For(null, texts.Codex.SequenceWaitTypedAbout, true);
             number.Children.Add(_spin);
             number.Children.Add(new SettingChip { Placement = Flex.Grow, IsVisible = false }.As(out _chip));
-            number.Children.Add(new SlotChip
+            number.Children.Add(new Chip
             {
                 Style = Styles.HeldExpression,
                 Trims = true,
@@ -200,7 +200,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public event Action Expressing;
 
         /// <summary>The expression giving the length, shown in its place while it does.</summary>
-        public SlotChip HeldChip => _held;
+        public Chip HeldChip => _held;
 
         /// <summary>Raised when the unit is chosen, with whether it is seconds.</summary>
         public event Action<bool> Switched;

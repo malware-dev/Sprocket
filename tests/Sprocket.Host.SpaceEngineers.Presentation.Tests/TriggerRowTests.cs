@@ -58,12 +58,12 @@ public class TriggerRowTests
     {
         var sim = Built();
         var row = sim.Editor.Triggers()[0];
-        var first = row.Within().OfType<SlotChip>().First();
+        var first = row.Within().OfType<Chip>().First();
 
         row.Starts.RemoveAt(1);
         row.Show(sim.World, sim.Texts);
 
-        Assert.Same(first, row.Within().OfType<SlotChip>().First());
+        Assert.Same(first, row.Within().OfType<Chip>().First());
         Assert.Equal(new[] { "When", "signal slot 1", "then run", "Sequence 1" }, Said(row));
     }
 
@@ -96,6 +96,6 @@ public class TriggerRowTests
     static string[] Said(TriggerRow row) =>
         row.Within().OfType<Flow>().Single().Children
             .Where(part => part.IsVisible)
-            .Select(part => part is SlotChip chip ? chip.Text : ((Label)part).Text)
+            .Select(part => part is Chip chip ? chip.Text : ((Label)part).Text)
             .ToArray();
 }

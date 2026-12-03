@@ -17,7 +17,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     /// with their icons and marks; where a name can be given in place, its words with a pencil, which a press turns into a box.
     /// </summary>
     /// <remarks>Its looks dress the pieces' words, which the button takes as its own.</remarks>
-    public class SlotChip : Button, IRenamedInPlace
+    public class Chip : Button, IRenamedInPlace
     {
         readonly SlotPieces _pieces;
         TextBox _box;
@@ -26,12 +26,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         string _about;
 
         /// <summary>An empty part, pressable where it is given a command, its pieces in a line across.</summary>
-        public SlotChip() : this(true)
+        public Chip() : this(true)
         {
         }
 
         /// <summary>An empty part, pressable where it is given a command, its pieces in a line across where <paramref name="piecesAcross" /> is set and one under the other otherwise.</summary>
-        public SlotChip(bool piecesAcross)
+        public Chip(bool piecesAcross)
         {
             _pieces = new SlotPieces(piecesAcross);
             Content = _pieces;
@@ -39,9 +39,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>How this looks.</summary>
-        public new IStyle<SlotChip> Style
+        public new IStyle<Chip> Style
         {
-            get { return (IStyle<SlotChip>)StyleSet; }
+            get { return (IStyle<Chip>)StyleSet; }
             set { SetStyle(value); }
         }
 
@@ -198,20 +198,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <inheritdoc />
         protected override bool Fits(IStyle style)
         {
-            return style is IStyle<SlotChip>;
+            return style is IStyle<Chip>;
         }
 
         /// <inheritdoc />
         protected override ElementLook NewLook()
         {
-            return new SlotChipLook();
+            return new ChipLook();
         }
 
         /// <inheritdoc />
         protected override void Apply(ElementLook look)
         {
             base.Apply(look);
-            _pieces.Dress(Font, FontSize, Color, ((SlotChipLook)look).WordsPadding);
+            _pieces.Dress(Font, FontSize, Color, ((ChipLook)look).WordsPadding);
             _rename?.SizePen(FontSize);
         }
 

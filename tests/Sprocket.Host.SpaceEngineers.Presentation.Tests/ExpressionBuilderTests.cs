@@ -481,7 +481,7 @@ public class ExpressionBuilderTests
         draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Of(2L))));
         screen.Run(3);
         var texts = screen.Editor.Texts;
-        var sign = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<SlotChip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.Add));
+        var sign = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<Chip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.Add));
 
         var at = Middle(sign);
         screen.Do("drag", Say(at.X), Say(at.Y), Say(at.X), Say(at.Y));
@@ -635,7 +635,7 @@ public class ExpressionBuilderTests
         draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[0], new DraftValue(new Operand(Literal.Of(90L))));
         screen.Run(3);
         var texts = screen.Editor.Texts;
-        var name = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<SlotChip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.SquareRoot) + "(");
+        var name = ((HStack)panel.ShownFor(draft.Root)!).Children.OfType<Chip>().Single(chip => chip.Text == ExpressionWords.Symbol(texts, JoinKind.SquareRoot) + "(");
 
         var at = Middle(name);
         screen.Do("drag", Say(at.X), Say(at.Y), Say(at.X), Say(at.Y));
@@ -680,10 +680,10 @@ public class ExpressionBuilderTests
         AssertNamed(panel.ShownFor(right.Parts[0])!, null, Symbols.Value);
         AssertNamed(panel.ShownFor(right.Parts[1])!, null, Symbols.Value);
 
-        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[0])!).Children.OfType<Button>(), button => !(button is SlotChip));
-        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[1])!).Children.OfType<Button>(), button => !(button is SlotChip));
-        Assert.DoesNotContain(((HStack)panel.ShownFor(right.Parts[0])!).Children.OfType<Button>(), button => !(button is SlotChip));
-        Assert.Equal(texts.ExpressionKindAverage, Assert.Single(((HStack)panel.ShownFor(right.Parts[1])!).Children.OfType<Button>(), button => !(button is SlotChip)).Text);
+        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[0])!).Children.OfType<Button>(), button => !(button is Chip));
+        Assert.DoesNotContain(((HStack)panel.ShownFor(left.Parts[1])!).Children.OfType<Button>(), button => !(button is Chip));
+        Assert.DoesNotContain(((HStack)panel.ShownFor(right.Parts[0])!).Children.OfType<Button>(), button => !(button is Chip));
+        Assert.Equal(texts.ExpressionKindAverage, Assert.Single(((HStack)panel.ShownFor(right.Parts[1])!).Children.OfType<Button>(), button => !(button is Chip)).Text);
     }
 
     /// <summary>Asserts <paramref name="node" /> says one thing, <paramref name="named" /> where given, under <paramref name="mark" />, with no word beside it for its kind.</summary>
@@ -691,7 +691,7 @@ public class ExpressionBuilderTests
     {
         var children = ((HStack)node).Children;
         Assert.Empty(children.OfType<Label>());
-        var chip = Assert.Single(children.OfType<SlotChip>());
+        var chip = Assert.Single(children.OfType<Chip>());
         var marked = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
         Assert.Equal(mark, marked.Mark);
         if (named != null)

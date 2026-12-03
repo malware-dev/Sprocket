@@ -98,7 +98,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             if (_part.IsSignal || _part.Holds.Length > 0)
                 return new Label { Style = Styles.Phrase, TextWrapping = TextWrapping.Wrap, Text = said };
 
-            var chip = new SlotChip { Align = Align.Left };
+            var chip = new Chip { Align = Align.Left };
             chip.Say(said);
             chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout, true);
             chip.Command = _editor.Act(CommandKind.SlotType, () =>

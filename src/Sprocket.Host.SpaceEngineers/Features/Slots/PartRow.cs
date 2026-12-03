@@ -69,10 +69,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>The button holding the slot's mark and name.</summary>
-        public SlotChip NameButton => _name;
+        public Chip NameButton => _name;
 
         /// <summary>The part holding what fills the slot, or the value of a setting.</summary>
-        public SlotChip ValueChip => _blocks;
+        public Chip ValueChip => _blocks;
 
         /// <summary>The mark of what kind of slot it is: the block, or the signal.</summary>
         public string Mark

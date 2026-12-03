@@ -43,7 +43,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         readonly List<Extra> _extras = new List<Extra>();
         InputRoot _input;
         readonly List<SettingChip> _chips = new List<SettingChip>();
-        readonly List<SlotChip> _expressions = new List<SlotChip>();
+        readonly List<Chip> _expressions = new List<Chip>();
         readonly List<Glyph> _marks = new List<Glyph>();
         readonly RelayCommand _submit;
 
@@ -801,7 +801,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             }
 
             var chip = new SettingChip { IsVisible = false };
-            var expression = new SlotChip { Style = Styles.HeldExpression, Trims = true, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
+            var expression = new Chip { Style = Styles.HeldExpression, Trims = true, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
             var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
             // A state alone is a source as a setting is, so pressing it asks where the value comes from.
             expression.Command = new RelayCommand(delegate
@@ -879,7 +879,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         }
 
         /// <summary>The expression standing in the place of the field of the value at <paramref name="at" />, shown while it gives the value; null where the value may come from nowhere else.</summary>
-        public SlotChip ExpressionAt(int at)
+        public Chip ExpressionAt(int at)
         {
             return at >= 0 && at < _expressions.Count ? _expressions[at] : null;
         }

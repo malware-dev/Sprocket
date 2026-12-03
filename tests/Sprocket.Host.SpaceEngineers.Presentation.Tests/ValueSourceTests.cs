@@ -215,7 +215,7 @@ public class ValueSourceTests
     {
         var sim = Arm("", "call sprocket.move_to(setting(Reach), 0.3) on [ arm ]", out _);
         var row = sim.Editor.StepRows()[0];
-        var chip = Assert.IsType<SlotChip>(row.ChipOf(row.Slots.OfType<ArgumentsSlot>().First()));
+        var chip = Assert.IsType<Chip>(row.ChipOf(row.Slots.OfType<ArgumentsSlot>().First()));
 
         var name = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
         Assert.Equal("Reach", name.Name);

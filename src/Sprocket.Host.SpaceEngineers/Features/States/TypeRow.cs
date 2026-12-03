@@ -15,11 +15,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public TypeRow()
         {
             CreateView();
-            ChoiceChips = new KeyedChildren<string, SlotChip>(_choices.Children, delegate { return new SlotChip { Style = Styles.PlateChip }; });
+            ChoiceChips = new KeyedChildren<string, Chip>(_choices.Children, delegate { return new Chip { Style = Styles.PlateChip }; });
         }
 
         /// <summary>The type's name, which is given in place.</summary>
-        public SlotChip Name => _name;
+        public Chip Name => _name;
 
         /// <summary>The words before the choices, saying what they are.</summary>
         public string Lead
@@ -29,7 +29,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>Its choices, one plate each by name, in order, shown by whoever fills the row.</summary>
-        public KeyedChildren<string, SlotChip> ChoiceChips { get; }
+        public KeyedChildren<string, Chip> ChoiceChips { get; }
 
         /// <summary>The button that adds a choice.</summary>
         public Button AddChoice => _add;

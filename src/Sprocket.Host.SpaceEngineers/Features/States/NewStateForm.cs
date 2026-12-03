@@ -20,7 +20,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         readonly SprocketEditor _editor;
         readonly AutomationSystem _system;
         readonly Func<bool> _showing;
-        readonly KeyedChildren<string, SlotChip> _choices;
+        readonly KeyedChildren<string, Chip> _choices;
 
         string _name = "";
         StateStart _start = StateValueQuestion.Off;
@@ -40,7 +40,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             var texts = editor.Texts;
             _head.Edited += HeadEdited;
             _starts.Edited += StartsEdited;
-            _choices = new KeyedChildren<string, SlotChip>(_chips.Children, delegate { return new SlotChip { Style = Styles.PlateChip }; });
+            _choices = new KeyedChildren<string, Chip>(_chips.Children, delegate { return new Chip { Style = Styles.PlateChip }; });
             _choicesLabel.Text = texts.StateCanBe;
             _addChoice.Text = StatusRow.Plus + texts.StateChoiceAdd;
             _addChoice.Command = editor.Act(CommandKind.AddChoice, delegate
@@ -60,7 +60,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         public FieldSet Head => _head;
 
         /// <summary>The choices of the type being made, one plate each by name, once one is.</summary>
-        public KeyedChildren<string, SlotChip> Choices => _choices;
+        public KeyedChildren<string, Chip> Choices => _choices;
 
         /// <summary>The button that adds a choice to the type being made.</summary>
         public Button AddChoice => _addChoice;
@@ -232,7 +232,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>Offers renaming the choice <paramref name="choice" /> of the type being made, and removing it.</summary>
-        void ChoiceMenu(string choice, SlotChip chip)
+        void ChoiceMenu(string choice, Chip chip)
         {
             var texts = _editor.Texts;
             _editor.AskHere("");

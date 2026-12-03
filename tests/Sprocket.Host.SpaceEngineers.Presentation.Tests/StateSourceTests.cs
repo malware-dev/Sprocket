@@ -241,7 +241,7 @@ public class StateSourceTests
 
         var chip = row.ChipOf(row.Slots.OfType<ArgumentsSlot>().Single())!;
         AssertSays(chip, "note", "Door");
-        Assert.Contains(SentenceText.AbortLevels[(int)AbortLevel.Warning], ((SlotChip)chip).Text);
+        Assert.Contains(SentenceText.AbortLevels[(int)AbortLevel.Warning], ((Chip)chip).Text);
     }
 
     /// <summary>A clock's calculated rate says the state under its mark, as a name among the words.</summary>
@@ -258,7 +258,7 @@ public class StateSourceTests
     /// <summary>Asserts <paramref name="chip" /> says the state <paramref name="name" /> once, as a name under the state mark, among words holding <paramref name="words" />.</summary>
     static void AssertSays(Lumel.Element chip, string name, string words)
     {
-        var pieces = Assert.IsType<SlotChip>(chip).Pieces.Children;
+        var pieces = Assert.IsType<Chip>(chip).Pieces.Children;
         var marked = Assert.Single(pieces.OfType<MarkedName>());
         Assert.Equal(name, marked.Name);
         Assert.Equal(Symbols.State, marked.Mark);

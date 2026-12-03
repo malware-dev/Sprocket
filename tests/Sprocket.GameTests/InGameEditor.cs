@@ -630,7 +630,7 @@ namespace Sprocket.GameTests
 
         /// <summary>
         /// The public property <paramref name="name" /> of <paramref name="thing" />, the one its own type declares where it hides one
-        /// of its base's, such as a slot chip's words over its button's text; or null where it has none.
+        /// of its base's, such as a chip's words over its button's text; or null where it has none.
         /// </summary>
         public static object? Get(object? thing, string name)
         {

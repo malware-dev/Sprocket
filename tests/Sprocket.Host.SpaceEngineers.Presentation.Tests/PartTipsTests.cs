@@ -51,7 +51,7 @@ public class PartTipsTests
         screen.Run(2);
 
         var row = screen.Editor.Current!.View.Within().OfType<Features.Slots.PartRow>().First();
-        var chips = row.Within().OfType<SlotChip>().Where(chip => chip.IsVisible && chip != row.NameButton).ToArray();
+        var chips = row.Within().OfType<Chip>().Where(chip => chip.IsVisible && chip != row.NameButton).ToArray();
         Assert.NotEmpty(chips);
         Assert.All(chips, chip => Assert.Equal(screen.Editor.Texts.Codex.PartFillsAbout, chip.Tip?.Text));
     }

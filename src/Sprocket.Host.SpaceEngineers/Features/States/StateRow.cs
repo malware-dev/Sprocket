@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>The state's name, which is given in place.</summary>
-        public SlotChip Name => _name;
+        public Chip Name => _name;
 
         /// <summary>What it holds: a type's name, or the words for a flag.</summary>
         public string Kind
@@ -40,7 +40,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>The value it starts at, pressed to choose another.</summary>
-        public SlotChip Start => _start;
+        public Chip Start => _start;
 
         /// <summary>The word before what the installation shown holds now.</summary>
         public string NowLead
@@ -56,10 +56,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         }
 
         /// <summary>What the installation shown holds now, pressed to change it while the installation or its logic system is switched off.</summary>
-        public SlotChip Current => _now;
+        public Chip Current => _now;
 
         /// <summary>What the state holds, pressed to choose another type where it can be changed.</summary>
-        public SlotChip TypeButton => _holds;
+        public Chip TypeButton => _holds;
 
         /// <summary>What pressing what the state holds does, which is choosing another type, or null where it cannot be changed.</summary>
         /// <remarks>Drawn as a button while it can be pressed, and as the words alone where it cannot.</remarks>

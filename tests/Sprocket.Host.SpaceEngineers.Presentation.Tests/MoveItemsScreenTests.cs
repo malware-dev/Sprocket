@@ -258,7 +258,7 @@ public class MoveItemsScreenTests
         var field = (SlotsField)screen.Editor.Pick().Arguments!.Form.Fields[0];
         field.Text = "bay, left";
 
-        Assert.Equal("bay, left", field.Within().OfType<SlotChip>().Single().Text);
+        Assert.Equal("bay, left", field.Within().OfType<Chip>().Single().Text);
 
         screen.Editor.PressPrimary();
         screen.Run(4);
