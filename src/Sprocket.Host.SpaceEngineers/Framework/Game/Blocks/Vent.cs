@@ -33,10 +33,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         public const string Depressurize = "depressurize";
 
         /// <summary>What a stuck room told to fill or empty does: wait until it gets there.</summary>
-        public const long Hold = 0;
+        public const string Hold = "hold";
 
         /// <summary>What a stuck room told to fill or empty does: carry on once the gas has nowhere to come from or go to.</summary>
-        public const long MoveOn = 1;
+        public const string MoveOn = "move_on";
 
         // Inside the band and no longer moving gas. Both halves are needed: the level alone finishes a room the vent
         // is still taking to full, and the gas alone would finish one it gave up on at a tenth.
@@ -146,8 +146,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <summary>What a room told to fill or empty does when it is stuck, hold or move on.</summary>
         static Field Asked()
         {
-            var field = Field.Among("when stuck", new[] { "move on", "hold" }, new[] { Literal.Of(MoveOn).Said, Literal.Of(Hold).Said });
-            field.Entry = FieldInput.Integer;
+            var field = Field.Among("when stuck", new[] { "move on", "hold" }, new[] { MoveOn, Hold });
+            field.Entry = FieldInput.Name;
+            field.Choices = ChoiceTypes.WhenStuck;
             field.Default = "hold";
             field.Quiet = "hold";
             field.Lead = "or";
@@ -229,8 +230,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             {
                 return new Stuck
                 {
-                    MovesOn = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Integer
-                        && arguments[0].Integer == MoveOn
+                    MovesOn = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Name
+                        && arguments[0].Text == MoveOn
                 };
             }
         }

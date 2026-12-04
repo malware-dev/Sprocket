@@ -86,7 +86,7 @@ optional slot button expects signal
 | **Integer** | `60`, `74857693847562934` | 64-bit signed whole integer. |
 | **Real** | `0.25`, `1E-05` | Floating-point value, denoted by a decimal point or an exponent. An integer may substitute for a real where accepted. |
 | **Duration** | `600t`, `2s`, `1.5s` | Token pairing a numeric scalar with a unit suffix: `t` (game ticks) or `s` (seconds, where `1s = 60t`). Seconds can have fractional parts and round to the nearest whole tick (`0.25s` = 15t, `0.01s` = 1t). |
-| **Flag** | `on`, `off` | The two choices of the built-in type `flag`, resolved as any choice is (§9.2). The language's truth value: `on` is true and `off` is false. Comparisons give a flag, and `if`, `when`, `not`, `and` and `or` take one. |
+| **Flag** | `off`, `on` | The two choices of the built-in type `flag`, in that order, resolved as any choice is (§9.2). The language's truth value: `on` is true and `off` is false. Comparisons give a flag, and `if`, `when`, `not`, `and` and `or` take one. |
 | **Choice** | `inside`, `side(inside)`, `gearbox.door_status(closed)` | A choice of a type the system declares (§9.1) or of a host type (§5.2). Written bare, or with its type as a kind (§4.3). |
 | **Color** | `#FF8800`, `#FF8800CC` | Hexadecimal color literal (RGB or RGBA). |
 | **Vector** | `(3 0 -2)` | Three space-separated integers or reals enclosed in parentheses. No operator stands between them: `(3 + 4)` is an expression (§4.4). |
@@ -326,6 +326,7 @@ type stage = idle | 'cycling in' | 'cycling out'
 
   let intake = valve(open)  # `open` alone is an ambiguous error
   ```
+* Wherever the type a value must have is known, a choice may also be written as its position in that type, a whole number counted from `0`: with `type valve = open | shut`, `0` is `open` and `1` is `shut`. A number with no choice at that position is an error. The choice's own name is the recommended form.
 
 ### 9.3 States
 

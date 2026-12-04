@@ -353,7 +353,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var typed = Kinds.Named(statement, kind, Keywords.Name(Keyword.Type));
             var bare = typed == null && ScriptQuotes.Named(kind) ? kind.Word : null;
             var name = typed ?? bare;
-            if (name == null || !ScriptQuotes.Named(thing))
+            var position = thing.Form == ValueForm.Integer;
+            if (name == null || (!position && !ScriptQuotes.Named(thing)))
             {
                 trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, written)}; expected a choice with its type, like side(inside).");
                 return false;
@@ -376,6 +377,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     Kinds.Ambiguous(statement, name, meanings, spellings, trouble);
                     return false;
                 }
+            }
+
+            if (position)
+            {
+                choice = ChoicePositions.At(type.Choices, thing.Integer);
+                if (choice != null)
+                    return true;
+
+                trouble.Say(statement, ChoicePositions.Missing(thing.Integer, type.Name));
+                return false;
             }
 
             choice = thing.Word;
@@ -442,6 +453,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (written.Form == ValueForm.Kinded)
                 return Kinded(statement, written, type, about, system, trouble, out value, out other);
 
+            if (written.Form == ValueForm.Integer)
+                return Positioned(statement, written.Integer, type, system, trouble, out value);
+
             if (!ScriptQuotes.Named(written))
             {
                 trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}; expected {expected} or a state of the same type.");
@@ -484,6 +498,37 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             trouble.Say(statement, flagged ? $"{about} holds {expected}, not a flag." : $"no state or choice '{name}'; {about} holds {expected}.");
+            return false;
+        }
+
+        /// <summary>
+        /// The choice at <paramref name="position" /> in <paramref name="type" />, a flag or a declared type of
+        /// <paramref name="system" />, into <paramref name="value" />; or false and trouble where none is there.
+        /// </summary>
+        static bool Positioned(Statement statement, long position, string type, AutomationSystem system, ScriptTrouble trouble, out Literal value)
+        {
+            value = default(Literal);
+            if (type == SettingReader.Flag)
+            {
+                bool on;
+                if (ChoicePositions.Flag(position, out on))
+                {
+                    value = Literal.Of(on);
+                    return true;
+                }
+            }
+            else
+            {
+                var declared = system.FindType(type);
+                var choice = declared == null ? null : ChoicePositions.At(declared.Choices, position);
+                if (choice != null)
+                {
+                    value = Literal.Name(choice);
+                    return true;
+                }
+            }
+
+            trouble.Say(statement, ChoicePositions.Missing(position, type));
             return false;
         }
 

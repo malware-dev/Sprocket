@@ -111,6 +111,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
             else
             {
+                arguments = own.Positioned(arguments);
                 var given = written.Type == null ? arguments : HostType.Arguments(facet, arguments);
                 gauge = own.Gauge(entity.Block, given, own.Remembers ? Remembered(kept, true, clock) : null);
                 passedOver = !own.Answers(entity.Block, given);
@@ -171,6 +172,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
             else
             {
+                arguments = own.Positioned(arguments);
                 var given = written.Type == null ? arguments : HostType.Arguments(facet, arguments);
                 gauge = own.Gauge(entity.Block, given, own.Remembers ? Remembered(null, true, clock) : null);
                 passedOver = !own.Answers(entity.Block, given);

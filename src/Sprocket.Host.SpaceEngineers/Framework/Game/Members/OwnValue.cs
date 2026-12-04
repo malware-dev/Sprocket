@@ -210,10 +210,41 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return arguments.Count > at ? "" : null;
         }
 
+        /// <summary>
+        /// <paramref name="arguments" /> with each whole number given where a parameter takes on or off or a choice type made the
+        /// choice at that position; the same list where none is.
+        /// </summary>
+        /// <remarks>Asked as a reading is made, never while it runs.</remarks>
+        public IList<Literal> Positioned(IList<Literal> arguments)
+        {
+            List<Literal> positioned = null;
+            var at = 0;
+            foreach (var field in _parameters)
+            {
+                if (at >= arguments.Count)
+                    break;
+
+                if (field.Covers == 1)
+                {
+                    var value = field.Positioned(arguments[at]);
+                    if (value.Kind != arguments[at].Kind)
+                    {
+                        positioned = positioned ?? new List<Literal>(arguments);
+                        positioned[at] = value;
+                    }
+                }
+
+                at += field.Covers;
+            }
+
+            return positioned ?? arguments;
+        }
+
         /// <summary>Whether <paramref name="field" /> takes <paramref name="given" />: its kind, one of its words, within its bounds.</summary>
         static bool Takes(Field field, Literal given)
         {
             ValueKind kind;
+            given = field.Positioned(given);
             if (EntityAction.Kind(field.Entry, out kind) && !given.Becomes(kind, out given))
                 return false;
 

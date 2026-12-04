@@ -694,7 +694,7 @@ public class VocabularyTests
         var act = new Act(Blocks.Vent.Depressurize) { Form = ReachKind.Native };
         act.Targets.Add(ship.Name(vent));
         for (var i = 0; i < given; i++)
-            act.Arguments.Add(Literal.Of(Blocks.Vent.Hold));
+            act.Arguments.Add(Literal.Name(Blocks.Vent.Hold));
 
         cycle.Steps.Add(act);
 
@@ -710,8 +710,8 @@ public class VocabularyTests
     {
         var ship = new Ship();
         var cycle = ship.Program.AddSequence((Trigger)null!);
-        var act = new Act("close") { Form = ReachKind.Native };
-        act.Targets.Add(ship.Name(ship.Door));
+        var act = new Act("OnOff_On") { Form = ReachKind.Action };
+        act.Targets.Add(ship.Name(ship.Left));
         act.Arguments.Add(Literal.Of(1L));
         cycle.Steps.Add(act);
 
