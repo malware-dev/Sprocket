@@ -1126,6 +1126,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         return false;
                     }
 
+                    if (Unanswered(tested))
+                    {
+                        Meet(SequenceFault.Worked(ExpressionFailure.NoAnswer, at));
+                        return false;
+                    }
+
                     holds = Holds(tested, compared);
                     _owner.Log?.Tested(this, _memory.Looked, at, tested, holds);
                 }
@@ -1169,6 +1175,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 test = next.Test;
             }
+        }
+
+        /// <summary>Whether a block <paramref name="tested" /> reads has no answer for its value, which fails the test.</summary>
+        static bool Unanswered(CompiledTest tested)
+        {
+            for (var i = 0; i < tested.Reads.Count; i++)
+            {
+                var gauge = tested.Reads[i].Gauge;
+                if (gauge != null && gauge.Read().Kind == ValueKind.NoAnswer)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>Whether <paramref name="test" /> holds on its blocks as they are now: on one of them, on all, or on their sum, average, lowest or highest.</summary>
@@ -1294,6 +1313,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Ends the run at a step it cannot do, or takes it on into its catch or finally, keeping why, and has what it runs on switched off.</summary>
         void Meet(SequenceFault fault)
         {
+            if (fault.EndsRunOnly)
+            {
+                _faults.Quit = fault;
+                _owner.Log?.Faulted(this, _memory.Looked, fault);
+                Fail();
+                return;
+            }
+
             _faults.Met(fault);
             _owner.Log?.Faulted(this, _memory.Looked, fault);
             Fail();

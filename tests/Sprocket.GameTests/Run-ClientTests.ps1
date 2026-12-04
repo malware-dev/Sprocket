@@ -20,7 +20,7 @@ param(
     # The machine's test loader and lease: the game runs inside it, with the test plugin beside its own.
     [string]$Workbench = 'D:\Space Engineers\Tools\Mal.SeWorkbench\Binaries\Mal.SeWorkbench.exe',
     [string]$Template = 'E:\Data\sprocket-ds-test\WorldTemplate',
-    [string[]]$Scenarios = @('Sprocket Piston Status', 'Sprocket Kept Count', 'Sprocket Move Items', 'Sprocket Status Pages', 'Sprocket Text Count'),
+    [string[]]$Scenarios = @('Sprocket Piston Status', 'Sprocket Kept Count', 'Sprocket Move Items', 'Sprocket Status Pages', 'Sprocket Text Count', 'Sprocket Altitude'),
     # A whole run takes about 16 minutes (972 s, 2026-11-24).
     [int]$TimeoutSeconds = 1500,
     # The parts to play, of scene, kept, pages, callouts, editor, sharedtext, textcount, settings, share, menus, move, remote and banner; every part where none is named. A test in the Local folder plays only when its part is named, with its scenario among -Scenarios.

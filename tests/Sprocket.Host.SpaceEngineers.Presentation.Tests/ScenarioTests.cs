@@ -110,6 +110,24 @@ public class ScenarioTests
         Assert.Equal(TextCount.Last, scenario.Panel.Text);
     }
 
+    /// <summary>Out in space the altitude panel and the trigger panel stay empty; near a planet both show, and the planet panel says which, the altitude read only where the seat is near a planet.</summary>
+    [Fact]
+    public void TheAltitudeShowsOnlyNearAPlanet()
+    {
+        var scenario = new Altitude();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        Run(sim);
+        Assert.Equal(Altitude.InSpace, scenario.PlanetPanel.Text);
+        Assert.Equal("", scenario.AltitudePanel.Text);
+        Assert.Equal("", scenario.TriggerPanel.Text);
+
+        scenario.Seat.Altitude = 500;
+        Run(sim);
+        Assert.Equal(Altitude.NearPlanet, scenario.PlanetPanel.Text);
+        Assert.Equal("Altitude: 500", scenario.AltitudePanel.Text);
+        Assert.Equal(Altitude.Fired, scenario.TriggerPanel.Text);
+    }
+
     /// <summary>The kept count's first logic system is kept to its programmable block, and its second is listed everywhere.</summary>
     [Fact]
     public void TheKeptCountKeepsOneSystemToItsBlock()

@@ -428,8 +428,10 @@ namespace Sprocket.Sim
                 rig.Weld(new Billboard(id, name));
             else if (kind == "cockpit")
                 rig.ScreenedCockpit(id, name);
+            else if (kind == "remote")
+                rig.RemoteControl(id, name);
             else
-                throw new ArgumentException($"--shot cannot weld '{kind}'; it welds a panel, a light, a door, cargo, a refinery, a billboard, a cockpit or a rotor.");
+                throw new ArgumentException($"--shot cannot weld '{kind}'; it welds a panel, a light, a door, cargo, a refinery, a billboard, a cockpit, a remote control or a rotor.");
         }
 
         /// <summary>Whether a word begins a script step rather than naming a file.</summary>

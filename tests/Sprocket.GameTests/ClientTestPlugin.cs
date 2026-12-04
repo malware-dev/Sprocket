@@ -308,6 +308,13 @@ namespace Sprocket.GameTests
                     yield return count.Current;
             }
 
+            if (Wants("altitude"))
+            {
+                var altitude = new AltitudeGameTest(_blueprints, _report).Run();
+                while (altitude.MoveNext())
+                    yield return altitude.Current;
+            }
+
             if (Wants("settings"))
             {
                 var settings = new SettingsClientTest(tour, _report, _input).Run();

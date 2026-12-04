@@ -662,7 +662,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
 
         static bool IsStarting(SequenceFault fault)
         {
-            return fault.Exists && !fault.IsWarning && fault.Step == SequenceFault.Trigger;
+            return fault.Exists && (!fault.IsWarning || fault.Problem == SequenceProblem.Unanswered) && fault.Step == SequenceFault.Trigger;
         }
 
         /// <summary>Whether <paramref name="fault" />, about what starts a sequence, is about <paramref name="trigger" />.</summary>

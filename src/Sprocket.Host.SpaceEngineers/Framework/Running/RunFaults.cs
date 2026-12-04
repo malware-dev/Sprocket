@@ -23,6 +23,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         int _missingSeen = -1;
         string _lost;
+        string _unanswered;
 
         /// <summary>
         /// The faults of <paramref name="sequence" /> running for <paramref name="instance" />, owned by <paramref name="owner" />,
@@ -94,6 +95,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (_missingSeen != _owner.Watches.MissingStamp)
                 {
                     _lost = _owner.Watches.Lost(_sequence, _instance);
+                    _unanswered = _owner.Watches.Unanswered(_sequence, _instance);
                     _missingSeen = _owner.Watches.MissingStamp;
                 }
 
@@ -109,6 +111,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return _stuck;
                 if (Quit.Exists)
                     return Quit;
+                if (_unanswered != null)
+                    return new SequenceFault(SequenceProblem.Unanswered, SequenceFault.Trigger, BlockTrouble.None, _unanswered);
                 return Found;
             }
         }

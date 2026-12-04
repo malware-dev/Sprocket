@@ -12,10 +12,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// <summary>What the block holds now.</summary>
         public abstract Literal Read();
 
+        /// <summary>Whether the block had no answer when a test or a sum last read it.</summary>
+        public bool Unanswered { get; private set; }
+
         /// <summary>Whether what the block holds now stands in <paramref name="relation" /> to <paramref name="operand" />, a value of <see cref="Kind" />.</summary>
         public virtual bool Holds(Relation relation, Literal operand)
         {
-            return Relations.Holds(Read(), relation, operand);
+            var read = Read();
+            Unanswered = read.Kind == ValueKind.NoAnswer;
+            return Relations.Holds(read, relation, operand);
         }
 
         /// <summary>What the block holds now as a person reads it, a value that is one of a list by its name.</summary>
@@ -24,10 +29,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return Read().Said;
         }
 
-        /// <summary>What the block holds now as a number, for a sum; 0 for a value that is no number.</summary>
+        /// <summary>What the block holds now as a number, for a sum; 0 for a value that is no number, and NaN where the block has no answer.</summary>
         public double Number()
         {
             var reading = Read();
+            Unanswered = reading.Kind == ValueKind.NoAnswer;
+            if (Unanswered)
+                return double.NaN;
+
             return reading.Kind == ValueKind.Integer || reading.Kind == ValueKind.Real ? reading.Number : 0d;
         }
     }

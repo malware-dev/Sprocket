@@ -22,7 +22,7 @@ param(
     [string]$Instance = 'E:\Data\sprocket-ds-test',
     [string]$Server = 'E:\Steam\steamapps\common\SpaceEngineersDedicatedServer',
     [string]$Branch = 'steamctg',
-    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count'),
+    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count', 'Sprocket Altitude'),
     [int]$TimeoutSeconds = 600,
     # The machine's test lease and the tool that puts the build over the server's copy of the mod.
     [string]$Workbench = 'D:\Space Engineers\Tools\Mal.SeWorkbench\Binaries\Mal.SeWorkbench.exe'
@@ -51,9 +51,13 @@ $packer = "$env:USERPROFILE\.nuget\packages\mal.mdk2.modpackager\2.3.0\tools\win
 & $packer pack "$repo\src\Sprocket.Host.SpaceEngineers\Sprocket.Host.SpaceEngineers.csproj" -output $pack -configuration Debug -interactive DoNothing | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The mod did not pack.' }
 
+# The pack's folder is named by the branch (mdk.ini), so the one folder it wrote is the build.
+$packed = Get-ChildItem $pack -Directory | Select-Object -First 1
+if ($null -eq $packed) { throw 'The pack wrote no mod folder.' }
+
 # 3. The local build over the server's Workshop copy, with the server's record of the item marked current, so it never
 # downloads the published item over the build.
-& $Workbench server-mod --instance $Instance --item 3807234771 --from "$pack\Sprocket Automation (Bleeding Edge)" | Out-Null
+& $Workbench server-mod --instance $Instance --item 3807234771 --from $packed.FullName | Out-Null
 if ($LASTEXITCODE -eq 107) { throw "The server has no copy of Sprocket; start it once on a world naming it, to download it." }
 if ($LASTEXITCODE -ne 0) { throw "Putting the build over the server's copy failed (server-mod $LASTEXITCODE)." }
 
@@ -94,7 +98,7 @@ if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
 Remove-Item Env:SPROCKET_GAMETEST_PHASE
 
 # 6. The reports, and whether they are of the build the run put over the server's copy.
-& $Workbench server-mod --check --instance $Instance --item 3807234771 --from "$pack\Sprocket Automation (Bleeding Edge)" | Out-Null
+& $Workbench server-mod --check --instance $Instance --item 3807234771 --from $packed.FullName | Out-Null
 $clean = $LASTEXITCODE -eq 0
 if (-not $clean) { "The server's copy of Sprocket is not the build (server-mod --check $LASTEXITCODE), so it ran the wrong mod." }
 '{0:n0} s, branch {1}' -f ((Get-Date) - $began).TotalSeconds, $installed

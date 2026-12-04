@@ -940,6 +940,10 @@
     <value>Waiting for {block} to work again.</value>
     <comment>Problem while a step waits on a block that is switched off, unpowered or broken, so the run holds; {block} is the block's name. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
   </data>
+  <data name="Sprocket.Problem.Unanswered" xml:space="preserve">
+    <value>{block} has no answer for this right now, so this waits until it has one.</value>
+    <comment>Warning on a trigger whose block has no answer for the value it watches, such as a ship's altitude with no planet near, so the trigger waits; {block} is the block's name. Shown on the trigger's row on a logic system's screen.</comment>
+  </data>
   <data name="Sprocket.Problem.ModFailed" xml:space="preserve">
     <value>{block} failed. {said}</value>
     <comment>Said as a problem after a run ended because an action a mod adds failed while a step waited for it, as in "Connector 1 failed. The connector isn't docked to another connector."; {block} is the block's name and {said} the mod's own whole sentence for what went wrong, shown as the mod wrote it. Shown under the step's line on a sequence's screen, on the sequence's row on a logic system's screen, and after the step number on the home screen and the installation panel.</comment>
@@ -2706,11 +2710,19 @@
   </data>
   <data name="Sprocket.Problem.NoValue" xml:space="preserve">
     <value>This step takes the average, smallest or largest value of no blocks, so it has no value.</value>
-    <comment>Problem when a step works out a value from the average, the smallest or the largest of a reading over a set that holds no blocks, such as an empty slot, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
+    <comment>Problem when a step reads a value its block has no answer for (such as a ship's altitude with no planet near), or works out a value from the average, the smallest or the largest of a reading over a set that holds no blocks, such as an empty slot, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
+  </data>
+  <data name="Sprocket.Problem.NoAnswer" xml:space="preserve">
+    <value>This step reads a value its block has no answer for right now, such as an altitude with no planet near.</value>
+    <comment>A step that reads a value its block has no answer for right now; the sequence stays on and tries again on its next run.</comment>
   </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
     <value>it took the average, smallest or largest value of no blocks.</value>
-    <comment>Reason a run stopped: a step worked out a value from the average, the smallest or the largest of a reading over a set that holds no blocks. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+    <comment>Reason a run stopped: a step read a value its block had no answer for (such as a ship's altitude with no planet near), or worked out a value from the average, the smallest or the largest of a reading over a set that holds no blocks. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+  </data>
+  <data name="Sprocket.Stopped.NoAnswer" xml:space="preserve">
+    <value>it read a value its block had no answer for right now.</value>
+    <comment>Why a run stopped: a value its block had no answer for.</comment>
   </data>
   <data name="Sprocket.Problem.ManyBlocks" xml:space="preserve">
     <value>This step reads the value of one block, but its slot holds several blocks.</value>

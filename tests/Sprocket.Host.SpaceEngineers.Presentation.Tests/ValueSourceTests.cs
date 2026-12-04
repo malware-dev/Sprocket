@@ -18,7 +18,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </summary>
 public class ValueSourceTests
 {
-    const string Blueprint = "sprocket 3 alpha 6\n\n"
+    const string Blueprint = "sprocket 3 alpha 7\n\n"
         + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
         + "    optional slot Delay expects duration = 2s\n"
         + "    optional slot Glow expects real = 1.5\n\n"
@@ -314,7 +314,7 @@ public class ValueSourceTests
     [Fact]
     public void AWaitInAPlainSystemLastsAsLongAsAState()
     {
-        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 6\n\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock {\n"
+        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 7\n\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock {\n"
             + "    let pause = 2s\n\n    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
         editor.Program.Systems[0].IsBlueprint = false;
@@ -338,7 +338,7 @@ public class ValueSourceTests
     [Fact]
     public void AWaitMakesANewStateWhereNoneHoldsALength()
     {
-        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 6\n\nsystem blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
+        var screen = StateEditingTests.OnSequence("sprocket 3 alpha 7\n\nsystem blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    let ready = off\n\n    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
         var system = sequence.System;
@@ -609,7 +609,7 @@ public class ValueSourceTests
         var sim = Simulation.Fresh();
         sim.Machine.Piston(50, "Arm Piston");
         sim.Tick();
-        var program = "sprocket 3 alpha 6\n\n"
+        var program = "sprocket 3 alpha 7\n\n"
             + "let 'Arm Piston' = block 'ExtendedPistonBase/LargePistonBase' [ 50, [ (50 0 0) ], \"Arm Piston\" ]\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Arm\n{\n"
             + "    required slot arm expects ExtendedPistonBase\n"
@@ -632,7 +632,7 @@ public class ValueSourceTests
         return sim;
     }
 
-    const string Choices = "sprocket 3 alpha 6\n\n"
+    const string Choices = "sprocket 3 alpha 7\n\n"
         + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
         + "    optional slot Home expects side = outside\n\n"
         + "    type side = inside | outside\n\n"
