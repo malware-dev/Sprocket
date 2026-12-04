@@ -51,11 +51,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <remarks>The order is persisted: a program may write a choice as its position.</remarks>
         public static readonly ChoiceType NoAnswer = new ChoiceType(BlockKinds.Own, "no_answer", OwnValue.StopsWithNoAnswer, OwnValue.WaitsForAnswer);
 
+        /// <summary>How far a farm plot's plant has come: none planted, growing, ready to harvest, or dead.</summary>
+        /// <remarks>The order is persisted: a program may write a choice as its position.</remarks>
+        public static readonly ChoiceType PlantGrowth = new ChoiceType(BlockKinds.Own, "plant_growth", "empty", "growing", "ready", "dead");
+
         // Every type, for finding one by its name; an immutable table read where a program names a type.
         static readonly ChoiceType[] All =
         {
             DoorStatus, PistonStatus, LockStatus, MergeStatus, JumpStatus, LinkStatus, RoomStatus, DrillMode, AssemblerMode,
-            ScreenContent, Alignment, SpeedSplit, WhenStuck, NoAnswer
+            ScreenContent, Alignment, SpeedSplit, WhenStuck, NoAnswer, PlantGrowth
         };
 
         /// <summary>The one type that has the choice <paramref name="choice" />, or null where none or more than one has it.</summary>

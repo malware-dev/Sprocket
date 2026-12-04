@@ -80,6 +80,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             new SeparationCharge(),
             new MicroEmitter(),
             new FarmPlot(),
+            new Planting(),
+            new FoodGenerator(),
             new ServicesTerminal()
         };
 

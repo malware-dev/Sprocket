@@ -3096,6 +3096,22 @@
     <value>The emitter's countdown, in seconds.</value>
     <comment>Codex entry on the block member "countdown" of MicroEmitter, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.Planting.Growth" xml:space="preserve">
+    <value>How far the farm plot's plant has come: `empty`, `growing`, `ready` or `dead`. A `ready` plant can be harvested.</value>
+    <comment>Codex entry on the block member "growth" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.Planting.CropAmount" xml:space="preserve">
+    <value>How many items harvesting the farm plot gives now. A plant that has been damaged gives less.</value>
+    <comment>Codex entry on the block member "crop amount" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.ItemsPerMinute" xml:space="preserve">
+    <value>How many items the food generator makes per minute, which depends on how much sun reaches it.</value>
+    <comment>Codex entry on the block member "items per minute" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.TimeToNextBatch" xml:space="preserve">
+    <value>How long until the food generator's next batch, in seconds. With no sun on it there is no answer: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member "time to next batch" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.FarmPlot.Color" xml:space="preserve">
     <value>The color of the light.</value>
     <comment>Codex entry on the block member "color" of FarmPlot, the farm plot's light, shown in the picker when it is chosen.</comment>
