@@ -200,7 +200,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             {
                 case Flag:
                     bool on;
-                    if (!Kinds.Spells(statement, written, out on))
+                    if (!Kinds.Spells(statement, written, out on) && !(written.Form == ValueForm.Integer && ChoicePositions.Flag(written.Integer, out on)))
                         return false;
 
                     value = Literal.Of(on);
@@ -262,6 +262,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 if (of != declared)
                     return false;
             }
+            else if (written.Form == ValueForm.Integer)
+                choice = ChoicePositions.At(declared.Choices, written.Integer);
             else if (ScriptQuotes.Named(written))
                 choice = written.Word;
 

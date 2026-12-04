@@ -241,14 +241,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 }
             }
 
-            if (!ScriptQuotes.Named(thing) || !type.Has(thing.Word))
+            var choice = thing.Form == ValueForm.Integer ? ChoicePositions.At(type.Choices, thing.Integer) : ScriptQuotes.Named(thing) ? thing.Word : null;
+            if (choice == null || !type.Has(choice))
             {
-                trouble.Say(statement, $"no choice {ScriptQuotes.Spelled(statement, thing)} in {type.Namespace}.{type.Id}.");
+                trouble.Say(statement, thing.Form == ValueForm.Integer ? ChoicePositions.Missing(thing.Integer, $"{type.Namespace}.{type.Id}")
+                    : $"no choice {ScriptQuotes.Spelled(statement, thing)} in {type.Namespace}.{type.Id}.");
                 return false;
             }
 
             wrong = false;
-            word = Literal.Name(thing.Word, type);
+            word = Literal.Name(choice, type);
             return true;
         }
 

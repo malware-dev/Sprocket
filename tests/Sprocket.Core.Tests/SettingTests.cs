@@ -183,7 +183,7 @@ public class SettingTests
     [InlineData("    required slot angle expects real\n    sequence 1 {\n        wait angle\n    }\n", "", "setting 'angle' holds a real; expected a duration here")]
     [InlineData("    required slot lamp expects InteriorLight\n    required slot hi expects text\n    sequence 1 {\n        if any Radius on [ lamp ] > hi then {\n        }\n    }\n", "", "setting 'hi' holds text; expected a number here")]
     [InlineData("    required slot on_ expects integer\n    let lit = off\n    sequence 1 {\n        set lit to on_\n    }\n", "", "setting 'on_' holds an integer; expected a flag here")]
-    [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit == 3 then {\n        }\n    }\n", "", "unexpected 3; expected on or off")]
+    [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit == 3 then {\n        }\n    }\n", "", "no choice at position 3 in flag.")]
     [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit >= on then {\n        }\n    }\n", "", "expected == or != after the setting")]
     [InlineData("    required slot lit expects flag\n    required slot n expects integer\n    sequence 1 {\n        if lit == n then {\n        }\n    }\n", "", "setting 'n' holds an integer; expected a flag here")]
     public void AnErrorTheSpecNamesIsTrouble(string body, string answers, string why)
@@ -456,6 +456,22 @@ public class SettingTests
 
         Assert.Equal(Literal.Of(true), lit.Held("shut"));
         Assert.Contains("== " + saved + " then", ProgramWriter.Save(lit.Program, lit.Rig.Values));
+    }
+
+    /// <summary>A value a member compares with is the choice at a position, written with the member's type or alone, and is saved as the choice where written with its type.</summary>
+    [Theory]
+    [InlineData("door_status(1)", "== closed then")]
+    [InlineData("1", "== 1 then")]
+    public void AMembersChoiceIsTakenByPosition(string written, string saved)
+    {
+        var lit = new Lit("\n    let shut = off\n\n"
+            + "    sequence 1 {\n        if all sprocket.status on [ door ] == " + written + " then {\n            set shut to on\n        }\n    }\n", "");
+
+        lit.Run(1);
+        lit.Tick(3);
+
+        Assert.Equal(Literal.Of(true), lit.Held("shut"));
+        Assert.Contains(saved, ProgramWriter.Save(lit.Program, lit.Rig.Values));
     }
 
     /// <summary>A word written with a host type it is not a choice of is trouble where it is read.</summary>

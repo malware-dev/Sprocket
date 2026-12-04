@@ -618,7 +618,7 @@ public class ActionTests
 
         var act = screen.Editor.Program.Sequences.SelectMany(sequence => sequence.Steps).OfType<Act>()
             .Single(step => step.ActionId == Framework.Game.Blocks.Vent.Depressurize);
-        Assert.Equal(Framework.Game.Blocks.Vent.Hold, Assert.Single(act.Arguments).Integer);
+        Assert.Equal(Framework.Game.Blocks.Vent.Hold, Assert.Single(act.Arguments).Text);
     }
 
     /// <summary>The fields of a form end together against the right, whatever their widths: a dial with its box, a number, a list.</summary>

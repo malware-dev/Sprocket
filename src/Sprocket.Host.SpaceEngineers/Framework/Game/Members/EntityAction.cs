@@ -433,7 +433,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public bool Compares(Literal value, out Literal became)
         {
             became = value;
-            return Form == ReachKind.Value && value.Becomes(_holds, out became);
+            return Form == ReachKind.Value && Positioned(value, _holds == ValueKind.Flag).Becomes(_holds, out became);
         }
 
         /// <summary>Whether every value a test compares this with is one it can be: its kind, and one of its words where it lists some.</summary>
@@ -489,7 +489,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             {
                 for (var i = 0; i < given.Count; i++)
                 {
-                    if (!given[i].Becomes(_holds, out became))
+                    if (!Positioned(given[i], _holds == ValueKind.Flag).Becomes(_holds, out became))
                         return false;
 
                     if (_holds == ValueKind.Name && OwnValue != null && OwnValue.Position(became.Text) < 0)
@@ -506,7 +506,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             {
                 for (var i = 0; i < given.Count; i++)
                 {
-                    if (!given[i].Fits(i < _takes.Count ? _takes[i] : Primitive.None, out became))
+                    var primitive = i < _takes.Count ? _takes[i] : Primitive.None;
+                    if (!Positioned(given[i], primitive == Primitive.Boolean).Fits(primitive, out became))
                         return false;
 
                     if (into != null)
@@ -523,18 +524,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             for (var f = 0; f < _wanted.Count && at < given.Count; f++)
             {
                 ValueKind kind;
-                if (_wanted[f].Covers != 1 || !Kind(_wanted[f].Entry, out kind) || _wanted[f].Unfilled(given[at]))
+                var value = _wanted[f].Covers == 1 ? _wanted[f].Positioned(given[at]) : given[at];
+                if (_wanted[f].Covers != 1 || !Kind(_wanted[f].Entry, out kind) || _wanted[f].Unfilled(value))
                 {
                     for (var c = 0; c < _wanted[f].Covers && at < given.Count; c++, at++)
                     {
                         if (into != null)
-                            into.Add(given[at]);
+                            into.Add(c == 0 ? value : given[at]);
                     }
 
                     continue;
                 }
 
-                if (!given[at].Becomes(kind, out became))
+                if (!value.Becomes(kind, out became))
                     return false;
 
                 if (into != null)
@@ -547,6 +549,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 into.Add(given[at]);
 
             return true;
+        }
+
+        /// <summary>
+        /// The choice <paramref name="given" /> stands for where it is a whole number and a flag is taken where
+        /// <paramref name="flag" /> says so, or else one of this value's own choices: the choice at that position;
+        /// <paramref name="given" /> itself otherwise, or where no choice is there.
+        /// </summary>
+        Literal Positioned(Literal given, bool flag)
+        {
+            if (given.Kind != ValueKind.Integer)
+                return given;
+
+            bool on;
+            if (flag)
+                return ChoicePositions.Flag(given.Integer, out on) ? Literal.Of(on) : given;
+
+            var names = _holds == ValueKind.Name ? OwnValue?.Names : null;
+            return names != null && given.Integer >= 0 && given.Integer < names.Count ? Literal.Name(names[(int)given.Integer]) : given;
         }
 
         /// <summary>The value among <paramref name="actions" /> that <paramref name="key" />, as a program wrote it, names; null where none does, or a bare name meets more than one.</summary>

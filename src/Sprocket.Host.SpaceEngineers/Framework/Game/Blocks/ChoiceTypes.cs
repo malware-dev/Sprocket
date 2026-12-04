@@ -42,11 +42,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <summary>Whether a piston move's speed is each piston's or all of theirs together.</summary>
         public static readonly ChoiceType SpeedSplit = new ChoiceType(BlockKinds.Own, "speed_split", "each", "total");
 
+        /// <summary>What a step that is stuck does: hold until it can finish, or move on.</summary>
+        /// <remarks>The order is persisted: a program may write a choice as its position.</remarks>
+        public static readonly ChoiceType WhenStuck = new ChoiceType(BlockKinds.Own, "when_stuck", Vent.Hold, Vent.MoveOn);
+
         // Every type, for finding one by its name; an immutable table read where a program names a type.
         static readonly ChoiceType[] All =
         {
             DoorStatus, PistonStatus, LockStatus, MergeStatus, JumpStatus, LinkStatus, RoomStatus, DrillMode, AssemblerMode,
-            ScreenContent, Alignment, SpeedSplit
+            ScreenContent, Alignment, SpeedSplit, WhenStuck
         };
 
         /// <summary>The one type that has the choice <paramref name="choice" />, or null where none or more than one has it.</summary>
