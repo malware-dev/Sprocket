@@ -21,6 +21,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly List<IDisposable> _listening = new List<IDisposable>();
         // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
         readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
+        // What each reading in an expression of this run reads, until the program or its blocks change.
+        readonly Dictionary<BlockReading, HeldReading> _readings = new Dictionary<BlockReading, HeldReading>();
         CompiledAct[] _steps = new CompiledAct[0];
         CompiledTest[] _tests = new CompiledTest[0];
         bool[] _unfinished = new bool[0];
@@ -216,9 +218,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         Bindings _evaluating;
 
         /// <summary>Works out <paramref name="tree" /> against this installation and the blocks <paramref name="bindings" /> finds, into <paramref name="value" />.</summary>
-        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or blocks are read.</remarks>
+        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or a reading is first read or given other values.</remarks>
         public ExpressionFailure Evaluate(Expression tree, Bindings bindings, out Literal value)
         {
+            Fresh(bindings);
             _evaluating = bindings;
             Evaluations++;
             return tree.Evaluate(this, out value);
@@ -412,7 +415,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <inheritdoc />
         void IExpressionScope.Read(BlockReading reading, IList<Literal> arguments, List<Literal> into)
         {
-            var settled = SystemInstance.Settled(_instance, arguments);
+            HeldReading held;
+            if (!_readings.TryGetValue(reading, out held) || !held.Takes(_instance, arguments))
+            {
+                held = Held(reading, arguments);
+                _readings[reading] = held;
+            }
+
+            for (var i = 0; i < held.Probes.Count; i++)
+                into.Add(held.Probes[i].Current());
+        }
+
+        /// <summary>The blocks <paramref name="reading" /> reads in the expression being worked out, given <paramref name="arguments" />.</summary>
+        HeldReading Held(BlockReading reading, IList<Literal> arguments)
+        {
+            var held = new HeldReading(SystemInstance.Settled(_instance, arguments));
             var bindings = _evaluating;
             foreach (var name in ActedOn(reading.Targets, bindings))
             {
@@ -426,11 +443,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     if (facet > 0 && member?.Type != null && member.Type.Find(entity.Kind, facet) == null)
                         continue;
 
-                    var probe = Probe.Reading(entity, reading.Key, settled, _owner.Clock, facet);
+                    var probe = Probe.Reading(entity, reading.Key, held.Given, _owner.Clock, facet);
                     if (probe != null && !probe.PassedOver)
-                        into.Add(probe.Current());
+                        held.Probes.Add(probe);
                 }
             }
+
+            return held;
         }
 
         /// <summary>Forgets what every act and test came to, where the program or what its names point at has changed since.</summary>
@@ -446,6 +465,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _steps = new CompiledAct[count];
             _tests = new CompiledTest[count];
             _unfinished = new bool[count];
+            _readings.Clear();
             for (var i = 0; i < count; i++)
                 _unfinished[i] = MissingParts.In(_sequence.Steps[i]);
 

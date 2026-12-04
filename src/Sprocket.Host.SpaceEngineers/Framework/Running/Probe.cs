@@ -244,6 +244,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return EntityAction.Value(kind.Actions, key);
         }
 
+        /// <summary>Whether the block had no answer when <see cref="Holds" /> or <see cref="Number" /> last read it.</summary>
+        public bool Unanswered => Gauge != null && Gauge.Unanswered;
+
         /// <summary>Whether the comparison holds on the block now, or, for a signal, whether the block is in what it changes to.</summary>
         public bool Holds()
         {

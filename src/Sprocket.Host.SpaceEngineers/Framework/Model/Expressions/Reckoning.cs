@@ -429,6 +429,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 if (values.Count == 0)
                     return ExpressionFailure.NoValue;
 
+                if (values[0].Kind == ValueKind.NoAnswer)
+                    return ExpressionFailure.NoValue;
+
                 value = values[0];
                 return ExpressionFailure.None;
             }
@@ -448,6 +451,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             var overflowed = false;
             for (var i = 0; i < values.Count; i++)
             {
+                if (values[i].Kind == ValueKind.NoAnswer)
+                    return ExpressionFailure.NoValue;
+
                 if (!Expression.IsNumber(values[i].Kind))
                     return ExpressionFailure.Mistyped;
 

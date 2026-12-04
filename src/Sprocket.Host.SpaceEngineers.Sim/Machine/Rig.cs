@@ -182,7 +182,7 @@ public sealed class Rig
 
         // And one with more of them than a row can hold, which is where the list has to fold into a
         // box. The game's own numbers again, from the six directions a block can face.
-        rig.Weld(new Plain(15, "Tug Autopilot", Type<MyObjectBuilder_RemoteControl>(),
+        rig.Weld(new Remote(15, "Tug Autopilot", Type<MyObjectBuilder_RemoteControl>(),
                 "LargeBlockRemoteControl", "Remote Control"))
             .Carrying("Direction", "Forward Direction", "Forward", "0", "Backward", "1",
                 "Left", "2", "Right", "3", "Up", "4", "Down", "5");

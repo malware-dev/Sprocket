@@ -201,6 +201,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
                 return NamedText.Fill(texts.ProblemBlockStalled, NamedText.Name("block", MarkImages.Block, fault.Which));
 
+            if (fault.Problem == SequenceProblem.Unanswered)
+                return NamedText.Fill(texts.ProblemUnanswered, NamedText.Name("block", MarkImages.Block, fault.Which ?? ""));
+
             if (fault.Problem == SequenceProblem.Unstarted)
                 return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, NamedText.Name("state", MarkImages.State, fault.Which));
 

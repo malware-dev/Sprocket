@@ -40,6 +40,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return new Literal(ValueKind.Real, EntityValue.Of(real), null);
         }
 
+        /// <summary>No answer, which a block gives for a value it cannot answer.</summary>
+        public static readonly Literal NoAnswer = new Literal(ValueKind.NoAnswer, new EntityValue(0), null);
+
         /// <summary>Text.</summary>
         public static Literal Of(string text)
         {
@@ -228,6 +231,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
                 if (Kind == ValueKind.Real)
                     return Real.ToString("R", CultureInfo.InvariantCulture);
+
+                if (Kind == ValueKind.NoAnswer)
+                    return "no answer";
 
                 return $"#{Hex(Red)}{Hex(Green)}{Hex(Blue)}{(Alpha == 255 ? "" : Hex(Alpha))}";
             }

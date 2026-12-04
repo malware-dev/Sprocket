@@ -117,6 +117,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             var all = Combine == Combination.All;
             for (var i = 0; i < read.Count; i++)
             {
+                if (read[i].Kind == ValueKind.NoAnswer)
+                    return ExpressionFailure.NoValue;
+
                 if (!Comparing.Suits(Relation, read[i].Kind, compared.Kind))
                     return ExpressionFailure.Mistyped;
 

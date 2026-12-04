@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </summary>
 public class StateComparedWithExpressionTests
 {
-    const string Head = "sprocket 3 alpha 6\n\n"
+    const string Head = "sprocket 3 alpha 7\n\n"
         + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
         + "    let count = 0\n"
         + "    let limit = 3\n\n";

@@ -1,0 +1,91 @@
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
+using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Xunit;
+
+namespace Sprocket.Tests;
+
+/// <summary>A value a block has no answer for, such as an altitude near no planet, fails the step that reads it and keeps a trigger from firing.</summary>
+public class NoAnswerTests
+{
+    const string Identity = "6c1e8a3f-2b7d-4f9a-8e05-1d3c5b7a9e24";
+
+    static readonly Values Store = new Values();
+
+    // A seat on block 1, with a state set by the sequence's steps.
+    static string Program(string trigger, string steps) =>
+        ScriptFormat.Line + "\n\n"
+        + "let seat = block 'Cockpit/LargeBlockCockpitSeat' [ 1 ]\n\n"
+        + "system \"" + Identity + "\" as Works\n{\n"
+        + "    let hit = off\n\n"
+        + (trigger.Length > 0 ? "    " + trigger + "\n\n" : "")
+        + "    sequence 1 {\n" + steps + "    }\n}\n";
+
+    static Automation Read(string text)
+    {
+        var program = new Automation();
+        Assert.Equal("", ProgramReader.Load(text, program, Store));
+        return program;
+    }
+
+    // Runs the program on ship for ticks, and returns the runner.
+    static AutomationRunner Run(Automation program, Rigged ship, int ticks)
+    {
+        var runner = new AutomationRunner(program, ship.World);
+        for (var frame = 1; frame <= ticks; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        return runner;
+    }
+
+    /// <summary>A when comparing an altitude never fires while the seat is near no planet, and fires once it comes low near one.</summary>
+    [Fact]
+    public void AWhenOnAValueWithNoAnswerDoesNotFire()
+    {
+        var ship = new Rigged();
+        var seat = ship.Rig.Cockpit(1, "Seat");
+        var program = Read(Program("when altitude on [ seat ] < 1500 then run 1", "        set hit to on\n"));
+        var runner = Run(program, ship, 30);
+        var sequence = program.Systems[0].FindSequence(1)!;
+        Assert.Equal(0, runner.Get(sequence)!.FiredCount);
+
+        seat.Altitude = 1000;
+        for (var frame = 31; frame <= 60; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        Assert.Equal(1, runner.Get(sequence)!.FiredCount);
+    }
+
+    /// <summary>An if reading an altitude near no planet fails its step and says so; asking near a planet first, it does not.</summary>
+    [Theory]
+    [InlineData("if altitude on [ seat ] < 1500 then {", true)]
+    [InlineData("if all altitude on [ seat ] < 1500 then {", true)]
+    [InlineData("if average altitude on [ seat ] < 1500 then {", true)]
+    [InlineData("if altitude on [ seat ] - 100 > 0 then {", true)]
+    [InlineData("if near_planet on [ seat ] and altitude on [ seat ] < 1500 then {", false)]
+    public void AnIfReadingAValueWithNoAnswerFails(string step, bool fails)
+    {
+        var ship = new Rigged();
+        ship.Rig.Cockpit(1, "Seat");
+        var program = Read(Program("", "        " + step + "\n            set hit to on\n        }\n"));
+        var runner = Run(program, ship, 2);
+        var system = program.Systems[0];
+        var self = system.Uses[0];
+        var sequence = system.FindSequence(1)!;
+
+        runner.Call(sequence, self, true);
+        runner.Tick(3);
+        runner.Tick(4);
+
+        var fault = SequenceSummary.Fault(runner.Get(sequence, self)!);
+        Assert.Equal(fails, fault.Problem == SequenceProblem.NoValue);
+        Assert.Equal(Literal.Of(false), runner.States.Read(system, self, system.FindState("hit")!));
+    }
+}

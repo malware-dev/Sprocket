@@ -81,7 +81,7 @@ public class CockpitTests
         Assert.Null(ship.Entity(open.Id).Kind.FindAction("oxygen_level", ReachKind.Value));
     }
 
-    /// <summary>The ship's speed is in metres a second, its gravity in g, and its mass in kilograms.</summary>
+    /// <summary>The ship's speed is in meters a second, its gravity in g, its mass in kilograms, and its altitudes in meters, which are nothing away from any planet.</summary>
     [Fact]
     public void TheShipIsReadThroughTheSeat()
     {
@@ -96,6 +96,61 @@ public class CockpitTests
         Assert.Equal(0.5, Ran.Read(ship, seat, "natural_gravity").Real, 3);
         Assert.Equal(2.0, Ran.Read(ship, seat, "artificial_gravity").Real, 3);
         Assert.Equal(40000.0, Ran.Read(ship, seat, "ship_mass").Real, 3);
+        Assert.Equal(ValueKind.NoAnswer, Ran.Read(ship, seat, "altitude").Kind);
+        Assert.Equal(ValueKind.NoAnswer, Ran.Read(ship, seat, "sea_level_altitude").Kind);
+
+        seat.Altitude = 850;
+        seat.SeaLevel = 1200;
+        Assert.Equal(850.0, Ran.Read(ship, seat, "altitude").Real, 3);
+        Assert.Equal(1200.0, Ran.Read(ship, seat, "sea_level_altitude").Real, 3);
+    }
+
+    /// <summary>A ship controller is near a planet where the game gives it an altitude, and not near one elsewhere.</summary>
+    [Fact]
+    public void NearAPlanetIsWhereThereIsAnAltitude()
+    {
+        var ship = new Rigged();
+        var seat = ship.Rig.Cockpit(1, "Cockpit");
+        Assert.Equal(Literal.Of(false), Ran.Read(ship, seat, "near_planet"));
+
+        seat.Altitude = 3000;
+        Assert.Equal(Literal.Of(true), Ran.Read(ship, seat, "near_planet"));
+    }
+
+    /// <summary>A remote control reads the ship as a seat does: its speed, its gravity in g, its mass in kilograms and its altitudes in meters.</summary>
+    [Fact]
+    public void ARemoteControlReadsTheShipAsASeatDoes()
+    {
+        var ship = new Rigged();
+        var remote = ship.Rig.RemoteControl(1, "Remote Control");
+        remote.Speed = 12.5;
+        remote.Natural = new Vector3D(0, -9.81 / 2, 0);
+        remote.Artificial = new Vector3D(0, 0, 9.81 * 2);
+        remote.Mass = 40000f;
+
+        Assert.Equal(12.5, Ran.Read(ship, remote, "speed").Real, 3);
+        Assert.Equal(0.5, Ran.Read(ship, remote, "natural_gravity").Real, 3);
+        Assert.Equal(2.0, Ran.Read(ship, remote, "artificial_gravity").Real, 3);
+        Assert.Equal(40000.0, Ran.Read(ship, remote, "ship_mass").Real, 3);
+        Assert.Equal(ValueKind.NoAnswer, Ran.Read(ship, remote, "altitude").Kind);
+
+        remote.Altitude = 850;
+        remote.SeaLevel = 1200;
+        Assert.Equal(850.0, Ran.Read(ship, remote, "altitude").Real, 3);
+        Assert.Equal(1200.0, Ran.Read(ship, remote, "sea_level_altitude").Real, 3);
+    }
+
+    /// <summary>A cryo chamber reads the ship's speed and none of its gravity, mass, altitude or planet.</summary>
+    [Fact]
+    public void ACryoChamberReadsNoGravityOrMass()
+    {
+        var ship = new Rigged();
+        var cryo = ship.Rig.CryoChamber(1, "Cryo Chamber");
+        var kind = ship.Entity(cryo.Id).Kind;
+
+        Assert.NotNull(kind.FindAction("speed", ReachKind.Value));
+        foreach (var id in new[] { "natural_gravity", "artificial_gravity", "ship_mass", "altitude", "sea_level_altitude", "near_planet" })
+            Assert.Null(kind.FindAction(id, ReachKind.Value));
     }
 
     /// <summary>

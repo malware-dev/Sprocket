@@ -46,6 +46,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 
         /// <summary>An expression, worked out when the step holding it is reached.</summary>
         /// <remarks>Never handed to a block: the value it comes to takes its place first.</remarks>
-        Expression
+        Expression,
+
+        /// <summary>No answer: what a block gives for a value it cannot answer, such as an altitude away from any planet.</summary>
+        /// <remarks>Only a reading of a block holds one, and the step or trigger that meets it fails.</remarks>
+        NoAnswer
     }
 }

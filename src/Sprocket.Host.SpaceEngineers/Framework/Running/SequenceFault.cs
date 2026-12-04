@@ -105,6 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>A warning is not counted as wrong and never has the sequence parked.</remarks>
         public bool IsWarning => Problem == SequenceProblem.NothingStarts
             || Problem == SequenceProblem.PassedOver
+            || Problem == SequenceProblem.Unanswered
             || Problem == SequenceProblem.Conflicted
             || Problem == SequenceProblem.NothingToAwait
             || Problem == SequenceProblem.Aborted

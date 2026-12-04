@@ -1126,6 +1126,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         return false;
                     }
 
+                    if (Unanswered(tested))
+                    {
+                        Meet(SequenceFault.Worked(ExpressionFailure.NoValue, at));
+                        return false;
+                    }
+
                     holds = Holds(tested, compared);
                     _owner.Log?.Tested(this, _memory.Looked, at, tested, holds);
                 }
@@ -1169,6 +1175,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 test = next.Test;
             }
+        }
+
+        /// <summary>Whether a block <paramref name="tested" /> reads has no answer for its value, which fails the test.</summary>
+        static bool Unanswered(CompiledTest tested)
+        {
+            for (var i = 0; i < tested.Reads.Count; i++)
+            {
+                var gauge = tested.Reads[i].Gauge;
+                if (gauge != null && gauge.Read().Kind == ValueKind.NoAnswer)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>Whether <paramref name="test" /> holds on its blocks as they are now: on one of them, on all, or on their sum, average, lowest or highest.</summary>

@@ -1522,17 +1522,29 @@
     <value>Hvor full av luft blokken er, i prosent.</value>
     <comment>Codex entry on the block member "oxygen level" of Cockpit, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.NaturalGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.NaturalGravity" xml:space="preserve">
     <value>Trekket fra naturlig tyngdekraft der blokken står, i g.</value>
-    <comment>Codex entry on the block member "natural gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "natural gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ArtificialGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ArtificialGravity" xml:space="preserve">
     <value>Trekket fra kunstig tyngdekraft der blokken står, i g.</value>
-    <comment>Codex entry on the block member "artificial gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "artificial gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ShipMass" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ShipMass" xml:space="preserve">
     <value>Den samlede massen til skipet med lasten, i kilogram.</value>
-    <comment>Codex entry on the block member "ship mass" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
+    <value>Hvor høyt skipet er over bakken under det, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, og en utløser venter til det finnes en.</value>
+    <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
+    <value>Hvor høyt skipet er over havnivået til planeten det er nær, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, og en utløser venter til det finnes en.</value>
+    <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">
+    <value>På mens skipet er i en planets tyngdekraft, og av ute i rommet. Høydene kan bare leses mens den er på.</value>
+    <comment>Codex entry on the block member near_planet of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.Cockpit.Handbrake" xml:space="preserve">
     <value>Om skipets håndbrekk er på.</value>

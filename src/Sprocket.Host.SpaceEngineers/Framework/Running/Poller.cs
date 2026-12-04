@@ -118,6 +118,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>The first of the blocks it watches that is no longer on the construct, by its reference, or null.</summary>
         public string Lost { get; private set; }
 
+        /// <summary>The first of the blocks it watches that had no answer for what it was asked at the last look, or null.</summary>
+        public GridEntity Unanswered { get; private set; }
+
         /// <summary>How many times it has fired.</summary>
         public int FiredCount
         {
@@ -492,7 +495,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             _scope.Unmark();
             Literal now;
-            var holds = _scope.Evaluate(((ExpressionTrigger)_trigger).Condition, out now) == ExpressionFailure.None && now.Kind == ValueKind.Flag && now.Flag;
+            var failure = _scope.Evaluate(((ExpressionTrigger)_trigger).Condition, out now);
+            var holds = failure == ExpressionFailure.None && now.Kind == ValueKind.Flag && now.Flag;
+            Unheard(failure == ExpressionFailure.NoValue ? _scope.Unanswered : null);
             Live = holds;
             _possible |= _scope.Possible;
             return Edge(holds);
@@ -521,6 +526,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var fired = 0;
             var anyTrue = false;
             string lost = null;
+            GridEntity unanswered = null;
 
             for (var i = 0; i < _entities.Length; i++)
             {
@@ -539,6 +545,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (now)
                     anyTrue = true;
 
+                if (unanswered == null && probe.Unanswered)
+                    unanswered = _entities[i];
+
                 // An edge needs two looks, so a trigger never fires on its first.
                 if (_reads[i].Known && !_reads[i].Held && now)
                     fired++;
@@ -549,6 +558,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             Live = anyTrue;
             Missed(lost);
+            Unheard(unanswered);
             return fired;
         }
 
@@ -570,6 +580,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             var all = _entities.Length > 0;
             string lost = null;
+            GridEntity unanswered = null;
 
             for (var i = 0; i < _entities.Length; i++)
             {
@@ -593,10 +604,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 Mark(probe, _reads[i].Ruling);
                 if (!probe.Holds())
                     all = false;
+
+                if (unanswered == null && probe.Unanswered)
+                    unanswered = _entities[i];
             }
 
             Live = all;
             Missed(lost);
+            Unheard(unanswered);
             return Edge(all);
         }
 
@@ -615,6 +630,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var read = 0;
             var readable = _entities.Length > 0 || when.Quantifier == Quantifier.Sum;
             string lost = null;
+            GridEntity unanswered = null;
 
             for (var i = 0; i < _entities.Length; i++)
             {
@@ -638,6 +654,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 read++;
                 Mark(probe, _reads[i].Ruling);
                 var number = probe.Number();
+                if (double.IsNaN(number))
+                {
+                    if (unanswered == null && probe.Unanswered)
+                        unanswered = _entities[i];
+
+                    readable = false;
+                    continue;
+                }
+
                 total += number;
                 lowest = Math.Min(lowest, number);
                 highest = Math.Max(highest, number);
@@ -654,6 +679,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var holds = readable && _valueOk && Relations.Holds(Literal.Of(total), when.Relation, _value);
             Live = holds;
             Missed(lost);
+            Unheard(unanswered);
             return Edge(holds);
         }
 
@@ -695,6 +721,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
 
             Lost = lost;
+            _owner.Watches.MissingChanged();
+        }
+
+        void Unheard(GridEntity unanswered)
+        {
+            if (Unanswered == unanswered)
+                return;
+
+            Unanswered = unanswered;
             _owner.Watches.MissingChanged();
         }
     }

@@ -9,7 +9,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// <summary>It divides by zero.</summary>
         DividedByZero,
 
-        /// <summary>A reading, or the smallest, largest or average of readings, has no block to take a value from.</summary>
+        /// <summary>A reading has no answer: no block to take a value from, a block that cannot answer, or the smallest, largest or average of no readings.</summary>
         NoValue,
 
         /// <summary>A reading names more than one block, and nothing says how to combine their values.</summary>

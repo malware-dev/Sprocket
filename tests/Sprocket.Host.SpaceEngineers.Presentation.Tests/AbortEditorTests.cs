@@ -100,7 +100,7 @@ public class AbortEditorTests
     public void AnAbortsMarkChoosesASettingToSayItsMessage()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3 alpha 7\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Why expects text = \"Door jammed\"\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -204,7 +204,7 @@ public class AbortEditorTests
     [Fact]
     public void AHeldMessageShowsTheStatesNameAsAName()
     {
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3 alpha 7\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    let note = \"jammed\"\n\n"
             + "    sequence 1 {\n        abort saying \"Door \" + note as warning\n    }\n}\n";

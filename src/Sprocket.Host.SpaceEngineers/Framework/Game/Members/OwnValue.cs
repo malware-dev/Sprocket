@@ -254,6 +254,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 (block, options, seen) => Literal.Of(number(block)));
         }
 
+        /// <summary>A real number read off a <typeparamref name="T" />, or no answer where <paramref name="number" /> gives null.</summary>
+        public static OwnValue RealOrNoAnswer<T>(Func<T, double?> number) where T : class
+        {
+            return new TypedOwnValue<T, object>(ValueKind.Real, None, false, Nothing,
+                (block, options, seen) =>
+                {
+                    var read = number(block);
+                    return read.HasValue ? Literal.Of(read.Value) : Literal.NoAnswer;
+                });
+        }
+
+        /// <summary>A flag read off a <typeparamref name="T" />.</summary>
+        public static OwnValue Flag<T>(Func<T, bool> flag) where T : class
+        {
+            return new TypedOwnValue<T, object>(ValueKind.Flag, None, false, Nothing, (block, options, seen) => Literal.Of(flag(block)));
+        }
+
         /// <summary>A real number read off a <typeparamref name="T" />, remembering between looks.</summary>
         public static OwnValue Real<T>(Func<T, ReaderMemory, double> number) where T : class
         {

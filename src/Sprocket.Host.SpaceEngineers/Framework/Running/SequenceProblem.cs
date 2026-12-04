@@ -124,7 +124,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>The run ends there.</remarks>
         DividedByZero = 26,
 
-        /// <summary>One of its steps takes the average, smallest or largest value of a reading over no blocks.</summary>
+        /// <summary>One of its steps meets nothing: a value its block has no answer for, or the average, smallest or largest value of a reading over no blocks.</summary>
         /// <remarks>The run ends there.</remarks>
         NoValue = 27,
 
@@ -142,6 +142,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>One of its steps works out a number that does not exist, such as the square root of a negative number.</summary>
         /// <remarks>The run ends there.</remarks>
-        NoNumber = 31
+        NoNumber = 31,
+
+        /// <summary>A block a trigger starting it reads has no answer for what it is asked, so the trigger waits until it has one.</summary>
+        /// <remarks>A warning: nothing stops, and the fault names the block.</remarks>
+        Unanswered = 32
     }
 }

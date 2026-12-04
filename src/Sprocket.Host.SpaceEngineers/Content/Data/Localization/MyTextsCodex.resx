@@ -1832,17 +1832,29 @@
     <value>How full of air the block is, in percent.</value>
     <comment>Codex entry on the block member "oxygen level" of Cockpit, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.NaturalGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.NaturalGravity" xml:space="preserve">
     <value>The pull of natural gravity where the block is, in g.</value>
-    <comment>Codex entry on the block member "natural gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "natural gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ArtificialGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ArtificialGravity" xml:space="preserve">
     <value>The pull of artificial gravity where the block is, in g.</value>
-    <comment>Codex entry on the block member "artificial gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "artificial gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ShipMass" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ShipMass" xml:space="preserve">
     <value>The total mass of the ship with its cargo, in kilograms.</value>
-    <comment>Codex entry on the block member "ship mass" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
+    <value>How high the ship is above the ground below it, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
+    <value>How high the ship is above the sea level of the planet it is near, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">
+    <value>On while the ship is in a planet's gravity, and off out in space. The altitudes can be read only while it is on.</value>
+    <comment>Codex entry on the block member near_planet of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.Cockpit.Handbrake" xml:space="preserve">
     <value>Whether the ship's handbrake is on.</value>
