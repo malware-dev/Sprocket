@@ -430,7 +430,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                     return ExpressionFailure.NoValue;
 
                 if (values[0].Kind == ValueKind.NoAnswer)
-                    return ExpressionFailure.NoValue;
+                    return ExpressionFailure.NoAnswer;
 
                 value = values[0];
                 return ExpressionFailure.None;
@@ -452,7 +452,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             for (var i = 0; i < values.Count; i++)
             {
                 if (values[i].Kind == ValueKind.NoAnswer)
-                    return ExpressionFailure.NoValue;
+                    return ExpressionFailure.NoAnswer;
 
                 if (!Expression.IsNumber(values[i].Kind))
                     return ExpressionFailure.Mistyped;

@@ -146,6 +146,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>A block a trigger starting it reads has no answer for what it is asked, so the trigger waits until it has one.</summary>
         /// <remarks>A warning: nothing stops, and the fault names the block.</remarks>
-        Unanswered = 32
+        Unanswered = 32,
+
+        /// <summary>One of its steps reads a value its block has no answer for right now, such as an altitude with no planet near.</summary>
+        /// <remarks>The run ends there, and the sequence stays on: its next run may find an answer.</remarks>
+        NoAnswer = 33
     }
 }

@@ -63,7 +63,34 @@ public class NoAnswerTests
         Assert.Equal(1, runner.Get(sequence)!.FiredCount);
     }
 
-    /// <summary>An if reading an altitude near no planet fails its step and says so; asking near a planet first, it does not.</summary>
+    /// <summary>A sequence whose step meets no answer stays on, runs again, and gets past the step once the seat has an altitude.</summary>
+    [Fact]
+    public void ASequenceMeetingNoAnswerStaysOn()
+    {
+        var ship = new Rigged();
+        var seat = ship.Rig.Cockpit(1, "Seat");
+        var program = Read(Program("every 10t run 1", "        if altitude on [ seat ] < 1500 then {\n            set hit to on\n        }\n"));
+        var runner = Run(program, ship, 60);
+        var system = program.Systems[0];
+        var self = system.Uses[0];
+        var run = runner.Get(system.FindSequence(1)!, self)!;
+        Assert.Equal(SequenceProblem.NoAnswer, SequenceSummary.Fault(run).Problem);
+        var ran = run.FiredCount;
+        Assert.True(ran > 2, $"the sequence ran {ran} times");
+        Assert.Equal(Literal.Of(false), runner.States.Read(system, self, system.FindState("hit")!));
+
+        seat.Altitude = 1000;
+        for (var frame = 61; frame <= 90; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        Assert.Equal(Literal.Of(true), runner.States.Read(system, self, system.FindState("hit")!));
+        Assert.False(SequenceSummary.Fault(run).Exists);
+    }
+
+    /// <summary>An if reading an altitude near no planet ends the run at its step and says so; asking near a planet first, it does not.</summary>
     [Theory]
     [InlineData("if altitude on [ seat ] < 1500 then {", true)]
     [InlineData("if all altitude on [ seat ] < 1500 then {", true)]
@@ -85,7 +112,7 @@ public class NoAnswerTests
         runner.Tick(4);
 
         var fault = SequenceSummary.Fault(runner.Get(sequence, self)!);
-        Assert.Equal(fails, fault.Problem == SequenceProblem.NoValue);
+        Assert.Equal(fails, fault.Problem == SequenceProblem.NoAnswer);
         Assert.Equal(Literal.Of(false), runner.States.Read(system, self, system.FindState("hit")!));
     }
 }

@@ -1884,10 +1884,16 @@
     <value>det delte på null.</value>
   </data>
   <data name="Sprocket.Problem.NoValue" xml:space="preserve">
-    <value>Dette steget leser en verdi blokken ikke har noe svar på, som høyden når ingen planet er i nærheten, eller gjennomsnittet, minste eller største verdi av ingen blokker.</value>
+    <value>Dette steget tar gjennomsnittet, minste eller største verdi av ingen blokker, så det har ingen verdi.</value>
+  </data>
+  <data name="Sprocket.Problem.NoAnswer" xml:space="preserve">
+    <value>Dette steget leser en verdi blokken ikke har noe svar på akkurat nå, som høyden når ingen planet er i nærheten.</value>
   </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
-    <value>det leste en verdi blokken ikke hadde noe svar på, eller gjennomsnittet, minste eller største verdi av ingen blokker.</value>
+    <value>det tok gjennomsnittet, minste eller største verdi av ingen blokker.</value>
+  </data>
+  <data name="Sprocket.Stopped.NoAnswer" xml:space="preserve">
+    <value>det leste en verdi blokken ikke hadde noe svar på akkurat da.</value>
   </data>
   <data name="Sprocket.Problem.ManyBlocks" xml:space="preserve">
     <value>Dette steget leser verdien til én blokk, men plassen har flere blokker.</value>

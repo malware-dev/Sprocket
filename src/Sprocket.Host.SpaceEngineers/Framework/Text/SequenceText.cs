@@ -387,6 +387,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return NamedText.Words(texts.StoppedDividedByZero);
             if (problem == SequenceProblem.NoValue)
                 return NamedText.Words(texts.StoppedNoValue);
+            if (problem == SequenceProblem.NoAnswer)
+                return NamedText.Words(texts.StoppedNoAnswer);
             if (problem == SequenceProblem.ManyBlocks)
                 return NamedText.Words(texts.StoppedManyBlocks);
             if (problem == SequenceProblem.Overflowed)
@@ -469,6 +471,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemDividedByZero;
             if (problem == SequenceProblem.NoValue)
                 return texts.ProblemNoValue;
+            if (problem == SequenceProblem.NoAnswer)
+                return texts.ProblemNoAnswer;
             if (problem == SequenceProblem.ManyBlocks)
                 return texts.ProblemManyBlocks;
             if (problem == SequenceProblem.Overflowed)

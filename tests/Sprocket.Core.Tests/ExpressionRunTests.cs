@@ -812,6 +812,7 @@ public class ExpressionRunTests
     [InlineData(SequenceProblem.NoValue)]
     [InlineData(SequenceProblem.Overflowed)]
     [InlineData(SequenceProblem.NoNumber)]
+    [InlineData(SequenceProblem.NoAnswer)]
     [InlineData(SequenceProblem.ManyBlocks)]
     public void EveryProblemAnExpressionComesToHasWords(SequenceProblem problem)
     {

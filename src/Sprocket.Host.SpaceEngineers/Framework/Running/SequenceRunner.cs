@@ -1128,7 +1128,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                     if (Unanswered(tested))
                     {
-                        Meet(SequenceFault.Worked(ExpressionFailure.NoValue, at));
+                        Meet(SequenceFault.Worked(ExpressionFailure.NoAnswer, at));
                         return false;
                     }
 
@@ -1313,6 +1313,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Ends the run at a step it cannot do, or takes it on into its catch or finally, keeping why, and has what it runs on switched off.</summary>
         void Meet(SequenceFault fault)
         {
+            if (fault.EndsRunOnly)
+            {
+                _faults.Quit = fault;
+                _owner.Log?.Faulted(this, _memory.Looked, fault);
+                Fail();
+                return;
+            }
+
             _faults.Met(fault);
             _owner.Log?.Faulted(this, _memory.Looked, fault);
             Fail();
