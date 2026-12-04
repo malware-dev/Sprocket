@@ -36,6 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 case ExpressionFailure.Overflowed: return new SequenceFault(SequenceProblem.Overflowed, step);
                 case ExpressionFailure.NoNumber: return new SequenceFault(SequenceProblem.NoNumber, step);
                 case ExpressionFailure.NoAnswer: return new SequenceFault(SequenceProblem.NoAnswer, step);
+                case ExpressionFailure.AwaitsAnswer: return new SequenceFault(SequenceProblem.AwaitingAnswer, step);
                 case ExpressionFailure.Unanswered: return new SequenceFault(SequenceProblem.Unfilled, step);
                 case ExpressionFailure.Missing: return new SequenceFault(SequenceProblem.Unfilled, step);
             }
@@ -122,11 +123,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>
         /// Whether this is reason to switch the sequence off.
         /// </summary>
-        /// <remarks>A fault the world may mend is no reason: a run held mid-way, stuck or stalled, or one that only ends its run. Neither is one that waits.</remarks>
-        public bool Parks => Exists && !IsWarning && !Waits && !EndsRunOnly && Problem != SequenceProblem.Stuck && Problem != SequenceProblem.Stalled;
+        /// <remarks>A fault that holds a run mid-way, stuck, stalled or awaiting an answer, is no reason; the world may mend it. Neither is one that waits.</remarks>
+        public bool Parks => Exists && !IsWarning && !Waits && !Holds;
 
-        /// <summary>Whether this ends the run that meets it and leaves the sequence switched on, for its next run to try again: a block with no answer right now.</summary>
-        public bool EndsRunOnly => Problem == SequenceProblem.NoAnswer;
+        /// <summary>Whether this holds a run at its step for the world to mend it: stuck, stalled, or awaiting a block's answer.</summary>
+        public bool Holds => Problem == SequenceProblem.Stuck || Problem == SequenceProblem.Stalled || Problem == SequenceProblem.AwaitingAnswer;
 
         /// <summary>Whether the sequence starts nothing until its installation is filled in, an empty slot, or the host has a namespace a step needs, rather than being switched off.</summary>
         public bool Waits => Problem == SequenceProblem.EmptySlot || AwaitsNamespace;

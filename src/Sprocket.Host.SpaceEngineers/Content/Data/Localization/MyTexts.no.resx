@@ -1889,6 +1889,12 @@
   <data name="Sprocket.Problem.NoAnswer" xml:space="preserve">
     <value>Dette steget leser en verdi blokken ikke har noe svar på akkurat nå, som høyden når ingen planet er i nærheten.</value>
   </data>
+  <data name="Sprocket.Problem.BlockAwaitingAnswer" xml:space="preserve">
+    <value>Venter på at {block} skal ha et svar, som høyden når en planet er i nærheten.</value>
+  </data>
+  <data name="Sprocket.Problem.AwaitingAnswer" xml:space="preserve">
+    <value>Venter på at en blokk skal ha et svar, som høyden når en planet er i nærheten.</value>
+  </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
     <value>det tok gjennomsnittet, minste eller største verdi av ingen blokker.</value>
   </data>

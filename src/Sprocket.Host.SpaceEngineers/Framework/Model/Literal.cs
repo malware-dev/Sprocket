@@ -43,6 +43,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>No answer, which a block gives for a value it cannot answer.</summary>
         public static readonly Literal NoAnswer = new Literal(ValueKind.NoAnswer, new EntityValue(0), null);
 
+        /// <summary>No answer yet, which a block gives for a value it cannot answer where the reading was told to wait for one.</summary>
+        public static readonly Literal NoAnswerYet = new Literal(ValueKind.NoAnswer, new EntityValue(1), null);
+
+        /// <summary>Whether this is no answer from a reading told to wait for one.</summary>
+        public bool AwaitsAnswer => Kind == ValueKind.NoAnswer && Value.Bits != 0;
+
         /// <summary>Text.</summary>
         public static Literal Of(string text)
         {

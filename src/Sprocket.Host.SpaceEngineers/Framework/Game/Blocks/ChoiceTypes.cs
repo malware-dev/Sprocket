@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using System.Collections.Generic;
 
@@ -46,11 +47,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <remarks>The order is persisted: a program may write a choice as its position.</remarks>
         public static readonly ChoiceType WhenStuck = new ChoiceType(BlockKinds.Own, "when_stuck", Vent.Hold, Vent.MoveOn);
 
+        /// <summary>What a step does where a block has no answer for a value it reads: stop there, or wait for one.</summary>
+        /// <remarks>The order is persisted: a program may write a choice as its position.</remarks>
+        public static readonly ChoiceType NoAnswer = new ChoiceType(BlockKinds.Own, "no_answer", OwnValue.StopsWithNoAnswer, OwnValue.WaitsForAnswer);
+
         // Every type, for finding one by its name; an immutable table read where a program names a type.
         static readonly ChoiceType[] All =
         {
             DoorStatus, PistonStatus, LockStatus, MergeStatus, JumpStatus, LinkStatus, RoomStatus, DrillMode, AssemblerMode,
-            ScreenContent, Alignment, SpeedSplit, WhenStuck
+            ScreenContent, Alignment, SpeedSplit, WhenStuck, NoAnswer
         };
 
         /// <summary>The one type that has the choice <paramref name="choice" />, or null where none or more than one has it.</summary>

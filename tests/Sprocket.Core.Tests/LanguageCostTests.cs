@@ -194,4 +194,20 @@ public class LanguageCostTests
         Assert.True(fired >= (Warm + Ticks) / 120, $"the sequence ran {fired} times");
         Assert.Equal(0, own);
     }
+
+    /// <summary>A step held for a block's answer, an altitude out in space, allocates nothing as it looks again and again.</summary>
+    [Theory]
+    [InlineData("if altitude(wait) on [ seat ] < 1500 then {\n            wait 1t\n        }")]
+    [InlineData("set cycling to altitude(wait) on [ seat ] < 1500")]
+    [InlineData("call sprocket.show_text(\"Altitude: \" + altitude(wait) on [ seat ]) on [ panel ]")]
+    public void AStepHeldForAnAnswerAllocatesNothing(string steps)
+    {
+        var own = Measured("every 60t run 1", "        " + steps + "\n", out _, out var program, out var runner);
+
+        var system = program.Systems[0];
+        var run = runner.Get(system.FindSequence(1)!, system.Uses[0])!;
+        _said.WriteLine($"{steps.Replace("\n", " ")}: {own} bytes of its own over {Ticks} ticks, held for {run.FiredCount} run");
+        Assert.Equal(SequenceProblem.AwaitingAnswer, SequenceSummary.Fault(run).Problem);
+        Assert.Equal(0, own);
+    }
 }

@@ -34,6 +34,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         NoNumber,
 
         /// <summary>A block read has no answer for its value right now, such as an altitude with no planet near.</summary>
-        NoAnswer
+        NoAnswer,
+
+        /// <summary>A block read has no answer for its value yet, and the reading was told to wait for one.</summary>
+        AwaitsAnswer
     }
 }

@@ -497,7 +497,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Literal now;
             var failure = _scope.Evaluate(((ExpressionTrigger)_trigger).Condition, out now);
             var holds = failure == ExpressionFailure.None && now.Kind == ValueKind.Flag && now.Flag;
-            Unheard(failure == ExpressionFailure.NoAnswer ? _scope.Unanswered : null);
+            Unheard(failure == ExpressionFailure.NoAnswer || failure == ExpressionFailure.AwaitsAnswer ? _scope.Unanswered : null);
             Live = holds;
             _possible |= _scope.Possible;
             return Edge(holds);

@@ -149,7 +149,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         Unanswered = 32,
 
         /// <summary>One of its steps reads a value its block has no answer for right now, such as an altitude with no planet near.</summary>
-        /// <remarks>The run ends there, and the sequence stays on: its next run may find an answer.</remarks>
-        NoAnswer = 33
+        /// <remarks>The run ends there.</remarks>
+        NoAnswer = 33,
+
+        /// <summary>One of its steps reads a value its block has no answer for yet, and the reading was told to wait for one.</summary>
+        /// <remarks>The run holds at the step, and goes on once the block has an answer; the fault names the block.</remarks>
+        AwaitingAnswer = 34
     }
 }

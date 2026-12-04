@@ -627,6 +627,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>A last step with no wait after it leaves what it started still in flight when the run ends.</remarks>
         void Finish()
         {
+            AnswerHeard();
             IsRunning = false;
             IsWaiting = false;
             _memory.ByHand = false;
@@ -762,6 +763,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         void EnterStep()
         {
+            AnswerHeard();
             _memory.WaitTicks = 0;
             _memory.WaitUntil = -1;
             if (_memory.Step < 0 || _memory.Step >= _sequence.Steps.Count)
@@ -844,6 +846,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 var act = step as Act;
                 if (act != null)
                 {
+                    // Held for a block's answer: its values are looked at again before the step is built, which waits for them.
+                    if (_awaited != null && _workings.AwaitsAnswer(_memory.Step, _bindings))
+                    {
+                        AwaitAnswer();
+                        return;
+                    }
+
                     IsWaiting = false;
 
                     // A block the step needs that is gone, or may have been swapped, is found here; the working-out it rests
@@ -1126,9 +1135,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         return false;
                     }
 
-                    if (Unanswered(tested))
+                    var unanswered = Unanswered(tested);
+                    if (unanswered != null)
                     {
-                        Meet(SequenceFault.Worked(ExpressionFailure.NoAnswer, at));
+                        _testUnanswered = unanswered.Entity;
+                        Meet(SequenceFault.Worked(unanswered.Gauge.Read().AwaitsAnswer ? ExpressionFailure.AwaitsAnswer : ExpressionFailure.NoAnswer, at));
                         return false;
                     }
 
@@ -1177,17 +1188,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
         }
 
-        /// <summary>Whether a block <paramref name="tested" /> reads has no answer for its value, which fails the test.</summary>
-        static bool Unanswered(CompiledTest tested)
+        /// <summary>The first block <paramref name="tested" /> reads that has no answer for its value, which fails the test, or null.</summary>
+        static Probe Unanswered(CompiledTest tested)
         {
             for (var i = 0; i < tested.Reads.Count; i++)
             {
                 var gauge = tested.Reads[i].Gauge;
                 if (gauge != null && gauge.Read().Kind == ValueKind.NoAnswer)
-                    return true;
+                    return tested.Reads[i];
             }
 
-            return false;
+            return null;
         }
 
         /// <summary>Whether <paramref name="test" /> holds on its blocks as they are now: on one of them, on all, or on their sum, average, lowest or highest.</summary>
@@ -1313,18 +1324,53 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Ends the run at a step it cannot do, or takes it on into its catch or finally, keeping why, and has what it runs on switched off.</summary>
         void Meet(SequenceFault fault)
         {
-            if (fault.EndsRunOnly)
+            if (fault.Problem == SequenceProblem.AwaitingAnswer)
             {
-                _faults.Quit = fault;
-                _owner.Log?.Faulted(this, _memory.Looked, fault);
-                Fail();
+                AwaitAnswer();
                 return;
             }
+
+            _testUnanswered = null;
 
             _faults.Met(fault);
             _owner.Log?.Faulted(this, _memory.Looked, fault);
             Fail();
             _owner.Faulted(_sequence, _instance, fault);
+        }
+
+        // How long a step that awaits a block's answer waits between looks: twice a second, as a person sees a change.
+        const int AnswerLooks = 30;
+
+        // The block a step held for an answer awaits, or null while no step is held for one.
+        GridEntity _awaited;
+
+        // The block of a test read the old way that had no answer, for the step held for it to name.
+        GridEntity _testUnanswered;
+
+        /// <summary>Holds the run at its step until the block it reads has an answer, looking again every <see cref="AnswerLooks" /> ticks and naming the block.</summary>
+        /// <remarks>The step is taken again from the start at each look; the fault is made again only where the block changes.</remarks>
+        void AwaitAnswer()
+        {
+            var by = _testUnanswered ?? _workings.Unanswered;
+            _testUnanswered = null;
+            if (by != _awaited || _awaited == null)
+            {
+                _awaited = by;
+                _faults.Hold(new SequenceFault(SequenceProblem.AwaitingAnswer, _memory.Step, BlockTrouble.None, by?.Name));
+            }
+
+            _memory.WaitUntil = _memory.Looked + AnswerLooks;
+            IsWaiting = true;
+        }
+
+        /// <summary>Lets go of a step held for a block's answer, as the run moves past it or ends.</summary>
+        void AnswerHeard()
+        {
+            if (_awaited == null)
+                return;
+
+            _awaited = null;
+            _faults.Hold(SequenceFault.None);
         }
 
         /// <summary>Whether conflicts are due to be looked for, once every <see cref="Conflicts" /> ticks, and notes that they are.</summary>

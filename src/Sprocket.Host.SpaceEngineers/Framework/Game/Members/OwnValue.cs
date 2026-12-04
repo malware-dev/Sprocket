@@ -178,7 +178,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             for (var i = 0; i < _parameters.Count; i++)
             {
                 covered += _parameters[i].Covers;
-                if (given < covered)
+                if (given < covered && !_parameters[i].MayBeLeftOut)
                     return _parameters[i].Name ?? "";
             }
 
@@ -285,15 +285,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 (block, options, seen) => Literal.Of(number(block)));
         }
 
-        /// <summary>A real number read off a <typeparamref name="T" />, or no answer where <paramref name="number" /> gives null.</summary>
+        /// <summary>What a reading that can have no answer is given to stop the run that meets no answer, the default.</summary>
+        public const string StopsWithNoAnswer = "stop";
+
+        /// <summary>What a reading that can have no answer is given to hold the run that meets no answer until there is one.</summary>
+        public const string WaitsForAnswer = "wait";
+
+        /// <summary>
+        /// A real number read off a <typeparamref name="T" />, or no answer where <paramref name="number" /> gives null: no answer
+        /// yet where its first argument is <see cref="WaitsForAnswer" />.
+        /// </summary>
         public static OwnValue RealOrNoAnswer<T>(Func<T, double?> number) where T : class
         {
-            return new TypedOwnValue<T, object>(ValueKind.Real, None, false, Nothing,
-                (block, options, seen) =>
+            return new TypedOwnValue<T, Literal>(ValueKind.Real, None, false, NoAnswerAsked,
+                (block, noAnswer, seen) =>
                 {
                     var read = number(block);
-                    return read.HasValue ? Literal.Of(read.Value) : Literal.NoAnswer;
+                    return read.HasValue ? Literal.Of(read.Value) : noAnswer;
                 });
+        }
+
+        // What a reading that can have no answer gives where it has none, as its arguments ask.
+        static Literal NoAnswerAsked(IList<Literal> arguments)
+        {
+            return arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Name && arguments[0].Text == WaitsForAnswer ? Literal.NoAnswerYet : Literal.NoAnswer;
         }
 
         /// <summary>A flag read off a <typeparamref name="T" />.</summary>

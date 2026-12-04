@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sandbox.Definitions;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
@@ -25,9 +26,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
         static readonly OwnValue Mass = OwnValue.Real<IMyShipController>(controller => controller.CalculateShipMass().TotalMass);
 
-        static readonly OwnValue Altitude = OwnValue.RealOrNoAnswer<IMyShipController>(controller => Elevation(controller, MyPlanetElevation.Surface));
+        /// <summary>An altitude of <paramref name="from" />, which has no answer outside a planet's gravity, taking what a step does then.</summary>
+        static OwnValue Altitude(MyPlanetElevation from)
+        {
+            return OwnValue.RealOrNoAnswer<IMyShipController>(controller => Elevation(controller, from)).Taking(WithNoAnswer());
+        }
 
-        static readonly OwnValue SeaLevel = OwnValue.RealOrNoAnswer<IMyShipController>(controller => Elevation(controller, MyPlanetElevation.Sealevel));
+        /// <summary>The field that asks what a step does where the altitude has no answer, which a step may leave out to stop.</summary>
+        static Field WithNoAnswer()
+        {
+            var field = Field.Among("with no answer", new[] { "stop", "wait for an answer" }, new[] { OwnValue.StopsWithNoAnswer, OwnValue.WaitsForAnswer });
+            field.Entry = FieldInput.Name;
+            field.Choices = ChoiceTypes.NoAnswer;
+            field.Default = "stop";
+            field.Quiet = "stop";
+            field.Lead = "or";
+            field.MayBeLeftOut = true;
+            return field;
+        }
 
         static readonly OwnValue NearPlanet = OwnValue.Flag<IMyShipController>(controller => Elevation(controller, MyPlanetElevation.Surface) != null);
 
@@ -39,7 +55,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
         /// <inheritdoc />
         /// <remarks>
-        /// The ship's speed is in meters per second, its gravity in g, its mass in kilograms and its altitude in meters; the altitudes are nothing outside a planet's gravity, where near a planet is off. Each flight setting is offered where the game's terminal shows it, by tests
+        /// The ship's speed is in meters per second, its gravity in g, its mass in kilograms and its altitude in meters; the altitudes have no answer outside a planet's gravity, where near a planet is off. Each flight setting is offered where the game's terminal shows it, by tests
         /// transcribed from the game's ship controller.
         /// </remarks>
         public override void Describe(EntityKind kind, IMyTerminalBlock block)
@@ -51,8 +67,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 kind.WithValue("natural_gravity", "natural gravity", Natural).Measured(" g").Looked(Unheard).In(Category.Detection)
                     .WithValue("artificial_gravity", "artificial gravity", Artificial).Measured(" g").Looked(Unheard).In(Category.Detection)
                     .WithValue("ship_mass", "ship mass", Mass).Measured(" kg").Looked(Unheard).In(Category.State)
-                    .WithValue("altitude", "altitude", Altitude).Measured(" m").Looked(Unheard).In(Category.Flight)
-                    .WithValue("sea_level_altitude", "altitude above sea level", SeaLevel).Measured(" m").Looked(Unheard).In(Category.Flight)
+                    .WithValue("altitude", "altitude", Altitude(MyPlanetElevation.Surface)).Measured(" m").Looked(Unheard).In(Category.Flight)
+                    .WithValue("sea_level_altitude", "altitude above sea level", Altitude(MyPlanetElevation.Sealevel)).Measured(" m").Looked(Unheard).In(Category.Flight)
                     .WithValue("near_planet", "near a planet", NearPlanet).Looked(Unheard).In(Category.Detection);
             }
 
