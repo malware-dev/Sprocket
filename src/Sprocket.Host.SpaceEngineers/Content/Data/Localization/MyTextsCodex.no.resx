@@ -2786,6 +2786,22 @@
     <value>Nedtellingen til emitteren, i sekunder.</value>
     <comment>Codex entry on the block member "countdown" of MicroEmitter, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.Planting.Growth" xml:space="preserve">
+    <value>Hvor langt planten i dyrkingsbedet har kommet: `empty`, `growing`, `ready` eller `dead`. En plante som er `ready` kan høstes.</value>
+    <comment>Codex entry on the block member "growth" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.Planting.CropAmount" xml:space="preserve">
+    <value>Hvor mange gjenstander en høsting av dyrkingsbedet gir nå. En plante som har tatt skade gir færre.</value>
+    <comment>Codex entry on the block member "crop amount" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.ItemsPerMinute" xml:space="preserve">
+    <value>Hvor mange gjenstander solmatanlegget lager per minutt, noe som avhenger av hvor mye sol som når det.</value>
+    <comment>Codex entry on the block member "items per minute" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.TimeToNextBatch" xml:space="preserve">
+    <value>Hvor lenge det er til solmatanleggets neste omgang, i sekunder. Uten sol på det finnes det ikke noe svar: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes et.</value>
+    <comment>Codex entry on the block member "time to next batch" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.FarmPlot.Color" xml:space="preserve">
     <value>Fargen på lyset.</value>
     <comment>Codex entry on the block member "color" of FarmPlot, the farm plot's light, shown in the picker when it is chosen.</comment>

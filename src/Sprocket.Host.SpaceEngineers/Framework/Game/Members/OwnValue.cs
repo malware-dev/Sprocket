@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
@@ -302,7 +303,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 {
                     var read = number(block);
                     return read.HasValue ? Literal.Of(read.Value) : noAnswer;
-                });
+                }).Taking(WithNoAnswer());
+        }
+
+        // The field that asks what a step does where the reading has no answer, which a step may leave out to stop.
+        static Field WithNoAnswer()
+        {
+            var field = Field.Among("with no answer", new[] { "stop", "wait for an answer" }, new[] { StopsWithNoAnswer, WaitsForAnswer });
+            field.Entry = FieldInput.Name;
+            field.Choices = ChoiceTypes.NoAnswer;
+            field.Default = "stop";
+            field.Quiet = "stop";
+            field.Lead = "or";
+            field.MayBeLeftOut = true;
+            return field;
         }
 
         // What a reading that can have no answer gives where it has none, as its arguments ask.

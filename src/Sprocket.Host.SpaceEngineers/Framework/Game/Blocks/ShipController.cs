@@ -1,7 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
-using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sandbox.Definitions;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
@@ -26,23 +25,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
         static readonly OwnValue Mass = OwnValue.Real<IMyShipController>(controller => controller.CalculateShipMass().TotalMass);
 
-        /// <summary>An altitude of <paramref name="from" />, which has no answer outside a planet's gravity, taking what a step does then.</summary>
+        /// <summary>An altitude of <paramref name="from" />, which has no answer outside a planet's gravity.</summary>
         static OwnValue Altitude(MyPlanetElevation from)
         {
-            return OwnValue.RealOrNoAnswer<IMyShipController>(controller => Elevation(controller, from)).Taking(WithNoAnswer());
-        }
-
-        /// <summary>The field that asks what a step does where the altitude has no answer, which a step may leave out to stop.</summary>
-        static Field WithNoAnswer()
-        {
-            var field = Field.Among("with no answer", new[] { "stop", "wait for an answer" }, new[] { OwnValue.StopsWithNoAnswer, OwnValue.WaitsForAnswer });
-            field.Entry = FieldInput.Name;
-            field.Choices = ChoiceTypes.NoAnswer;
-            field.Default = "stop";
-            field.Quiet = "stop";
-            field.Lead = "or";
-            field.MayBeLeftOut = true;
-            return field;
+            return OwnValue.RealOrNoAnswer<IMyShipController>(controller => Elevation(controller, from));
         }
 
         static readonly OwnValue NearPlanet = OwnValue.Flag<IMyShipController>(controller => Elevation(controller, MyPlanetElevation.Surface) != null);
