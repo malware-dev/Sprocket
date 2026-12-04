@@ -1535,11 +1535,11 @@
     <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
-    <value>Hvor høyt skipet er over bakken under det, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, og en utløser venter til det finnes en.</value>
+    <value>Hvor høyt skipet er over bakken under det, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes en.</value>
     <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
-    <value>Hvor høyt skipet er over havnivået til planeten det er nær, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, og en utløser venter til det finnes en.</value>
+    <value>Hvor høyt skipet er over havnivået til planeten det er nær, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes en.</value>
     <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">

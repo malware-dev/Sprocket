@@ -217,6 +217,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         // The blocks the expression being worked out reads them from.
         Bindings _evaluating;
 
+        /// <summary>The first block read in the expression last worked out that had no answer for what it was asked, or null.</summary>
+        public GridEntity Unanswered { get; private set; }
+
         /// <summary>Works out <paramref name="tree" /> against this installation and the blocks <paramref name="bindings" /> finds, into <paramref name="value" />.</summary>
         /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or a reading is first read or given other values.</remarks>
         public ExpressionFailure Evaluate(Expression tree, Bindings bindings, out Literal value)
@@ -345,6 +348,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return worked;
         }
 
+        /// <summary>Whether a value the act at <paramref name="step" /> is given still has no answer from a block whose reading waits for one.</summary>
+        /// <remarks>Asked of a step held for an answer before it is built again, so a look that finds none builds nothing.</remarks>
+        public bool AwaitsAnswer(int step, Bindings bindings)
+        {
+            var given = ((Act)_sequence.Steps[step]).Arguments;
+            for (var i = 0; i < given.Count; i++)
+            {
+                Literal value;
+                if (given[i].IsExpression && Evaluate(given[i].Tree, bindings, out value) == ExpressionFailure.AwaitsAnswer)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The value <paramref name="expression" /> comes to, a length of time as its ticks; where it has none, <paramref name="failure" /> says why where it says nothing yet.</summary>
         Literal WorkedValue(Literal expression, ref ExpressionFailure failure, Bindings bindings)
         {
@@ -423,7 +441,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             for (var i = 0; i < held.Probes.Count; i++)
-                into.Add(held.Probes[i].Current());
+            {
+                var read = held.Probes[i].Current();
+                into.Add(read);
+                if (Unanswered == null && read.Kind == ValueKind.NoAnswer)
+                    Unanswered = held.Probes[i].Entity;
+            }
         }
 
         /// <summary>The blocks <paramref name="reading" /> reads in the expression being worked out, given <paramref name="arguments" />.</summary>
@@ -455,6 +478,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Forgets what every act and test came to, where the program or what its names point at has changed since.</summary>
         void Fresh(Bindings bindings)
         {
+            Unanswered = null;
             var bound = bindings.Revision;
             var edited = _owner.Program.Edits;
             if (bound == _boundAt && edited == _editedAt)

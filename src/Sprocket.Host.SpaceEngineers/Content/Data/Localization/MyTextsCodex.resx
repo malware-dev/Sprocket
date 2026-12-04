@@ -1845,11 +1845,11 @@
     <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
-    <value>How high the ship is above the ground below it, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, and a trigger waits until there is one.</value>
+    <value>How high the ship is above the ground below it, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
     <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
-    <value>How high the ship is above the sea level of the planet it is near, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, and a trigger waits until there is one.</value>
+    <value>How high the ship is above the sea level of the planet it is near, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
     <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">

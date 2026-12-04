@@ -201,6 +201,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
                 return NamedText.Fill(texts.ProblemBlockStalled, NamedText.Name("block", MarkImages.Block, fault.Which));
 
+            if (fault.Problem == SequenceProblem.AwaitingAnswer && !string.IsNullOrEmpty(fault.Which))
+                return NamedText.Fill(texts.ProblemBlockAwaitingAnswer, NamedText.Name("block", MarkImages.Block, fault.Which));
+
             if (fault.Problem == SequenceProblem.Unanswered)
                 return NamedText.Fill(texts.ProblemUnanswered, NamedText.Name("block", MarkImages.Block, fault.Which ?? ""));
 
@@ -465,6 +468,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemUnable;
             if (problem == SequenceProblem.Stalled)
                 return texts.ProblemStalled;
+            if (problem == SequenceProblem.AwaitingAnswer)
+                return texts.ProblemAwaitingAnswer;
             if (problem == SequenceProblem.NothingToAverage)
                 return texts.ProblemNothingToAverage;
             if (problem == SequenceProblem.DividedByZero)

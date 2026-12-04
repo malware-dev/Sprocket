@@ -2716,6 +2716,14 @@
     <value>This step reads a value its block has no answer for right now, such as an altitude with no planet near.</value>
     <comment>A step that reads a value its block has no answer for right now; the sequence stays on and tries again on its next run.</comment>
   </data>
+  <data name="Sprocket.Problem.BlockAwaitingAnswer" xml:space="preserve">
+    <value>Waiting for {block} to have an answer, such as an altitude with a planet near.</value>
+    <comment>Problem while a step waits for a block to have an answer for a value it reads, where the reading was told to wait for one, so the run holds; {block} is the block's name. Shown where the other problems of a step are.</comment>
+  </data>
+  <data name="Sprocket.Problem.AwaitingAnswer" xml:space="preserve">
+    <value>Waiting for a block to have an answer, such as an altitude with a planet near.</value>
+    <comment>Problem while a step waits for a block to have an answer for a value it reads, where the reading was told to wait for one, so the run holds; used where the block's name is not known. Shown where the other problems of a step are.</comment>
+  </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
     <value>it took the average, smallest or largest value of no blocks.</value>
     <comment>Reason a run stopped: a step read a value its block had no answer for (such as a ship's altitude with no planet near), or worked out a value from the average, the smallest or the largest of a reading over a set that holds no blocks. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>

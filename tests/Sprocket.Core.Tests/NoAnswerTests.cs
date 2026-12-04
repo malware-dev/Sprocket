@@ -63,29 +63,53 @@ public class NoAnswerTests
         Assert.Equal(1, runner.Get(sequence)!.FiredCount);
     }
 
-    /// <summary>A sequence whose step meets no answer stays on, runs again, and gets past the step once the seat has an altitude.</summary>
+    /// <summary>A step meeting no answer, where the reading says nothing of waiting, ends the run and switches the logic system off.</summary>
     [Fact]
-    public void ASequenceMeetingNoAnswerStaysOn()
+    public void AStepMeetingNoAnswerSwitchesItsSystemOff()
+    {
+        var ship = new Rigged();
+        ship.Rig.Cockpit(1, "Seat");
+        var program = Read(Program("every 10t run 1", "        if altitude on [ seat ] < 1500 then {\n            set hit to on\n        }\n"));
+        Run(program, ship, 60);
+        var system = program.Systems[0];
+        Assert.False(system.Enabled);
+        Assert.Equal(SequenceProblem.NoAnswer, system.Halt!.Problem);
+    }
+
+    /// <summary>
+    /// A step reading an altitude told to wait for an answer holds there while the seat is near no planet, naming the seat, and
+    /// goes on once it has an altitude, the logic system switched on throughout.
+    /// </summary>
+    [Theory]
+    [InlineData("        if altitude(wait) on [ seat ] < 1500 then {\n            set hit to on\n        }\n")]
+    [InlineData("        if all sea_level_altitude(wait) on [ seat ] < 1500 then {\n            set hit to on\n        }\n")]
+    [InlineData("        set hit to altitude(wait) on [ seat ] < 1500\n")]
+    [InlineData("        set hit to altitude(1) on [ seat ] < 1500\n")]
+    public void AStepToldToWaitHoldsUntilThereIsAnAnswer(string steps)
     {
         var ship = new Rigged();
         var seat = ship.Rig.Cockpit(1, "Seat");
-        var program = Read(Program("every 10t run 1", "        if altitude on [ seat ] < 1500 then {\n            set hit to on\n        }\n"));
+        var program = Read(Program("every 10t run 1", steps));
         var runner = Run(program, ship, 60);
         var system = program.Systems[0];
         var self = system.Uses[0];
         var run = runner.Get(system.FindSequence(1)!, self)!;
-        Assert.Equal(SequenceProblem.NoAnswer, SequenceSummary.Fault(run).Problem);
-        var ran = run.FiredCount;
-        Assert.True(ran > 2, $"the sequence ran {ran} times");
+        var fault = SequenceSummary.Fault(run);
+        Assert.True(system.Enabled);
+        Assert.Equal(SequenceProblem.AwaitingAnswer, fault.Problem);
+        Assert.Equal("Seat", fault.Which);
+        Assert.Equal(1, run.FiredCount);
         Assert.Equal(Literal.Of(false), runner.States.Read(system, self, system.FindState("hit")!));
 
         seat.Altitude = 1000;
-        for (var frame = 61; frame <= 90; frame++)
+        seat.SeaLevel = 1000;
+        for (var frame = 61; frame <= 120; frame++)
         {
             ship.Tick();
             runner.Tick(frame);
         }
 
+        Assert.True(system.Enabled);
         Assert.Equal(Literal.Of(true), runner.States.Read(system, self, system.FindState("hit")!));
         Assert.False(SequenceSummary.Fault(run).Exists);
     }
