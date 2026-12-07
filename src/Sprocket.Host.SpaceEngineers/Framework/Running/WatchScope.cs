@@ -25,7 +25,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly Dictionary<BlockReading, ReadingProbes> _read = new Dictionary<BlockReading, ReadingProbes>();
         readonly Stack<List<Literal>> _lent = new Stack<List<Literal>>();
         // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
-        readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
+        readonly Dictionary<Expression, JoinedText> _joins = new Dictionary<Expression, JoinedText>();
         Bindings _bindings;
         bool _listen;
 
@@ -193,7 +193,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <inheritdoc />
-        public JoinedText Joining(Arithmetic join)
+        public JoinedText Joining(Expression join)
         {
             JoinedText joined;
             if (!_joins.TryGetValue(join, out joined))

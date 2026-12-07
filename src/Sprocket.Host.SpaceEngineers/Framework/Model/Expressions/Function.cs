@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         static readonly string[] Spellings =
         {
             "min", "max", "round", "abs", "clamp", "sign", "floor", "ceil", "sqrt", "pow", "exp", "log", "log10",
-            "sin", "cos", "tan", "asin", "acos", "atan", "atan2"
+            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "format"
         };
 
         /// <summary>The function <paramref name="kind" /> of <paramref name="arguments" />.</summary>
@@ -37,21 +37,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             if (kind == FunctionKind.Clamp)
                 return 3;
 
-            return more || kind == FunctionKind.Round || kind == FunctionKind.Power || kind == FunctionKind.ArcTangentOfPoint ? 2 : 1;
+            return more || kind == FunctionKind.Round || kind == FunctionKind.Format || kind == FunctionKind.Power || kind == FunctionKind.ArcTangentOfPoint ? 2 : 1;
         }
 
-        /// <summary>The most decimals a <c>round</c> rounds to; more are rounded to this many, which a real cannot tell apart.</summary>
+        /// <summary>The most decimals a <c>round</c> or a <c>format</c> rounds to; more are rounded to this many, which a real cannot tell apart.</summary>
         public const int MostDecimals = 15;
 
         /// <summary>
-        /// How many decimals this rounds to, where it is a <c>round</c>: its second argument, an integer literal of 0 or more;
+        /// How many decimals this rounds to, where it is a <c>round</c> or a <c>format</c>: its second argument, an integer literal of 0 or more;
         /// -1 where it is anything else.
         /// </summary>
         public int Decimals
         {
             get
             {
-                var given = Kind == FunctionKind.Round && Arguments.Count == 2 ? Arguments[1] as Operand : null;
+                var given = (Kind == FunctionKind.Round || Kind == FunctionKind.Format) && Arguments.Count == 2 ? Arguments[1] as Operand : null;
                 if (given == null || given.Value.Kind != ValueKind.Integer || given.Value.Integer < 0)
                     return -1;
 
@@ -98,24 +98,52 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             }
 
             if (failure == ExpressionFailure.None)
-                failure = Kind == FunctionKind.Round ? Reckoning.Round(given[0], Decimals, out value) : Reckoning.Apply(Kind, given, out value);
+                failure = Kind == FunctionKind.Round ? Reckoning.Round(given[0], Decimals, out value)
+                    : Kind == FunctionKind.Format ? Formatted(scope, given[0], out value)
+                    : Reckoning.Apply(Kind, given, out value);
 
             scope?.Return(given);
             return failure;
+        }
+
+        // Worked out each time a step is reached: a format of a number that has not changed on this installation gives the text it
+        // gave, and makes no new one.
+        ExpressionFailure Formatted(IExpressionScope scope, Literal number, out Literal value)
+        {
+            value = default(Literal);
+            var decimals = Decimals;
+            if (!IsNumber(number.Kind) || decimals < 0)
+                return ExpressionFailure.Mistyped;
+
+            var last = scope?.Joining(this);
+            if (last != null && last.Text.Kind == ValueKind.Text && StateMentions.Same(number, last.Left))
+            {
+                value = last.Text;
+                return ExpressionFailure.None;
+            }
+
+            value = Literal.Of(Literal.NumberText(number.Number, decimals, true));
+            if (last != null)
+            {
+                last.Left = number;
+                last.Text = value;
+            }
+
+            return ExpressionFailure.None;
         }
 
         /// <inheritdoc />
         public override bool TypeOf(ITypeScope scope, out ValueKind? kind)
         {
             kind = null;
-            if (Kind == FunctionKind.Round)
+            if (Kind == FunctionKind.Round || Kind == FunctionKind.Format)
             {
                 ValueKind? rounded;
                 var decimals = Decimals;
                 if (decimals < 0 || !Arguments[0].TypeOf(scope, out rounded) || rounded != null && !IsNumber(rounded.Value))
                     return false;
 
-                kind = decimals == 0 ? ValueKind.Integer : ValueKind.Real;
+                kind = Kind == FunctionKind.Format ? ValueKind.Text : decimals == 0 ? ValueKind.Integer : ValueKind.Real;
                 return true;
             }
 

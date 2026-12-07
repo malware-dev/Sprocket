@@ -245,6 +245,57 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             }
         }
 
+        /// <summary>This converted to text, as a value used where text is expected is: what a player reads on a screen.</summary>
+        /// <remarks>
+        /// The same in every language, since one screen is read by every player: a number with <c>.</c> as its decimal mark.
+        /// Allocates for every kind but text, so what repeats keeps the text it converted until the value changes.
+        /// </remarks>
+        public string AsText
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case ValueKind.Text:
+                    case ValueKind.Setting:
+                        return Text;
+                    case ValueKind.Name:
+                        return Typed != null ? Typed.Shown(Text) : Text;
+                    case ValueKind.Real:
+                        return NumberText(Real, TextDecimals, false);
+                    case ValueKind.Duration:
+                        return NumberText(Length.Ticks / (double)Duration.PerSecond, TextDecimals, false) + InSeconds;
+                    case ValueKind.Flag:
+                        return Flag ? FlagOn : FlagOff;
+                }
+
+                return Said;
+            }
+        }
+
+        // How many decimals a real or a length of time has at most, converted to text.
+        const int TextDecimals = 2;
+
+        // A flag converted to text.
+        const string FlagOn = "On";
+        const string FlagOff = "Off";
+
+        /// <summary>
+        /// <paramref name="number" /> as text rounded to <paramref name="decimals" /> decimals, halves away from zero, with
+        /// trailing zeros where <paramref name="exactly" /> asks for every decimal and without them otherwise.
+        /// </summary>
+        public static string NumberText(double number, int decimals, bool exactly)
+        {
+            var rounded = Math.Round(number, decimals, MidpointRounding.AwayFromZero);
+
+            // A negative number rounded to zero is written 0, never -0.
+            if (rounded == 0)
+                rounded = 0;
+
+            var pattern = exactly ? "F" + decimals.ToString(CultureInfo.InvariantCulture) : decimals > 0 ? "0." + new string('#', decimals) : "0";
+            return rounded.ToString(pattern, CultureInfo.InvariantCulture);
+        }
+
         /// <summary>
         /// This as the game will take it as <paramref name="type" />, or false where it cannot be one.
         /// </summary>
@@ -279,9 +330,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 case Primitive.Double:
                     return Becomes(ValueKind.Real, out became);
                 case Primitive.Char:
-                    return (Kind == ValueKind.Text || Kind == ValueKind.Name) && Text.Length == 1;
+                    return Becomes(ValueKind.Text, out became) && became.Text.Length == 1;
                 case Primitive.String:
-                    return Kind == ValueKind.Text || Kind == ValueKind.Name;
+                    return Becomes(ValueKind.Text, out became);
             }
 
             return false;
@@ -331,17 +382,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return Said;
         }
 
+        /// <summary>Whether a value of <paramref name="kind" /> is converted to text where text is expected: every value is; slots, settings and expressions stand for values, and no answer is none.</summary>
+        public static bool ConvertsToText(ValueKind kind)
+        {
+            return kind != ValueKind.Slots && kind != ValueKind.Setting && kind != ValueKind.Expression && kind != ValueKind.NoAnswer;
+        }
+
         /// <summary>This as <paramref name="kind" />, or false where it cannot be one.</summary>
-        /// <remarks>An integer also becomes a real one, and a name also becomes text; every other kind only becomes itself.</remarks>
+        /// <remarks>An integer also becomes a real one, and a value of any kind becomes text, converted as <see cref="AsText" /> says; every other kind only becomes itself.</remarks>
         public bool Becomes(ValueKind kind, out Literal became)
         {
             became = this;
             if (Kind == kind)
                 return true;
 
-            if (Kind == ValueKind.Name && kind == ValueKind.Text)
+            if (kind == ValueKind.Text)
             {
-                became = Of(Text);
+                if (!ConvertsToText(Kind))
+                    return false;
+
+                became = Of(AsText);
                 return true;
             }
 

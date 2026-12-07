@@ -1824,6 +1824,10 @@
     <value>atan2</value>
     <comment>Button on the expression page adding the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second. It is the script's own word for the function and stays as it is.</comment>
   </data>
+  <data name="Sprocket.Expression.Formatted" xml:space="preserve">
+    <value>format</value>
+    <comment>Button on the expression page adding the function that writes a number as text with exactly as many decimals as its second place says. It is the script's own word for the function and stays as it is.</comment>
+  </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>The result of this expression is {kind}, but {target} can only hold {wanted}. You can change the expression to give {wanted}.</value>
     <comment>Under the expression being built where what it comes to does not suit what it is for. {kind} is what it comes to, such as &quot;text&quot; or &quot;a whole number&quot;; {target} is what it is for, such as a state or a setting; {wanted} is what that can hold, such as &quot;whole numbers&quot;.</comment>
@@ -4032,7 +4036,7 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Expression… works out a condition or a value.</value>
+    <value>Expression… works out a condition or a value, or puts a text together.</value>
     <comment>Callout beside the Expression… entry, in the first menu a player opens that offers it; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">

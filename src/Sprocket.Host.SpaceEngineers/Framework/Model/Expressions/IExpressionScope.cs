@@ -20,8 +20,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// <summary>Appends to <paramref name="into" /> the value <paramref name="reading" /> reads on each block it names, given <paramref name="arguments" />.</summary>
         void Read(BlockReading reading, IList<Literal> arguments, List<Literal> into);
 
-        /// <summary>What the join of text <paramref name="join" /> last joined on this installation, the same each time it is asked for that join.</summary>
-        /// <remarks>Made the first time a join is asked for, and kept while the scope lives, so a join of sides that have not changed makes no new text.</remarks>
-        JoinedText Joining(Arithmetic join);
+        /// <summary>What <paramref name="join" />, a join of text or a <c>format</c>, last made text of on this installation, the same each time it is asked for that expression.</summary>
+        /// <remarks>Made the first time it is asked for, and kept while the scope lives, so text made of values that have not changed is not made again.</remarks>
+        JoinedText Joining(Expression join);
     }
 }

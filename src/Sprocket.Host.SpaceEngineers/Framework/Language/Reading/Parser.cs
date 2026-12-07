@@ -1028,7 +1028,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             FunctionKind function;
             if (!quoted && name.Form == ValueForm.Identifier && Model.Expressions.Function.Named(name.Word, out function)
-                && MathFunctions.Reads(function, _lexer.Version, _lexer.Draft))
+                && MathFunctions.Reads(function, _lexer.Version, _lexer.Draft)
+                && TextFromAnyValue.Reads(function, _lexer.Version, _lexer.Draft))
                 return Function(name, function, arguments);
 
             return Kinded(name, arguments);
@@ -1041,18 +1042,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (function == FunctionKind.Round && arguments.Count == 1 && RoundDecimals.Before(_lexer.Version, _lexer.Draft))
                 return Expressed(new List<Value> { _reading.Items[arguments.From], new Value(ValueForm.Integer), Value.Operating(term, 2) });
 
-            if (function == FunctionKind.Round)
+            if (function == FunctionKind.Round || function == FunctionKind.Format)
             {
+                var example = function == FunctionKind.Round ? "round(x, 0)" : "format(x, 2)";
                 if (arguments.Count != 2)
                 {
-                    Fail($"expected two arguments for {name.Word}: the value, and how many decimals to round it to, like round(x, 0).");
+                    Fail($"expected two arguments for {name.Word}: the value, and how many decimals to {(function == FunctionKind.Round ? "round it to" : "write")}, like {example}.");
                     return Value.None;
                 }
 
                 var decimals = _reading.Items[arguments.From + 1];
                 if (decimals.Form != ValueForm.Integer || decimals.Integer < 0)
                 {
-                    Fail($"expected the decimals of {name.Word} as a whole number of 0 or more, written as it is, like round(x, 2).");
+                    Fail($"expected the decimals of {name.Word} as a whole number of 0 or more, written as it is, like {(function == FunctionKind.Round ? "round(x, 2)" : example)}.");
                     return Value.None;
                 }
             }

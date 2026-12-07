@@ -20,7 +20,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly Action _heard;
         readonly List<IDisposable> _listening = new List<IDisposable>();
         // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
-        readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
+        readonly Dictionary<Expression, JoinedText> _joins = new Dictionary<Expression, JoinedText>();
         // What each reading in an expression of this run reads, until the program or its blocks change.
         readonly Dictionary<BlockReading, HeldReading> _readings = new Dictionary<BlockReading, HeldReading>();
         CompiledAct[] _steps = new CompiledAct[0];
@@ -398,7 +398,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <inheritdoc />
-        JoinedText IExpressionScope.Joining(Arithmetic join)
+        JoinedText IExpressionScope.Joining(Expression join)
         {
             JoinedText joined;
             if (!_joins.TryGetValue(join, out joined))

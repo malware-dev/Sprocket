@@ -52,7 +52,8 @@ public class LanguageCostTests
 
         return text + "\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Works\n{\n"
             + "    let cycling = off\n"
-            + "    let count = 0\n\n"
+            + "    let count = 0\n"
+            + "    let label = \"\"\n\n"
             + "    " + line + "\n\n"
             + "    sequence 1 {\n" + steps + "    }\n\n"
             + "    sequence 2 {\n        wait 600t\n    }\n}\n";
@@ -176,6 +177,12 @@ public class LanguageCostTests
     [InlineData("set count to round(sin(count * 10) + cos(count) + tan(45) + asin(0.5) + acos(0.5) + atan(count) + atan2(1, count + 1), 0)")]
     [InlineData("call sprocket.show_text(\"Shut\") on [ panel ]")]
     [InlineData("call sprocket.show_text(\"Count: \" + count) on [ panel ]")]
+    [InlineData("call sprocket.show_text(count) on [ panel ]")]
+    [InlineData("call sprocket.show_text(cycling) on [ panel ]")]
+    [InlineData("call sprocket.show_text(format(count, 2)) on [ panel ]")]
+    [InlineData("call sprocket.show_text(\"Door: \" + sprocket.status on [ door1 ]) on [ panel ]")]
+    [InlineData("set label to count")]
+    [InlineData("set label to count + 1")]
     [InlineData("if any sprocket.status on [ door1 ] == open then {\n            wait 1t\n        }")]
     [InlineData("if cycling or count > 1 then {\n            wait 1t\n        }\n        else {\n            wait 2t\n        }")]
     [InlineData("if sprocket.how_far_open on [ door1 ] > count + 1 then {\n            wait 1t\n        }")]

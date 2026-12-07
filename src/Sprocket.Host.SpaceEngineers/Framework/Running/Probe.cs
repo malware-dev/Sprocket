@@ -36,6 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         ValueKind _kind;
         bool _totals;
         bool _readsWord;
+        ChoiceType _choices;
 
         /// <summary>Whether the value it compares with was refused, so it holds on no look until another is given.</summary>
         public bool Refused { get; private set; }
@@ -181,7 +182,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return new Probe(entity, gauge, Relation.Is, default(Literal), null, own == null ? null : written, null, clock)
             {
                 PassedOver = passedOver,
-                _readsWord = own != null && own.Kind == ValueKind.Name
+                _readsWord = own != null && own.Kind == ValueKind.Name,
+                _choices = own?.Choices
             };
         }
 
@@ -286,10 +288,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Refused = false;
         }
 
-        /// <summary>What the value reads now as an expression takes it: a value that is one of a list by its name, and any other as it is.</summary>
+        /// <summary>What the value reads now as an expression takes it: a value that is one of a list by its name, with its host type where it has one, and any other as it is.</summary>
         public Literal Current()
         {
-            return _readsWord ? Literal.Name(Gauge.Said()) : Gauge.Read();
+            return _readsWord ? Literal.Name(Gauge.Said(), _choices) : Gauge.Read();
         }
 
         /// <summary>What the value reads now as a number, for a sum.</summary>

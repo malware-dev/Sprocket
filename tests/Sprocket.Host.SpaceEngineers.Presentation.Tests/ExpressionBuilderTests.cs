@@ -381,6 +381,35 @@ public class ExpressionBuilderTests
         Assert.False(screen.Shows("Label"));
     }
 
+    /// <summary>
+    /// Where text is wanted the tray offers every kind of value, each converted to text, and format, whose box starts at two
+    /// decimals; a number setting on its own is text there, and says what it comes to.
+    /// </summary>
+    [Fact]
+    public void WhereTextIsWantedAnyValueAndFormatAreOffered()
+    {
+        var screen = Builder(null, _ => { }, "text");
+        var panel = Panel(screen);
+
+        Assert.True(panel.Tray.PieceFor(KindClass.Number).IsVisible);
+        Assert.True(panel.Tray.PieceFor(KindClass.Flag).IsVisible);
+        Assert.True(panel.Tray.PieceFor(JoinKind.Formatted).IsVisible);
+
+        Drag(screen, panel.Tray.PieceFor(ValueSource.Setting), panel.ShownFor(panel.Draft.Root)!);
+        screen.Editor.PressAnswer("Reach");
+        screen.Run(3);
+        Assert.True(panel.Reads, panel.Why);
+        Assert.Equal("Reach", panel.Draft.Built()!.Written);
+
+        var fresh = Builder(null, _ => { }, "text");
+        var formatting = Panel(fresh);
+        Drag(fresh, formatting.Tray.PieceFor(JoinKind.Formatted), formatting.ShownFor(formatting.Draft.Root)!);
+        var join = Assert.IsType<DraftJoin>(formatting.Draft.Root);
+        Assert.Equal(JoinKind.Formatted, join.Kind);
+        Assert.IsType<DraftHole>(join.Parts[0]);
+        Assert.Equal(2L, ((Operand)Assert.IsType<DraftValue>(join.Parts[1]).Atom).Value.Integer);
+    }
+
     /// <summary>While a piece is dragged, only the places it can go are lit: a calculation is not lit on a text where a number is wanted, and the bin only for a part of the expression.</summary>
     [Fact]
     public void OnlyThePlacesAPieceFitsAreLit()
@@ -498,12 +527,12 @@ public class ExpressionBuilderTests
 
     /// <summary>
     /// The tray offers every function, named as a script writes it, among the calculations as one set in the spec's order, a
-    /// line ending only where the next piece would not fit on it.
+    /// line ending only where the next piece would not fit on it, where text is wanted and so every one of them fits.
     /// </summary>
     [Fact]
     public void TheTrayOffersEveryFunctionInOneSet()
     {
-        var screen = Builder(null, _ => { });
+        var screen = Builder(null, _ => { }, "text");
         var tray = Panel(screen).Tray;
 
         for (var i = 0; i < Function.Count; i++)

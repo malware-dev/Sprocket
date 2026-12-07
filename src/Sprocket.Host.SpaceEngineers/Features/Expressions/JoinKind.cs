@@ -78,6 +78,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>The angle in degrees of the point the first value up and the second along.</summary>
         ArcTangentOfPoint,
 
+        /// <summary>The number as text with a given count of decimals.</summary>
+        Formatted,
+
         /// <summary>On where the two values are the same.</summary>
         Is,
 

@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             JoinKind.Lowest, JoinKind.Highest, JoinKind.Rounded, JoinKind.WithoutSign, JoinKind.Clamped, JoinKind.SignOf,
             JoinKind.RoundedDown, JoinKind.RoundedUp, JoinKind.SquareRoot, JoinKind.Power, JoinKind.Exponential,
             JoinKind.NaturalLogarithm, JoinKind.CommonLogarithm, JoinKind.Sine, JoinKind.Cosine, JoinKind.Tangent,
-            JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint
+            JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint, JoinKind.Formatted
         };
 
         /// <summary>The box the function <paramref name="function" /> is shown as.</summary>

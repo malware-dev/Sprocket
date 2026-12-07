@@ -48,6 +48,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                     return Both(first, second, KindClass.Number) | Scaled(first, second);
                 case JoinKind.Rounded:
                     return Decimals(join.Parts[1]) ? first & KindClass.Number : KindClass.None;
+                case JoinKind.Formatted:
+                    return Decimals(join.Parts[1]) && (first & KindClass.Number) != KindClass.None ? KindClass.Text : KindClass.None;
                 default:
                     return Numbers(join, first, second, types);
             }
@@ -63,7 +65,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return operand != null && operand.Value.Kind == ValueKind.Integer && operand.Value.Integer >= 0;
         }
 
-        /// <summary>The kinds the language names <paramref name="wanted" /> stands for, or any kind where it is null.</summary>
+        /// <summary>The kinds that may stand where the language names <paramref name="wanted" />: any kind where it is null or text, which converts any value.</summary>
         public static KindClass Wanted(string wanted)
         {
             switch (wanted)
@@ -71,7 +73,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case null: return KindClass.Any;
                 case "integer":
                 case "real": return KindClass.Number;
-                case "text": return KindClass.Text;
+                case "text": return KindClass.Any;
                 case "duration": return KindClass.Duration;
                 case "flag": return KindClass.Flag;
             }

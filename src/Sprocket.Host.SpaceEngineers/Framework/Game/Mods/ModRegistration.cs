@@ -13,7 +13,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
     {
         readonly List<ModScope> _scopes = new List<ModScope>();
         readonly List<KeyValuePair<ModScope, Dictionary<string, object>>> _members = new List<KeyValuePair<ModScope, Dictionary<string, object>>>();
-        readonly Dictionary<string, Func<string>[]> _wordNames = new Dictionary<string, Func<string>[]>();
 
         /// <summary>The registration <paramref name="said" /> describes.</summary>
         public ModRegistration(Dictionary<string, object> said)
@@ -55,8 +54,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 if (string.IsNullOrEmpty(id) || words == null || words.Length == 0)
                     continue;
 
-                Types.Add(new ChoiceType(Namespace, id, words));
-                _wordNames[id] = ModWire.Part<Func<string>[]>(type, SprocketWire.WordNames) ?? new Func<string>[0];
+                Types.Add(new ChoiceType(Namespace, id, words, ModWire.Part<Func<string>[]>(type, SprocketWire.WordNames)));
             }
         }
 
@@ -85,14 +83,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
         /// <summary>The names players read for the words of the mod's <paramref name="type" />, in its words' order; the words themselves where it names them otherwise.</summary>
         public string[] WordNames(ChoiceType type)
         {
-            Func<string>[] names;
             var words = new string[type.Choices.Length];
-            _wordNames.TryGetValue(type.Id, out names);
             for (var i = 0; i < words.Length; i++)
-            {
-                var said = names != null && i < names.Length ? ModWire.Said(names[i]) : "";
-                words[i] = said.Length > 0 ? said : type.Choices[i];
-            }
+                words[i] = type.Shown(i);
 
             return words;
         }

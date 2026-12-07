@@ -14,7 +14,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             value = default(Literal);
             if (op == Operator.Add && (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text))
             {
-                value = Literal.Of(left.Said + right.Said);
+                value = Literal.Of(left.AsText + right.AsText);
                 return ExpressionFailure.None;
             }
 
