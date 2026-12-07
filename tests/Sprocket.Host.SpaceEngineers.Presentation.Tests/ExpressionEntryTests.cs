@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -326,6 +327,58 @@ public class ExpressionEntryTests
             sim.Tick();
 
         Assert.Equal("Reach 5", board.Text);
+    }
+
+    /// <summary>
+    /// The text a panel shows offers every state under its mark, a number state among them; one chosen is shown on the panel as
+    /// its text once the step runs.
+    /// </summary>
+    [Fact]
+    public void ANumberStateIsOfferedForAPanelsTextAndShownAsText()
+    {
+        var sim = Simulation.Fresh();
+        var board = sim.Machine.TextPanel(60, "Board");
+        sim.Tick();
+        var program = "sprocket 3 alpha 7\n\n"
+            + "let 'Board' = block 'TextPanel/LargeTextPanel' [ 60, [ (60 0 0) ], \"Board\" ]\n\n"
+            + "system blueprint \"5f1d3b8a-2c6e-4a97-b0d4-8e3c1a9f6b25\" as Malware.Sign\n{\n"
+            + "    required slot board expects sprocket.screen\n\n"
+            + "    let count = 1250\n"
+            + "    let label = \"Idle\"\n\n"
+            + "    sequence 1 {\n        call sprocket.show_text(\"Shut\") on [ board ]\n    }\n}\n\n"
+            + "instance 1 of \"5f1d3b8a-2c6e-4a97-b0d4-8e3c1a9f6b25\" as 'Installation 1' {\n    board = [ sprocket.get_screen(1) on [ 'Board' ] ]\n}\n";
+        Assert.Equal("", ProgramReader.Load(program, sim.Editor.Program, sim.World.Values));
+        var system = sim.Editor.Program.Systems[0];
+        var sequence = system.Sequences[0];
+        system.Enabled = false;
+        sim.Editor.Program.Edited();
+        sim.Editor.Invalidate();
+        sim.Tick();
+        sim.Editor.Push(new SequencePage(sim.Editor, sequence));
+        for (var i = 0; i < 5; i++)
+            sim.Tick();
+
+        sim.Editor.StepRows()[0].Slots.OfType<ActionSlot>().First().Opens!.Execute();
+        sim.Tick();
+        var form = sim.Editor.Pick().Arguments!.Form;
+        form.MarkOf(0)!.Command!.Execute();
+        sim.Tick();
+        var states = sim.Editor.Screen.Answers.Single(answer => answer.Text == sim.Editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
+        Assert.Equal(new[] { "count", "label" }, states.Select(answer => answer.Text).ToArray());
+        states[0].Command!.Execute();
+        sim.Tick();
+        sim.Editor.Current.Primary();
+        sim.Tick();
+
+        system.Enabled = true;
+        sim.Editor.Program.Edited();
+        for (var i = 0; i < 3; i++)
+            sim.Tick();
+        sim.Runner.Call(sequence, system.First);
+        for (var i = 0; i < 5; i++)
+            sim.Tick();
+
+        Assert.Equal("1250", board.Text);
     }
 
     /// <summary>A text built of words around the average of some pistons' position shows on the panel as what it comes to once the step runs, and is saved as the expression.</summary>
