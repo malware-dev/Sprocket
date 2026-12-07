@@ -21,7 +21,7 @@ public class CalloutTests
         return screen.Run(3);
     }
 
-static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlock", "enter" };
+    static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlock", "enter" };
 
     static string[] Library => new[] { "press", "+ logic system", "type", "Airlock", "enter", "escape", "press", "Make blueprint" };
 
@@ -66,7 +66,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
     /// <summary>Presses the callout hanging now, the one way to dismiss it.</summary>
     static Screen PressBubble(Screen screen)
     {
-        return screen.Do("press", screen.Editor.Callouts.Shown!.Said(screen.Editor.Texts));
+        return screen.Do("press", screen.Editor.Callouts.ShownSaid(screen.Editor.Texts)!);
     }
 
     /// <summary>One press on it dismisses it for good: it is not hung again where the player meets its other anchors.</summary>
@@ -202,7 +202,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "valuesources", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "valuesources", "statevalues", "runs" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Library").Run(3);
         Assert.Equal("import", screen.Editor.Callouts.Shown?.Id);
@@ -214,7 +214,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "settings", "exit", "expressions", "valuesources", "statevalues" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "settings", "exit", "expressions", "valuesources", "statevalues", "runs" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Airlock").Run(3).Do("press", "Installation panel").Run(3);
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
@@ -244,6 +244,13 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape").Run(3).Do("escape").Run(3).Do("press", texts.SystemState).Run(3);
         Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The last is met at the plus that adds a category, as the Sequences tab has none, and the release is then seen.
+        screen.Do("press", texts.SystemSequences).Run(3);
+        Assert.Equal("runs", screen.Editor.Callouts.Shown?.Id);
+        Assert.Equal(texts.CalloutRunsAdd, screen.Editor.Callouts.ShownSaid(texts));
+        PressBubble(screen).Run(2);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
 
         screen.Scene.Reopen();
@@ -262,6 +269,23 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("press", texts.SystemState).Run(3);
         Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
         Assert.Null(screen.Editor.Current.CalloutAnchor(CalloutPlace.SlotAdd));
+    }
+
+    /// <summary>
+    /// Where the Sequences tab has a category, the callout on how a category's sequences run hangs from the category's name
+    /// and says so, rather than from the plus that adds one.
+    /// </summary>
+    [Fact]
+    public void TheRunsCalloutHangsFromACategoryWhereThereIsOne()
+    {
+        var screen = Meeting(LogicSystem.Concat(new[] { "press", "Sequences", "press", "+ category", "tick", "5", "press", "Done" }).ToArray());
+        var texts = screen.Editor.Texts;
+        for (var i = 0; i < 10 && screen.Editor.Callouts.Shown != null && screen.Editor.Callouts.Shown.Id != "runs"; i++)
+            PressBubble(screen).Run(3);
+
+        Assert.Equal("runs", screen.Editor.Callouts.Shown?.Id);
+        Assert.Equal(texts.CalloutRuns, screen.Editor.Callouts.ShownSaid(texts));
+        Assert.NotNull(screen.Editor.Current.CalloutAnchor(CalloutPlace.CategoryName));
     }
 
     /// <summary>A player already offered this release has no callout of it, however often the editor opens.</summary>

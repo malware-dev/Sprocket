@@ -28,6 +28,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         ExpressionEntry,
 
         /// <summary>The mark beside a value that chooses where the value comes from, in any open panel.</summary>
-        ValueSource
+        ValueSource,
+
+        /// <summary>The name of the first category on a logic system's Sequences tab, which opens the panel that says how its sequences run.</summary>
+        CategoryName,
+
+        /// <summary>The plus that adds a category, on a logic system's Sequences tab.</summary>
+        CategoryAdd
     }
 }

@@ -267,9 +267,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                     return Chosen(_panelTab) ? _slotPanel?.AddSlot : null;
                 case CalloutPlace.StateAdd:
                     return Chosen(_stateTab) ? _statePanel?.AddState : null;
+                case CalloutPlace.CategoryName:
+                    return Chosen(_sequencesTab) ? FirstSequenceCategory() : null;
+                case CalloutPlace.CategoryAdd:
+                    return Chosen(_sequencesTab) ? _newSequenceCategory : null;
                 default:
                     return null;
             }
+        }
+
+        /// <summary>The name of the first category on the Sequences tab, or null where there is none.</summary>
+        Element FirstSequenceCategory()
+        {
+            for (var i = 0; i < _sequenceKeys.Count; i++)
+            {
+                var heading = _sequenceKeys[i] as CategoryHeading;
+                if (heading != null)
+                    return ((CategoryRow)_sequenceRows[heading]).Plate;
+            }
+
+            return null;
         }
 
         /// <summary>Whether <paramref name="tab" /> is the tab chosen.</summary>
