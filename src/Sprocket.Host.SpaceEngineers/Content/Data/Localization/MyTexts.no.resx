@@ -2915,7 +2915,7 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
     <value>Legg til en innstilling her.</value>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Formel… sjekker en betingelse, regner ut en verdi eller setter sammen en tekst.</value>
+    <value>Formel… sjekker en betingelse, regner ut verdier eller skriver verdier inn i tekst, som «Fart: 12.5».</value>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
     <value>Trykk på dette merket for å hente verdien fra noe annet, som en innstilling eller en formel.</value>

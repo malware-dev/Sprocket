@@ -4036,7 +4036,7 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Expression… works out a condition or a value, or puts a text together.</value>
+    <value>Expression… works out a condition, makes calculations, or writes values into text, such as "Speed: 12.5".</value>
     <comment>Callout beside the Expression… entry, in the first menu a player opens that offers it; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
