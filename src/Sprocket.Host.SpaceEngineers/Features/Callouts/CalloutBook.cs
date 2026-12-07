@@ -24,7 +24,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
             new Callout("exit", new ModRelease(1, 2), texts => texts.CalloutExit, CalloutPlace.HeaderClose),
             new Callout("expressions", new ModRelease(1, 2), texts => texts.CalloutExpressions, CalloutPlace.ExpressionEntry),
             new Callout("valuesources", new ModRelease(1, 2), texts => texts.CalloutValueSources, CalloutPlace.ValueSource),
-            new Callout("statevalues", new ModRelease(1, 2), texts => texts.CalloutStateValues, CalloutPlace.StateAdd)
+            new Callout("statevalues", new ModRelease(1, 2), texts => texts.CalloutStateValues, CalloutPlace.StateAdd),
+            new Callout("runs", new ModRelease(1, 2), (texts, place) => place == CalloutPlace.CategoryName ? texts.CalloutRuns : texts.CalloutRunsAdd,
+                CalloutPlace.CategoryName, CalloutPlace.CategoryAdd)
         };
 
         readonly IList<Callout> _all;
@@ -35,6 +37,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         Action<PlayerSettings> _save;
         CoachMark _mark;
         Callout _hung;
+        CalloutPlace _hungAt;
 
         /// <summary>A book of every callout there is, with nothing stored beyond this object, as a host with no player file has them.</summary>
         public CalloutBook() : this(All)
@@ -57,6 +60,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
 
         /// <summary>The callout hanging now, or null where none is.</summary>
         public Callout Shown => _mark != null && _mark.IsOpen ? _hung : null;
+
+        /// <summary>The words of the callout hanging now, as its place has them, or null where none is hanging.</summary>
+        public string ShownSaid(Texts texts)
+        {
+            return Shown?.Said(texts, _hungAt);
+        }
 
         /// <summary>The player's choices as they stand.</summary>
         public PlayerSettings Choices => _read();
@@ -107,7 +116,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
                     if (!IsShown(anchor))
                         continue;
 
-                    Hang(callout, texts, anchor);
+                    Hang(callout, callout.Places[p], texts, anchor);
                     return;
                 }
             }
@@ -144,13 +153,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         }
 
         /// <summary>Opens <paramref name="callout" /> from <paramref name="anchor" />, which dismisses it for good once pressed.</summary>
-        void Hang(Callout callout, Texts texts, Element anchor)
+        void Hang(Callout callout, CalloutPlace place, Texts texts, Element anchor)
         {
-            var mark = new CoachMark(Template.Fill(texts.CalloutNew, "said", callout.Said(texts))) { Style = Styles.Callout, Anchor = anchor, AutomationId = callout.Said(texts) };
+            var said = callout.Said(texts, place);
+            var mark = new CoachMark(Template.Fill(texts.CalloutNew, "said", said)) { Style = Styles.Callout, Anchor = anchor, AutomationId = said };
             mark.Dismissed += () => Dismiss(callout);
             mark.Closed += reason => Lapsed(mark);
             _mark = mark;
             _hung = callout;
+            _hungAt = place;
             mark.Open();
         }
 

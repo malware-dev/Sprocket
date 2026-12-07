@@ -4059,6 +4059,14 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <value>States can hold numbers, text and lengths of time.</value>
     <comment>Callout over the plus that adds a state in a logic system's States tab; shown once to a player after an update, until it is pressed.</comment>
   </data>
+  <data name="Sprocket.Callout.Runs" xml:space="preserve">
+    <value>Press here to choose how this category's sequences run together - or not.</value>
+    <comment>Callout on the name of the first category on a logic system's Sequences tab, which opens the panel saying how its sequences run; shown once to a player after an update, until it is pressed.</comment>
+  </data>
+  <data name="Sprocket.Callout.RunsAdd" xml:space="preserve">
+    <value>A category can choose how its sequences run together - or not.</value>
+    <comment>Callout on the plus that adds a category on a logic system's Sequences tab, where it has no category yet; shown once to a player after an update, until it is pressed.</comment>
+  </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**New:** {said}</value>
     <comment>Every callout's words, which point out a function an update brought. {said} is the callout's own sentence. The stars make "New:" bold.</comment>
