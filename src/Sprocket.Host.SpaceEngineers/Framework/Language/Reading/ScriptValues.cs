@@ -35,5 +35,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         /// <summary>Whether the script was written for a format where a state named alone is its value wherever a value goes (<see cref="Format.Upgrades.LoneStates" />).</summary>
         public bool StatesAlone { get; set; } = true;
+
+        /// <summary>Whether the script was written for a format where a system declares the groups its sequences are in (<see cref="Format.Upgrades.SequenceGroups" />).</summary>
+        public bool GroupsDeclared { get; set; } = true;
     }
 }

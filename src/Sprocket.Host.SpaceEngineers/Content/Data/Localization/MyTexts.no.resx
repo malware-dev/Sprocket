@@ -2327,8 +2327,17 @@
   <data name="Sprocket.Category.Name" xml:space="preserve">
     <value>Navn</value>
   </data>
-  <data name="Sprocket.Category.OneAtATime" xml:space="preserve">
+  <data name="Sprocket.Category.Runs" xml:space="preserve">
+    <value>Kjører</value>
+  </data>
+  <data name="Sprocket.Category.RunsSideBySide" xml:space="preserve">
+    <value>Side om side</value>
+  </data>
+  <data name="Sprocket.Category.RunsOneAtATime" xml:space="preserve">
     <value>Én om gangen</value>
+  </data>
+  <data name="Sprocket.Category.RunsNewestOnly" xml:space="preserve">
+    <value>Bare den nyeste</value>
   </data>
   <data name="Sprocket.System.Locked" xml:space="preserve">
     <value>{name} må slås av før det kan redigeres trygt.</value>
@@ -2660,8 +2669,8 @@ En omvendt skråstrek foran et merke viser merket slik det er skrevet.
   <data name="Sprocket.Change.AddSlot" xml:space="preserve">
     <value>La til en plass</value>
   </data>
-  <data name="Sprocket.Change.CategoryOneAtATime" xml:space="preserve">
-    <value>Endret om kategorien {thing} kjører én om gangen</value>
+  <data name="Sprocket.Change.CategoryRuns" xml:space="preserve">
+    <value>Endret hvordan sekvensene i kategorien {thing} kjører</value>
   </data>
   <data name="Sprocket.Change.AddType" xml:space="preserve">
     <value>La til tilstandstypen {thing}</value>

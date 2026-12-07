@@ -3304,9 +3304,21 @@
     <value>Name</value>
     <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the box the category's name is typed in.</comment>
   </data>
-  <data name="Sprocket.Category.OneAtATime" xml:space="preserve">
+  <data name="Sprocket.Category.Runs" xml:space="preserve">
+    <value>Runs</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the field that says how the sequences in the category run together.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsSideBySide" xml:space="preserve">
+    <value>Side by side</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: any number of the sequences in the category run at once.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsOneAtATime" xml:space="preserve">
     <value>One at a time</value>
-    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the switch that has only one sequence in the category run at a time.</comment>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: while one sequence of the category runs, a start of another is ignored.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsNewestOnly" xml:space="preserve">
+    <value>Newest only</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: a start of a sequence of the category stops the one running, waits for its finally to end, then starts.</comment>
   </data>
   <data name="Sprocket.System.Locked" xml:space="preserve">
     <value>{name} must be turned off in order to be edited safely.</value>
@@ -3705,9 +3717,9 @@ A backslash before a mark shows the mark as it is typed.
     <value>Added a slot</value>
     <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo. Shows when the change to be undone or redone is adding a slot from the "+ slot" button on a logic system's installation panel tab. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
   </data>
-  <data name="Sprocket.Change.CategoryOneAtATime" xml:space="preserve">
-    <value>Changed whether the category {thing} runs one at a time</value>
-    <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo, on a logic system's screen and the screens opened from it. Shows when the change to be undone or redone is switching "One at a time" on or off for a category on the logic system's Sequences tab. {thing} is the category's name. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
+  <data name="Sprocket.Change.CategoryRuns" xml:space="preserve">
+    <value>Changed how the sequences in the category {thing} run</value>
+    <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo, on a logic system's screen and the screens opened from it. Shows when the change to be undone or redone is changing "Runs" for a category on the logic system's Sequences tab. {thing} is the category's name. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
   </data>
   <data name="Sprocket.Change.AddType" xml:space="preserve">
     <value>Added the state type {thing}</value>

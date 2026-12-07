@@ -26,7 +26,7 @@
     <value>**Installasjonspanelet** er der du setter opp en [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) og velger blokkene og [![](mark:signal)&amp;nbsp;signalene](Term.Signal class=term) for hver av [plassene](Term.Slot class=term) dens. Åpne det fra installasjonens rad på startskjermen. Fanen `Installasjonspanel` i [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) er der du velger hva hvert panel viser.</value>
   </data>
   <data name="Sprocket.Term.Category" xml:space="preserve">
-    <value>En **kategori** er en overskrift på [installasjonspanelet](Term.InstallationPanel class=term) eller på fanene Sekvenser og Utløsere som samler [plassene](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) eller [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) som dras inn under den. En kategori av sekvenser kan settes til å kjøre dem én om gangen.</value>
+    <value>En **kategori** er en overskrift på [installasjonspanelet](Term.InstallationPanel class=term) eller på fanene Sekvenser og Utløsere som samler [plassene](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) eller [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) som dras inn under den. En kategori av sekvenser kan si hvordan de kjører sammen.</value>
   </data>
   <data name="Sprocket.Term.Slot" xml:space="preserve">
     <value>En **plass** er et navngitt sted i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term), som den indre døra, som hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) fyller med sine egne blokker eller sitt eget [![](mark:signal)&amp;nbsp;signal](Term.Signal class=term). En påkrevd plass som står tom, eller som har mistet blokkene sine, fylles på nytt på [installasjonspanelet](Term.InstallationPanel class=term).</value>
@@ -635,8 +635,8 @@
   <data name="Sprocket.Category.Open" xml:space="preserve">
     <value>Gi kategorien nytt navn, eller la [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) i den kjøre én om gangen.</value>
   </data>
-  <data name="Sprocket.Category.OneAtATimeAbout" xml:space="preserve">
-    <value>Når den er på, kjører bare én [![](mark:sequence)&amp;nbsp;sekvens](Term.Sequence class=term) i denne kategorien om gangen. En start mens en annen kjører, går tapt.</value>
+  <data name="Sprocket.Category.RunsAbout" xml:space="preserve">
+    <value>Hvordan [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) i denne kategorien kjører sammen. «Side om side» lar så mange som helst kjøre samtidig. «Én om gangen» overser en start mens en annen kjører. «Bare den nyeste» stopper den som kjører når en annen starter, venter til [finally](Term.Finally class=term) er ferdig, og starter så den nye.</value>
   </data>
   <data name="Sprocket.Slot.OptimizeAbout" xml:space="preserve">
     <value>Reduser [plassene](Term.Slot class=term) til så få som [stegene](Term.Step class=term) og [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) trenger.</value>

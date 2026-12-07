@@ -338,6 +338,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             for (var i = 0; i < triggers.Count; i++)
                 WriteTrigger(pen, system, triggers[i]);
 
+            if (system.Groups.Count > 0)
+                pen.Blank();
+
+            foreach (var group in system.Groups)
+                pen.Head(group.Mode == GroupMode.Preemptive ? SequenceWords.Preemptive : SequenceWords.Exclusive).Word(SequenceWords.Group).Word(group.Name).End();
+
             var sequences = system.Sequences;
             for (var i = 0; i < sequences.Count; i++)
                 WriteSequence(pen, sequences[i]);
@@ -751,8 +757,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (sequence.HasName)
                 pen.Says(Keyword.As).Word(sequence.Name);
 
-            if (sequence.Exclusive.Length > 0)
-                pen.Word(SequenceWords.Exclusive).Word(sequence.Exclusive);
+            if (sequence.Group.Length > 0)
+                pen.Word(SequenceWords.In).Word(sequence.Group);
 
             pen.Body();
 

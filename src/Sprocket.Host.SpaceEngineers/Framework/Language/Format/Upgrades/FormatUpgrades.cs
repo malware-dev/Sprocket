@@ -49,6 +49,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades
                 new MathFunctions(),
                 new LoneStates(),
                 new TextFromAnyValue(),
+                new SequenceGroups(),
             },
         };
 

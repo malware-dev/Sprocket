@@ -19,6 +19,11 @@ public class LanguageCostTests
     const int Warm = 600;
     const int Ticks = 1000;
 
+    // Two clocks of 60 and 90 ticks and runs of 200 meet on every rota slot they will use only after this long, a cost of
+    // settling in; measured over long enough for each to start dozens of times.
+    const int GroupWarm = 3000;
+    const int GroupTicks = 4000;
+
     static readonly Values Store = new Values();
 
     readonly ITestOutputHelper _said;
@@ -135,6 +140,51 @@ public class LanguageCostTests
         var fired = runner.Get(system.FindSequence(1)!, system.Uses[1])!.FiredCount;
         _said.WriteLine($"two installations joining text: {own} bytes of their own over {Ticks} ticks, the second run {fired} times");
         Assert.True(fired >= (Warm + Ticks) / 120, $"the second installation's sequence ran {fired} times");
+        Assert.Equal(0, own);
+    }
+
+    /// <summary>
+    /// Two sequences of a group started in turn, again and again, allocate nothing as they run: in an exclusive group, each
+    /// rejected while the other runs; in a preemptive one, each stopping the other, and waiting for its finally where it has one.
+    /// </summary>
+    [Theory]
+    [InlineData("exclusive", "")]
+    [InlineData("preemptive", "")]
+    [InlineData("preemptive", "        finally {\n            wait 10t\n            set cleaned to on\n        }\n")]
+    public void AGroupStartedInTurnAllocatesNothing(string mode, string cleanup)
+    {
+        var ship = new Rigged();
+        var text = "sprocket 3 alpha 7\n\n"
+            + "system \"7c3e5a1b-9d2f-4b6a-8e0c-1f4a7d9b2e63\" as Works\n{\n"
+            + "    let cleaned = off\n\n"
+            + "    every 60t run 1\n"
+            + "    every 90t run 2\n\n"
+            + "    " + mode + " group Turns\n\n"
+            + "    sequence 1 in Turns {\n        wait 200t\n" + cleanup + "    }\n\n"
+            + "    sequence 2 in Turns {\n        wait 200t\n" + cleanup + "    }\n}\n";
+        var program = new Automation();
+        Assert.Equal("", ProgramReader.Load(text, program, Store));
+        var runner = new AutomationRunner(program, ship.World);
+        var frame = 0;
+        for (; frame < GroupWarm; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame + 1);
+        }
+
+        long own = 0;
+        for (var end = frame + GroupTicks; frame < end; frame++)
+        {
+            ship.Tick();
+            var tick = frame + 1;
+            own += StandInLedger.Own(() => runner.Tick(tick));
+        }
+
+        var system = program.Systems[0];
+        var first = runner.Get(system.FindSequence(1)!, system.Uses[0])!;
+        var second = runner.Get(system.FindSequence(2)!, system.Uses[0])!;
+        _said.WriteLine($"{mode} group, cleanup {cleanup.Length > 0}: {own} bytes of its own over {GroupTicks} ticks, started {first.FiredCount} and {second.FiredCount} times");
+        Assert.True(first.FiredCount >= 5 && second.FiredCount >= 5, $"the sequences started {first.FiredCount} and {second.FiredCount} times");
         Assert.Equal(0, own);
     }
 

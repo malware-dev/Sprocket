@@ -99,6 +99,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             foreach (var trigger in system.Triggers)
                 copy.AddTrigger(Trigger(trigger));
 
+            foreach (var group in system.Groups)
+                copy.Groups.Add(group);
+
             foreach (var sequence in system.Sequences)
             {
                 var made = into.Restore(copy, sequence.Number, null);
@@ -106,7 +109,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 made.Attributes = Unused(sequence.Attributes);
                 made.Name = sequence.Name;
                 made.Category = sequence.Category;
-                made.Exclusive = sequence.Exclusive;
+                made.Group = sequence.Group;
                 foreach (var step in sequence.Steps)
                     made.Steps.Add(Step(step));
             }
