@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -246,6 +247,36 @@ public class ResumeTests
         a.Tick(600);
 
         Assert.Contains("Outer Door:open", a.Log);
+    }
+
+    /// <summary>A run held at a step waiting for a block's answer goes on once the block has one, after a reload as before it.</summary>
+    [Fact]
+    public void ARunWaitingForAnAnswerCarriesOnAfterAReload()
+    {
+        var a = new Airlock();
+        var seat = a.Rig.Rig.Cockpit(1, "Seat");
+        var panel = a.Rig.Rig.TextPanel(2, "Panel");
+        var program = ScriptFormat.Line + "\n\n"
+            + "let seat = block 'Cockpit/LargeBlockCockpitSeat' [ 1 ]\n"
+            + "let panel = block 'TextPanel/LargeTextPanel' [ 2 ]\n\n"
+            + "system \"5d2f8b1c-7e3a-4c69-9b04-2a6e1f8d3c57\" as Works\n{\n"
+            + "    every 1s run 1\n\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.show_text(\"waiting\") on [ panel ]\n"
+            + "        call sprocket.show_text(\"Waited: \" + altitude(wait) on [ seat ]) on [ panel ]\n"
+            + "    }\n}\n";
+        Assert.Equal("", ProgramReader.Load(program, a.Program, a.World.Values));
+        a.Runner = new AutomationRunner(a.Program, a.World);
+        a.Tick(120);
+        Assert.Equal("waiting", panel.Text);
+
+        var state = a.Save();
+        Assert.Equal("", a.Reload(program, state));
+        a.Tick(10);
+        seat.Altitude = 1000;
+        a.Tick(120);
+
+        Assert.Equal("Waited: 1000", panel.Text);
     }
 
     /// <summary>A door that opens while the world is being written still sets off its <c>when</c> once the world loads.</summary>

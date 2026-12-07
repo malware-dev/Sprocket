@@ -114,6 +114,86 @@ public class NoAnswerTests
         Assert.False(SequenceSummary.Fault(run).Exists);
     }
 
+    /// <summary>
+    /// A step whose argument reads an altitude told to wait for an answer holds while the seat is near no planet, and is carried
+    /// out once the seat has an altitude, with the altitude of that moment.
+    /// </summary>
+    [Fact]
+    public void AnActionToldToWaitIsCarriedOutOnceThereIsAnAnswer()
+    {
+        var ship = new Rigged();
+        var seat = ship.Rig.Cockpit(1, "Seat");
+        var panel = ship.Rig.TextPanel(2, "Panel");
+        var program = Read(ScriptFormat.Line + "\n\n"
+            + "let seat = block 'Cockpit/LargeBlockCockpitSeat' [ 1 ]\n"
+            + "let panel = block 'TextPanel/LargeTextPanel' [ 2 ]\n\n"
+            + "system \"" + Identity + "\" as Works\n{\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.show_text(\"Waited: \" + altitude(wait) on [ seat ]) on [ panel ]\n"
+            + "    }\n}\n");
+        var runner = Run(program, ship, 1);
+        var system = program.Systems[0];
+        var run = runner.Get(system.FindSequence(1)!, system.Uses[0])!;
+        runner.Call(system.FindSequence(1)!, system.Uses[0]);
+        for (var frame = 2; frame <= 60; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        Assert.Equal(SequenceProblem.AwaitingAnswer, SequenceSummary.Fault(run).Problem);
+        Assert.Equal("", panel.Text);
+
+        seat.Altitude = 1000;
+        for (var frame = 61; frame <= 120; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        Assert.Equal("Waited: 1000", panel.Text);
+        Assert.NotEqual(SequenceProblem.AwaitingAnswer, SequenceSummary.Fault(run).Problem);
+    }
+
+    /// <summary>
+    /// A sequence started again and again whose step waits for an answer goes on once there is one, whenever it comes between
+    /// the looks and the starts.
+    /// </summary>
+    [Theory]
+    [InlineData(61)]
+    [InlineData(75)]
+    [InlineData(90)]
+    [InlineData(100)]
+    [InlineData(119)]
+    [InlineData(200)]
+    [InlineData(333)]
+    public void ARepeatedSequenceWaitingForAnAnswerGoesOnOnceThereIsOne(int answeredAt)
+    {
+        var ship = new Rigged();
+        var seat = ship.Rig.Cockpit(1, "Seat");
+        var panel = ship.Rig.TextPanel(2, "Panel");
+        var program = Read(ScriptFormat.Line + "\n\n"
+            + "let seat = block 'Cockpit/LargeBlockCockpitSeat' [ 1 ]\n"
+            + "let panel = block 'TextPanel/LargeTextPanel' [ 2 ]\n\n"
+            + "system \"" + Identity + "\" as Works\n{\n"
+            + "    every 1s run 1\n\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.show_text(\"waiting\") on [ panel ]\n"
+            + "        call sprocket.show_text(\"Waited: \" + altitude(wait) on [ seat ]) on [ panel ]\n"
+            + "    }\n}\n");
+        var runner = Run(program, ship, 1);
+        for (var frame = 2; frame <= answeredAt + 180; frame++)
+        {
+            if (frame == answeredAt)
+                seat.Altitude = 1000;
+
+            ship.Tick();
+            runner.Tick(frame);
+        }
+
+        Assert.Equal("Waited: 1000", panel.Text);
+    }
+
     /// <summary>An if reading an altitude near no planet ends the run at its step and says so; asking near a planet first, it does not.</summary>
     [Theory]
     [InlineData("if altitude on [ seat ] < 1500 then {", true)]
