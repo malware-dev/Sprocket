@@ -48,6 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades
                 new RoundDecimals(),
                 new MathFunctions(),
                 new LoneStates(),
+                new TextFromAnyValue(),
             },
         };
 

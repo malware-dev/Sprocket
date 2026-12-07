@@ -276,7 +276,6 @@ public class StateScriptTests
     [Theory]
     [InlineData("    let count = 0\n    sequence 1 {\n        set count to \"five\"\n    }\n", "state 'count' holds an integer")]
     [InlineData("    let count = 0\n    sequence 1 {\n        set count to 2.5\n    }\n", "state 'count' holds an integer")]
-    [InlineData("    let label = \"Idle\"\n    sequence 1 {\n        set label to 5\n    }\n", "state 'label' holds text")]
     [InlineData("    let label = \"Idle\"\n    sequence 1 {\n        if label > \"a\" then {\n        }\n    }\n", "which has no order")]
     [InlineData("    let count = 0\n    let label = \"Idle\"\n    sequence 1 {\n        set count to label\n    }\n", "of another type than state 'count'")]
     [InlineData("    let count = 0\n    let rate = 0.5\n    sequence 1 {\n        set count to rate\n    }\n", "state 'rate' holds a real and state 'count' an integer, which cannot hold a fraction; use an expression such as floor(rate), ceil(rate) or round(rate, 0) to say how to round it.")]

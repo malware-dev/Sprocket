@@ -82,7 +82,7 @@ optional slot button expects signal
 | :--- | :--- | :--- |
 | **Name** | `inner`, `'Airlock System'` | Begins with an ASCII letter, followed by letters, digits, and underscores. Quoted if containing spaces or special characters. Escape embedded quotes by doubling: `'Mal''s airlock'`. |
 | **Qualified Name** | `MalTek.Airlock`, `'Corp Inc.'.'Air System'` | Identifiers joined by the `.` operator. Segment identity is preserved (`'a.b'.c` is distinct from `a.'b.c'`). Whitespace around the dot is ignored. |
-| **Text** | `"Airlock Inner Door"` | Enclosed in double quotes. Doubled double-quotes escape quotes inside text: `"the ""inner"" door"`. Line breaks are written as `&br;` and literal ampersands as `&amp;`. |
+| **Text** | `"Airlock Inner Door"` | Enclosed in double quotes. Doubled double-quotes escape quotes inside text: `"the ""inner"" door"`. Line breaks are written as `&br;` and literal ampersands as `&amp;`. Any value can be used where text is expected, and is converted to text (§4.4). |
 | **Integer** | `60`, `74857693847562934` | 64-bit signed whole integer. |
 | **Real** | `0.25`, `1E-05` | Floating-point value, denoted by a decimal point or an exponent. An integer may substitute for a real where accepted. |
 | **Duration** | `600t`, `2s`, `1.5s` | Token pairing a numeric scalar with a unit suffix: `t` (game ticks) or `s` (seconds, where `1s = 60t`). Seconds can have fractional parts and round to the nearest whole tick (`0.25s` = 15t, `0.01s` = 1t). |
@@ -151,8 +151,9 @@ wait setting(Delay) * 2
   * `sqrt(<a>)`, `pow(<a>, <b>)`, `exp(<a>)`, `log(<a>)` (natural) and `log10(<a>)` give a real.
   * `sin(<a>)`, `cos(<a>)` and `tan(<a>)` take an angle in degrees. `asin(<a>)`, `acos(<a>)`, `atan(<a>)` and `atan2(<y>, <x>)` give one in degrees. All of them give a real.
   * A function whose result is no number fails the step, as dividing by zero does: the square root or logarithm of a negative number, `asin` or `acos` outside -1 to 1, a result too large to hold.
+  * Rounding, by `round`, `format` or anywhere else, takes a value halfway between two to the one further from zero: `round(2.5, 0)` is `3`, `round(-2.5, 0)` is `-3`.
 * **Numbers:** an integer with a real gives a real; `/` always gives a real. Dividing by zero fails the step.
-* **Text:** `+` with text on either side joins the two, writing the other side as text.
+* **Text:** `+` with text on either side joins the two, converting the other side to text. Any value used where text is expected is converted the same way: `call gearbox.show_text(Count) on [ panel ]` shows the state's number. `format(<a>, <decimals>)` gives the number `<a>` as text with exactly that many decimals: `format(3, 2)` is `"3.00"`. The decimals are an integer literal, as `round`'s are.
 * **Durations:** `+` and `-` between durations; `*` and `/` by a number.
 * An expression is evaluated whenever its value is needed: each time its step is reached, and on each check of its `when` or `every`.
 

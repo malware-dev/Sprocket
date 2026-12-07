@@ -9,12 +9,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
     {
         readonly List<DraftPiece> _parts = new List<DraftPiece>();
 
-        /// <summary>A box of <paramref name="kind" /> with every place it has empty, but a rounding's decimals, which start at 0.</summary>
+        /// <summary>A box of <paramref name="kind" /> with every place it has empty, but a rounding's decimals, which start at 0, and a format's, which start at 2.</summary>
         public DraftJoin(JoinKind kind)
         {
             Kind = kind;
             for (var i = 0; i < Places(kind); i++)
-                Add(kind == JoinKind.Rounded && i == 1 ? new DraftValue(new Operand(Literal.Of(0L))) : (DraftPiece)new DraftHole());
+                Add(i == 1 && kind == JoinKind.Rounded ? new DraftValue(new Operand(Literal.Of(0L)))
+                    : i == 1 && kind == JoinKind.Formatted ? new DraftValue(new Operand(Literal.Of(2L)))
+                    : (DraftPiece)new DraftHole());
         }
 
         /// <summary>A box of <paramref name="kind" /> holding <paramref name="parts" />, in order.</summary>

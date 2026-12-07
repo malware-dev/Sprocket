@@ -591,7 +591,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         {
             value = default(Literal);
             other = "";
-            Func<string, bool> suits = held => held == type || type == SettingReader.Real && held == SettingReader.Integer;
+            Func<string, bool> suits = held => State.Suits(type, held);
             if (written.Form == ValueForm.Kinded)
             {
                 var stateName = Kinds.Named(statement, written, Kinds.State);
@@ -658,7 +658,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         {
             other = "";
             var held = named.IsFlag ? SettingReader.Flag : named.Type;
-            if (held != type && (suits == null || !suits(held)))
+            if (!State.Suits(type, held) && (suits == null || !suits(held)))
             {
                 trouble.Say(statement, held == SettingReader.Real && type == SettingReader.Integer
                     ? $"state '{named.Name}' holds a real and {about} an integer, which cannot hold a fraction; use an expression such as floor({named.Name}), ceil({named.Name}) or round({named.Name}, 0) to say how to round it."

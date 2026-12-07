@@ -18,7 +18,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             JoinKind.SignOf,
             JoinKind.Rounded, JoinKind.RoundedDown, JoinKind.RoundedUp,
             JoinKind.SquareRoot, JoinKind.Power, JoinKind.Exponential, JoinKind.NaturalLogarithm, JoinKind.CommonLogarithm,
-            JoinKind.Sine, JoinKind.Cosine, JoinKind.Tangent, JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint
+            JoinKind.Sine, JoinKind.Cosine, JoinKind.Tangent, JoinKind.ArcSine, JoinKind.ArcCosine, JoinKind.ArcTangent, JoinKind.ArcTangentOfPoint,
+            JoinKind.Formatted
         };
 
         /// <summary>The comparisons and what joins and turns over flags, in the order the tray shows them, offered only where a condition is built.</summary>

@@ -29,6 +29,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         readonly CompiledRun _workings;
 
+        // The text each set step of a text state last converted a value to, made the first time one converts.
+        Dictionary<SetState, JoinedText> _converted;
+
         readonly RunFaults _faults;
 
         /// <summary>
@@ -791,8 +794,45 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (!StateValues.Fits(_sequence.System, state, worked))
                 return ExpressionFailure.Mistyped;
 
-            value = StateValues.Held(state, worked);
+            value = state.Kind == ValueKind.Text && worked.Kind != ValueKind.Text ? Converted(set, worked) : StateValues.Held(state, worked);
             return ExpressionFailure.None;
+        }
+
+        /// <summary>The value the set step <paramref name="set" /> copies from another state, converted to text where it sets a text state from one of another type; null otherwise.</summary>
+        Literal? Copied(SetState set)
+        {
+            var system = _sequence.System;
+            var state = system.FindState(set.State);
+            if (state == null || state.Kind != ValueKind.Text)
+                return null;
+
+            var from = system.FindState(set.From);
+            if (from == null || from.Kind == ValueKind.Text)
+                return null;
+
+            return Converted(set, _owner.States.Read(system, _instance, from));
+        }
+
+        /// <summary><paramref name="value" />, which the set step <paramref name="set" /> gives a text state, converted to text.</summary>
+        /// <remarks>Asked each time the step is reached: the value it converted last time gives the text it gave, and makes no new one.</remarks>
+        Literal Converted(SetState set, Literal value)
+        {
+            if (_converted == null)
+                _converted = new Dictionary<SetState, JoinedText>();
+
+            JoinedText last;
+            if (!_converted.TryGetValue(set, out last))
+            {
+                last = new JoinedText();
+                _converted.Add(set, last);
+            }
+
+            if (last.Text.Kind == ValueKind.Text && StateMentions.Same(value, last.Left))
+                return last.Text;
+
+            last.Left = value;
+            last.Text = Literal.Of(value.AsText);
+            return last.Text;
         }
 
         // Why the expression the wait just entered holds has no length, said where the run next looks at the step.
@@ -954,6 +994,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                             return;
                         }
                     }
+                    else if (sets.From.Length > 0)
+                        given = Copied(sets);
 
                     _owner.Set(_sequence.System, _instance, sets, given);
                     if (!IsRunning)
@@ -1294,7 +1336,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return;
                 }
 
-                message = reason.Said;
+                message = reason.AsText;
             }
 
             if (abort.Level == AbortLevel.Note && message.Length == 0)

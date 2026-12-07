@@ -21,9 +21,9 @@ public class CompileTests
 {
     const long Directly = 0;
 
-    /// <summary>An integer is a real where a real is wanted, and nothing else becomes anything.</summary>
+    /// <summary>An integer is a real where a real is wanted, any value is text where text is wanted, and nothing else becomes anything.</summary>
     [Fact]
-    public void AnIntegerIsARealWhereARealIsWantedAndNothingElseBecomesAnything()
+    public void AnIntegerIsARealAnyValueIsTextAndNothingElseBecomesAnything()
     {
         Literal became;
         Assert.True(Literal.Of(90L).Becomes(ValueKind.Real, out became));
@@ -33,7 +33,9 @@ public class CompileTests
         Assert.False(Literal.Of(2.5).Becomes(ValueKind.Integer, out _));
         Assert.False(Literal.Of("ninety").Becomes(ValueKind.Real, out _));
         Assert.False(Literal.Of(1L).Becomes(ValueKind.Flag, out _));
-        Assert.False(Literal.Of(42L).Becomes(ValueKind.Text, out _));
+        Assert.True(Literal.Of(42L).Becomes(ValueKind.Text, out became));
+        Assert.Equal(ValueKind.Text, became.Kind);
+        Assert.Equal("42", became.Text);
     }
 
     /// <summary>A step given a value of the wrong kind is a fault found before it runs, and the block is left alone when it is run.</summary>
@@ -150,7 +152,7 @@ public class CompileTests
         Assert.All(fields, field => Assert.Equal(FieldInput.Real, field.Entry));
     }
 
-    /// <summary>What an action declares stands where nothing corrects it.</summary>
+    /// <summary>What an action declares stands where nothing corrects it: a value given where it declares text is converted to text.</summary>
     [Fact]
     public void AnUncorrectedDeclarationStands()
     {
@@ -159,7 +161,9 @@ public class CompileTests
         var action = ship.Entity(block.Id).Kind.FindAction("Run", ReachKind.Action)!;
 
         Assert.True(action.Takes([Literal.Of("doors open")]));
-        Assert.False(action.Takes([Literal.Of(5L)]));
+        var converted = new List<Literal>();
+        Assert.True(action.Converts([Literal.Of(5L)], converted));
+        Assert.Equal("5", Assert.Single(converted).Text);
     }
 
     /// <summary>A value whose kind nothing says goes as it was written.</summary>

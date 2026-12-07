@@ -101,6 +101,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case JoinKind.ArcCosine: return texts.ExpressionArcCosine;
                 case JoinKind.ArcTangent: return texts.ExpressionArcTangent;
                 case JoinKind.ArcTangentOfPoint: return texts.ExpressionArcTangentOfPoint;
+                case JoinKind.Formatted: return texts.ExpressionFormatted;
                 case JoinKind.Not: return Framework.Language.Reading.ExpressionWords.Not;
                 case JoinKind.And: return Framework.Language.Reading.ExpressionWords.And;
                 case JoinKind.Or: return Framework.Language.Reading.ExpressionWords.Or;
@@ -139,6 +140,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case JoinKind.ArcCosine: return codex.ExpressionArcCosineAbout;
                 case JoinKind.ArcTangent: return codex.ExpressionArcTangentAbout;
                 case JoinKind.ArcTangentOfPoint: return codex.ExpressionArcTangentOfPointAbout;
+                case JoinKind.Formatted: return codex.ExpressionFormattedAbout;
                 case JoinKind.Is: return codex.ExpressionIsAbout;
                 case JoinKind.IsNot: return codex.ExpressionIsNotAbout;
                 case JoinKind.Above: return codex.ExpressionAboveAbout;

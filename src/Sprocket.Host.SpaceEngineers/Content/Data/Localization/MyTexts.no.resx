@@ -2915,7 +2915,7 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
     <value>Legg til en innstilling her.</value>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Formel… sjekker en betingelse eller regner ut en verdi.</value>
+    <value>Formel… sjekker en betingelse, regner ut en verdi eller setter sammen en tekst.</value>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
     <value>Trykk på dette merket for å hente verdien fra noe annet, som en innstilling eller en formel.</value>
@@ -3015,6 +3015,9 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
     <value>atan2</value>
+  </data>
+  <data name="Sprocket.Expression.Formatted" xml:space="preserve">
+    <value>format</value>
   </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>Resultatet av dette uttrykket er {kind}, men {target} kan bare ha {wanted}. Du kan endre uttrykket slik at det gir {wanted}.</value>

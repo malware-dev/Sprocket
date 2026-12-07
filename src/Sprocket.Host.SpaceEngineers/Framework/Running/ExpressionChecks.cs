@@ -168,7 +168,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return kind != null && kind != ValueKind.Duration ? mistyped : SequenceFault.None;
         }
 
-        /// <summary>Whether <paramref name="expression" />, where there is one, comes to the kind <paramref name="wanted" />, where that is known.</summary>
+        /// <summary>Whether <paramref name="expression" />, where there is one, comes to the kind <paramref name="wanted" />, or to any value where text is wanted, where that is known.</summary>
         static SequenceFault Worded(Expression expression, ValueKind? wanted, ExpressionTypes types, SequenceFault mistyped)
         {
             if (expression == null)
@@ -176,7 +176,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             ValueKind? kind;
             expression.TypeOf(types, out kind);
-            return kind != null && wanted != null && kind != wanted ? mistyped : SequenceFault.None;
+            return kind != null && wanted != null && kind != wanted && !(wanted == ValueKind.Text && Literal.ConvertsToText(kind.Value)) ? mistyped : SequenceFault.None;
         }
 
         /// <summary>Whether <paramref name="expression" />, where there is one, comes to a kind a state holding <paramref name="held" /> takes, where both are known: its own, or an integer for a real.</summary>

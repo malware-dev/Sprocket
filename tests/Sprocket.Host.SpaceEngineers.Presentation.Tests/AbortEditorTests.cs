@@ -95,7 +95,7 @@ public class AbortEditorTests
         Assert.Equal("", abort.Message);
     }
 
-    /// <summary>A blueprint's abort offers its text settings under the message's mark; one chosen says the message, as one change.</summary>
+    /// <summary>A blueprint's abort offers its settings under the message's mark, any of them converted to text; one chosen says the message, as one change.</summary>
     [Fact]
     public void AnAbortsMarkChoosesASettingToSayItsMessage()
     {
@@ -124,7 +124,7 @@ public class AbortEditorTests
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
         Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
-        Assert.Equal(new[] { "Why", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "Why", "Glow", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
 
         sim.Editor.PressAnswer("Why");
         sim.Tick();

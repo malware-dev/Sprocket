@@ -51,7 +51,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 _form.Hold(0, Literal.Worked(abort.Expression), system == null ? abort.Expression.Written : ExpressionShown.Of(editor, system, abort.Expression),
                     system == null ? null : ExpressionShown.Pieces(editor, system, abort.Expression));
 
-            _form.Sourcing += (at, mark) => SettingSources.Offer(editor, system, type => type == "text", _form.SettingAt(at),
+            _form.Sourcing += (at, mark) => SettingSources.Offer(editor, system, type => SettingTypes.Fits("text", type), _form.SettingAt(at),
                 (setting, said) => _form.Choose(at, setting, said),
                 () => Making = SettingSources.New(editor, system, "text", Literal.Of(_form.ValueAt(at)), () => mark,
                     made => _form.Choose(at, made, SettingSources.Default(editor, system, made)), () => Making = null),

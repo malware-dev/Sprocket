@@ -510,18 +510,19 @@ public class CommonMembersTests
         Assert.Equal("mode=dock", ship.Lamp.CustomData);
     }
 
-    /// <summary>Custom Data is set only to text.</summary>
-    [Theory]
-    [InlineData(false, SequenceProblem.None)]
-    [InlineData(true, SequenceProblem.Mistyped)]
-    public void CustomDataIsSetOnlyToText(bool number, SequenceProblem problem)
+    /// <summary>Custom Data set to a number takes it as text, as any place that takes text does.</summary>
+    [Fact]
+    public void CustomDataSetToANumberTakesItAsText()
     {
         var ship = new Ship();
-        var cycle = ship.Program.AddSequence(new EveryTrigger(600));
-        cycle.Steps.Add(SetCustomData(ship, number ? Literal.Of(3.0) : Literal.Of("mode=dock")));
+        var cycle = ship.Program.AddSequence((Trigger)null!);
+        cycle.Steps.Add(SetCustomData(ship, Literal.Of(2.5)));
 
         ship.Start();
-        Assert.Equal(problem, SequenceSummary.Checked(ship.Rig.World, ship.Runner.Bindings, cycle, cycle.System.First).Problem);
+        ship.Runner.Call(cycle, cycle.System.First);
+        ship.Tick();
+
+        Assert.Equal("2.5", ship.Lamp.CustomData);
     }
 
     /// <summary>The programmable block the automation lives in offers its own Custom Data to be set, as every block does.</summary>
