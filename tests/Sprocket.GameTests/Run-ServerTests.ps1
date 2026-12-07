@@ -55,6 +55,11 @@ if ($LASTEXITCODE -ne 0) { throw 'The mod did not pack.' }
 $packed = Get-ChildItem $pack -Directory | Select-Object -First 1
 if ($null -eq $packed) { throw 'The pack wrote no mod folder.' }
 
+# The game names the mod's script, and so the folder its world storage is kept in, after the script's folder, which the pack
+# names by the branch. The Workshop item's own name keeps the test world's storage, sprocket.ini among it, found on any branch.
+$scripts = Get-ChildItem (Join-Path $packed.FullName 'Data/Scripts') -Directory | Select-Object -First 1
+if ($null -ne $scripts -and $scripts.Name -ne 'Sprocket Automation (Bleeding Edge)') { Rename-Item $scripts.FullName 'Sprocket Automation (Bleeding Edge)' }
+
 # 3. The local build over the server's Workshop copy, with the server's record of the item marked current, so it never
 # downloads the published item over the build.
 & $Workbench server-mod --instance $Instance --item 3807234771 --from $packed.FullName | Out-Null
