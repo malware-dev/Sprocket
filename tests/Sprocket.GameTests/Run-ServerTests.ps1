@@ -22,7 +22,7 @@ param(
     [string]$Instance = 'E:\Data\sprocket-ds-test',
     [string]$Server = 'E:\Steam\steamapps\common\SpaceEngineersDedicatedServer',
     [string]$Branch = 'steamctg',
-    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count', 'Sprocket Altitude'),
+    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count', 'Sprocket Altitude', 'Sprocket Farm'),
     [int]$TimeoutSeconds = 600,
     # The machine's test lease and the tool that puts the build over the server's copy of the mod.
     [string]$Workbench = 'D:\Space Engineers\Tools\Mal.SeWorkbench\Binaries\Mal.SeWorkbench.exe'
@@ -54,6 +54,11 @@ if ($LASTEXITCODE -ne 0) { throw 'The mod did not pack.' }
 # The pack's folder is named by the branch (mdk.ini), so the one folder it wrote is the build.
 $packed = Get-ChildItem $pack -Directory | Select-Object -First 1
 if ($null -eq $packed) { throw 'The pack wrote no mod folder.' }
+
+# The game names the mod's script, and so the folder its world storage is kept in, after the script's folder, which the pack
+# names by the branch. The Workshop item's own name keeps the test world's storage, sprocket.ini among it, found on any branch.
+$scripts = Get-ChildItem (Join-Path $packed.FullName 'Data/Scripts') -Directory | Select-Object -First 1
+if ($null -ne $scripts -and $scripts.Name -ne 'Sprocket Automation (Bleeding Edge)') { Rename-Item $scripts.FullName 'Sprocket Automation (Bleeding Edge)' }
 
 # 3. The local build over the server's Workshop copy, with the server's record of the item marked current, so it never
 # downloads the published item over the build.

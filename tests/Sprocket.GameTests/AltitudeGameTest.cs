@@ -14,6 +14,7 @@ namespace Sprocket.GameTests
         const string InSpace = "in space";
         const string NearPlanet = "near a planet";
         const string Fired = "fired";
+        const string Waiting = "waiting";
 
         static readonly Vector3D At = new Vector3D(0, 0, 720);
 
@@ -35,7 +36,8 @@ namespace Sprocket.GameTests
             var planet = pasted.Find("Planet Panel") as Sandbox.ModAPI.IMyTextPanel;
             var altitude = pasted.Find("Altitude Panel") as Sandbox.ModAPI.IMyTextPanel;
             var trigger = pasted.Find("Trigger Panel") as Sandbox.ModAPI.IMyTextPanel;
-            if (seat == null || planet == null || altitude == null || trigger == null)
+            var wait = pasted.Find("Wait Panel") as Sandbox.ModAPI.IMyTextPanel;
+            if (seat == null || planet == null || altitude == null || trigger == null || wait == null)
             {
                 _report.Fail("altitude", "a block of Sprocket Altitude is missing after the paste");
                 yield break;
@@ -49,17 +51,19 @@ namespace Sprocket.GameTests
 
             double elevation;
             var near = seat.TryGetPlanetElevation(MyPlanetElevation.Surface, out elevation);
-            var said = $"the game {(near ? "gives an altitude of " + elevation.ToString("0") + " m" : "gives no altitude")}; Planet Panel shows \"{planet.GetText()}\", Altitude Panel \"{altitude.GetText()}\", Trigger Panel \"{trigger.GetText()}\"";
+            var said = $"the game {(near ? "gives an altitude of " + elevation.ToString("0") + " m" : "gives no altitude")}; Planet Panel shows \"{planet.GetText()}\", Altitude Panel \"{altitude.GetText()}\", Trigger Panel \"{trigger.GetText()}\", Wait Panel \"{wait.GetText()}\"";
             _report.Check("near a planet reads as the game says", planet.GetText() == (near ? NearPlanet : InSpace), said);
             if (near)
             {
                 _report.Check("a step shows the altitude the game gives", altitude.GetText().StartsWith("Altitude: "), said);
                 _report.Check("a when on the altitude fires", trigger.GetText() == Fired, said);
+                _report.Check("a step waiting for an altitude the game gives shows it", wait.GetText().StartsWith("Waited: "), said);
             }
             else
             {
                 _report.Check("a step reading an altitude the game does not give shows nothing", altitude.GetText() == "", said);
                 _report.Check("a when on an altitude the game does not give never fires", trigger.GetText() == "", said);
+                _report.Check("a step waiting for an altitude the game does not give holds", wait.GetText() == Waiting, said);
             }
         }
     }

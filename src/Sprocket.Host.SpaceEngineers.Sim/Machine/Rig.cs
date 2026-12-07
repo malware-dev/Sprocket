@@ -710,6 +710,18 @@ public sealed class Rig
         return Weld(new Seat(id, name, Type<MyObjectBuilder_CryoChamber>(), "LargeBlockCryoChamber", "Cryo Chamber", 1f, true));
     }
 
+    /// <summary>A farm plot, named, with nothing planted.</summary>
+    public FarmPlot FarmPlot(long id, string name)
+    {
+        return Weld(new FarmPlot(id, name, Type<VRage.Game.MyObjectBuilder_FunctionalBlock>()));
+    }
+
+    /// <summary>An algae farm, named, with no sun on it.</summary>
+    public AlgaeFarm AlgaeFarm(long id, string name)
+    {
+        return Weld(new AlgaeFarm(id, name, Type<VRage.Game.MyObjectBuilder_FunctionalBlock>()));
+    }
+
     /// <summary>A text panel, named, showing nothing.</summary>
     public TextScreen TextPanel(long id, string name)
     {

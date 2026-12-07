@@ -70,6 +70,14 @@ public sealed class Seat : Fitting
             }));
     }
 
+    /// <inheritdoc />
+    public override void Tick()
+    {
+        base.Tick();
+        foreach (var face in Faces)
+            face.Settle();
+    }
+
     /// <summary>Its screens, in the order the game numbers them.</summary>
     public Face[] Faces { get; }
 

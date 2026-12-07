@@ -19,6 +19,14 @@ public sealed class Billboard : Fitting
             .Does("GetSurface", arguments => Faces[(int)arguments[0]].Surface));
     }
 
+    /// <inheritdoc />
+    public override void Tick()
+    {
+        base.Tick();
+        foreach (var face in Faces)
+            face.Settle();
+    }
+
     /// <summary>Its two screens.</summary>
     public Face[] Faces { get; } = [new Face("Front"), new Face("Back")];
 }

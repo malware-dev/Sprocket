@@ -86,8 +86,39 @@ namespace Sprocket.GameTests
             // Two seconds of a running world before anything is pasted into it.
             yield return 2 * PluginUpdates.PerSecond;
 
-            var tests = new[] { new StockWatchGameTest(blueprints, _report).Run(), new MoveItemsGameTest(blueprints, _report).Run(), new MoveAmountsGameTest(blueprints, _report).Run(), new InventoryReadingsGameTest(blueprints, _report).Run(), new RefineryMovesGameTest(blueprints, _report).Run(), new ProjectorGameTest(_report).Run(), new PistonStatusGameTest(blueprints, _report).Run(), new DoorGameTest(_report).Run(), new RailgunGameTest(_report).Run(), new ScriptLimitGameTest(blueprints, _report).Run(), new ButtonWiringGameTest(blueprints, _report).Run(), new RotorBrakingGameTest(_report).Run(), new ForcedDoorGameTest(blueprints, _report).Run(), new LaserAntennaGameTest(_report).Run(), new TurretControllerGameTest(_report).Run(), new WheelHeightGameTest(_report).Run(), new OldAirlockGameTest(blueprints, _report).Run(), new HeadOffsetGameTest(_report).Run(), new SensorGameTest(_report).Run(), new DockUnlocksGameTest(blueprints, _report).Run(), new TextCountGameTest(blueprints, _report).Run(), new AltitudeGameTest(blueprints, _report).Run() };
-            foreach (var test in tests)
+            // Side by side, each construct at its own place, so the suite takes as long as its longest test, and Sprocket runs
+            // every one of their logic systems at once.
+            var together = Together(new Dictionary<string, IEnumerator<int>>
+            {
+                ["stock watch"] = new StockWatchGameTest(blueprints, _report).Run(),
+                ["move items"] = new MoveItemsGameTest(blueprints, _report).Run(),
+                ["move amounts"] = new MoveAmountsGameTest(blueprints, _report).Run(),
+                ["inventory readings"] = new InventoryReadingsGameTest(blueprints, _report).Run(),
+                ["refinery moves"] = new RefineryMovesGameTest(blueprints, _report).Run(),
+                ["projector"] = new ProjectorGameTest(_report).Run(),
+                ["piston status"] = new PistonStatusGameTest(blueprints, _report).Run(),
+                ["door"] = new DoorGameTest(_report).Run(),
+                ["railgun"] = new RailgunGameTest(_report).Run(),
+                ["button wiring"] = new ButtonWiringGameTest(blueprints, _report).Run(),
+                ["rotor braking"] = new RotorBrakingGameTest(_report).Run(),
+                ["forced door"] = new ForcedDoorGameTest(blueprints, _report).Run(),
+                ["laser antenna"] = new LaserAntennaGameTest(_report).Run(),
+                ["old airlock"] = new OldAirlockGameTest(blueprints, _report).Run(),
+                ["head offset"] = new HeadOffsetGameTest(_report).Run(),
+                ["sensor"] = new SensorGameTest(_report).Run(),
+                ["dock unlocks"] = new DockUnlocksGameTest(blueprints, _report).Run(),
+                ["text count"] = new TextCountGameTest(blueprints, _report).Run(),
+                ["altitude"] = new AltitudeGameTest(blueprints, _report).Run(),
+                ["farm"] = new FarmGameTest(blueprints, _report).Run()
+            });
+            while (together.MoveNext())
+                yield return together.Current;
+
+            // Each alone, after the rest: a script run into the game's instruction limit holds up the whole server, a turret
+            // aims at whatever is in its range, and the wheel test's gravity field reaches 75 m round it and it switches the
+            // world's gravity drives on while it runs.
+            var alone = new[] { new ScriptLimitGameTest(blueprints, _report).Run(), new TurretControllerGameTest(_report).Run(), new WheelHeightGameTest(_report).Run() };
+            foreach (var test in alone)
             {
                 while (test.MoveNext())
                     yield return test.Current;
@@ -97,6 +128,53 @@ namespace Sprocket.GameTests
             // background, so it is given time to finish before the server ends.
             MyAPIGateway.Session.Save();
             yield return 20 * PluginUpdates.PerSecond;
+        }
+
+        /// <summary>
+        /// Steps every one of <paramref name="tests" /> once a plugin update, each waiting out the updates it yields; a test that
+        /// throws fails under its name and the rest go on.
+        /// </summary>
+        IEnumerator<int> Together(Dictionary<string, IEnumerator<int>> tests)
+        {
+            var running = tests.ToList();
+            var waits = new int[running.Count];
+            var left = running.Count;
+            while (left > 0)
+            {
+                for (var i = 0; i < running.Count; i++)
+                {
+                    var test = running[i].Value;
+                    if (test == null)
+                        continue;
+
+                    if (waits[i] > 0)
+                    {
+                        waits[i]--;
+                        continue;
+                    }
+
+                    bool more;
+                    try
+                    {
+                        more = test.MoveNext();
+                    }
+                    catch (Exception exception)
+                    {
+                        _report.Fail(running[i].Key, exception.ToString());
+                        more = false;
+                    }
+
+                    if (more)
+                        waits[i] = test.Current;
+                    else
+                    {
+                        running[i] = new KeyValuePair<string, IEnumerator<int>>(running[i].Key, null);
+                        left--;
+                    }
+                }
+
+                yield return 0;
+            }
         }
 
         /// <summary>
