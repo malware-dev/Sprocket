@@ -33,7 +33,7 @@ on screen     Airlock
 026  SetClip    {X:296 Y:53 W:1023 H:40}
 027  Text       at {X:296 Y:59.01406} scale 0.401  #A2C3CDFF  "y"
 028  Text       at {X:323.6875 Y:53.39666} scale 1.111  #DCF5FDFF  "Airlock"
-029  Text       at {X:410.5504 Y:59.01406} scale 0.401  #85A1A9FF  "p"
+029  Text       at {X:412.5504 Y:59.01406} scale 0.401  #85A1A9FF  "p"
 030  ClearClip  
 031  Text       at {X:1337.885 Y:55.81107} scale 0.972  #4FC3F7FF  "?"
 032  Text       at {X:1372.76 Y:61.51406} scale 0.401  #A2C3CDFF  "u"

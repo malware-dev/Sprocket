@@ -10,7 +10,7 @@ on screen     block slot 1
 003  SetClip    {X:296 Y:53 W:1259 H:40}
 004  Text       at {X:296 Y:59.01406} scale 0.401  #A2C3CDFF  "B"
 005  Text       at {X:323.6875 Y:53.39666} scale 1.111  #DCF5FDFF  "block slot 1"
-006  Text       at {X:459.4204 Y:59.01406} scale 0.401  #85A1A9FF  "p"
+006  Text       at {X:461.4204 Y:59.01406} scale 0.401  #85A1A9FF  "p"
 007  ClearClip  
 008  Text       at {X:1574.702 Y:55.81107} scale 0.972  #4FC3F7FF  "?"
 009  Sprite     Lumel_Fill            {X:1603 Y:57 W:61 H:32}  #8EBCCFFF
