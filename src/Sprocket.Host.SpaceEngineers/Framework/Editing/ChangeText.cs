@@ -237,7 +237,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
                 case ChangeKind.AddCategory: return texts.ChangeAddCategory;
                 case ChangeKind.RenameCategory: return texts.ChangeRenameCategory;
                 case ChangeKind.RemoveCategory: return texts.ChangeRemoveCategory;
-                case ChangeKind.CategoryOneAtATime: return texts.ChangeCategoryOneAtATime;
+                case ChangeKind.CategoryRuns: return texts.ChangeCategoryRuns;
                 case ChangeKind.AddSlot: return texts.ChangeAddSlot;
                 case ChangeKind.AddType: return texts.ChangeAddType;
                 case ChangeKind.AnswerSetting: return texts.ChangeAnswerSetting;

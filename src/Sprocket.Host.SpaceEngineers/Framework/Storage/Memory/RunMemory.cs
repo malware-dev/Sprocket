@@ -123,5 +123,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         /// <summary>Why the last run gave up before its last step, at which step and on which block, or null.</summary>
         [ProtoMember(31)]
         public FaultMemory Quit { get; set; }
+
+        /// <summary>Whether the run, started in a preemptive group, waits for the sequence it stopped to finish its finally before its first step.</summary>
+        [ProtoMember(32)]
+        public bool AwaitsGroup { get; set; }
     }
 }

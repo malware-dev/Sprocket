@@ -10,7 +10,7 @@ using Lumel.Windows;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
 {
-    /// <summary>A category's name and whether what is under it runs one at a time, given in a panel hung from its name.</summary>
+    /// <summary>A category's name and how what is under it runs together, given in a panel hung from its name.</summary>
     /// <remarks>
     /// Answered once, as it closes: Done or Enter answers with what the panel says, and Escape or a press anywhere else
     /// answers that it was put away.
@@ -19,17 +19,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
     {
         readonly SprocketEditor _editor;
         readonly FieldSet _form;
+        readonly string[] _modeWords;
         readonly Popup _window;
-        readonly Action<string, bool, bool> _answered;
+        readonly Action<string, GroupMode, bool> _answered;
 
         bool _done;
 
+        // The values of the "One at a time" field, at the places of the GroupMode each stands for; an immutable table.
+        static readonly string[] Modes = { "off", "exclusive", "preemptive" };
+
         /// <summary>
-        /// A panel opening on the category <paramref name="name" />, running one at a time where <paramref name="oneAtATime" />,
+        /// A panel opening on the category <paramref name="name" />, running together as <paramref name="runs" /> says,
         /// hung from what <paramref name="plate" /> finds, and <paramref name="answered" /> with the name and setting it closes on
         /// and whether it was put away.
         /// </summary>
-        public CategoryQuestion(SprocketEditor editor, string name, bool oneAtATime, Func<Element> plate, Action<string, bool, bool> answered)
+        public CategoryQuestion(SprocketEditor editor, string name, GroupMode runs, Func<Element> plate, Action<string, GroupMode, bool> answered)
         {
             _editor = editor;
             _answered = answered;
@@ -37,12 +41,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             var texts = editor.Texts;
             var called = Field.Called(texts.CategoryName);
             called.Needed = true;
-            var onOff = new[] { Literal.Of(true).Said, Literal.Of(false).Said };
-            var apart = Field.Among(texts.CategoryOneAtATime, onOff, onOff);
-            apart.About = texts.Codex.CategoryOneAtATimeAbout;
+            _modeWords = new[] { texts.CategoryRunsSideBySide, texts.CategoryRunsOneAtATime, texts.CategoryRunsNewestOnly };
+            var apart = Field.Among(texts.CategoryRuns, _modeWords, Modes);
+            apart.About = texts.Codex.CategoryRunsAbout;
 
             _form = new FieldSet();
-            _form.Show(new[] { called, apart }, new[] { name, Literal.Of(oneAtATime).Said }, null, texts);
+            _form.Show(new[] { called, apart }, new[] { name, apart.Wording(Modes[(int)runs]) }, null, texts);
             _form.Submitted += Accept;
 
             _window = new Popup
@@ -106,7 +110,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             _done = true;
             _window.Close();
 
-            _answered(_form.Fields[0].Text, _form.Fields[1].Text == Literal.Of(true).Said, cancelled);
+            _answered(_form.Fields[0].Text, (GroupMode)Math.Max(0, Array.IndexOf(_modeWords, _form.Fields[1].Text)), cancelled);
         }
     }
 }

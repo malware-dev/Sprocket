@@ -11,11 +11,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>The category each of <see cref="Order" /> is under, at the same place, empty for none.</summary>
         public List<string> Placed { get; } = new List<string>();
 
-        /// <summary>The id each of <see cref="Order" /> runs one at a time with, at the same place, empty for none or where it cannot.</summary>
+        /// <summary>The group each of <see cref="Order" /> is in, at the same place, empty for none or where it cannot be in one.</summary>
         public List<string> Held { get; } = new List<string>();
 
         /// <summary>The categories with nothing under them.</summary>
         public List<EmptyCategory> Empty { get; } = new List<EmptyCategory>();
+
+        /// <summary>The groups the list declares, or null where its things are never in one.</summary>
+        public List<SequenceGroup> Groups { get; private set; }
 
         /// <summary>How <paramref name="list" /> stands now.</summary>
         public static Arrangement Of(ICategorizedList list)
@@ -30,32 +33,82 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             }
 
             arrangement.Empty.AddRange(list.Empty);
+            if (list.Groups != null)
+                arrangement.Groups = new List<SequenceGroup>(list.Groups);
+
             return arrangement;
         }
 
-        /// <summary>The id <paramref name="item" /> runs one at a time with, or empty for none or where it cannot.</summary>
-        public static string HeldOf(ICategorized item)
+        /// <summary>An arrangement of nothing yet, declaring the groups <paramref name="list" /> declares.</summary>
+        public static Arrangement Blank(ICategorizedList list)
         {
-            var exclusive = item as IExclusive;
-            return exclusive != null ? exclusive.Exclusive : "";
+            var arrangement = new Arrangement();
+            if (list.Groups != null)
+                arrangement.Groups = new List<SequenceGroup>(list.Groups);
+
+            return arrangement;
         }
 
-        /// <summary>Stands <paramref name="list" /> as this says.</summary>
+        /// <summary>The group <paramref name="item" /> is in, or empty for none or where it cannot be in one.</summary>
+        public static string HeldOf(ICategorized item)
+        {
+            var grouped = item as IGrouped;
+            return grouped != null ? grouped.Group : "";
+        }
+
+        /// <summary>How the group called <paramref name="name" /> runs its sequences, or <see cref="GroupMode.None" /> where there is no such group.</summary>
+        public GroupMode ModeOf(string name)
+        {
+            if (Groups == null)
+                return GroupMode.None;
+
+            foreach (var group in Groups)
+            {
+                if (group.Name == name)
+                    return group.Mode;
+            }
+
+            return GroupMode.None;
+        }
+
+        /// <summary>Has the group called <paramref name="name" /> run its sequences as <paramref name="mode" /> says, declaring it where it is new; none removes it.</summary>
+        public void Declare(string name, GroupMode mode)
+        {
+            if (Groups == null)
+                return;
+
+            Groups.RemoveAll(group => group.Name == name);
+            if (mode != GroupMode.None)
+                Groups.Add(new SequenceGroup(name, mode));
+        }
+
+        /// <summary>Stands <paramref name="list" /> as this says; a group none of its things is in is not kept.</summary>
         public void Put(ICategorizedList list)
         {
             list.Arrange(Order);
             for (var i = 0; i < Order.Count; i++)
             {
                 Order[i].Category = Placed[i];
-                var exclusive = Order[i] as IExclusive;
-                if (exclusive != null)
-                    exclusive.Exclusive = Held[i];
+                var grouped = Order[i] as IGrouped;
+                if (grouped != null)
+                    grouped.Group = Held[i];
             }
 
             var empty = list.Empty;
             empty.Clear();
             for (var i = 0; i < Empty.Count; i++)
                 empty.Add(Empty[i]);
+
+            var groups = list.Groups;
+            if (groups == null || Groups == null)
+                return;
+
+            groups.Clear();
+            foreach (var group in Groups)
+            {
+                if (Held.Contains(group.Name))
+                    groups.Add(group);
+            }
         }
 
         /// <summary>Whether <paramref name="list" /> stands as this says.</summary>
@@ -79,6 +132,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             for (var i = 0; i < Empty.Count; i++)
             {
                 if (other.Empty[i] != Empty[i])
+                    return false;
+            }
+
+            if (Groups == null || other.Groups == null)
+                return Groups == other.Groups;
+
+            if (other.Groups.Count != Groups.Count)
+                return false;
+
+            for (var i = 0; i < Groups.Count; i++)
+            {
+                if (other.Groups[i].Name != Groups[i].Name || other.Groups[i].Mode != Groups[i].Mode)
                     return false;
             }
 

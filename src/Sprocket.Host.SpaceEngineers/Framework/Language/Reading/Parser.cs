@@ -250,6 +250,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             _lexer.Earlier = version < Keywords.ContextualVersion || (version == Keywords.ContextualVersion && draft < Keywords.ContextualDraft);
             _reading.Earlier = _lexer.Earlier;
             _reading.StatesAlone = LoneStates.Reads(version, draft);
+            _reading.GroupsDeclared = SequenceGroups.Reads(version, draft);
         }
 
         /// <summary>

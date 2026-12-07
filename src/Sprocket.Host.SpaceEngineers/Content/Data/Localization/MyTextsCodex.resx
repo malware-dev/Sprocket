@@ -33,7 +33,7 @@
     <comment>Codex page on "Installation panel", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Category" xml:space="preserve">
-    <value>A **category** is a heading on the [installation panel](Term.InstallationPanel class=term) or a logic system's Sequences or Triggers tab that groups the [slots](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) or [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) dragged under it. A category of sequences can be set to run them one at a time.</value>
+    <value>A **category** is a heading on the [installation panel](Term.InstallationPanel class=term) or a logic system's Sequences or Triggers tab that groups the [slots](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) or [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) dragged under it. A category of sequences can say how they run together.</value>
     <comment>Codex page on "Category", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Slot" xml:space="preserve">
@@ -936,9 +936,9 @@
     <value>Rename this category, or have its [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) run one at a time.</value>
     <comment>Tooltip on a category's name on a logic system's Sequences tab. Pressing it opens a panel with the category's name and the "One at a time" switch.</comment>
   </data>
-  <data name="Sprocket.Category.OneAtATimeAbout" xml:space="preserve">
-    <value>Where it is on, only one [![](mark:sequence)&amp;nbsp;sequence](Term.Sequence class=term) in this category runs at a time. A start while another one runs is missed.</value>
-    <comment>Tooltip on the "One at a time" switch in the panel a category of sequences opens, on a logic system's Sequences tab.</comment>
+  <data name="Sprocket.Category.RunsAbout" xml:space="preserve">
+    <value>How the [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) in this category run together. "Side by side" lets any number run at once. "One at a time" ignores a start while another one runs. "Newest only" stops the running one when another starts, waits for its [finally](Term.Finally class=term) to end, and then starts the new one.</value>
+    <comment>Tooltip on the "Runs" field in the panel a category of sequences opens, on a logic system's Sequences tab.</comment>
   </data>
   <data name="Sprocket.Slot.OptimizeAbout" xml:space="preserve">
     <value>Reduce the [slots](Term.Slot class=term) to as few as the [steps](Term.Step class=term) and [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) need.</value>

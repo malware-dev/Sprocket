@@ -215,6 +215,32 @@ public class StatusPictureTests
         Assert.DoesNotContain(texts.PanelNothingFix.Split(' ')[0], drawn);
     }
 
+    /// <summary>A card naming a block draws its name as words, with none of the markup that marks it as a name.</summary>
+    [Fact]
+    public void NamesInACardsSentenceAreDrawnAsNames()
+    {
+        var named = 0;
+        foreach (var scene in StatusScenes.Names)
+        {
+            var status = StatusScenes.Make(scene, out var texts);
+            foreach (ScreenShape shape in ScreenShape.Reference)
+            {
+                var face = Face(shape);
+                var picture = new StatusPicture();
+                for (var turn = 0; turn < picture.Pages; turn++)
+                {
+                    Draw(picture, face, status, texts, turn);
+                    var drawn = Drawn(face);
+                    Assert.DoesNotContain("]{.", drawn);
+                    if (drawn.Contains("Lift Gate"))
+                        named++;
+                }
+            }
+        }
+
+        Assert.True(named > 0, "no card named the block Lift Gate");
+    }
+
     /// <summary>Every line of text drawn on <paramref name="face" />, joined by spaces.</summary>
     static string Drawn(Face face)
     {

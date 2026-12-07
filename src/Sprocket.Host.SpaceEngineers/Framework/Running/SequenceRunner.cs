@@ -93,7 +93,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         bool Fits()
         {
             var steps = _sequence.Steps;
-            if (_memory.Step >= steps.Count)
+            if (_memory.Step >= steps.Count && !_memory.AwaitsGroup)
                 return false;
 
             foreach (var step in _memory.Outstanding)
@@ -176,8 +176,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             private set { _memory.StoppedFrom = value; }
         }
 
-        /// <summary>Which step is executing or waiting, or -1 when idle.</summary>
-        public int CurrentStep => _memory.Step;
+        /// <summary>Which step is executing or waiting, or -1 when idle or waiting for its group, before its first step.</summary>
+        public int CurrentStep => _memory.AwaitsGroup ? -1 : _memory.Step;
 
         /// <summary>True while the sequence is held at an await or a wait.</summary>
         public bool IsWaiting
@@ -363,6 +363,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
+            if (_memory.AwaitsGroup)
+            {
+                if (GroupBusy())
+                {
+                    Schedule();
+                    return;
+                }
+
+                _memory.AwaitsGroup = false;
+                IsWaiting = false;
+                EnterStep();
+            }
+
             Advance();
             Schedule();
         }
@@ -381,6 +394,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (!IsRunning)
             {
                 _rota.Leave(_busy);
+                return;
+            }
+
+            // The sequence it waits for wakes it as it ends; the slow look only covers a world loaded mid-wait.
+            if (_memory.AwaitsGroup)
+            {
+                _rota.Every(_busy, Rota.Hundred);
                 return;
             }
 
@@ -492,11 +512,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
-            if (Held(tick))
+            bool waits;
+            if (Held(tick, out waits))
                 return;
 
             _memory.ByHand = byHand;
-            Start(tick, byHand ? RunStart.Hand : RunStart.Call);
+            Start(tick, byHand ? RunStart.Hand : RunStart.Call, waits);
         }
 
         /// <summary>Whether the run under way was started by hand, from the editor's play button.</summary>
@@ -529,11 +550,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
-            if (Held(tick))
+            bool waits;
+            if (Held(tick, out waits))
                 return;
 
             _memory.ByHand = false;
-            Start(tick, RunStart.Trigger);
+            Start(tick, RunStart.Trigger, waits);
         }
 
         /// <summary>
@@ -542,6 +564,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </summary>
         public void Stop()
         {
+            // A run still waiting for its group has done none of its steps, its finally included.
+            if (AwaitsGroup)
+            {
+                End();
+                return;
+            }
+
             if (!Handle(false))
                 End();
         }
@@ -568,7 +597,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// Whether the run is in its catch or finally, which run on to their end though what it runs on is switched off.
         /// </summary>
         /// <remarks>Walks the lines, so it is asked as something switches off or ends the run, never every tick.</remarks>
-        public bool Cleaning => IsRunning && _memory.Step >= _sequence.HandlersAt;
+        public bool Cleaning => IsRunning && !_memory.AwaitsGroup && _memory.Step >= _sequence.HandlersAt;
 
         /// <summary>
         /// Takes the run, ending where it <paramref name="fails" /> or not, on into its catch, where it fails before reaching it,
@@ -641,6 +670,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Release();
             _memory.Started.Clear();
             _rota.Leave(_busy);
+            _memory.AwaitsGroup = false;
+            Freed();
         }
 
         /// <summary>Tells every block still being waited on to call off what was started on it, saying why the run ends, and forgets why.</summary>
@@ -708,35 +739,107 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>
-        /// Whether another sequence with the same <c>exclusive</c> id runs in the same instance, which skips this start, as a
-        /// start while it runs is skipped, and keeps which sequence held it.
+        /// Whether another sequence of this one's group runs in the same instance, which, in an exclusive group, skips this start,
+        /// as a start while it runs is skipped, and keeps which sequence held it. In a preemptive group the other is stopped
+        /// instead, and <paramref name="waits" /> says whether one still runs its finally, which this run waits for.
         /// </summary>
-        /// <remarks>Asked only as a run is asked to start; walks the system's sequences only where this one names an id.</remarks>
-        bool Held(int tick)
+        /// <remarks>Asked only as a run is asked to start; walks the system's sequences only where this one is in a group.</remarks>
+        bool Held(int tick, out bool waits)
         {
-            var id = _sequence.Exclusive;
-            if (id.Length == 0 || _sequence.System == null)
+            waits = false;
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
                 return false;
 
-            var sequences = _sequence.System.Sequences;
+            var group = system.FindGroup(name);
+            var preempts = group != null && group.Mode == GroupMode.Preemptive;
+            var sequences = system.Sequences;
             for (var i = 0; i < sequences.Count; i++)
             {
                 var other = sequences[i];
-                if (other == _sequence || other.Exclusive != id)
+                if (other == _sequence || other.Group != name)
                     continue;
 
                 var run = _owner.Get(other, _instance);
                 if (run == null || !run.IsRunning)
                     continue;
 
-                SkippedCount++;
-                LastSkippedTick = tick;
-                HeldBy = other;
-                _owner.Log?.Refused(this, tick, RunRefusal.Held);
-                return true;
+                if (!preempts)
+                {
+                    SkippedCount++;
+                    LastSkippedTick = tick;
+                    HeldBy = other;
+                    _owner.Log?.Refused(this, tick, RunRefusal.Held);
+                    return true;
+                }
+
+                // A finally under way finishes: a stop would cut it short.
+                if (!run.Cleaning)
+                    run.Interrupt(StopCause.Sequence, _sequence.Number);
+
+                if (run.IsRunning && !run.AwaitsGroup)
+                    waits = true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether the run was started in a preemptive group and waits for another sequence of it to finish its finally before
+        /// its first step.
+        /// </summary>
+        public bool AwaitsGroup => IsRunning && _memory.AwaitsGroup;
+
+        /// <summary>Whether a sequence of this one's group, other than this one, still runs in the same instance.</summary>
+        /// <remarks>Asked as a run waiting for its group is woken, never every tick.</remarks>
+        bool GroupBusy()
+        {
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
+                return false;
+
+            var sequences = system.Sequences;
+            for (var i = 0; i < sequences.Count; i++)
+            {
+                var other = sequences[i];
+                if (other == _sequence || other.Group != name)
+                    continue;
+
+                var run = _owner.Get(other, _instance);
+                if (run != null && run.IsRunning && !run.AwaitsGroup)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Wakes the runs of this one's group that wait for it, on the next tick, now that it has ended.</summary>
+        void Freed()
+        {
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
+                return;
+
+            var sequences = system.Sequences;
+            for (var i = 0; i < sequences.Count; i++)
+            {
+                var other = sequences[i];
+                if (other == _sequence || other.Group != name)
+                    continue;
+
+                var run = _owner.Get(other, _instance);
+                if (run != null && run.AwaitsGroup)
+                    run.Wake();
+            }
+        }
+
+        /// <summary>Looks at the run on the next tick.</summary>
+        void Wake()
+        {
+            _rota.At(_busy, _owner.CurrentTick + 1);
         }
 
         /// <summary>
@@ -745,7 +848,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </summary>
         public Sequence HeldBy { get; private set; }
 
-        void Start(int tick, RunStart how)
+        void Start(int tick, RunStart how, bool waits)
         {
             HeldBy = null;
             _owner.Log?.Started(this, tick, how);
@@ -759,6 +862,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _faults.Hold(SequenceFault.None);
             StoppedBy = StopCause.None;
             _memory.Step = 0;
+            _memory.AwaitsGroup = waits;
+            if (waits)
+            {
+                IsWaiting = true;
+                Schedule();
+                return;
+            }
+
             EnterStep();
             Advance();
             Schedule();

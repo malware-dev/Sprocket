@@ -159,8 +159,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
         RenameCategory,
         /// <summary>Removing a category of slots, which leaves its slots under none.</summary>
         RemoveCategory,
-        /// <summary>Switching whether the sequences under a category run one at a time.</summary>
-        CategoryOneAtATime,
+        /// <summary>Changing how the sequences under a category run together.</summary>
+        CategoryRuns,
         /// <summary>Adding a slot from the installation panel, made from what was selected.</summary>
         AddSlot,
 

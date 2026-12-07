@@ -101,11 +101,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
             if (_question != null)
                 _question.Finish(true);
 
-            _question = new CategoryQuestion(_editor, heading.Name, Arranger.OneAtATime(heading.Name), () => row.Plate,
-                (name, oneAtATime, cancelled) =>
+            _question = new CategoryQuestion(_editor, heading.Name, Arranger.RunsOf(heading.Name), () => row.Plate,
+                (name, runs, cancelled) =>
                 {
                     if (!cancelled)
-                        Arranger.Settle(heading, name, oneAtATime);
+                        Arranger.Settle(heading, name, runs);
                 });
             _question.Hang();
         }
