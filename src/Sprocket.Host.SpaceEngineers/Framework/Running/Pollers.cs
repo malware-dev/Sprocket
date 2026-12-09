@@ -41,11 +41,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Counts up whenever what <see cref="Lost" /> answers may have changed, so a reader asks again only then.</summary>
         public int MissingStamp => _missingStamp;
 
-        /// <summary>Says a poller now finds a block it watches gone, or back, or the pollers themselves changed.</summary>
+        /// <summary>Says a poller now finds a block it watches gone or back, or with no answer or one again, or the pollers themselves changed.</summary>
         public void MissingChanged()
         {
             _missingStamp++;
             _owner.Revise();
+        }
+
+        /// <summary>The name of a block a trigger of <paramref name="sequence" /> watches on <paramref name="instance" /> that had no answer at its last look, or null.</summary>
+        /// <remarks>Walks every poller, so it is read through <see cref="MissingStamp" /> rather than on every look.</remarks>
+        public string Unanswered(Sequence sequence, SystemInstance instance)
+        {
+            foreach (var pair in _pollers)
+            {
+                if (!pair.Key.IsAbout(sequence))
+                    continue;
+
+                foreach (var poller in pair.Value)
+                {
+                    if (poller.Instance == instance && poller.Unanswered != null)
+                        return poller.Unanswered.Name;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>A block a trigger of <paramref name="sequence" /> watches on <paramref name="instance" /> that is no longer on the construct, by its reference, or null.</summary>

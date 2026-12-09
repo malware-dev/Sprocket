@@ -23,6 +23,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
     /// </summary>
     public class BlockStage
     {
+        // The ways an expression combines the values of several blocks it reads.
+        static readonly IReadOnlyList<Quantifier> Combinings = new[] { Quantifier.Sum, Quantifier.Average, Quantifier.Min, Quantifier.Max };
+
+        // The ways a condition an expression builds reads several blocks: combined, or a comparison checked on any or all of them.
+        static readonly IReadOnlyList<Quantifier> Checkings = new[] { Quantifier.Sum, Quantifier.Average, Quantifier.Min, Quantifier.Max, Quantifier.Any, Quantifier.All };
+
         readonly SprocketEditor _editor;
         readonly PickChoices _picked;
         readonly EditorPage _screen;
@@ -30,6 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         readonly KindFilter _kinds = new KindFilter();
         readonly bool _forEvents;
         readonly bool _forTests;
+        readonly bool _forReadings;
         readonly bool _asksAll;
         readonly bool _signalsOnly;
 
@@ -43,18 +50,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         bool _listsSlots;
         Action _moveOn;
         long _anchor;
-        SourceSwitch _source;
         bool _fits;
         int _worded;
 
         /// <summary>
         /// The blocks stage of a pick of <paramref name="picked" />, searched as <paramref name="screen" /> keeps its search, listing
         /// only the blocks <paramref name="admits" /> allows, or all of them for null. <paramref name="asksAll" /> asks how
-        /// several blocks are read; <paramref name="signalsOnly" /> is a pick of what starts something for a signal slot.
+        /// several blocks are read; <paramref name="signalsOnly" /> is a pick of what starts something for a signal slot; <paramref name="forReadings" /> is a pick of what an expression reads, several blocks always combined.
         /// </summary>
         public BlockStage(SprocketEditor editor, PickChoices picked, EditorPage screen, Func<GridEntity, bool> admits,
-            bool forEvents, bool forTests, bool asksAll, bool signalsOnly)
+            bool forEvents, bool forTests, bool asksAll, bool signalsOnly, bool forReadings = false)
         {
+            _forReadings = forReadings;
             _editor = editor;
             _picked = picked;
             _screen = screen;
@@ -78,15 +85,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         }
 
         /// <summary>
-        /// Makes the column, headed by <paramref name="source" /> where it is given; it lists the slots <paramref name="slotted" />
-        /// has where <paramref name="listsSlots" />, and <paramref name="moveOn" /> finishes as a second press in quick
-        /// succession does.
+        /// Makes the column, which lists the slots <paramref name="slotted" /> has where <paramref name="listsSlots" />, and
+        /// <paramref name="moveOn" /> finishes as a second press in quick succession does.
         /// </summary>
-        public StageColumn Make(float width, SourceSwitch source, bool listsSlots, AutomationSystem slotted, bool fits, Action moveOn)
+        public StageColumn Make(float width, bool listsSlots, AutomationSystem slotted, bool fits, Action moveOn)
         {
             _listsSlots = listsSlots;
             _moveOn = moveOn;
-            _source = source;
             _fits = fits;
 
             _blocks = new StageColumn(width, true, null, _editor.Texts);
@@ -125,9 +130,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         {
             var texts = _editor.Texts;
             _worded = _editor.Rewordings;
-            _blocks.Title = _source != null ? texts.PickSource : _listsSlots ? texts.PickSlots : texts.PickBlocks;
-            if (_source != null)
-                _blocks.Heads(_source.Box(_listsSlots ? PickSource.Slots : PickSource.Blocks));
+            _blocks.Title = _listsSlots ? texts.PickSlots : texts.PickBlocks;
 
             _blocks.EmptyText = _listsSlots
                 ? texts.PickNoSlots
@@ -279,7 +282,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             var every = limit ?? texts.PickAnything;
             var current = _kindRows.Show(texts, every, _listing);
             var anything = _kindRows[""];
-            anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit));
+            anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit), true);
 
             _blocks.Kind = current;
             _blocks.KindText = _kinds.Search;
@@ -311,6 +314,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         {
             var asks = _asksAll && (_forTests || _forEvents && !_signalsOnly
                 && (_picked.Member.IsEmpty || Watched() || _picked.Form == ReachKind.Value || _picked.Totals));
+            if (asks && _forReadings)
+                asks = Combined();
+
             if (!asks)
             {
                 _blocks.Options.Clear();
@@ -319,14 +325,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
 
             if (_reads == null)
             {
+                var offered = _forReadings ? _picked.Checks ? Checkings : Combinings : SentenceText.Readings;
                 var words = new List<string>();
-                for (var i = 0; i < SentenceText.Readings.Count; i++)
-                    words.Add(SentenceText.Quantified(SentenceText.Readings[i]));
+                for (var i = 0; i < offered.Count; i++)
+                    words.Add(SentenceText.Quantified(offered[i]));
 
-                _reads = new ListField(words) { Tip = CodexTip.For(null, _editor.Texts.Codex.SequenceReadAbout) };
+                _reads = new ListField(words) { Tip = CodexTip.For(null, _editor.Texts.Codex.SequenceReadAbout, true) };
                 _reads.Edited += delegate
                 {
-                    var reads = _editor.Act(CommandKind.ReadBlocks, () => Quantify(Read(_reads.Text)));
+                    var reads = _editor.Act(CommandKind.ReadBlocks, () =>
+                    {
+                        var quantifier = Read(_reads.Text);
+                        _picked.Checking = _forReadings && _picked.Checks && (quantifier == Quantifier.Any || quantifier == Quantifier.All);
+                        Quantify(quantifier);
+                    });
                     if (reads != null)
                         reads.Execute();
                 };
@@ -338,6 +350,27 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             var said = SentenceText.Quantified(_picked.Reading);
             if (_reads.Text != said)
                 _reads.Text = said;
+        }
+
+        /// <summary>
+        /// Whether the blocks of a reading are combined: one block is read as it is, and several are always combined, as a sum
+        /// where no way of combining them is chosen yet.
+        /// </summary>
+        bool Combined()
+        {
+            if (_picked.Blocks.Count < 2)
+            {
+                _picked.Checking = false;
+                if (_picked.Totals)
+                    Quantify(Quantifier.Any);
+
+                return false;
+            }
+
+            if (!_picked.Totals && !_picked.Checking)
+                Quantify(Quantifier.Sum);
+
+            return true;
         }
 
         /// <summary>The way of reading the blocks <paramref name="said" /> names, as <see cref="SentenceText.Quantified" /> says them.</summary>

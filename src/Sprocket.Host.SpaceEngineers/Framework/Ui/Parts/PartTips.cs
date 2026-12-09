@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Collections.Generic;
 using System.Text;
 using Lumel.Text;
@@ -41,8 +42,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             if (part.Slots.Count > 0)
             {
-                var slots = Markdown.Escape(string.Join(", ", part.Slots));
-                Paragraph(said, Template.Fill(part.Slots.Count == 1 ? texts.Codex.PartFromSlot : texts.Codex.PartFromSlots, "slots", "**" + slots + "**"));
+                var slots = new string[part.Slots.Count];
+                for (var i = 0; i < slots.Length; i++)
+                    slots[i] = NamedText.Name("slot", MarkImages.Block, part.Slots[i]).Markdown;
+
+                Paragraph(said, NamedText.Into(part.Slots.Count == 1 ? texts.Codex.PartFromSlot : texts.Codex.PartFromSlots,
+                    NamedText.Inner("slots", string.Join(", ", slots))));
             }
 
             // A slot the installation shown leaves empty is still named, so the line says which slot is waiting.
@@ -82,8 +87,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             for (var i = 0; i < named; i++)
             {
                 GridEntity entity = world.FindEntity(part.Entities[i]);
-                var block = Template.Fill(texts.Codex.PartScreenOf, "block", Markdown.Escape(entity == null ? "" : entity.Name));
-                said.Append("- ").Append(Template.Fill(block, "screen", Markdown.Escape(part.Screens[i]))).Append('\n');
+                said.Append("- ").Append(NamedText.Into(texts.Codex.PartScreenOf, NamedText.Name("block", MarkImages.Block, entity == null ? "" : entity.Name),
+                    NamedText.Value("screen", part.Screens[i]))).Append('\n');
             }
 
             if (named < count)

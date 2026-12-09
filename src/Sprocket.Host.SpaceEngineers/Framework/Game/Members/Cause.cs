@@ -1,7 +1,7 @@
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 {
     /// <summary>What a block says is stopping it.</summary>
-    /// <remarks>Persisted: each value's number is kept in saves, so a number is never changed or given to another value.</remarks>
+    /// <remarks>Persisted: each value's number is stored in saves, so a number is never changed or given to another value.</remarks>
     public enum Cause
     {
         /// <summary>Nothing.</summary>
@@ -110,6 +110,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         WheelNoWheel = 34,
 
         /// <summary>The piston cannot move: something is holding it.</summary>
-        PistonHeld = 35
+        PistonHeld = 35,
+
+        /// <summary>A mod's awaitable action is not getting there now, in the mod's own words.</summary>
+        ModStuck = 36,
+
+        /// <summary>Something took a mod's awaitable action out of its hands, in the mod's own words.</summary>
+        ModConflicted = 37,
+
+        /// <summary>A mod's awaitable action went wrong, in the mod's own words.</summary>
+        ModFailed = 38,
+
+        /// <summary>A mod's awaitable action is not getting there now, in words of the mod's own texts, which its about names.</summary>
+        ModStuckText = 39,
+
+        /// <summary>Something took a mod's awaitable action out of its hands, in words of the mod's own texts, which its about names.</summary>
+        ModConflictedText = 40,
+
+        /// <summary>A mod's awaitable action went wrong, in words of the mod's own texts, which its about names.</summary>
+        ModFailedText = 41
     }
 }

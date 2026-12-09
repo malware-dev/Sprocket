@@ -1,5 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Features.StatusPanel;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Lumel.Images;
+using Lumel.Sim;
+using Sprocket.Sim.Content;
 using Lumel.Screens;
 using Sprocket.Sim.Machine;
 
@@ -23,10 +27,10 @@ public static class StatusFace
         panel.Content = null;
     }
 
-    /// <summary>A text panel on <paramref name="face" /> showing <paramref name="picture" />, timed at tick 0.</summary>
+    /// <summary>A text panel on <paramref name="face" /> showing <paramref name="picture" /> with the marks the game draws, timed at tick 0.</summary>
     public static TextPanel Panel(StatusPicture picture, Face face)
     {
-        return new TextPanel(face.Surface, null, () => 0) { Content = picture.Root };
+        return new TextPanel(face.Surface, new MarkImages(new MaterialImages(new ScreenSpaceDevice(SprocketContent.Instance).TextureSize)), () => 0) { Content = picture.Root };
     }
 
     /// <summary>Lays <paramref name="picture" /> out on <paramref name="panel" />, as <see cref="Draw" /> does, without drawing it.</summary>

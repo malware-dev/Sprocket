@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Sim.Machine;
@@ -30,7 +31,7 @@ public class TriggerCopyTests
         Assert.True(system.First!.FilledWith(slot.Id) is not { Count: > 0 }, "the copy's slot came filled");
 
         var line = sim.Editor.Triggers()[1];
-        Assert.Equal(sim.Texts.TriggerCopiedButton, line.Problem);
+        Assert.Equal(sim.Texts.TriggerCopiedButton, NamedText.Plain(line.Problem));
         Assert.Equal(NoticeLevel.Info, line.Level);
     }
 

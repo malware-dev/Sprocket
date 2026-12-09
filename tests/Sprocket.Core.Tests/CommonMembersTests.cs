@@ -339,6 +339,64 @@ public class CommonMembersTests
         Assert.Equal("20", radius.Most);
     }
 
+    /// <summary>A farm plot says how far its plant has grown, and how many items a harvest gives, as values that make things.</summary>
+    [Theory]
+    [InlineData(false, true, false, "empty")]
+    [InlineData(true, true, false, "growing")]
+    [InlineData(true, true, true, "ready")]
+    [InlineData(true, false, false, "dead")]
+    public void AFarmPlotSaysHowItsPlantHasGrown(bool planted, bool alive, bool grown, string growth)
+    {
+        var ship = new Ship();
+        var plot = Functional(ship, 3, "Plot", "LargeBlockFarmPlot")
+            .Holding(Pretend.To<IMyFarmPlotLogic>()
+                .Gives("IsPlantPlanted", () => planted)
+                .Gives("IsAlive", () => alive)
+                .Gives("IsPlantFullyGrown", () => grown)
+                .Gives("OutputItemAmount", () => 12)
+                .Done());
+        var kind = ship.Rig.Entity(plot.Id).Kind;
+
+        var stage = kind.FindAction("growth", ReachKind.Value)!;
+        Assert.Equal(growth, stage.OwnValue!.Names[(int)Read(plot, kind, "growth").Integer]);
+        Assert.Equal(12L, Read(plot, kind, "crop_amount").Integer);
+        Assert.Equal(Category.Production, stage.Category);
+        Assert.Equal(Category.Production, kind.FindAction("crop_amount", ReachKind.Value)!.Category);
+    }
+
+    /// <summary>
+    /// A food generator says how many items it makes a minute and how long until its next batch, which has no answer while no
+    /// sun reaches it.
+    /// </summary>
+    [Theory]
+    [InlineData(4f, 45f)]
+    [InlineData(0f, float.NaN)]
+    public void AFoodGeneratorSaysHowSoonItMakesFood(float perMinute, float nextBatch)
+    {
+        var ship = new Ship();
+        var generator = Functional(ship, 3, "Generator", "LargeBlockSolarFoodGenerator")
+            .Holding(Pretend.To<IMySolarFoodGenerator>()
+                .Gives("ItemsPerMinute", () => perMinute)
+                .Gives("TimeRemainingUntilNextBatch", () => nextBatch)
+                .Done());
+        var kind = ship.Rig.Entity(generator.Id).Kind;
+
+        Assert.Equal(perMinute, Read(generator, kind, "items_per_minute").Number, 3);
+        var next = Read(generator, kind, "time_to_next_batch");
+        if (float.IsNaN(nextBatch))
+            Assert.Equal(ValueKind.NoAnswer, next.Kind);
+        else
+            Assert.Equal(nextBatch, next.Number, 3);
+
+        Assert.Equal(Category.Production, kind.FindAction("time_to_next_batch", ReachKind.Value)!.Category);
+    }
+
+    // What the value id of fitting reads, given nothing.
+    static Literal Read(Fitting fitting, EntityKind kind, string id)
+    {
+        return kind.FindAction(id, ReachKind.Value)!.OwnValue!.Gauge(fitting.Block, new Literal[0], new ReaderMemory()).Read();
+    }
+
     /// <summary>A step setting a farm plot's light radius sets its component's.</summary>
     [Fact]
     public void SettingAFarmPlotsRadiusTellsItsComponent()
@@ -452,18 +510,19 @@ public class CommonMembersTests
         Assert.Equal("mode=dock", ship.Lamp.CustomData);
     }
 
-    /// <summary>Custom Data is set only to text.</summary>
-    [Theory]
-    [InlineData(false, SequenceProblem.None)]
-    [InlineData(true, SequenceProblem.Mistyped)]
-    public void CustomDataIsSetOnlyToText(bool number, SequenceProblem problem)
+    /// <summary>Custom Data set to a number takes it as text, as any place that takes text does.</summary>
+    [Fact]
+    public void CustomDataSetToANumberTakesItAsText()
     {
         var ship = new Ship();
-        var cycle = ship.Program.AddSequence(new EveryTrigger(600));
-        cycle.Steps.Add(SetCustomData(ship, number ? Literal.Of(3.0) : Literal.Of("mode=dock")));
+        var cycle = ship.Program.AddSequence((Trigger)null!);
+        cycle.Steps.Add(SetCustomData(ship, Literal.Of(2.5)));
 
         ship.Start();
-        Assert.Equal(problem, SequenceSummary.Checked(ship.Rig.World, ship.Runner.Bindings, cycle, cycle.System.First).Problem);
+        ship.Runner.Call(cycle, cycle.System.First);
+        ship.Tick();
+
+        Assert.Equal("2.5", ship.Lamp.CustomData);
     }
 
     /// <summary>The programmable block the automation lives in offers its own Custom Data to be set, as every block does.</summary>

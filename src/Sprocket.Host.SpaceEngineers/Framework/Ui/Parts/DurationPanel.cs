@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Lumel;
 using Lumel.Controls;
@@ -44,9 +45,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly SpinBox _spin;
         readonly HStack _spacer;
         readonly SettingChip _chip;
+        readonly Chip _held;
         readonly Glyph _mark;
 
         string _setting = "";
+        Literal _expression;
         bool _inSeconds;
         bool _cautions;
 
@@ -61,23 +64,38 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _spin = new SpinBox
             {
                 Style = Styles.Spin,
-                LessTip = KeptTip.For(null, texts.Codex.WaitShorter),
-                MoreTip = KeptTip.For(null, texts.Codex.WaitLonger)
+                LessTip = EssentialTip.For(null, texts.Codex.WaitShorter),
+                MoreTip = EssentialTip.For(null, texts.Codex.WaitLonger)
             };
             _box = _spin.Box;
             _box.Focusable = true;
             _box.Minimum = 0;
             _box.Widest = Widest;
             _box.Submit = new RelayCommand(() => Raise(Submitted));
-            _box.Tip = CodexTip.For(null, texts.Codex.SequenceWaitTypedAbout);
+            _box.Tip = CodexTip.For(null, texts.Codex.SequenceWaitTypedAbout, true);
             number.Children.Add(_spin);
             number.Children.Add(new SettingChip { Placement = Flex.Grow, IsVisible = false }.As(out _chip));
+            number.Children.Add(new Chip
+            {
+                Style = Styles.HeldExpression,
+                Trims = true,
+                Placement = Flex.Grow,
+                IsVisible = false,
+                Tip = CodexTip.For(null, texts.Codex.ValueExpressionHeldAbout, true),
+                Command = new RelayCommand(delegate
+                {
+                    if (SettingSources.Taken(_expression).Length != 0)
+                        Sourcing?.Invoke(_mark);
+                    else
+                        Expressing?.Invoke();
+                })
+            }.As(out _held));
             // At the right end, across from the number it is the unit of.
             number.Children.Add(new HStack { Placement = Flex.Spacer }.As(out _spacer));
             number.Children.Add(new Switch
             {
                 Style = Styles.Switch,
-                Tip = CodexTip.For(null, texts.Codex.TermTick),
+                Tip = CodexTip.For(null, texts.Codex.TermTick, true),
                 Command = new RelayCommand(() => Unit(!_inSeconds))
             }.As(out _unit));
             _unit.OnText = texts.WaitInSeconds;
@@ -87,7 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Style = Styles.Source,
                 Symbol = Symbols.Link,
                 IsVisible = false,
-                Tip = CodexTip.For(null, texts.ValueSourceAbout),
+                Tip = CodexTip.For(null, texts.ValueSourceAbout, true),
                 Command = new RelayCommand(() => Sourcing?.Invoke(_mark))
             }.As(out _mark));
             Children.Add(number);
@@ -132,7 +150,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Show();
         }
 
-        /// <summary>Raised with the mark when where the length comes from is to be chosen: a length of its own or a setting.</summary>
+        /// <summary>Raised with the mark when where the length comes from is to be chosen: a length of its own, a setting, another state or an expression.</summary>
         public event Action<Element> Sourcing;
 
         /// <summary>Whether the length may come from a setting, which gives it a mark to choose that by.</summary>
@@ -148,14 +166,41 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>The mark choosing where the length comes from.</summary>
         public Glyph Mark => _mark;
 
-        /// <summary>Has the setting <paramref name="setting" /> give the length, its default said as <paramref name="said" />, or the length its own again where <paramref name="setting" /> is empty.</summary>
+        /// <summary>Has the setting <paramref name="setting" /> give the length, its default said as <paramref name="said" />, or the length its own again where <paramref name="setting" /> is empty; either way no expression gives it any longer.</summary>
         public void Choose(string setting, string said)
         {
             _setting = setting ?? "";
+            _expression = default(Literal);
             _chip.Setting = _setting;
             _chip.Default = string.IsNullOrEmpty(said) ? "" : Template.Fill(_texts.ValueByDefault, "value", said);
             Show();
         }
+
+        /// <summary>Has <paramref name="expression" /> give the length, said in <paramref name="pieces" /> in the length's place, until a length of its own or a setting is chosen.</summary>
+        public void Hold(Literal expression, IList<Mention> pieces)
+        {
+            _setting = "";
+            _expression = expression;
+            _held.Say(pieces);
+            Show();
+        }
+
+        /// <summary>Has the length be <paramref name="length" />, its own, in the unit shown.</summary>
+        public void Put(Duration length)
+        {
+            Choose("", "");
+            _box.Text = _inSeconds ? Said((double)length.Ticks / Duration.PerSecond) : Said(length.Ticks);
+            Show();
+        }
+
+        /// <summary>The expression giving the length, or none.</summary>
+        public Literal Held => _expression;
+
+        /// <summary>Raised when the expression giving the length is pressed, to change it.</summary>
+        public event Action Expressing;
+
+        /// <summary>The expression giving the length, shown in its place while it does.</summary>
+        public Chip HeldChip => _held;
 
         /// <summary>Raised when the unit is chosen, with whether it is seconds.</summary>
         public event Action<bool> Switched;
@@ -263,12 +308,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>Says the length in the other unit and what it costs as a rate, and marks the length to pick that it is.</summary>
         void Show()
         {
-            var own = _setting.Length == 0;
+            var held = _expression.IsExpression;
+            var own = _setting.Length == 0 && !held;
             _spin.IsVisible = own;
             _spacer.IsVisible = own;
             _unit.IsVisible = own;
             _picks.IsVisible = own;
-            _chip.IsVisible = !own;
+            _chip.IsVisible = _setting.Length != 0;
+            _held.IsVisible = held;
             _mark.Set(LookStates.Chosen, !own);
 
             var length = Length;

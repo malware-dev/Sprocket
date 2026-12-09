@@ -4,8 +4,11 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Lumel.Text;
@@ -46,7 +49,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         /// names them.
         /// </remarks>
         public static string Trigger(Automation program, Bindings bindings, AutomationSystem system, Trigger trigger,
-            SystemInstance through, bool slotted = false)
+            SystemInstance through, bool slotted = false, Func<Expression, string> shown = null)
         {
             var moment = trigger as MomentTrigger;
             if (moment != null && moment.Sources.Count > 0)
@@ -55,16 +58,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 var sources = SystemInstance.Through(through, moment.Sources);
                 var named = slotted ? moment.Sources : null;
                 if (when != null && !Watched(bindings, when, sources))
-                    return $"When {Compared(bindings, when, sources, named)}";
+                    return $"When {Compared(bindings, when, sources, named, shown)}";
 
                 var all = when != null && when.Quantifier == Quantifier.All;
                 var happening = Happening(bindings, Vocabulary.EventOf(program, bindings, system, moment, through), sources);
                 return $"When {Named(bindings, sources, all, named)} {(all && sources.Count > 1 ? SentenceText.Plural(happening) : happening)}";
             }
 
+            var expressed = trigger as ExpressionTrigger;
+            if (expressed != null)
+                return $"When {Shown(expressed.Condition, shown)}";
+
             var every = trigger as EveryTrigger;
             if (every != null)
-                return $"Every {Lasting(every.Interval, every.IntervalSetting, through, true)}";
+                return every.IntervalExpression != null ? $"Every {Shown(every.IntervalExpression, shown)}" : $"Every {Lasting(every.Interval, every.IntervalSetting, through, true)}";
 
             // A signal trigger naming nothing is answered from the construct's toolbars, so the line says so.
             return trigger is SignalTrigger ? "When something on this construct starts it" : SentenceText.Empty;
@@ -161,68 +168,78 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var step = Row(sequence, state.StoppedAt).ToString(CultureInfo.InvariantCulture);
             if (state.StoppedBy == StopCause.Hand)
-                return Template.Fill(texts.SequenceStoppedByHand, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedByHand, NamedText.Value("step", step));
 
             if (state.StoppedBy == StopCause.Trigger)
-                return Template.Fill(texts.SequenceStoppedByTrigger, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedByTrigger, NamedText.Value("step", step));
 
             if (state.StoppedBy == StopCause.Switch)
-                return Template.Fill(texts.SequenceStoppedBySwitch, "step", step);
+                return NamedText.Fill(texts.SequenceStoppedBySwitch, NamedText.Value("step", step));
 
             var system = sequence.System;
             var from = system?.FindSequence(state.StoppedFrom);
-            return Fill(texts.SequenceStoppedBySequence, "step", step, "sequence",
-                from == null ? DefaultName(texts, state.StoppedFrom) : Called(texts, from));
+            return NamedText.Fill(texts.SequenceStoppedBySequence, NamedText.Value("step", step),
+                NamedText.Name("sequence", MarkImages.Sequence, from == null ? DefaultName(texts, state.StoppedFrom) : Called(texts, from)));
         }
 
         /// <summary>What is wrong with <paramref name="sequence" />, letting whatever is at fault speak for itself where it can.</summary>
         public static string Problem(Texts texts, SequenceFault fault, Sequence sequence)
         {
+            var system = sequence?.System;
             if (fault.Problem == SequenceProblem.EmptySlot)
-                return Template.Fill(texts.ProblemEmptySlot, "slot", fault.Which);
+                return NamedText.Fill(texts.ProblemEmptySlot, NamedText.Name("slot", SlotMark(system, fault.Which), fault.Which));
 
             if (fault.AwaitsNamespace)
-                return Template.Fill(texts.ProblemUninstalled, "namespace", fault.Which);
+                return NamedText.Fill(texts.ProblemUninstalled, NamedText.Value("namespace", fault.Which));
 
             if (fault.Problem == SequenceProblem.NeverTriggered)
                 return Unstarted(texts, fault.Unwired, fault.Which);
 
             if (fault.Problem == SequenceProblem.Unable && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockOff, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockOff, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockStalled, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockStalled, NamedText.Name("block", MarkImages.Block, fault.Which));
+
+            if (fault.Problem == SequenceProblem.AwaitingAnswer && !string.IsNullOrEmpty(fault.Which))
+                return NamedText.Fill(texts.ProblemBlockAwaitingAnswer, NamedText.Name("block", MarkImages.Block, fault.Which));
+
+            if (fault.Problem == SequenceProblem.Unanswered)
+                return NamedText.Fill(texts.ProblemUnanswered, NamedText.Name("block", MarkImages.Block, fault.Which ?? ""));
+
+            if (fault.Problem == SequenceProblem.Unstarted)
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, NamedText.Name("state", MarkImages.State, fault.Which));
 
             if (fault.Problem == SequenceProblem.Unfilled && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionMissing : texts.ProblemOptionMissing, "name", fault.Which);
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionMissing : texts.ProblemOptionMissing, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.Ambiguous)
-                return Template.Fill(texts.ProblemAmbiguous, "name", fault.Which);
+                return NamedText.Fill(texts.ProblemAmbiguous, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.Mistyped && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionWrong : texts.ProblemOptionWrong, "name", fault.Which);
+                return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerOptionWrong : texts.ProblemOptionWrong, NamedText.Value("name", fault.Which));
 
             if (fault.Problem == SequenceProblem.PassedOver)
-                return Template.Fill(texts.ProblemPassedOver, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemPassedOver, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if (fault.Problem == SequenceProblem.MissingFacet)
-                return Template.Fill(texts.ProblemMissingScreen, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemMissingScreen, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             // An abort says what its player wrote, and only where nothing was written that it ended the run.
             if (fault.Problem == SequenceProblem.Aborted || fault.Problem == SequenceProblem.AbortedWarning || fault.Problem == SequenceProblem.AbortedProblem)
-                return string.IsNullOrEmpty(fault.Which) ? texts.ProblemAborted : fault.Which;
+                return NamedText.Words(string.IsNullOrEmpty(fault.Which) ? texts.ProblemAborted : fault.Which);
 
             var repair = ProgramRepairs.Of(fault.Problem);
             if (repair != null)
                 return repair.Warning(texts, fault);
 
             if (fault.Problem == SequenceProblem.MissingSource && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemSourceLost, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemSourceLost, NamedText.Name("block", MarkImages.Block, fault.Which));
 
             if ((fault.Problem == SequenceProblem.MissingTarget || fault.Problem == SequenceProblem.MissingGate) && !string.IsNullOrEmpty(fault.Which))
-                return Template.Fill(texts.ProblemBlockLost, "block", fault.Which);
+                return NamedText.Fill(texts.ProblemBlockLost, NamedText.Name("block", MarkImages.Block, fault.Which));
 
-            return fault.Because.Exists ? TroubleText.Of(texts, fault.Because, fault.Which) : Problem(texts, fault.Problem);
+            return fault.Because.Exists ? TroubleText.Of(texts, fault.Because, fault.Which) : NamedText.Words(Problem(texts, fault.Problem));
         }
 
         /// <summary>What is wrong with <paramref name="sequence" /> and where, for a line about the whole of its logic system.</summary>
@@ -244,28 +261,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (!string.IsNullOrEmpty(sequence))
             {
                 return row > 0
-                    ? Fill(texts.ProblemAtNamedStep, "step", step, "problem", problem, "sequence", sequence)
-                    : Fill(texts.ProblemInSequence, "problem", problem, "sequence", sequence);
+                    ? NamedText.Fill(texts.ProblemAtNamedStep, NamedText.Value("step", step), NamedText.Inner("problem", problem),
+                        NamedText.Name("sequence", MarkImages.Sequence, sequence))
+                    : NamedText.Fill(texts.ProblemInSequence, NamedText.Inner("problem", problem), NamedText.Name("sequence", MarkImages.Sequence, sequence));
             }
 
-            return row > 0 ? Fill(texts.ProblemAtStep, "step", step, "problem", problem) : problem;
+            return row > 0 ? NamedText.Fill(texts.ProblemAtStep, NamedText.Value("step", step), NamedText.Inner("problem", problem)) : problem;
         }
 
         /// <summary>Why nothing can start a sequence, naming the block whose button it is where that is known.</summary>
         static string Unstarted(Texts texts, Unwired why, string block)
         {
             if (why == Unwired.NoBlock)
-                return texts.ProblemNoBlock;
+                return NamedText.Words(texts.ProblemNoBlock);
             if (why == Unwired.NoMoment)
                 return string.IsNullOrEmpty(block)
-                    ? texts.ProblemNoMoment
-                    : Template.Fill(texts.ProblemNoMomentOf, "block", block);
+                    ? NamedText.Words(texts.ProblemNoMoment)
+                    : NamedText.Fill(texts.ProblemNoMomentOf, NamedText.Name("block", MarkImages.Block, block));
             if (string.IsNullOrEmpty(block))
-                return texts.ProblemNeverTriggered;
+                return NamedText.Words(texts.ProblemNeverTriggered);
             if (why == Unwired.Cleared || why == Unwired.Taken)
-                return Template.Fill(texts.ProblemButtonChanged, "block", block);
+                return NamedText.Fill(texts.ProblemButtonChanged, NamedText.Name("block", MarkImages.Block, block));
 
-            return Template.Fill(texts.ProblemUnset, "block", block);
+            return NamedText.Fill(texts.ProblemUnset, NamedText.Name("block", MarkImages.Block, block));
         }
 
         /// <summary>How <paramref name="fault" /> is marked where it is shown.</summary>
@@ -287,92 +305,111 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var sequence = halt == null ? null : system?.FindSequence(halt.Sequence);
             return Stopped(texts, halt, sequence != null && sequence.HasName ? sequence.Name : "", halt == null ? 0 : Row(sequence, halt.Step),
-                restored);
+                restored, system);
         }
 
         /// <summary>
         /// Why Sprocket switched a logic system off, or one of it, as <paramref name="halt" /> recorded it: in the sequence
         /// called <paramref name="sequence" />, or one with no name where it is empty, at the step whose row is
-        /// <paramref name="row" />, or none where it is 0, and that a lost block is back where <paramref name="restored" />.
+        /// <paramref name="row" />, or none where it is 0, and that a lost block is back where <paramref name="restored" />; a
+        /// slot of <paramref name="system" />, where it is given, is named with the mark of what it holds.
         /// </summary>
-        public static string Stopped(Texts texts, Halt halt, string sequence, int row, bool restored)
+        public static string Stopped(Texts texts, Halt halt, string sequence, int row, bool restored, AutomationSystem system = null)
         {
             if (halt == null || halt.Problem == SequenceProblem.None)
-                return texts.StoppedUnknown;
+                return NamedText.Words(texts.StoppedUnknown);
 
             var step = row.ToString(CultureInfo.InvariantCulture);
             var reason = restored && Lost(halt)
-                ? Template.Fill(texts.StoppedBlockRestored, "block", halt.Block)
+                ? NamedText.Fill(texts.StoppedBlockRestored, NamedText.Name("block", MarkImages.Block, halt.Block))
                 : halt.Because.Exists
                     ? TroubleText.Of(texts, halt.Because, halt.Block)
-                    : Because(texts, halt.Problem, halt.Block);
+                    : Because(texts, halt.Problem, halt.Block, system);
 
             if (string.IsNullOrEmpty(sequence))
-                return row > 0 ? Fill(texts.StoppedAtStep, "step", step, "reason", reason) : Template.Fill(texts.StoppedPlain, "reason", reason);
+                return row > 0
+                    ? NamedText.Fill(texts.StoppedAtStep, NamedText.Value("step", step), NamedText.Inner("reason", reason))
+                    : NamedText.Fill(texts.StoppedPlain, NamedText.Inner("reason", reason));
 
+            var named = NamedText.Name("sequence", MarkImages.Sequence, sequence);
             return row > 0
-                ? Fill(texts.StoppedAtStepOf, "step", step, "reason", reason, "sequence", sequence)
-                : Fill(texts.StoppedIn, "reason", reason, "sequence", sequence);
+                ? NamedText.Fill(texts.StoppedAtStepOf, NamedText.Value("step", step), NamedText.Inner("reason", reason), named)
+                : NamedText.Fill(texts.StoppedIn, NamedText.Inner("reason", reason), named);
         }
 
-        static string Because(Texts texts, SequenceProblem problem, string block)
+        /// <summary>Why a run stopped for <paramref name="problem" />, naming <paramref name="block" />, a block, slot, state or message, where the problem has one.</summary>
+        static string Because(Texts texts, SequenceProblem problem, string block, AutomationSystem system)
         {
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.EmptySlot)
-                return Template.Fill(texts.StoppedEmptySlot, "slot", block);
+                return NamedText.Fill(texts.StoppedEmptySlot, NamedText.Name("slot", SlotMark(system, block), block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.NeverTriggered)
-                return Template.Fill(texts.StoppedButtonFailed, "block", block);
+                return NamedText.Fill(texts.StoppedButtonFailed, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && (problem == SequenceProblem.MissingTarget || problem == SequenceProblem.MissingGate
                     || problem == SequenceProblem.MissingSource))
-                return Template.Fill(texts.StoppedBlockGone, "block", block);
+                return NamedText.Fill(texts.StoppedBlockGone, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Adrift)
-                return Template.Fill(texts.StoppedBlockReplaced, "block", block);
+                return NamedText.Fill(texts.StoppedBlockReplaced, NamedText.Name("block", MarkImages.Block, block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Unfilled)
-                return Template.Fill(texts.StoppedOptionMissing, "name", block);
+                return NamedText.Fill(texts.StoppedOptionMissing, NamedText.Value("name", block));
+            if (problem == SequenceProblem.Unstarted)
+                return NamedText.Fill(texts.StoppedUnstarted, NamedText.Name("state", MarkImages.State, block ?? ""));
             if (problem == SequenceProblem.Ambiguous)
-                return Template.Fill(texts.StoppedAmbiguous, "name", block);
+                return NamedText.Fill(texts.StoppedAmbiguous, NamedText.Value("name", block));
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Mistyped)
-                return Template.Fill(texts.StoppedOptionWrong, "name", block);
+                return NamedText.Fill(texts.StoppedOptionWrong, NamedText.Value("name", block));
             if (problem == SequenceProblem.MissingFacet)
-                return Template.Fill(texts.StoppedMissingScreen, "block", block);
+                return NamedText.Fill(texts.StoppedMissingScreen, NamedText.Name("block", MarkImages.Block, block));
             if (problem == SequenceProblem.AbortedProblem)
-                return string.IsNullOrEmpty(block) ? texts.StoppedAborted : block;
+                return NamedText.Words(string.IsNullOrEmpty(block) ? texts.StoppedAborted : block);
 
             if (problem == SequenceProblem.NeverTriggered)
-                return texts.StoppedNeverTriggered;
+                return NamedText.Words(texts.StoppedNeverTriggered);
             if (problem == SequenceProblem.MissingSource)
-                return texts.StoppedMissingSource;
+                return NamedText.Words(texts.StoppedMissingSource);
             if (problem == SequenceProblem.MissingTarget)
-                return texts.StoppedMissingTarget;
+                return NamedText.Words(texts.StoppedMissingTarget);
             if (problem == SequenceProblem.MissingGate)
-                return texts.StoppedMissingGate;
+                return NamedText.Words(texts.StoppedMissingGate);
             if (problem == SequenceProblem.Unoffered)
-                return texts.StoppedUnoffered;
+                return NamedText.Words(texts.StoppedUnoffered);
             if (problem == SequenceProblem.Unfilled)
-                return texts.StoppedUnfilled;
+                return NamedText.Words(texts.StoppedUnfilled);
             if (problem == SequenceProblem.Mistyped)
-                return texts.StoppedMistyped;
+                return NamedText.Words(texts.StoppedMistyped);
             if (problem == SequenceProblem.Circular)
-                return texts.StoppedCircular;
+                return NamedText.Words(texts.StoppedCircular);
             if (!string.IsNullOrEmpty(block) && problem == SequenceProblem.Unable)
-                return Template.Fill(texts.StoppedBlockOff, "block", block);
+                return NamedText.Fill(texts.StoppedBlockOff, NamedText.Name("block", MarkImages.Block, block));
             if (problem == SequenceProblem.Unable)
-                return texts.StoppedUnable;
+                return NamedText.Words(texts.StoppedUnable);
             if (problem == SequenceProblem.Adrift)
-                return texts.StoppedAdrift;
+                return NamedText.Words(texts.StoppedAdrift);
             if (problem == SequenceProblem.NothingToAverage)
-                return texts.StoppedNothingToAverage;
+                return NamedText.Words(texts.StoppedNothingToAverage);
+            if (problem == SequenceProblem.DividedByZero)
+                return NamedText.Words(texts.StoppedDividedByZero);
+            if (problem == SequenceProblem.NoValue)
+                return NamedText.Words(texts.StoppedNoValue);
+            if (problem == SequenceProblem.NoAnswer)
+                return NamedText.Words(texts.StoppedNoAnswer);
+            if (problem == SequenceProblem.ManyBlocks)
+                return NamedText.Words(texts.StoppedManyBlocks);
+            if (problem == SequenceProblem.Overflowed)
+                return NamedText.Words(texts.StoppedOverflowed);
+            if (problem == SequenceProblem.NoNumber)
+                return NamedText.Words(texts.StoppedNoNumber);
 
-            return texts.StoppedFailed;
+            return NamedText.Words(texts.StoppedFailed);
         }
 
-        static string Fill(string template, string name, string value, string other, string said)
+        /// <summary>The mark of what the slot <paramref name="slot" /> of <paramref name="system" /> holds: a setting's, or a block's; none where the system is not known.</summary>
+        public static string SlotMark(AutomationSystem system, string slot)
         {
-            return Template.Fill(Template.Fill(template, name, value), other, said);
-        }
+            var part = system?.FindPart(slot ?? "");
+            if (part == null)
+                return null;
 
-        static string Fill(string template, string name, string value, string other, string said, string last, string lastSaid)
-        {
-            return Template.Fill(Fill(template, name, value, other, said), last, lastSaid);
+            return part.IsSetting ? MarkImages.Setting : MarkImages.Block;
         }
 
         /// <summary>The number a step's row shows, or 0 where there is none.</summary>
@@ -415,12 +452,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemMissingGate;
             if (problem == SequenceProblem.Unoffered)
                 return texts.ProblemUnoffered;
-            if (problem == SequenceProblem.Unfilled)
+            if (problem == SequenceProblem.Unfilled || problem == SequenceProblem.Unstarted)
                 return texts.ProblemUnfilled;
             if (problem == SequenceProblem.Mistyped)
                 return texts.ProblemMistyped;
             if (problem == SequenceProblem.Stuck)
                 return texts.ProblemStuck;
+            if (problem == SequenceProblem.Failed)
+                return texts.ProblemFailed;
             if (problem == SequenceProblem.Conflicted)
                 return texts.ProblemConflicted;
             if (problem == SequenceProblem.Circular)
@@ -429,8 +468,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemUnable;
             if (problem == SequenceProblem.Stalled)
                 return texts.ProblemStalled;
+            if (problem == SequenceProblem.AwaitingAnswer)
+                return texts.ProblemAwaitingAnswer;
             if (problem == SequenceProblem.NothingToAverage)
                 return texts.ProblemNothingToAverage;
+            if (problem == SequenceProblem.DividedByZero)
+                return texts.ProblemDividedByZero;
+            if (problem == SequenceProblem.NoValue)
+                return texts.ProblemNoValue;
+            if (problem == SequenceProblem.NoAnswer)
+                return texts.ProblemNoAnswer;
+            if (problem == SequenceProblem.ManyBlocks)
+                return texts.ProblemManyBlocks;
+            if (problem == SequenceProblem.Overflowed)
+                return texts.ProblemOverflowed;
+            if (problem == SequenceProblem.NoNumber)
+                return texts.ProblemNoNumber;
 
             return "";
         }
@@ -461,11 +514,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         /// where that is null, and named by those blocks, or by the slots' own names where <paramref name="slotted" />, as a row
         /// names them.
         /// </remarks>
-        public static string Step(Bindings bindings, Sequence sequence, Step step, SystemInstance through, bool slotted = false)
+        public static string Step(Bindings bindings, Sequence sequence, Step step, SystemInstance through, bool slotted = false,
+            Func<Expression, string> shown = null)
         {
             var wait = step as Wait;
             if (wait != null)
-                return $"{SentenceText.WaitWord} {Lasting(wait.Length, wait.Setting, through, false)}";
+                return wait.Expression != null ? $"{SentenceText.WaitWord} {Shown(wait.Expression, shown)}" : $"{SentenceText.WaitWord} {Lasting(wait.Length, wait.Setting, through, false)}";
 
             var run = step as Model.Run;
             if (run != null)
@@ -485,8 +539,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
 
                 var compared = branch.Test as Comparison;
                 var host = branch.Test as HostTest;
-                var tested = compared != null ? Tested(bindings, compared, through, slotted)
-                    : host != null ? SentenceText.Installed(host) : Tested((StateTest)branch.Test);
+                var worked = branch.Test as ExpressionTest;
+                var tested = compared != null ? Tested(bindings, compared, through, slotted, shown)
+                    : host != null ? SentenceText.Installed(host)
+                    : worked != null ? Shown(worked.Condition, shown)
+                    : Tested((StateTest)branch.Test);
                 return (step is If ? "if " : "otherwise if ") + tested;
             }
 
@@ -499,15 +556,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 Literal given;
                 var answered = abort.Setting.Length > 0 && through != null && through.Gives(abort.Setting, out given) && given.Kind == ValueKind.Text;
                 var setting = answered ? "" : abort.Setting;
-                return $"{SentenceText.AbortWord} {SentenceText.Given(ArgumentsSlot.Aborting(abort.MessageIn(through), setting, abort.Level, null))}";
+                return $"{SentenceText.AbortWord} {SentenceText.Given(ArgumentsSlot.Aborting(abort.MessageIn(through), setting, abort.Expression == null ? null : Shown(abort.Expression, shown), abort.Level, null))}";
             }
 
             var set = step as SetState;
             if (set != null)
-                return $"{SentenceText.SetWord} {set.State} to {(set.From.Length > 0 ? set.From : set.Value.Said)}";
+                return $"{SentenceText.SetWord} {set.State} to {(set.Expression != null ? Shown(set.Expression, shown) : set.From.Length > 0 ? set.From : set.Value.Said)}";
 
             var act = step as Act;
-            return act == null ? "wait for it to finish" : Action(bindings, act, through, slotted);
+            return act == null ? "wait for it to finish" : Action(bindings, act, through, slotted, shown);
         }
 
         /// <summary>A test of a state as its row reads: the state, how it is compared, and with what: "where is inside".</summary>
@@ -518,7 +575,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         }
 
         /// <summary>A test as its row reads: the blocks, the value unless it is their status, and how it is compared with what.</summary>
-        static string Tested(Bindings bindings, Comparison test, SystemInstance through, bool slotted)
+        static string Tested(Bindings bindings, Comparison test, SystemInstance through, bool slotted, Func<Expression, string> shown)
         {
             var targets = SystemInstance.Through(through, test.Targets);
             var value = EntityAction.Value(Vocabulary.ActionsFor(bindings, targets), test.Key);
@@ -528,16 +585,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return shape.Says(SentenceText.Empty, blocks);
 
             var fields = ComparisonQuestion.Fields(value, Vocabulary.EventsFor(bindings, targets), test.Arguments);
-            var given = SentenceText.Given(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation), test.Value }, fields, null,
-                ArgumentRole.Checked, shape.IsPlural));
-            return $"{shape.Says(value.IsStatus ? null : SentenceText.Value(value), blocks, Taking(value, test.Arguments))} {given}";
+            var given = Given(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation), test.Value }, fields, null,
+                ArgumentRole.Checked, shape.IsPlural), shown);
+            return $"{shape.Says(value.IsStatus ? null : SentenceText.Value(value), blocks, Taking(value, test.Arguments, shown))} {given}";
         }
 
         /// <summary>
         /// What <paramref name="when" /> compares on the blocks <paramref name="targets" />, as a sentence reads it: the blocks
         /// and the state they are read for, for a host's state, or the value on the blocks and what it is compared with.
         /// </summary>
-        static string Compared(Bindings bindings, WhenTrigger when, IList<string> targets, IList<string> slots)
+        static string Compared(Bindings bindings, WhenTrigger when, IList<string> targets, IList<string> slots, Func<Expression, string> shown)
         {
             var blocks = Named(bindings, targets, when.Quantifier != Quantifier.Any, slots);
             bool inState;
@@ -558,14 +615,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             var fields = new List<Field>();
             value.Fields(fields);
             ComparisonQuestion.Measure(value, fields, when.Arguments);
-            return $"{shape.Says(SentenceText.Value(value), read, Taking(value, when.Arguments))} {Compared(when.Relation)} {SentenceText.Given(new ArgumentsSlot(new[] { when.Value }, fields, null))}";
+            return $"{shape.Says(SentenceText.Value(value), read, Taking(value, when.Arguments, shown))} {Compared(when.Relation)} {Given(new ArgumentsSlot(new[] { when.Value }, fields, null), shown)}";
         }
 
         /// <summary>The <paramref name="arguments" /> <paramref name="value" /> is read with, as a sentence says them, or null where it takes none.</summary>
-        static string Taking(EntityAction value, IList<Literal> arguments)
+        static string Taking(EntityAction value, IList<Literal> arguments, Func<Expression, string> shown)
         {
             var parameters = ComparisonQuestion.Parameters(value);
-            return !ComparisonQuestion.SaysAny(parameters, arguments) ? null : SentenceText.Given(new ArgumentsSlot(arguments, parameters, null));
+            return !ComparisonQuestion.SaysAny(parameters, arguments) ? null : Given(new ArgumentsSlot(arguments, parameters, null), shown);
         }
 
         /// <summary>The blocks <paramref name="targets" />, or the slots <paramref name="slots" /> by their names where there are slots.</summary>
@@ -598,7 +655,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         }
 
 
-        static string Action(Bindings bindings, Act step, SystemInstance through, bool slotted)
+        static string Action(Bindings bindings, Act step, SystemInstance through, bool slotted, Func<Expression, string> shown)
         {
             if (step.Targets.Count == 0)
                 return SentenceText.Empty;
@@ -617,7 +674,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             var afterFields = new List<Field>();
             ArgumentsSlot.Split(step.Arguments, fields, ahead, aheadFields, after, afterFields);
             var slot = new ArgumentsSlot(after, afterFields, null);
-            var given = SentenceText.Given(slot);
+            var given = Given(slot, shown);
 
             var verb = step.Sets ? SentenceText.Switching(named, step.Arguments) : "";
             if (verb.Length != 0)
@@ -626,11 +683,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (step.Sets)
                 return SentenceText.Setting(SentenceText.Value(named), blocks, given);
 
-            var leads = aheadFields.Count == 0 ? named.Text : $"{named.Text} {SentenceText.Given(new ArgumentsSlot(ahead, aheadFields, null))}";
+            var leads = aheadFields.Count == 0 ? named.Text : $"{named.Text} {Given(new ArgumentsSlot(ahead, aheadFields, null), shown)}";
             if (named.Join.Length != 0)
                 leads = $"{leads} {named.Join}";
 
             return step.Arguments.Count == 0 || slot.Quiet ? $"{leads} {blocks}" : $"{leads} {blocks} {given}";
+        }
+
+        /// <summary><paramref name="expression" /> as <paramref name="shown" /> shows it, or as the script writes it where that is null.</summary>
+        static string Shown(Expression expression, Func<Expression, string> shown) => shown == null ? expression.Written : shown(expression);
+
+        /// <summary>What <paramref name="slot" /> gives, its expressions as <paramref name="shown" /> shows them where that is not null.</summary>
+        static string Given(ArgumentsSlot slot, Func<Expression, string> shown)
+        {
+            if (shown != null)
+                slot.ShowExpressions(shown);
+
+            return SentenceText.Given(slot);
         }
     }
 }

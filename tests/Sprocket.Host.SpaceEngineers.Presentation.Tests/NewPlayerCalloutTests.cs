@@ -26,16 +26,16 @@ public class NewPlayerCalloutTests
     /// <summary>A callout of each release, around the current one.</summary>
     static Callout[] AroundNow => new[]
     {
-        new Callout("old", Earlier, _ => "", CalloutPlace.HeaderShare),
-        new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-        new Callout("other", ModVersion.Release, _ => "", CalloutPlace.LibraryImport)
+        new Callout("old", Earlier, _ => "", _ => "", CalloutPlace.HeaderShare),
+        new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+        new Callout("other", ModVersion.Release, _ => "", _ => "", CalloutPlace.LibraryImport)
     };
 
     /// <summary>A book of <paramref name="all" /> whose player's choices live in <paramref name="held" />, as the game keeps them in the file.</summary>
     static CalloutBook Book(Callout[] all, PlayerSettings[] held)
     {
         var book = new CalloutBook(all);
-        book.Keeping(() => held[0], kept => held[0] = kept);
+        book.Saving(() => held[0], kept => held[0] = kept);
         return book;
     }
 
@@ -68,6 +68,7 @@ public class NewPlayerCalloutTests
     [InlineData("[Player]\ndismissed=share\n")]
     [InlineData("[Player]\nseen=1\n")]
     [InlineData("[Player]\nseen=1.1\n")]
+    [InlineData("[Player]\ncallouts=false\n")]
     [InlineData("[Sprocket]\ndeveloperMode=true\n[Player]\ntips=false\n")]
     public void AnyLineOfThePlayersOwnMeansAnExistingPlayer(string text)
     {
@@ -96,6 +97,8 @@ public class NewPlayerCalloutTests
         Assert.Empty(book.Due);
         Assert.Equal(ModVersion.Release, held[0].Seen);
         Assert.False(held[0].IsNewPlayer);
+        Assert.Equal(ModVersion.Release, held[0].NewsShown);
+        Assert.False(book.NewsDue);
         Assert.Empty(held[0].Dismissed);
         Assert.True(held[0].Tips);
     }
@@ -137,8 +140,8 @@ public class NewPlayerCalloutTests
     {
         var all = new[]
         {
-            new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-            new Callout("next", Later, _ => "", CalloutPlace.HeaderShare)
+            new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("next", Later, _ => "", _ => "", CalloutPlace.HeaderShare)
         };
         var held = new[] { PlayerSettings.NewPlayer };
         var book = Book(all, held);
@@ -221,11 +224,11 @@ public class NewPlayerCalloutTests
         Assert.Empty(book.Due);
     }
 
-    /// <summary>A new player meets no callout on the page where the share callout hangs, and the release is recorded as seen.</summary>
+    /// <summary>A new player meets no callout on the home page, where the first callout due hangs, and the release is recorded as seen.</summary>
     [Fact]
     public void ANewPlayerMeetsNoCalloutOnTheScreen()
     {
-        var screen = OpenedFor(PlayerSettings.NewPlayer, LogicSystem);
+        var screen = OpenedFor(PlayerSettings.NewPlayer);
         var texts = screen.Editor.Texts;
 
         Assert.Empty(screen.Editor.Callouts.Due);
@@ -246,7 +249,10 @@ public class NewPlayerCalloutTests
         Assert.Null(screen.Editor.Callouts.Shown);
         Assert.False(screen.Shows(texts.CalloutSettings), screen.Dump);
 
-        screen.Do("escape").Run(2).Do("escape").Run(2).Do("press", "Library").Run(3);
+        screen.Do("escape").Run(2).Do("escape").Run(3);
+        Assert.Null(screen.Editor.Callouts.Shown);
+
+        screen.Do("press", "Library").Run(3);
         Assert.Null(screen.Editor.Callouts.Shown);
         Assert.False(screen.Shows(texts.CalloutImport), screen.Dump);
 
@@ -260,21 +266,25 @@ public class NewPlayerCalloutTests
     [Fact]
     public void AFileWithOnlyWorldSettingsMeetsNoCallout()
     {
-        var screen = OpenedFor(PlayerSettings.From(Ini("[Sprocket]\ndeveloperMode=true\n")), LogicSystem);
+        var screen = OpenedFor(PlayerSettings.From(Ini("[Sprocket]\ndeveloperMode=true\n")));
 
         Assert.Null(screen.Editor.Callouts.Shown);
         Assert.False(screen.Shows(screen.Editor.Texts.CalloutShare), screen.Dump);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
     }
 
-    /// <summary>A player whose file has a line of their own and no release seen meets the current release's callout, as after the update that brought callouts.</summary>
+    /// <summary>A player whose file has a line of their own and no release seen meets the current release's callout once the news has closed, as after the update that brought callouts.</summary>
     [Fact]
     public void AnExistingPlayerMeetsTheCalloutOnTheScreen()
     {
-        var screen = OpenedFor(PlayerSettings.From(Ini("[Player]\ntips=false\n")), LogicSystem);
+        var screen = OpenedFor(PlayerSettings.From(Ini("[Player]\ntips=false\n")));
+        Assert.NotNull(screen.Editor.News);
+        Assert.Null(screen.Editor.Callouts.Shown);
+        NewsTests.CloseNews(screen);
 
-        Assert.Equal("share", screen.Editor.Callouts.Shown?.Id);
-        Assert.True(screen.Shows(screen.Editor.Texts.CalloutShare), screen.Dump);
+        var shown = screen.Editor.Callouts.Shown;
+        Assert.NotNull(shown);
+        Assert.Equal(ModVersion.Release, shown.Release);
         Assert.Null(screen.Player().Seen);
     }
 }

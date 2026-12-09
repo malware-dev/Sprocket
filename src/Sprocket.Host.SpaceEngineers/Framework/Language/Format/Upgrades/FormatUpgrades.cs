@@ -16,11 +16,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades
         public const int Oldest = 14;
 
         // The first and last draft of each version that a build wrote and this one reads, by version from 1.
-        static readonly int[] FirstDrafts = { Oldest, 1 };
-        static readonly int[] LastDrafts = { 28, 3 };
+        static readonly int[] FirstDrafts = { Oldest, 1, 1 };
+        static readonly int[] LastDrafts = { 28, 3, 7 };
 
         // Each version's changes, in the order they arrived; immutable tables, read by every load. Version 1's are the
-        // permanent upgrade into version 2.
+        // permanent upgrade into version 2, and version 2's into version 3.
         static readonly FormatChange[][] Versions =
         {
             new FormatChange[]
@@ -42,6 +42,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Upgrades
                 new KindNames(),
                 new GetFunctions(),
                 new TextIds(),
+            },
+            new FormatChange[]
+            {
+                new RoundDecimals(),
+                new MathFunctions(),
+                new LoneStates(),
+                new TextFromAnyValue(),
+                new SequenceGroups(),
             },
         };
 

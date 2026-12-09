@@ -2,6 +2,8 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Collections.Generic;
 using System.Globalization;
 using SpaceEngineers.Game.ModAPI;
@@ -112,7 +114,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
                     continue;
 
                 var panel = block.Block as IMyButtonPanel;
-                var prefix = blocks.Count > 1 ? $"{block.Name}: " : "";
+                var prefix = blocks.Count > 1 ? NamedText.Fill("{block}: ", NamedText.Name("block", MarkImages.Block, block.Name)) : "";
                 for (var i = 0; i < count; i++)
                 {
                     var held = into[i];
@@ -132,7 +134,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar
                     else
                     {
                         held.Taken = true;
-                        says = prefix + Toolbars.Described(present, out picture);
+                        says = prefix + NamedText.Words(Toolbars.Described(present, out picture));
                         if (held.Picture.Length == 0)
                             held.Picture = picture;
                     }

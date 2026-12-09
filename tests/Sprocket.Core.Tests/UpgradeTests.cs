@@ -53,6 +53,125 @@ public class UpgradeTests
         + "}\n";
 
     /// <summary>
+    /// A version 3 alpha 3 program's <c>round(a)</c>, which rounded to a whole number, reads as <c>round(a, 0)</c> and is
+    /// written in the current format; the current format still refuses <c>round</c> with one argument.
+    /// </summary>
+    [Fact]
+    public void ARoundWithoutDecimalsRoundsTo0()
+    {
+        const string body = "\n\nsystem \"4d2b6f8a-1c3e-4a5b-9d7f-2e4a6c8b0d13\" as MalTek.Count {\n"
+            + "    let count = 0\n\n"
+            + "    sequence 1 {\n"
+            + "        set count to round(count / 2)\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 3" + body, program, values));
+
+        var written = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, written);
+        Assert.Contains("set count to round(count / 2, 0)", written);
+
+        Assert.NotEqual("", ProgramReader.Load(ScriptFormat.Line + body, new Automation(), new Values()));
+    }
+
+    /// <summary>
+    /// A version 3 alpha 4 program has none of the functions alpha 5 adds: a type spelled like one and written as a kind,
+    /// <c>sign(left)</c>, reads as the type, and is written in the current format quoted, <c>'sign'(left)</c>, which reads
+    /// back as it was. The current format reads <c>sign(left)</c> as the function.
+    /// </summary>
+    [Fact]
+    public void ATypeSpelledLikeALaterFunctionStaysAType()
+    {
+        const string body = "\n\nsystem \"6e4c2a8b-3d5f-4b7a-8c9e-1f3a5c7e9b24\" as MalTek.Turn {\n"
+            + "    type sign = left | right\n"
+            + "    type side = left | right\n\n"
+            + "    let way = sign(left)\n\n"
+            + "    sequence 1 {\n"
+            + "        set way to right\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 4" + body, program, values));
+        Assert.Equal("sign", program.Systems[0].FindState("way")!.Type);
+
+        var written = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, written);
+        Assert.Contains("    let way = 'sign'(left)\n", written);
+
+        var again = new Automation();
+        Assert.Equal("", ProgramReader.Load(written, again, values));
+        Assert.Equal(written, ProgramWriter.Save(again, values));
+
+        Assert.NotEqual("", ProgramReader.Load(ScriptFormat.Line + body, new Automation(), new Values()));
+    }
+
+    /// <summary>
+    /// A version 3 alpha 5 program names no state alone where a value goes: a bare name a setting and a state share is the
+    /// setting's, and is written in the current format with its kind, <c>setting(shared)</c>, which reads back as the setting.
+    /// A state alone is refused there, as it always was. The current format reads the bare name as ambiguous.
+    /// </summary>
+    [Fact]
+    public void ANameASettingAndAStateShareStaysTheSetting()
+    {
+        const string body = "\n\nsystem blueprint \"6e4c2a8b-3d5f-4b7a-8c9e-1f3a5c7e9b24\" as MalTek.Pace {\n"
+            + "    optional slot shared expects duration = 1s\n\n"
+            + "    let shared = 3s\n"
+            + "    let pause = 2s\n\n"
+            + "    sequence 1 {\n"
+            + "        wait shared\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 5" + body, program, values));
+        Assert.Equal("shared", Assert.IsType<Wait>(program.Systems[0].Sequences[0].Steps[0]).Setting);
+
+        var written = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, written);
+        Assert.Contains("        wait setting(shared)\n", written);
+        var again = new Automation();
+        Assert.Equal("", ProgramReader.Load(written, again, values));
+        Assert.Equal(written, ProgramWriter.Save(again, values));
+
+        Assert.NotEqual("", ProgramReader.Load("sprocket 3 alpha 5" + body.Replace("wait shared", "wait pause"), new Automation(), new Values()));
+        Assert.NotEqual("", ProgramReader.Load(ScriptFormat.Line + body, new Automation(), new Values()));
+    }
+
+    /// <summary>
+    /// A version 3 alpha 5 program's bare name that a setting and a state share is the setting's in a clock's rate, an abort's
+    /// message and a block value's new value, and is written in the current format with its kind, which reads back the same.
+    /// </summary>
+    [Theory]
+    [InlineData("duration = 1s", "3s", "    every shared run 1\n\n", "wait 1s", "    every setting(shared) run 1\n")]
+    [InlineData("text = \"x\"", "\"y\"", "", "abort saying shared", "        abort saying setting(shared)\n")]
+    [InlineData("real = 1.5", "4.0", "", "set Radius on [ pad ] to shared", "        set Radius on [ pad ] to setting(shared)\n")]
+    public void ASharedNameStaysTheSettingWhereverAValueGoes(string holds, string start, string trigger, string step, string written)
+    {
+        var body = "\n\nsystem blueprint \"6e4c2a8b-3d5f-4b7a-8c9e-1f3a5c7e9b24\" as MalTek.Pace {\n"
+            + "    required slot pad expects InteriorLight\n"
+            + "    optional slot shared expects " + holds + "\n\n"
+            + "    let shared = " + start + "\n\n"
+            + trigger
+            + "    sequence 1 {\n"
+            + "        " + step + "\n"
+            + "    }\n"
+            + "}\n";
+        var program = new Automation();
+        var values = new Values();
+        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 5" + body, program, values));
+
+        var saved = ProgramWriter.Save(program, values);
+        Assert.StartsWith(ScriptFormat.Line, saved);
+        Assert.Contains(written, saved);
+        var again = new Automation();
+        Assert.Equal("", ProgramReader.Load(saved, again, values));
+        Assert.Equal(saved, ProgramWriter.Save(again, values));
+    }
+
+    /// <summary>
     /// An alpha 27 program's members of a block's component are Sprocket's own: a separation charge's Detach, by a slot or a
     /// declaration, and a micro emitter's countdown set, checked and its discharge. A rotor's Detach stays the game's.
     /// </summary>
@@ -435,7 +554,7 @@ public class UpgradeTests
         var text = Switching.Replace("sprocket 1 alpha 14", header);
 
         Assert.Equal("", ProgramReader.Lone(text, new Values(), out var read));
-        Assert.StartsWith("sprocket 2", ProgramWriter.Blueprint(read!));
+        Assert.StartsWith(ScriptFormat.Line, ProgramWriter.Blueprint(read!));
     }
 
     /// <summary>Only the formats an upgrade is chosen for are read; every other draft, and any other version, is refused.</summary>
@@ -443,7 +562,7 @@ public class UpgradeTests
     [InlineData("sprocket 1 alpha 13")]
     [InlineData("sprocket 1 alpha 29")]
     [InlineData("sprocket 2 alpha 14")]
-    [InlineData("sprocket 3")]
+    [InlineData("sprocket 4")]
     public void AnyOtherFormatIsRefused(string header)
     {
         var text = Switching.Replace("sprocket 1 alpha 14", header);

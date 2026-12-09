@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
@@ -29,9 +30,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// The fields a check on <paramref name="value" /> asks for: the relation, then what it is compared with, in the state
-        /// words <paramref name="events" /> say it in where they say any.
+        /// words <paramref name="events" /> say it in where they say any, each number held to what
+        /// every one of <paramref name="blocks" /> accepts where they are given.
         /// </summary>
-        public static List<Field> Fields(EntityAction value, IList<EntityEvent> events, IList<Literal> arguments = null)
+        public static List<Field> Fields(EntityAction value, IList<EntityEvent> events, IList<Literal> arguments = null,
+            IList<IMyTerminalBlock> blocks = null)
         {
             var fields = new List<Field>();
             if (value == null)
@@ -45,7 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             fields.Add(relation);
 
             var compared = new List<Field>();
-            value.Fields(compared);
+            value.Fields(compared, blocks);
             Measure(value, compared, arguments);
             foreach (var field in compared)
                 fields.Add(value.Holds == ValueKind.Flag ? Stated(field, value, events) : field);
@@ -98,12 +101,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return null;
         }
 
-        /// <summary>The fields <paramref name="value" /> is read with, one per argument in order; empty for a value that takes none.</summary>
-        public static List<Field> Parameters(EntityAction value)
+        /// <summary>The fields <paramref name="value" /> is read with, one per argument in order, each number held to what every one of <paramref name="blocks" /> accepts where they are given; empty for a value that takes none.</summary>
+        public static List<Field> Parameters(EntityAction value, IList<IMyTerminalBlock> blocks = null)
         {
             var fields = new List<Field>();
             if (value?.OwnValue != null)
-                fields.AddRange(value.OwnValue.Parameters);
+                value.OwnValue.ParametersOn(fields, blocks);
 
             return fields;
         }
@@ -179,10 +182,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return opening.ToArray();
         }
 
-        /// <summary>The fields a check for one state of a status asks for: the relation alone, the state being chosen already.</summary>
-        public static List<Field> StateFields()
+        /// <summary>
+        /// The fields a check for one state of a status asks for: the relation alone, the state being chosen already; is and is not,
+        /// and the orderings too where <paramref name="ordered" />, for a state holding a number or a length.
+        /// </summary>
+        public static List<Field> StateFields(bool ordered = false)
         {
-            var relation = Field.Among(Name, Same, SameMeans);
+            var relation = ordered ? Field.Among(Name, Measured, MeasuredMeans) : Field.Among(Name, Same, SameMeans);
             relation.Worded = texts => texts.PickComparison;
             relation.Entry = FieldInput.Name;
             relation.Default = Same[0];
@@ -214,6 +220,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }
 
             return Literal.Name(MeasuredMeans[0]);
+        }
+
+        /// <summary>The relations a test of a state or setting asks between: is and is not, and where <paramref name="ordered" />, as for a number or a length, the four orderings too.</summary>
+        public static IList<Relation> StateRelations(bool ordered)
+        {
+            return ordered ? Relations : new[] { Relation.Is, Relation.IsNot };
         }
 
         /// <summary>The words <paramref name="relation" /> is said in where it is asked: "is", "is not", "is above".</summary>

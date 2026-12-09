@@ -1,4 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Lumel;
 using Lumel.Text;
 using System.Collections.Generic;
 using Lumel.Input;
@@ -17,6 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
         int _revision;
         string _subtitle = "";
+        IList<Mention> _subtitlePieces;
         ICommand _library;
         ShareOffer _shares;
         ICommand _flip;
@@ -44,6 +47,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         string _question = "";
         Arguments _questionArguments;
         bool _questionIsHere;
+        Element _questionUnder;
         ChoiceEntry _default;
 
         /// <summary>A screen showing nothing yet.</summary>
@@ -65,6 +69,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             get { return _subtitle; }
             set { Set(ref _subtitle, value ?? ""); }
+        }
+
+        /// <summary>The line under the title in pieces, where it names a player's names among its words; null for <see cref="Subtitle" /> alone.</summary>
+        public IList<Mention> SubtitlePieces
+        {
+            get { return _subtitlePieces; }
+            set { Set(ref _subtitlePieces, value); }
         }
 
         /// <summary>Whether any part of the heading is somebody's to change.</summary>
@@ -272,6 +283,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>Whether the question belongs to whatever was pressed, rather than to the screen.</summary>
         public bool QuestionIsHere => _questionIsHere;
 
+        /// <summary>The element the question hangs under where it was given one, or null where it hangs under what was pressed.</summary>
+        public Element QuestionUnder => _questionUnder;
+
         /// <summary>How many questions have been raised, so a target can tell a new one from the same one.</summary>
         public int Asked { get; private set; }
 
@@ -312,10 +326,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _question = question ?? "";
             _questionArguments = arguments;
             _questionIsHere = here;
+            _questionUnder = null;
             _answers.Clear();
             _default = null;
             Asked++;
             _revision++;
+        }
+
+        /// <summary>Raises <paramref name="question" />, with no answers yet, hanging under <paramref name="under" />.</summary>
+        public void AskUnder(string question, Element under)
+        {
+            Ask(question, null, true);
+            _questionUnder = under;
         }
 
         /// <summary>Adds <paramref name="answer" /> to the standing question, as the one Enter takes where <paramref name="byDefault" />.</summary>
@@ -328,12 +350,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _revision++;
         }
 
+        /// <summary>Adds <paramref name="answer" /> to the menu <paramref name="opening" />, one of the standing question's answers, opens; the one Enter takes where <paramref name="byDefault" />.</summary>
+        public void AnswerWithin(ChoiceEntry opening, ChoiceEntry answer, bool byDefault)
+        {
+            opening.Within.Add(answer);
+            if (byDefault)
+                _default = answer;
+
+            _revision++;
+        }
+
         /// <summary>Takes the standing question away, answers and all.</summary>
         public void Unask()
         {
             _question = "";
             _questionArguments = null;
             _questionIsHere = false;
+            _questionUnder = null;
             _answers.Clear();
             _default = null;
             _revision++;

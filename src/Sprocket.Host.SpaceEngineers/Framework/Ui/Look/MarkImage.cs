@@ -12,6 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         const float Height = 0.75f;
 
         readonly string _symbol;
+        readonly MarkImages _catalog;
         readonly StringBuilder _measuring;
 
         // The symbol's size at a size of one: a measure is the font's pixel metrics times the scale the size gives
@@ -19,10 +20,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         Vector2 _perSize;
         bool _measured;
 
-        /// <summary>The mark <paramref name="symbol" />.</summary>
-        public MarkImage(string symbol)
+        /// <summary>The mark <paramref name="symbol" />, drawn in the shade <paramref name="catalog" /> gives its marks.</summary>
+        public MarkImage(string symbol, MarkImages catalog)
         {
             _symbol = symbol;
+            _catalog = catalog;
             _measuring = new StringBuilder(symbol);
         }
 
@@ -43,7 +45,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             var measured = _perSize * size;
 
             // White is the tint of a mark outside any link; inside one it takes the link's own color.
-            var color = tint == Color.White ? Palette.Muted : tint;
+            var color = tint == Color.White ? _catalog.Shade : tint;
             g.DrawText(Symbols.Font, _symbol, new Vector2(
                 destination.X + (destination.Width - measured.X) * 0.5f,
                 destination.Y + (destination.Height - measured.Y) * 0.5f), size, color);

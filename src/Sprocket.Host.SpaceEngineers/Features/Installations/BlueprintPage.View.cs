@@ -12,12 +12,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
     {
         RichText _description;
         HStack _troubled;
-        Label _trouble;
+        RichText _trouble;
         Button _openTrouble;
         Separator _rule;
         RichText _partsHeading;
         Label _needs;
-        Label _locked;
+        RichText _locked;
         PartList _partList;
 
         /// <summary>What the blueprint's author wrote about it, then the slots with how many still need filling in.</summary>
@@ -36,7 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
                         IsVisible = false,
                         Children =
                         {
-                            new Label { Style = Styles.ProblemLine, TextWrapping = TextWrapping.Wrap, Placement = Flex.Grow }.As(out _trouble),
+                            new RichText { Style = Styles.ProblemRemarkLine, Placement = Flex.Grow }.As(out _trouble),
                             new Button { Style = Styles.Button }.As(out _openTrouble)
                         }
                     }.As(out _troubled),
@@ -55,7 +55,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
                                     new Label { Style = Styles.Needs, IsVisible = false }.As(out _needs)
                                 }
                             },
-                            new Label { Style = Styles.Aside, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _locked),
+                            new RichText { Style = Styles.AsideRemark, IsVisible = false }.As(out _locked),
                             new PartList { Base = { Spacing = Gaps.Items } }.As(out _partList)
                         }
                     }

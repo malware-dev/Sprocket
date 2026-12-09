@@ -113,6 +113,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             // written; a setting may hold a type declared below it.
             var body = statement.Body;
 
+            // The groups before the sequences, so a sequence joining one finds it declared wherever it is written.
+            for (var i = 0; i < body.Count; i++)
+            {
+                if (!body[i].IsOff && SequenceWords.Declares(body[i]))
+                    ReadGroup(body[i], system, trouble);
+            }
+
             // Every sequence's number and name before anything else, so a name written anywhere is known to be a
             // sequence's too.
             var headed = new Sequence[body.Count];
@@ -152,6 +159,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 if ((inner.Key == Keyword.Required || inner.Key == Keyword.Optional) && blueprint)
                     continue;
 
+                if (SequenceWords.Declares(inner))
+                    continue;
+
                 if (inner.Key == Keyword.Required || inner.Key == Keyword.Optional)
                     trouble.Say(inner, $"unexpected {ScriptQuotes.Headed(inner)}; only a system blueprint has slots.");
                 else if (inner.Key == Keyword.Type)
@@ -166,7 +176,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                         ReadBody(inner.Body, headed[i], system, program, trouble);
                 }
                 else
-                    trouble.Say(inner, $"unexpected {ScriptQuotes.Headed(inner)}{(blueprint ? "; expected required, optional, type, let, whenever, when, every or sequence." : "; expected type, let, whenever, when, every or sequence.")}");
+                    trouble.Say(inner, $"unexpected {ScriptQuotes.Headed(inner)}{(blueprint ? "; expected required, optional, type, let, whenever, when, every, exclusive group, preemptive group or sequence." : "; expected type, let, whenever, when, every, exclusive group, preemptive group or sequence.")}");
             }
 
             // Its types are all read now, so a setting's default can be read as one of their choices.
@@ -204,13 +214,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
 
             var number = attribute.Value;
-            if (number.Form != ValueForm.Integer || number.Whole < 1 || number.Whole > int.MaxValue)
+            if (number.Form != ValueForm.Integer || number.Integer < 1 || number.Integer > int.MaxValue)
             {
                 trouble.Say(statement, $"expected a whole number above 0 for the attribute {ScriptAttributes.LastSequence}.");
                 return;
             }
 
-            system.Used((int)number.Whole);
+            system.Used((int)number.Integer);
         }
 
         /// <summary>
@@ -529,22 +539,43 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// Its steps are read later, with <see cref="ReadBody" />.
         /// </remarks>
         /// <returns>The sequence, or null where it is not read.</returns>
+        /// <summary><c>exclusive group Drilling</c> or <c>preemptive group Drilling</c>: a group the system's sequences may join.</summary>
+        static void ReadGroup(Statement statement, AutomationSystem system, ScriptTrouble trouble)
+        {
+            var name = ScriptQuotes.Named(statement.ValueAt(1)) ? statement.Word(1) : "";
+            if (name.Length == 0)
+            {
+                trouble.Say(statement, $"expected the group's name after '{statement.Head} group', like {statement.Head} group Drilling.");
+                return;
+            }
+
+            if (system.FindGroup(name) != null)
+            {
+                trouble.Say(statement, $"the group '{name}' is already declared.");
+                return;
+            }
+
+            var mode = statement.Head == SequenceWords.Preemptive ? GroupMode.Preemptive : GroupMode.Exclusive;
+            system.Groups.Add(new SequenceGroup(name, mode));
+            ScriptQuotes.Ends(statement, 2, trouble);
+        }
+
         static Sequence ReadSequence(Statement statement, AutomationSystem system, Automation program, ScriptTrouble trouble)
         {
             var number = statement.ValueAt(0);
-            if (number.Form != ValueForm.Integer || number.Whole < 1 || number.Whole > int.MaxValue)
+            if (number.Form != ValueForm.Integer || number.Integer < 1 || number.Integer > int.MaxValue)
             {
                 trouble.Say(statement, "expected the sequence's number.");
                 return null;
             }
 
-            if (system.FindSequence((int)number.Whole) != null)
+            if (system.FindSequence((int)number.Integer) != null)
             {
-                trouble.Say(statement, $"sequence {number.Whole} is already declared.");
+                trouble.Say(statement, $"sequence {number.Integer} is already declared.");
                 return null;
             }
 
-            var sequence = program.Restore(system, (int)number.Whole, null);
+            var sequence = program.Restore(system, (int)number.Integer, null);
             sequence.Annotation = statement.Annotation;
             sequence.Attributes = ScriptAttributes.Unused(statement, ScriptAttributes.Category);
             Category(statement, sequence, trouble);
@@ -559,11 +590,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 at = 3;
             }
 
-            if (statement.ValueAt(at).Form == ValueForm.Identifier && statement.Word(at) == SequenceWords.Exclusive)
+            var joins = statement.GroupsDeclared ? SequenceWords.In : SequenceWords.Exclusive;
+            if (statement.ValueAt(at).Form == ValueForm.Identifier && statement.Word(at) == joins)
             {
-                sequence.Exclusive = ScriptQuotes.Named(statement.ValueAt(at + 1)) ? statement.Word(at + 1) : "";
-                if (sequence.Exclusive.Length == 0)
-                    trouble.Say(statement, "expected the id of the sequences it runs one at a time with after 'exclusive', like exclusive drilling.");
+                sequence.Group = ScriptQuotes.Named(statement.ValueAt(at + 1)) ? statement.Word(at + 1) : "";
+                if (sequence.Group.Length == 0)
+                    trouble.Say(statement, $"expected the name of a group after '{joins}', like {joins} Drilling.");
+                else if (!statement.GroupsDeclared && system.FindGroup(sequence.Group) == null)
+                    system.Groups.Add(new SequenceGroup(sequence.Group, GroupMode.Exclusive));
+                else if (system.FindGroup(sequence.Group) == null)
+                    trouble.Say(statement, $"no group called '{sequence.Group}'; declare it with exclusive group or preemptive group.");
 
                 at += 2;
             }
@@ -645,7 +681,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>Turns the name a <c>run</c> or <c>stop</c> used into the number, or says there is no such sequence.</summary>
         static void Resolve(AutomationSystem system, Run run, Statement statement, ScriptTrouble trouble)
         {
-            if (run == null)
+            if (run == null || run.IsMissing)
                 return;
 
             statement = trouble.Where(run, statement);
@@ -684,13 +720,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>Checks every name a step acts on, as <see cref="Uses(Statement, string, AutomationSystem, Automation, bool, ScriptTrouble)" /> does.</summary>
-        public static void Uses(Statement statement, Act act, AutomationSystem system, Automation program, ScriptTrouble trouble)
+        public static void Uses(Statement statement, Step step, AutomationSystem system, Automation program, ScriptTrouble trouble)
         {
-            if (act == null)
+            if (step == null)
                 return;
 
             var lists = new List<IList<string>>();
-            act.NameLists(lists);
+            step.NameLists(lists);
             foreach (var names in lists)
             {
                 for (var i = 0; i < names.Count; i++)

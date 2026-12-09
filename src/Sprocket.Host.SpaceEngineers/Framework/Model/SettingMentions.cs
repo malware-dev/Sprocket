@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Model
@@ -22,7 +23,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         public static void Started(AutomationSystem system, List<string> into)
         {
             foreach (var state in system.States)
-                Walk(state.Start, into, null, null);
+                Started(state, into);
+        }
+
+        /// <summary>Adds to <paramref name="into" /> every setting <paramref name="state" /> starts at, each once.</summary>
+        public static void Started(State state, List<string> into)
+        {
+            Walk(state.Start, into, null, null);
         }
 
         /// <summary>Adds to <paramref name="into" /> every setting anything in <paramref name="system" /> names, each once: its states, triggers and steps.</summary>
@@ -63,15 +70,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 Walk(when.Arguments, into, was, now);
                 when.Value = Walk(when.Value, into, was, now);
                 when.IntervalSetting = Walk(when.IntervalSetting, into, was, now);
+                when.IntervalExpression = Walk(when.IntervalExpression, into, was, now);
             }
 
             var every = trigger as EveryTrigger;
             if (every != null)
+            {
                 every.IntervalSetting = Walk(every.IntervalSetting, into, was, now);
+                every.IntervalExpression = Walk(every.IntervalExpression, into, was, now);
+            }
 
             var watched = trigger as StateTrigger;
             if (watched != null)
                 Walk(watched.Test, into, was, now);
+
+            var expressed = trigger as ExpressionTrigger;
+            if (expressed != null)
+            {
+                expressed.Condition = Walk(expressed.Condition, into, was, now);
+                expressed.IntervalSetting = Walk(expressed.IntervalSetting, into, was, now);
+                expressed.IntervalExpression = Walk(expressed.IntervalExpression, into, was, now);
+            }
 
             Walk(trigger.Does, into, was, now);
         }
@@ -90,17 +109,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             else
                 Walk(branch?.Test as StateTest, into, was, now);
 
+            var tested = branch?.Test as ExpressionTest;
+            if (tested != null)
+                tested.Condition = Walk(tested.Condition, into, was, now);
+
             var wait = step as Wait;
             if (wait != null)
+            {
                 wait.Setting = Walk(wait.Setting, into, was, now);
+                wait.Expression = Walk(wait.Expression, into, was, now);
+            }
 
             var abort = step as Abort;
             if (abort != null)
+            {
                 abort.Setting = Walk(abort.Setting, into, was, now);
+                abort.Expression = Walk(abort.Expression, into, was, now);
+            }
 
             var sets = step as SetState;
             if (sets != null && sets.From.Length == 0)
                 sets.Value = Walk(sets.Value, into, was, now);
+
+            if (sets != null)
+                sets.Expression = Walk(sets.Expression, into, was, now);
         }
 
         static void Walk(StateTest test, List<string> into, string was, string now)
@@ -117,13 +149,38 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         {
             for (var i = 0; i < given.Count; i++)
             {
-                if (given[i].IsSetting)
+                if (given[i].IsSetting || given[i].IsExpression)
                     given[i] = Walk(given[i], into, was, now);
             }
         }
 
+        /// <summary>The expression <paramref name="tree" />, its settings added to <paramref name="into" /> where it is not null and renamed where it names <paramref name="was" />.</summary>
+        static Expression Walk(Expression tree, List<string> into, string was, string now)
+        {
+            if (tree == null)
+                return null;
+
+            return Walk(Literal.Worked(tree), into, was, now).Tree;
+        }
+
         static Literal Walk(Literal value, List<string> into, string was, string now)
         {
+            if (value.IsExpression)
+            {
+                if (into != null)
+                {
+                    var named = new List<string>();
+                    value.Tree.Settings(named);
+                    foreach (var name in named)
+                    {
+                        if (!into.Contains(name))
+                            into.Add(name);
+                    }
+                }
+
+                return was == null ? value : Literal.Worked(value.Tree.Renamed(was, now, false));
+            }
+
             return value.IsSetting ? Literal.Setting(Walk(value.Text, into, was, now), value.IsKinded) : value;
         }
 

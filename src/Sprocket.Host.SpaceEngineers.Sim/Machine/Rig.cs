@@ -174,7 +174,7 @@ public sealed class Rig
             .Carrying("Radius", "Radius", ValueKind.Real, "1", "50000"));
 
         // A value that may only be one of a listed few, which is the last shape a block's own value
-        // comes in. The game reports a charge mode as a whole number and keeps its three words on
+        // comes in. The game reports a charge mode as an integer and keeps its three words on
         // the terminal control, and these are the game's own numbers for them.
         rig.Weld(new Plain(14, "Standby Battery", Type<MyObjectBuilder_BatteryBlock>(),
                 "LargeBlockBatteryBlock", "Battery"))
@@ -182,7 +182,7 @@ public sealed class Rig
 
         // And one with more of them than a row can hold, which is where the list has to fold into a
         // box. The game's own numbers again, from the six directions a block can face.
-        rig.Weld(new Plain(15, "Tug Autopilot", Type<MyObjectBuilder_RemoteControl>(),
+        rig.Weld(new Remote(15, "Tug Autopilot", Type<MyObjectBuilder_RemoteControl>(),
                 "LargeBlockRemoteControl", "Remote Control"))
             .Carrying("Direction", "Forward Direction", "Forward", "0", "Backward", "1",
                 "Left", "2", "Right", "3", "Up", "4", "Down", "5");
@@ -478,7 +478,7 @@ public sealed class Rig
         return Weld(new Panel(id, name, Type<MyObjectBuilder_ButtonPanel>(), subtype, "Button Panel", buttons));
     }
 
-    /// <summary>A programmable block, named, which is a block the automation can be kept in.</summary>
+    /// <summary>A programmable block, named, which is a block the automation can be stored in.</summary>
     public Programmable Programmable(long id, string name)
     {
         return Weld(new Programmable(id, name, Type<MyObjectBuilder_MyProgrammableBlock>(), "LargeProgrammableBlock",
@@ -708,6 +708,18 @@ public sealed class Rig
     public Seat CryoChamber(long id, string name)
     {
         return Weld(new Seat(id, name, Type<MyObjectBuilder_CryoChamber>(), "LargeBlockCryoChamber", "Cryo Chamber", 1f, true));
+    }
+
+    /// <summary>A farm plot, named, with nothing planted.</summary>
+    public FarmPlot FarmPlot(long id, string name)
+    {
+        return Weld(new FarmPlot(id, name, Type<VRage.Game.MyObjectBuilder_FunctionalBlock>()));
+    }
+
+    /// <summary>An algae farm, named, with no sun on it.</summary>
+    public AlgaeFarm AlgaeFarm(long id, string name)
+    {
+        return Weld(new AlgaeFarm(id, name, Type<VRage.Game.MyObjectBuilder_FunctionalBlock>()));
     }
 
     /// <summary>A text panel, named, showing nothing.</summary>

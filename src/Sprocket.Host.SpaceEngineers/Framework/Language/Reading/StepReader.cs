@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
@@ -19,9 +20,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 quantifier = Quantifier.Sum;
             else if (statement.Says(at, Keyword.Average))
                 quantifier = Quantifier.Average;
+            else if (statement.Says(at, Keyword.Min))
+                quantifier = Quantifier.Min;
+            else if (statement.Says(at, Keyword.Max))
+                quantifier = Quantifier.Max;
             else if (!statement.Says(at, Keyword.Any))
             {
-                trouble.Say(statement, $"expected any, all, sum or average after '{after}'.");
+                trouble.Say(statement, $"expected any, all, sum, average, min or max after '{after}'.");
                 return false;
             }
 
@@ -32,8 +37,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <remarks>Asked before a bare name there is read as a state's: the test's construct reads these words where it starts.</remarks>
         public static bool IsQuantifier(Statement statement, int at)
         {
+            // A name spelled min or max is a quantifier only before a member, as it may also name a state.
             return statement.Says(at, Keyword.Any) || statement.Says(at, Keyword.All) || statement.Says(at, Keyword.Sum)
-                || statement.Says(at, Keyword.Average);
+                || statement.Says(at, Keyword.Average) || (statement.Says(at, Keyword.Min) || statement.Says(at, Keyword.Max)) && statement.IsMember(at + 1);
         }
 
         /// <summary>
@@ -59,7 +65,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>The comparison <paramref name="value" /> is, or false where it is none.</summary>
-        static bool Related(Value value, out Relation relation)
+        public static bool Related(Value value, out Relation relation)
         {
             relation = Relation.Is;
             if (value.Form != ValueForm.Keyword)
@@ -93,70 +99,78 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             var member = statement.Parts(index);
-            if (!ScriptQuotes.Whole(member))
+            var unsaid = member.Count == 1 && member[0].Says(Keyword.Missing);
+            if (!unsaid && !ScriptQuotes.Whole(member))
             {
                 trouble.Say(statement, $"expected {what}.");
                 return false;
             }
 
-            provider = ScriptQuotes.Namespace(member);
-            id = member[member.Count - 1].Word;
+            // A member not given yet, missing, has no namespace and no id.
+            provider = unsaid ? "" : ScriptQuotes.Namespace(member);
+            id = unsaid ? "" : member[member.Count - 1].Word;
             // A namespace no mod has registered reads all the same, and its member is not offered until one does: a mod may
             // load after the world's programs are read, or not be installed.
 
             var given = statement.Arguments(index);
             for (var i = 0; i < given.Count; i++)
             {
-                var argument = given[i];
-                Literal flag;
-                bool shared;
-                if (Flagged(statement, argument, system, trouble, out flag, out shared))
-                {
-                    arguments.Add(flag);
-                    continue;
-                }
-
-                if (shared || !Kinds.Literal(statement, ref argument, trouble))
+                Literal one;
+                if (!ReadArgument(statement, given[i], system, trouble, out one))
                     return false;
 
-                if (argument.Form == ValueForm.List)
-                {
-                    var slots = new List<string>();
-                    if (!Names(statement.Within(argument), slots, statement, system, trouble))
-                        return false;
-
-                    arguments.Add(Literal.Slots(slots));
-                    continue;
-                }
-
-                var setting = SettingReader.Referenced(statement, argument, system);
-                if (setting != null)
-                {
-                    if (!SettingReader.Owe(statement, setting, system, null, null, trouble))
-                        return false;
-
-                    arguments.Add(Literal.Setting(setting, argument.Form == ValueForm.Kinded));
-                    continue;
-                }
-
-                Literal word;
-                bool wrong;
-                if (Word(statement, argument, system, trouble, out word, out wrong))
-                {
-                    arguments.Add(word);
-                    continue;
-                }
-
-                if (wrong)
-                    return false;
-
-                if (!Argument(statement, argument, trouble))
-                    return false;
-
-                arguments.Add(Given(argument));
+                arguments.Add(one);
             }
 
             return Names(statement.On(index), targets, statement, system, trouble);
+        }
+
+        /// <summary>
+        /// One value a member is given or compared with, <paramref name="argument" />, as the literal it is: a flag, a list of
+        /// slots, a setting, a word of the member or a host type, or a value; or an expression. False, and trouble, where it is none of them.
+        /// </summary>
+        public static bool ReadArgument(Statement statement, Value argument, AutomationSystem system, ScriptTrouble trouble, out Literal value)
+        {
+            value = default(Literal);
+            if (ExpressionReader.Is(statement, argument, system))
+                return ExpressionReader.Read(statement, argument, system, trouble, out value);
+
+            bool shared;
+            if (Flagged(statement, argument, system, trouble, out value, out shared))
+                return true;
+
+            if (shared || !Kinds.Literal(statement, ref argument, trouble))
+                return false;
+
+            if (argument.Form == ValueForm.List)
+            {
+                var slots = new List<string>();
+                if (!Names(statement.Within(argument), slots, statement, system, trouble))
+                    return false;
+
+                value = Literal.Slots(slots);
+                return true;
+            }
+
+            var setting = SettingReader.Referenced(statement, argument, system);
+            if (setting != null)
+            {
+                if (!SettingReader.Owe(statement, setting, system, null, null, trouble))
+                    return false;
+
+                value = Literal.Setting(setting, argument.Form == ValueForm.Kinded);
+                return true;
+            }
+
+            bool wrong;
+            if (Word(statement, argument, system, trouble, out value, out wrong))
+                return true;
+
+            if (wrong || !Argument(statement, argument, trouble))
+                return false;
+
+            value = Given(argument);
+            return true;
         }
 
         /// <summary>
@@ -227,14 +241,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 }
             }
 
-            if (!ScriptQuotes.Named(thing) || !type.Has(thing.Word))
+            var choice = thing.Form == ValueForm.Integer ? ChoicePositions.At(type.Choices, thing.Integer) : ScriptQuotes.Named(thing) ? thing.Word : null;
+            if (choice == null || !type.Has(choice))
             {
-                trouble.Say(statement, $"no choice {ScriptQuotes.Spelled(statement, thing)} in {type.Namespace}.{type.Id}.");
+                trouble.Say(statement, thing.Form == ValueForm.Integer ? ChoicePositions.Missing(thing.Integer, $"{type.Namespace}.{type.Id}")
+                    : $"no choice {ScriptQuotes.Spelled(statement, thing)} in {type.Namespace}.{type.Id}.");
                 return false;
             }
 
             wrong = false;
-            word = Literal.Name(thing.Word, type);
+            word = Literal.Name(choice, type);
             return true;
         }
 
@@ -266,11 +282,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             var written = statement.ValueAt(at + 1);
+            if (ExpressionReader.Is(statement, written, system))
+                return ExpressionReader.Read(statement, written, system, trouble, out value);
+
             var ordered = relation != Relation.Is && relation != Relation.IsNot;
             bool shared;
             if (Flagged(statement, written, system, trouble, out value, out shared))
             {
-                if (!ordered && quantifier != Quantifier.Sum)
+                if (!ordered && !Quantifiers.Numeric(quantifier))
                     return true;
 
                 trouble.Say(statement, $"expected a number after '{Keywords.Name(ProgramWriter.Said(relation))}'.");
@@ -284,7 +303,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (setting != null)
             {
                 value = Literal.Setting(setting, written.Form == ValueForm.Kinded);
-                return ordered || quantifier == Quantifier.Sum
+                return ordered || Quantifiers.Numeric(quantifier)
                     ? SettingReader.Owe(statement, setting, system, SettingReader.Numeric, "a number", trouble)
                     : SettingReader.Owe(statement, setting, system, null, null, trouble);
             }
@@ -294,7 +313,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (Word(statement, written, system, trouble, out word, out wrong))
             {
                 value = word;
-                if (!ordered && quantifier != Quantifier.Sum)
+                if (!ordered && !Quantifiers.Numeric(quantifier))
                     return true;
 
                 trouble.Say(statement, $"expected a number after '{Keywords.Name(ProgramWriter.Said(relation))}'.");
@@ -309,7 +328,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             value = Given(written);
 
-            if ((ordered || quantifier == Quantifier.Sum) && value.Kind != ValueKind.Integer && value.Kind != ValueKind.Real)
+            if ((ordered || Quantifiers.Numeric(quantifier)) && value.Kind != ValueKind.Integer && value.Kind != ValueKind.Real)
             {
                 trouble.Say(statement, $"expected a number after '{Keywords.Name(ProgramWriter.Said(relation))}'.");
                 return false;
@@ -341,7 +360,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     continue;
 
                 step.IsOff = statement.IsOff;
-                SystemReader.Uses(statement, step as Act, system, program, trouble);
+                SystemReader.Uses(statement, step, system, program, trouble);
                 into.Add(step);
             }
         }
@@ -411,6 +430,28 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (statement.Says(at + 1, Keyword.Is))
                 return HostTested(statement, at, trouble);
 
+            // A condition read as one expression stands alone before 'then'.
+            if (statement.Says(at + 1, Keyword.Then))
+            {
+                Expression condition;
+                if (!ExpressionReader.Condition(statement, statement.ValueAt(at), system, trouble, out condition) || !ScriptQuotes.Ends(statement, at + 2, trouble))
+                    return null;
+
+                Used(statement, condition, system, program, trouble);
+                return new ExpressionTest(condition);
+            }
+
+            // A comparison with a side not given yet, if count > missing then, is the condition it is.
+            if (!IsQuantifier(statement, at) && ExpressionReader.ComparesMissing(statement, at) && statement.Says(at + 3, Keyword.Then))
+            {
+                Expression unfinished;
+                if (!ExpressionReader.ComparedMissing(statement, at, system, trouble, out unfinished) || !ScriptQuotes.Ends(statement, at + 4, trouble))
+                    return null;
+
+                Used(statement, unfinished, system, program, trouble);
+                return new ExpressionTest(unfinished);
+            }
+
             if (!IsQuantifier(statement, at) && StateReader.Called(statement, statement.ValueAt(at)) != null)
                 return StateTested(statement, at, system, trouble);
 
@@ -446,7 +487,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             for (var i = 0; i < test.Targets.Count; i++)
                 SystemReader.Uses(statement, test.Targets[i], system, program, false, trouble);
 
+            if (value.IsExpression)
+                Used(statement, value.Tree, system, program, trouble);
+
             return test;
+        }
+
+        /// <summary>Marks each block <paramref name="expression" /> reads as used by <paramref name="statement" />, which is trouble where it names none.</summary>
+        public static void Used(Statement statement, Expression expression, AutomationSystem system, Automation program, ScriptTrouble trouble)
+        {
+            var lists = new List<IList<string>>();
+            expression.NameLists(lists);
+            foreach (var names in lists)
+            {
+                for (var i = 0; i < names.Count; i++)
+                    SystemReader.Uses(statement, names[i], system, program, false, trouble);
+            }
         }
 
         /// <summary>
@@ -507,10 +563,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         public static bool Lasting(Value value, long least, out Duration length)
         {
             length = default(Duration);
-            if (value.Form != ValueForm.Duration || value.Whole < least || value.Whole > int.MaxValue)
+            if (value.Form != ValueForm.Duration || value.Integer < least || value.Integer > int.MaxValue)
                 return false;
 
-            length = value.Word == Parser.Seconds ? Duration.OfSeconds(value.Real) : Duration.OfTicks((int)value.Whole);
+            length = value.Word == Parser.Seconds ? Duration.OfSeconds(value.Real) : Duration.OfTicks((int)value.Integer);
             return true;
         }
 
@@ -529,6 +585,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 if (Lasting(statement.ValueAt(0), 0, out length))
                     return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(length), statement) : null;
 
+                if (ExpressionReader.Is(statement, statement.ValueAt(0), system))
+                {
+                    Literal worked;
+                    if (!ExpressionReader.Read(statement, statement.ValueAt(0), system, trouble, out worked) || !ScriptQuotes.Ends(statement, 1, trouble))
+                        return null;
+
+                    return Noted(new Wait(0) { Expression = worked.Tree }, statement);
+                }
+
                 var name = SettingReader.Referenced(statement, statement.ValueAt(0), system);
                 if (name != null)
                 {
@@ -538,7 +603,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(0) { Setting = name }, statement) : null;
                 }
 
-                trouble.Say(statement, "expected a duration after 'wait', like 60t, or a setting holding one.");
+                trouble.Say(statement, "expected a duration after 'wait', like 60t, or a setting or an expression holding one.");
                 return null;
             }
 
@@ -578,8 +643,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (statement.ValueAt(0).Form == ValueForm.Identifier && statement.Word(0) == AbortWords.Saying)
             {
                 var message = statement.ValueAt(1);
-                var setting = message.Form == ValueForm.Text ? null : SettingReader.Referenced(statement, message, system);
-                if (setting != null)
+                var setting = message.Form == ValueForm.Text || ExpressionReader.Is(statement, message, system) ? null : SettingReader.Referenced(statement, message, system);
+                if (ExpressionReader.Is(statement, message, system))
+                {
+                    Literal worked;
+                    if (!ExpressionReader.Read(statement, message, system, trouble, out worked))
+                        return null;
+
+                    abort.Expression = worked.Tree;
+                }
+                else if (setting != null)
                 {
                     if (!SettingReader.Owe(statement, setting, system, SettingReader.Worded, "text", trouble))
                         return null;
@@ -662,6 +735,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return null;
 
             var given = statement.ValueAt(2);
+            if (ExpressionReader.Is(statement, given, system))
+            {
+                Literal worked;
+                if (!ExpressionReader.Read(statement, given, system, trouble, out worked))
+                    return null;
+
+                act.ActionId = id;
+                act.Form = ReachKind.Value;
+                act.Provider = provider;
+                act.Arguments.Add(worked);
+                return Noted(act, statement);
+            }
+
             Literal flag;
             bool shared;
             if (Flagged(statement, given, system, trouble, out flag, out shared))
@@ -699,15 +785,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return Literal.Of(value.Word);
 
             if (value.Form == ValueForm.Integer || value.Form == ValueForm.Duration)
-                return Literal.Of(value.Whole);
+                return Literal.Of(value.Integer);
 
             if (value.Form == ValueForm.Real)
                 return Literal.Of(value.Real);
 
             if (value.Form == ValueForm.Color)
             {
-                return Literal.Color((byte)(value.Whole >> 24), (byte)(value.Whole >> 16),
-                    (byte)(value.Whole >> 8), (byte)value.Whole);
+                return Literal.Color((byte)(value.Integer >> 24), (byte)(value.Integer >> 16),
+                    (byte)(value.Integer >> 8), (byte)value.Integer);
             }
 
             if (value.Says(Keyword.On))
@@ -734,6 +820,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         {
             var stops = statement.Key == Keyword.Stop;
             var named = statement.ValueAt(0);
+            if (named.Says(Keyword.Missing))
+            {
+                var unsaid = new Run(0, stops);
+                trouble.Wrote(statement, unsaid);
+                return Noted(unsaid, statement);
+            }
+
             var kinded = Kinds.Named(statement, named, Keywords.Name(Keyword.Sequence));
             if (kinded != null)
                 named = new Value(ValueForm.Identifier, kinded);
@@ -749,9 +842,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 }
             }
 
-            if (named.Form == ValueForm.Integer && named.Whole >= 1 && named.Whole <= int.MaxValue)
+            if (named.Form == ValueForm.Integer && named.Integer >= 1 && named.Integer <= int.MaxValue)
             {
-                var numbered = new Run((int)named.Whole);
+                var numbered = new Run((int)named.Integer);
                 numbered.Stops = stops;
                 trouble.Wrote(statement, numbered);
                 return Noted(numbered, statement);

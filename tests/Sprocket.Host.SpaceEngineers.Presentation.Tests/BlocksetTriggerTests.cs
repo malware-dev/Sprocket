@@ -43,7 +43,7 @@ public class BlocksetTriggerTests
 
         var sequence = SystemSummary.Failing(sim.Editor.Runner, system, system.Instances[1], out var fault);
         Assert.Equal(SequenceProblem.EmptySlot, fault.Problem);
-        Assert.EndsWith("Fill it on the installation panel.", SequenceText.Failing(new Texts(), fault, sequence!));
+        Assert.EndsWith("Fill it on the installation panel.", NamedText.Plain(SequenceText.Failing(new Texts(), fault, sequence!)));
     }
 
     /// <summary>
@@ -98,7 +98,7 @@ public class BlocksetTriggerTests
         sim.Editor.PressBlock("Airlock Outer Door");
         sim.Editor.PressChoice("open");
         sim.Editor.PressPrimary();
-        sim.Editor.BackKeeping();
+        sim.Editor.BackSaving();
         for (var i = 0; i < 70; i++)
             sim.Tick();
 

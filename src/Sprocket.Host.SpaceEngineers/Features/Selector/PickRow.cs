@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
@@ -7,7 +8,6 @@ using Lumel.Controls;
 using Lumel.Drawing;
 using Lumel.Input;
 using Lumel.Layout;
-using Lumel.Text;
 using VRageMath;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Selector
@@ -143,11 +143,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             _detail.IsVisible = at < 0 && detail.Length != 0;
             _onGrid.IsVisible = at >= 0;
             if (at >= 0)
-                _onGrid.Markdown = Markdown.Escape(detail.Substring(0, at)) + "**" + Markdown.Escape(Grid) + "**" + Markdown.Escape(detail.Substring(at + Grid.Length));
+                _onGrid.Markdown = NamedText.Words(detail.Substring(0, at)) + NamedText.Under(null, Grid) + NamedText.Words(detail.Substring(at + Grid.Length));
 
             Set(LookStates.Still, IsHeading || !pressable);
             Set(LookStates.Chosen, IsChosen && !Many);
-            Tip = IsWithheld ? KeptTip.For(Tip, Why) : CodexTip.For(Tip, About);
+            Tip = IsWithheld ? EssentialTip.For(Tip, Why) : CodexTip.For(Tip, About, true);
         }
 
         /// <inheritdoc />

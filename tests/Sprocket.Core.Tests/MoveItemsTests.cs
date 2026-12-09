@@ -146,7 +146,7 @@ public class MoveItemsTests
         source.Holds("Iron", 100);
         target.Room(30);
         var (_, runner, sequence, installation) = Moving(ship, (source, 1), (target, 1), Literal.Of("Ingot/Iron"), Literal.Of(100L),
-            Literal.Of(InventoryType.MoveOn));
+            Literal.Name(InventoryType.MoveOn));
 
         Run(ship, runner, sequence, installation, 400);
 

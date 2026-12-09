@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -15,7 +16,7 @@ public class SystemSwitchTests
     {
         var sim = Simulation.Fresh();
         sim.Editor.NewButtonSystem("Airlock");
-        sim.Editor.BackKeeping();
+        sim.Editor.BackSaving();
         sim.Tick();
 
         var page = Assert.IsType<LogicSystemPage>(sim.Editor.Current);
@@ -26,7 +27,7 @@ public class SystemSwitchTests
         sim.Tick();
 
         Assert.False(page.Editable);
-        Assert.Equal("Airlock must be turned off in order to be edited safely.", page.LockedText);
+        Assert.Equal("\"Airlock\" must be turned off in order to be edited safely.", NamedText.Plain(page.LockedText));
         Assert.Null(sim.Editor.Triggers()[0].Deletes);
         Assert.False(page.CanUndo);
 
@@ -46,7 +47,7 @@ public class SystemSwitchTests
     {
         var sim = Simulation.Fresh();
         sim.Editor.NewButtonSystem("Airlock");
-        sim.Editor.BackKeeping();
+        sim.Editor.BackSaving();
         sim.Tick();
 
         var row = sim.Editor.Rows()[0];
@@ -91,13 +92,13 @@ public class SystemSwitchTests
     {
         var sim = Simulation.Fresh();
         sim.Editor.NewButtonSystem("Airlock");
-        sim.Editor.BackKeeping();
+        sim.Editor.BackSaving();
         sim.Tick();
 
         sim.Editor.SwitchOn();
         sim.Tick();
 
-        var chips = sim.Editor.Triggers()[0].Within().OfType<SlotChip>().ToList();
+        var chips = sim.Editor.Triggers()[0].Within().OfType<Chip>().ToList();
         Assert.NotEmpty(chips);
         Assert.All(chips, chip => Assert.EndsWith("must be turned off in order to make changes safely.", chip.Tip?.Text?.TrimEnd()));
 
@@ -106,7 +107,7 @@ public class SystemSwitchTests
         sim.Editor.PressChoice("Switch them off");
         sim.Tick();
 
-        Assert.All(sim.Editor.Triggers()[0].Within().OfType<SlotChip>(), chip => Assert.DoesNotContain("The system must be turned off in order to make changes safely.", chip.Tip?.Text ?? ""));
+        Assert.All(sim.Editor.Triggers()[0].Within().OfType<Chip>(), chip => Assert.DoesNotContain("The system must be turned off in order to make changes safely.", chip.Tip?.Text ?? ""));
     }
 
     /// <summary>Switched on, every button and part of a sentence that cannot be pressed, on each of the logic system's tabs, says why.</summary>
@@ -120,7 +121,7 @@ public class SystemSwitchTests
         sim.Editor.PressChoice("power");
         sim.Editor.PressPrimary();
         sim.Tick();
-        sim.Editor.BackKeeping();
+        sim.Editor.BackSaving();
         sim.Tick();
         sim.Editor.SwitchOn();
         sim.Tick();
@@ -131,7 +132,7 @@ public class SystemSwitchTests
             sim.Editor.PressTab(tab);
             sim.Tick();
             var silent = sim.Editor.Current!.View.Within()
-                .Where(element => (element is Lumel.Controls.Button || element is SlotChip) && element.Command == null && Shown(element) && element.Tip == null)
+                .Where(element => (element is Lumel.Controls.Button || element is Chip) && element.Command == null && Shown(element) && element.Tip == null)
                 .ToList();
             Assert.True(silent.Count == 0, $"{tab}: {silent.Count} locked without saying why");
         }

@@ -33,7 +33,7 @@ on screen     Airlock
 026  SetClip    {X:296 Y:53 W:1023 H:40}
 027  Text       at {X:296 Y:59.01406} scale 0.401  #A2C3CDFF  "y"
 028  Text       at {X:323.6875 Y:53.39666} scale 1.111  #DCF5FDFF  "Airlock"
-029  Text       at {X:410.5504 Y:59.01406} scale 0.401  #85A1A9FF  "p"
+029  Text       at {X:412.5504 Y:59.01406} scale 0.401  #85A1A9FF  "p"
 030  ClearClip  
 031  Text       at {X:1337.885 Y:55.81107} scale 0.972  #4FC3F7FF  "?"
 032  Text       at {X:1372.76 Y:61.51406} scale 0.401  #A2C3CDFF  "u"
@@ -195,10 +195,10 @@ on screen     Airlock
 188  Text       at {X:988 Y:927.9279} scale 0.694  #A2C3CDFF  "2. Depressurize the airlock"
 189  Text       at {X:1016 Y:955.9279} scale 0.694  #A2C3CDFF  "Inner door"
 190  Text       at {X:1016 Y:983.9279} scale 0.694  #A2C3CDFF  "Outer door"
-191  Text       at {X:984 Y:1011.928} scale 0.694  #A2C3CDFF  "1."
-192  Text       at {X:1016 Y:1011.928} scale 0.694  #A2C3CDFF  "Close the inner door"
-193  Text       at {X:984 Y:1039.928} scale 0.694  #A2C3CDFF  "2."
-194  Text       at {X:1016 Y:1039.928} scale 0.694  #A2C3CDFF  "Depressurize the airlock"
+191  Text       at {X:1016 Y:1011.928} scale 0.694  #A2C3CDFF  "Close the inner door"
+192  Text       at {X:984 Y:1011.928} scale 0.694  #A2C3CDFF  "1."
+193  Text       at {X:1016 Y:1039.928} scale 0.694  #A2C3CDFF  "Depressurize the airlock"
+194  Text       at {X:984 Y:1039.928} scale 0.694  #A2C3CDFF  "2."
 195  Text       at {X:984 Y:1075.514} scale 0.833  #DCF5FDFF  "Quotes"
 196  Sprite     Lumel_Fill            {X:984 Y:1116 W:348 H:18}  #FFFFFF0A
 197  Text       at {X:988 Y:1112.928} scale 0.694  #A2C3CDFF  "> Wear a helmet before cycling out."

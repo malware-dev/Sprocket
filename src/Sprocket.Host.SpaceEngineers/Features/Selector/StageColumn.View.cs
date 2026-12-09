@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel;
+using Lumel.Controls;
 using Lumel.Images;
 using Lumel.Layout;
 using Lumel.Text;
@@ -18,9 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         HStack _heads;
         HStack _viewLinks;
         Label _subtitle;
-        HStack _search;
-        TextBox _narrow;
-        Glyph _narrowClear;
+        SearchBox _narrow;
         HStack _kindHead;
         HStack _kindLine;
         Label _kindWord;
@@ -34,8 +33,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         Label _empty;
 
         Popup _kinds;
-        TextBox _kindNarrow;
-        Glyph _kindNarrowClear;
+        SearchBox _kindNarrow;
         VStack _kindRows;
 
         /// <summary>Makes the heading and whatever narrows the column, then the rows under it with the way to finish at their foot.</summary>
@@ -70,19 +68,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             // Its line is held whether or not there is anything to say on it, so every column's box lines up.
             Children.Add(new Label { Style = Styles.ColumnNote }.As(out _subtitle));
 
-            Children.Add(new HStack
-            {
-                Base = { Spacing = Gaps.Within },
-                IsVisible = false,
-                Children =
-                {
-                    new TextBox { Style = Styles.Search, Focusable = true, Hint = "Search", Placement = Flex.Grow }.As(out _narrow),
-
-                    // Made invisible rather than taken out, so nothing moves when the first letter is typed.
-                    new Glyph { Symbol = Symbols.Close, Style = Styles.Icon, Placement = FixedSize.Size(28f, 28f), IsVisible = false }
-                        .As(out _narrowClear)
-                }
-            }.As(out _search));
+            Children.Add(new SearchBox { Style = Styles.Search, IsVisible = false }.As(out _narrow));
 
             Children.Add(new HStack
             {
@@ -139,22 +125,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                     Base = { Spacing = Gaps.Within },
                     Children =
                     {
-                        new HStack
-                        {
-                            Base = { Spacing = Gaps.Within },
-                            Children =
-                            {
-                                new TextBox { Style = Styles.Search, Focusable = true, Hint = "Search", Placement = Flex.Grow }
-                                    .As(out _kindNarrow),
-                                new Glyph
-                                {
-                                    Symbol = Symbols.Close,
-                                    Style = Styles.Icon,
-                                    Placement = FixedSize.Size(28f, 28f),
-                                    IsVisible = false
-                                }.As(out _kindNarrowClear)
-                            }
-                        },
+                        new SearchBox { Style = Styles.Search }.As(out _kindNarrow),
                         // As tall as its kinds until they run past the room on the screen, and scrolled from there.
                         new ScrollView { Style = Styles.ScrollView, FitsContent = true, Placement = Flex.Grow, Content = new VStack().As(out _kindRows) }
                     }

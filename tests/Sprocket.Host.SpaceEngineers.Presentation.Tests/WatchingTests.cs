@@ -38,7 +38,7 @@ public class WatchingTests
 
         // The adders' line says why there are none, on the same line.
         Assert.False(screen.Shows("+ step"), "add button still offered while locked");
-        Assert.Equal(adders, screen.TopOf(screen.Text(editor.Sentence().LockedText)), 3);
+        Assert.Equal(adders, screen.TopOf(screen.Drawings.First(d => d.IsText && d.Text.Contains("must be turned off in order to be edited safely."))), 3);
 
         // A logic system with installations asks before it stops them.
         editor.SwitchSystem(false);
@@ -179,7 +179,7 @@ public class WatchingTests
         screen.Editor.Holder = "Enenra";
         screen.Run(60);
 
-        Assert.True(screen.Shows("Enenra is editing this block's automation."), "the first page does not say whose it is");
+        Assert.True(screen.Legible.Any(said => said.TrimEnd() == "Enenra") && screen.Legible.Any(said => said.Contains("is editing this block's automation.")), "the first page does not say whose it is");
     }
 
     static void Sequence(SprocketEditor editor)

@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel;
 using Lumel.Controls;
@@ -151,18 +152,18 @@ public class SequenceCategoryTests
         Put(screen, "Cycle In", "Cycling");
         var plate = Category(screen, "Cycling").Plate;
         Assert.False(plate.CanRename);
-        Assert.True(plate.Boxed);
+        Assert.Same(Styles.CategoryChipBoxed, plate.Style);
 
         Open(screen, "Cycling");
 
         var form = Settling(screen);
         Assert.Equal("Cycling", form.Fields[0].Text);
-        Assert.Equal("off", form.Fields[1].Text);
+        Assert.Equal(screen.Editor.Texts.CategoryRunsSideBySide, form.Fields[1].Text);
     }
 
     /// <summary>
-    /// Switched to one at a time, every sequence in the category names it as its exclusive id, in one change; one step back,
-    /// and none does.
+    /// Switched to one at a time, the system declares a group named for the category and every sequence in it joins the group,
+    /// in one change; one step back, and none does.
     /// </summary>
     [Fact]
     public void OneAtATimeHasTheSequencesNameTheCategory()
@@ -170,50 +171,86 @@ public class SequenceCategoryTests
         var screen = Sequences();
         Put(screen, "Cycle In", "Cycling", "Cycle Out", "Cycling");
 
-        Settle(screen, "Cycling", null, true);
+        Settle(screen, "Cycling", null, GroupMode.Exclusive);
 
-        Assert.Equal("Cycling", Sequence(screen, "Cycle In").Exclusive);
-        Assert.Equal("Cycling", Sequence(screen, "Cycle Out").Exclusive);
-        Assert.Equal("", Sequence(screen, "Purge").Exclusive);
-        Assert.Contains("    sequence 1 as 'Cycle In' exclusive Cycling {", ProgramWriter.Save(screen.Editor.Program, screen.Editor.World.Values));
+        Assert.Equal("Cycling", Sequence(screen, "Cycle In").Group);
+        Assert.Equal("Cycling", Sequence(screen, "Cycle Out").Group);
+        Assert.Equal("", Sequence(screen, "Purge").Group);
+        var written = ProgramWriter.Save(screen.Editor.Program, screen.Editor.World.Values);
+        Assert.Contains("    exclusive group Cycling\n", written);
+        Assert.Contains("    sequence 1 as 'Cycle In' in Cycling {", written);
 
         screen.Editor.Screen.Undo!.Execute();
         screen.Run(5);
-        Assert.Equal("", Sequence(screen, "Cycle In").Exclusive);
-        Assert.Equal("", Sequence(screen, "Cycle Out").Exclusive);
+        Assert.Equal("", Sequence(screen, "Cycle In").Group);
+        Assert.Equal("", Sequence(screen, "Cycle Out").Group);
     }
 
-    /// <summary>A sequence carried into a category that runs one at a time takes its id, and loses it carried out again.</summary>
+    /// <summary>A sequence carried into a category that runs one at a time joins its group, and leaves it carried out again.</summary>
     [Fact]
     public void ASequenceCarriedInOrOutTakesOrLosesTheId()
     {
         var screen = Sequences();
         Put(screen, "Cycle In", "Cycling");
-        Settle(screen, "Cycling", null, true);
+        Settle(screen, "Cycling", null, GroupMode.Exclusive);
 
         Carry(screen, Row(screen, "Purge"), Row(screen, "Cycle In"), true);
-        Assert.Equal("Cycling", Sequence(screen, "Purge").Exclusive);
+        Assert.Equal("Cycling", Sequence(screen, "Purge").Group);
 
         Carry(screen, Row(screen, "Purge"), Row(screen, "+ Cycling"), true);
-        Assert.Equal("", Sequence(screen, "Purge").Exclusive);
-        Assert.Equal("Cycling", Sequence(screen, "Cycle In").Exclusive);
+        Assert.Equal("", Sequence(screen, "Purge").Group);
+        Assert.Equal("Cycling", Sequence(screen, "Cycle In").Group);
     }
 
-    /// <summary>Renamed in its panel, a category that runs one at a time has its sequences name the new name; removed, none names it.</summary>
+    /// <summary>Renamed in its panel, a category that runs one at a time renames its group; removed, its sequences are in no group.</summary>
     [Fact]
     public void RenamingOrRemovingCarriesTheId()
     {
         var screen = Sequences();
         Put(screen, "Cycle In", "Cycling");
-        Settle(screen, "Cycling", null, true);
+        Settle(screen, "Cycling", null, GroupMode.Exclusive);
 
-        Settle(screen, "Cycling", "Doors", true);
+        Settle(screen, "Cycling", "Doors", GroupMode.Exclusive);
         Assert.Equal("Doors", Sequence(screen, "Cycle In").Category);
-        Assert.Equal("Doors", Sequence(screen, "Cycle In").Exclusive);
+        Assert.Equal("Doors", Sequence(screen, "Cycle In").Group);
 
         Category(screen, "Doors").Removes!.Execute();
         screen.Run(5);
-        Assert.Equal("", Sequence(screen, "Cycle In").Exclusive);
+        Assert.Equal("", Sequence(screen, "Cycle In").Group);
+    }
+
+    /// <summary>
+    /// The panel offers both ways of running one at a time: chosen to stop the running one, the group is preemptive, the panel
+    /// opens on it again, and one step back the sequences are in no group.
+    /// </summary>
+    [Fact]
+    public void StoppingTheRunningOneMakesThePreemptiveGroup()
+    {
+        var screen = Sequences();
+        Put(screen, "Cycle In", "Cycling", "Cycle Out", "Cycling");
+
+        Settle(screen, "Cycling", null, GroupMode.Preemptive);
+
+        var system = screen.Editor.Program.Systems[0];
+        Assert.Equal(GroupMode.Preemptive, system.FindGroup("Cycling")!.Mode);
+        Assert.Equal("Cycling", Sequence(screen, "Cycle Out").Group);
+        Assert.Contains("    preemptive group Cycling\n", ProgramWriter.Save(screen.Editor.Program, screen.Editor.World.Values));
+
+        Open(screen, "Cycling");
+        Assert.Equal(screen.Editor.Texts.CategoryRunsNewestOnly, Settling(screen).Fields[1].Text);
+        Done(screen).Command!.Execute();
+        screen.Run(5);
+
+        Settle(screen, "Cycling", null, GroupMode.Exclusive);
+        Assert.Equal(GroupMode.Exclusive, system.FindGroup("Cycling")!.Mode);
+
+        screen.Editor.Screen.Undo!.Execute();
+        screen.Run(5);
+        Assert.Equal(GroupMode.Preemptive, system.FindGroup("Cycling")!.Mode);
+
+        Settle(screen, "Cycling", null, GroupMode.None);
+        Assert.Null(system.FindGroup("Cycling"));
+        Assert.Equal("", Sequence(screen, "Cycle In").Group);
     }
 
     /// <summary>An empty category keeps one at a time for the first sequence put in it.</summary>
@@ -223,13 +260,13 @@ public class SequenceCategoryTests
         var screen = Sequences();
         AddCategory(screen);
         Open(screen, "Category 1");
-        Settling(screen).Fields[1].Text = "on";
+        Settling(screen).Fields[1].Text = screen.Editor.Texts.CategoryRunsOneAtATime;
         Done(screen).Command!.Execute();
         screen.Run(5);
 
         Carry(screen, Row(screen, "Cycle In"), Row(screen, "# Category 1"), true);
 
-        Assert.Equal("Category 1", Sequence(screen, "Cycle In").Exclusive);
+        Assert.Equal("Category 1", Sequence(screen, "Cycle In").Group);
     }
 
     /// <summary>While the logic system is on, no sequence or category is carried, and the grips say why.</summary>
@@ -309,15 +346,16 @@ public class SequenceCategoryTests
         screen.Run(2);
     }
 
-    /// <summary>Opens the category's panel, gives it <paramref name="name" /> where that is not null and one at a time as <paramref name="on" /> says, and presses Done.</summary>
-    static void Settle(Screen screen, string category, string? name, bool on)
+    /// <summary>Opens the category's panel, gives it <paramref name="name" /> where that is not null and one at a time as <paramref name="mode" /> says, and presses Done.</summary>
+    static void Settle(Screen screen, string category, string? name, GroupMode mode)
     {
         Open(screen, category);
         var form = Settling(screen);
         if (name != null)
             form.Fields[0].Text = name;
 
-        form.Fields[1].Text = on ? "on" : "off";
+        var texts = screen.Editor.Texts;
+        form.Fields[1].Text = mode == GroupMode.Preemptive ? texts.CategoryRunsNewestOnly : mode == GroupMode.Exclusive ? texts.CategoryRunsOneAtATime : texts.CategoryRunsSideBySide;
         Done(screen).Command!.Execute();
         screen.Run(5);
     }

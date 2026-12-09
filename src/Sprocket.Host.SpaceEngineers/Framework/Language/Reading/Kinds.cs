@@ -89,6 +89,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 }
 
                 written = statement.ThingOf(written);
+                if (written.Form == ValueForm.Integer)
+                {
+                    bare = false;
+                    return ChoicePositions.Flag(written.Integer, out on);
+                }
             }
 
             var flag = Spells(statement, written, out on);
@@ -189,9 +194,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>Whether <paramref name="thing" /> is written as a value of the built-in type <paramref name="kind" /> can be, as it would stand alone.</summary>
         static bool Fits(Statement statement, string kind, Value thing)
         {
+            bool on;
             switch (kind)
             {
-                case "flag": return Spells(statement, thing);
+                case "flag": return Spells(statement, thing) || (thing.Form == ValueForm.Integer && ChoicePositions.Flag(thing.Integer, out on));
                 case "text": return thing.Form == ValueForm.Text;
                 case "integer": return thing.Form == ValueForm.Integer;
                 case "real": return thing.Form == ValueForm.Integer || thing.Form == ValueForm.Real;

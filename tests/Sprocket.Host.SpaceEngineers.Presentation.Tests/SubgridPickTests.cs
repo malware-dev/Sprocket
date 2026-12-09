@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Sim.Machine;
 using Xunit;
 
@@ -27,9 +28,9 @@ public class SubgridPickTests
         Assert.Equal("Interior Light", rows.Single(row => row.Text == "Airlock Light").Secondary);
     }
 
-    /// <summary>In the game's fonts, the grid's name is drawn a step brighter than the words before it, a space after them.</summary>
+    /// <summary>In the game's fonts, the grid's name is drawn as a name, in the names' own font, on the line after the words that lead to it.</summary>
     [Fact]
-    public void TheGridsNameIsDrawnBrighterAfterASpace()
+    public void TheGridsNameIsDrawnAsANameAfterItsWords()
     {
         var rig = Rig.Demo();
         Rotor rotor = rig.Rotor(70, "Turret Rotor");
@@ -49,7 +50,7 @@ public class SubgridPickTests
         Assert.Equal(before.At.Y, grid.At.Y);
         Assert.Equal(before.Scale, grid.Scale);
         Assert.True(grid.At.X > before.At.X, "the grid's name stands before the words that lead to it");
-        Assert.True(grid.Ink.R + grid.Ink.G + grid.Ink.B > before.Ink.R + before.Ink.G + before.Ink.B, $"the grid's name is drawn {grid.Ink}, the words before it {before.Ink}");
+        Assert.Equal(TextSizes.Mono, grid.Font);
         Assert.Empty(screen.Overlapping);
     }
 }

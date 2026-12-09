@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
 using Lumel;
@@ -32,11 +33,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         readonly Glyph _light;
         readonly Label _summary;
         readonly HStack _title;
-        NamePlate _plate;
-        readonly Label _status;
+        Chip _plate;
+        readonly RichText _status;
         readonly Glyph _run;
         readonly Label _lastRun;
-        readonly Label _problem;
+        readonly RichText _problem;
         readonly Switch _switch;
         readonly Glyph _duplicate;
         readonly Glyph _share;
@@ -98,8 +99,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                                         Placement = FixedSize.Height(16f),
                                         Children =
                                         {
-                                            new Label { Style = Styles.Detail }.As(out _status),
-                                            new Label { Style = Styles.Detail, TextWrapping = TextWrapping.Trim }.As(out _problem),
+                                            new RichText { Style = Styles.Remark, TextWrapping = TextWrapping.NoWrap }.As(out _status),
+                                            new RichText { Style = Styles.Remark, TextWrapping = TextWrapping.Trim }.As(out _problem),
                                             new Label { Style = Styles.Detail }.As(out _lastRun)
                                         }
                                     }.As(out _detail)
@@ -155,10 +156,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         public ICommand Deletes { get; set; }
 
         /// <summary>
-        /// What pressing the name does while the row is chosen, made for the name plate it is shown on, which renames what the
+        /// What pressing the name does while the row is chosen, made for the name it is shown on, which renames what the
         /// row stands for; null where that cannot be renamed here.
         /// </summary>
-        public Func<NamePlate, ICommand> Renames { get; set; }
+        public Func<Chip, ICommand> Renames { get; set; }
 
         /// <summary>What the name is, said on it where the row can be renamed.</summary>
         public string RenameText { get; set; }
@@ -200,7 +201,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>Whether it ran a moment ago.</summary>
         public bool JustRan { get; set; }
 
-        /// <summary>What it is doing, in a word or two, or empty.</summary>
+        /// <summary>What it is doing, in a word or two, or empty, as Markdown.</summary>
         public string Status { get; set; }
 
         /// <summary>When it last ran, or empty.</summary>
@@ -285,7 +286,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             _grip.CanDrag = can;
             _grip.Base.Color = can ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, about);
+            _grip.Tip = EssentialTip.For(_grip.Tip, about);
         }
 
         /// <inheritdoc />
@@ -329,12 +330,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             if (_plate == null)
             {
-                _plate = new NamePlate(false) { Base = { Spacing = Gaps.Parts }, Words = Styles.InnerName, CanRename = true };
+                _plate = new Chip { CanRename = true };
                 _title.Children.Insert(0, _plate);
             }
 
+            _plate.Style = Depth > 0 ? Styles.InnerRowNameChip : Styles.RowNameChip;
+            _plate.WordsBox = Depth > 0 ? Styles.InnerRowNameBox : Styles.RowNameBox;
             _plate.IsVisible = true;
-            _plate.Text = Summary;
+            _plate.SayName(Summary);
             _plate.About = RenameText;
             _plate.Command = Renames(_plate);
         }
@@ -352,7 +355,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             var pressable = Opens != null;
             _opens.CanExecute = pressable;
-            Tip = CodexTip.For(Tip, About, AboutArguments);
+            Tip = CodexTip.For(Tip, About, AboutArguments, true);
             var wrong = Problems > 0;
 
             // A row is off where its own switch is, or where the logic system above it holds its switch.
@@ -386,10 +389,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                     : Mark == null ? Palette.Dim : Palette.Muted;
 
             _light.Tip = wrong
-                ? KeptTip.For(_light.Tip, texts.Codex.RowBroken)
-                : CodexTip.For(_light.Tip, JustRan ? texts.Codex.RowRan : texts.Codex.RowIdle);
+                ? EssentialTip.For(_light.Tip, texts.Codex.RowBroken)
+                : CodexTip.For(_light.Tip, JustRan ? texts.Codex.RowRan : texts.Codex.RowIdle, true);
 
-            _status.Text = Status;
+            _status.Markdown = Status ?? "";
             _lastRun.Text = LastRun;
 
             // A play button held back keeps its place, so nothing beside it moves when a switch is flipped.
@@ -399,7 +402,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _run.Symbol = Running ? Symbols.Stop : Symbols.Play;
             _run.IsVisible = doing != null || runHeld && Runs != null;
             _runs.CanExecute = doing != null;
-            _run.Tip = KeptTip.For(_run.Tip, runHeld ? RunLocked : doing != null ? (Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts)) : null);
+            _run.Tip = EssentialTip.For(_run.Tip, runHeld ? RunLocked : doing != null ? (Running ? SequenceText.Stops(texts) : SequenceText.Starts(texts)) : null);
 
             var saying = !string.IsNullOrEmpty(Problem);
 
@@ -407,7 +410,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             _status.IsVisible = !saying;
 
-            _problem.Text = Problem;
+            _problem.Markdown = Problem ?? "";
             _problem.IsVisible = saying;
             _problem.Base.Color = RemarkLook.Of(Level, Palette.Faint);
 
@@ -425,24 +428,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _switch.OffText = texts.SwitchOff;
             _flips.CanExecute = switches && !held;
             _switch.Tip = switches && held
-                ? KeptTip.For(_switch.Tip, SwitchLocked)
-                : CodexTip.For(_switch.Tip, !switches ? null : SwitchAbout ?? Switching(texts, SwitchGovernsAll, SwitchIsOn));
+                ? EssentialTip.For(_switch.Tip, SwitchLocked)
+                : CodexTip.For(_switch.Tip, !switches ? null : SwitchAbout ?? Switching(texts, SwitchGovernsAll, SwitchIsOn), true);
 
             var locked = !string.IsNullOrEmpty(Locked);
             var copies = Copies != null;
             _duplicate.IsVisible = copies || locked && DuplicateText != null;
             _copies.CanExecute = copies;
-            _duplicate.Tip = KeptTip.For(_duplicate.Tip, copies ? DuplicateText : locked ? Locked : null);
+            _duplicate.Tip = EssentialTip.For(_duplicate.Tip, copies ? DuplicateText : locked ? Locked : null);
 
             var shares = Shares != null;
             _share.IsVisible = shares;
             _share.Command = Shares;
-            _share.Tip = CodexTip.For(_share.Tip, shares ? ShareAbout : null);
+            _share.Tip = EssentialTip.For(_share.Tip, shares ? ShareAbout : null);
 
             var offers = Offers != null;
             _button.IsVisible = offers;
             _offers.CanExecute = offers;
-            _button.Tip = CodexTip.For(_button.Tip, offers ? ButtonAbout : null);
+            _button.Tip = CodexTip.For(_button.Tip, offers ? ButtonAbout : null, true);
 
             if (offers)
                 _button.Text = ButtonText;
@@ -451,7 +454,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _delete.IsVisible = bins || locked;
             _delete.Symbol = BinMark ?? Symbols.Delete;
             _bins.CanExecute = bins;
-            _delete.Tip = KeptTip.For(_delete.Tip, bins ? DeleteText : locked ? Locked : null);
+            _delete.Tip = EssentialTip.For(_delete.Tip, bins ? DeleteText : locked ? Locked : null);
         }
 
         static void Carry(ICommand command)

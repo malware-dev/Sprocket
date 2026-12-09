@@ -31,7 +31,7 @@ public class SettingsFilesTests
         Storing(() =>
         {
             var was = Settings.Read();
-            was.WithWorld(was.World.WithFastestUpdate(100)).Keep(was);
+            was.WithWorld(was.World.WithFastestUpdate(100)).Save(was);
         });
 
         Assert.Equal(new[] { World }, _written);
@@ -50,7 +50,7 @@ public class SettingsFilesTests
         Storing(() =>
         {
             var was = Settings.Read();
-            was.WithGlobal(was.Global.WithDeveloperMode(true)).Keep(was);
+            was.WithGlobal(was.Global.WithDeveloperMode(true)).Save(was);
         });
 
         Assert.Equal(new[] { Global }, _written);
@@ -69,7 +69,7 @@ public class SettingsFilesTests
         Storing(() =>
         {
             var was = Settings.Read();
-            was.WithWorld(was.World.WithFastestUpdate(null)).Keep(was);
+            was.WithWorld(was.World.WithFastestUpdate(null)).Save(was);
         });
 
         Assert.DoesNotContain("fastestUpdate", _files[World]);
@@ -81,7 +81,7 @@ public class SettingsFilesTests
     static void EditorOpens()
     {
         var book = new CalloutBook();
-        book.Keeping(PlayerSettings.Read, kept => kept.Keep());
+        book.Saving(PlayerSettings.Read, kept => kept.Save());
         book.Begin();
         Assert.Empty(book.Due);
     }
@@ -151,8 +151,8 @@ public class SettingsFilesTests
         Storing(() =>
         {
             EditorOpens();
-            PlayerSettings.Read().WithTips(false).Keep();
-            PlayerSettings.Read().WithDismissed("share").Keep();
+            PlayerSettings.Read().WithTips(false).Save();
+            PlayerSettings.Read().WithDismissed("share").Save();
         });
 
         Assert.Empty(_written);
@@ -169,9 +169,9 @@ public class SettingsFilesTests
         {
             Assert.False(PlayerSettings.Read().IsNewPlayer);
             var book = new CalloutBook();
-            book.Keeping(PlayerSettings.Read, kept => kept.Keep());
+            book.Saving(PlayerSettings.Read, kept => kept.Save());
             book.Begin();
-            Assert.Equal(CalloutBook.All.Where(callout => callout.Release == ModVersion.Release).Select(callout => callout.Id), book.Due.Select(callout => callout.Id));
+            Assert.Equal(CalloutBook.All.Where(callout => callout.Hangs && callout.Release == ModVersion.Release).Select(callout => callout.Id), book.Due.Select(callout => callout.Id));
         });
 
         Assert.Empty(_written);

@@ -1,4 +1,7 @@
 
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using System.Collections.Generic;
+
 namespace Sprocket.Host.SpaceEngineers.Framework.Model
 {
     /// <summary>
@@ -10,6 +13,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         protected Trigger()
         {
             Annotation = "";
+        }
+
+        /// <summary>Adds to <paramref name="into" /> every expression it holds, which a look works out.</summary>
+        public virtual void Worked(List<Expression> into)
+        {
+        }
+
+        /// <summary>Adds to <paramref name="into" /> every list of names the expressions it holds read blocks by, the lists themselves.</summary>
+        public void ReadLists(List<IList<string>> into)
+        {
+            var worked = new List<Expression>();
+            Worked(worked);
+            foreach (var expression in worked)
+                expression.NameLists(into);
         }
 
         /// <summary>The step it starts, which runs or stops a sequence.</summary>
@@ -37,7 +54,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>The category the trigger is listed under on the Triggers tab, with the triggers beside it under the same one, or empty for none.</summary>
         public string Category { get; set; } = "";
 
-        /// <summary>The attributes written above it that Sprocket does not use, kept as written, or null where there are none.</summary>
-        public KeptAttributes Attributes { get; set; }
+        /// <summary>The attributes written above it that Sprocket does not use, held as written, or null where there are none.</summary>
+        public UnusedAttributes Attributes { get; set; }
     }
 }

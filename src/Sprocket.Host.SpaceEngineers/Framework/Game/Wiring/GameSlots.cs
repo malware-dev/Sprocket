@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using System;
@@ -122,7 +123,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         }
 
         /// <summary>
-        /// Every action the block declares, as the terminal would list them.
+        /// Every action the block declares, each with the test the terminal asks before it shows it on a block.
         /// </summary>
         /// <remarks>
         /// The game registers an action on a type and the terminal asks each block <c>IsEnabled</c>: an advanced rotor and
@@ -138,11 +139,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
 
             foreach (ITerminalAction action in _actions)
             {
-                if (!action.IsEnabled(block))
-                    continue;
-
                 into.Add(new Offer(action.Id, action.Name == null ? "" : action.Name.ToString(),
-                    Wants(action)).Declaring(Declared(action)));
+                    Wants(action)).Declaring(Declared(action)).Shown(action.IsEnabled));
             }
         }
 
@@ -165,8 +163,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 if (!Holds(property, out kind) || !Has(property, block))
                     continue;
 
-                var made = new Offer(property.Id, Called(property), kind,
-                    Least(block, property, kind), Most(block, property, kind));
+                // A control's limits can differ from block to block, so they are read off the blocks a value is asked of, never this one.
+                var made = new Offer(property.Id, Called(property), kind, "", "").Shown(ShownOn(property)).Ranged(Range(property, kind));
 
                 into.Add(Listed(property, made));
             }
@@ -179,7 +177,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         /// Everything a value says it may be, where it says so.
         /// </summary>
         /// <remarks>
-        /// The game's combo box reports itself to a mod as a whole number, with its words on the control. Runs once per value
+        /// The game's combo box reports itself to a mod as an integer, with its words on the control. Runs once per value
         /// per block kind while a world is read, so the list handed to the block is reused.
         /// </remarks>
         Offer Listed(ITerminalProperty property, Offer made)
@@ -212,27 +210,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return made.Between(choices);
         }
 
-        /// <summary>
-        /// The least a numeric value will accept, or empty where the block says nothing useful.
-        /// </summary>
+        /// <summary>The bounds a numeric value reads off each block, or null for a value that is not a number.</summary>
         /// <remarks>The game answers the whole range of a float for a property with no limits, which counts as saying nothing.</remarks>
-        static string Least(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
+        static BlockRange Range(ITerminalProperty property, ValueKind kind)
         {
-            if (kind != ValueKind.Real)
-                return "";
-
-            float least = property.AsFloat().GetMinimum(block);
-            return Bounded(least) ? Said(least) : "";
+            return kind != ValueKind.Real ? null : new BlockRange(block => Edge(block, property, true), block => Edge(block, property, false));
         }
 
-        static string Most(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
+        /// <summary>The least or the most a numeric value will accept, or empty where the block says nothing useful or its limit cannot be read.</summary>
+        /// <remarks>The limit may be another mod's code, so a throw is caught and logged rather than let through.</remarks>
+        static string Edge(IMyTerminalBlock block, ITerminalProperty property, bool least)
         {
-            if (kind != ValueKind.Real)
+            float edge;
+            try
+            {
+                edge = least ? property.AsFloat().GetMinimum(block) : property.AsFloat().GetMaximum(block);
+            }
+            catch (Exception trouble)
+            {
+                GameLog.Say($"The limits of {property.Id} on {block.CustomName} could not be read, so any number is offered: {trouble.Message}");
                 return "";
+            }
 
-            float most = property.AsFloat().GetMaximum(block);
-            return Bounded(most) ? Said(most) : "";
+            return Bounded(edge) ? Said(edge) : "";
         }
+
+        /// <summary>The test the terminal asks before it shows <paramref name="property" /> on a block, or null where it always shows it.</summary>
+        static Func<IMyTerminalBlock, bool> ShownOn(ITerminalProperty property) => (property as IMyTerminalControl)?.Visible;
 
         static bool Bounded(float edge)
         {
@@ -299,7 +303,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 kind = ValueKind.Real;
             else if (type == "Color")
                 kind = ValueKind.Color;
-            else if (type != "StringBuilder")
+            else if (type != "StringBuilder" && type != "String")
                 return false;
 
             return true;
@@ -449,7 +453,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                         : null;
                 case "Int64":
                     return value.Kind == ValueKind.Integer
-                        ? new GameValueOrder<long>(block, property.As<long>(), value.Whole)
+                        ? new GameValueOrder<long>(block, property.As<long>(), value.Integer)
                         : null;
                 case "Color":
                     return value.Kind == ValueKind.Color
@@ -459,6 +463,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 case "StringBuilder":
                     return value.Kind == ValueKind.Text
                         ? new GameTextOrder(block, property.As<StringBuilder>(), value.Text)
+                        : null;
+                case "String":
+                    return value.Kind == ValueKind.Text
+                        ? new GameValueOrder<string>(block, property.As<string>(), value.Text)
                         : null;
             }
 
@@ -530,7 +538,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         /// <summary>
         /// One value whose type nothing says, as the kind it was written as.
         /// </summary>
-        /// <remarks>A whole number goes as 32 bits where it fits: the game's own handlers cast to <c>int</c>, which throws on a boxed 64-bit value.</remarks>
+        /// <remarks>An integer goes as 32 bits where it fits: the game's own handlers cast to <c>int</c>, which throws on a boxed 64-bit value.</remarks>
         public static TerminalActionParameter Given(Literal given)
         {
             if (given.Kind == ValueKind.Flag)
@@ -541,9 +549,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
 
             if (given.Kind == ValueKind.Integer)
             {
-                return given.Whole >= int.MinValue && given.Whole <= int.MaxValue
-                    ? TerminalActionParameter.Get((int)given.Whole)
-                    : TerminalActionParameter.Get(given.Whole);
+                return given.Integer >= int.MinValue && given.Integer <= int.MaxValue
+                    ? TerminalActionParameter.Get((int)given.Integer)
+                    : TerminalActionParameter.Get(given.Integer);
             }
 
             // The game has no parameter value for a color, so it goes as written.

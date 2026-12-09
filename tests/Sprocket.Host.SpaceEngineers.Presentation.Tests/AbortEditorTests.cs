@@ -1,6 +1,9 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel.Controls;
 using Lumel.Text;
@@ -92,12 +95,12 @@ public class AbortEditorTests
         Assert.Equal("", abort.Message);
     }
 
-    /// <summary>A blueprint's abort offers its text settings under the message's mark; one chosen says the message, as one change.</summary>
+    /// <summary>A blueprint's abort offers its settings under the message's mark, any of them converted to text; one chosen says the message, as one change.</summary>
     [Fact]
     public void AnAbortsMarkChoosesASettingToSayItsMessage()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 2\n\n"
+        const string program = "sprocket 3\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Why expects text = \"Door jammed\"\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -118,11 +121,12 @@ public class AbortEditorTests
         var form = Assert.IsType<SequencePage>(sim.Editor.Current).Aborting!;
         form.MarkOf(0)!.Command!.Execute();
         sim.Tick();
-        var answers = sim.Editor.Screen.Answers.Select(answer => answer.Text).ToArray();
-        Assert.Equal(4, answers.Length);
-        Assert.Equal("Why", answers[3]);
+        var texts = sim.Editor.Texts;
+        var answers = sim.Editor.Screen.Answers;
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "Why", "Glow", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
 
-        sim.Editor.PressAnswer(answers[3]);
+        sim.Editor.PressAnswer("Why");
         sim.Tick();
         Assert.Equal("Why", form.SettingAt(0));
         form.Parent!.Within().OfType<Button>().Single(button => button.Text == sim.Editor.Texts.ChromeDone).Command!.Execute();
@@ -134,6 +138,90 @@ public class AbortEditorTests
         sim.Editor.Undo(system, sequence);
         Assert.Equal("", abort.Setting);
         Assert.Equal("Stuck", abort.Message);
+    }
+
+    /// <summary>
+    /// A message calculated on the expression page comes back to the abort's panel, which waits while the page is open, as it
+    /// reads; Done saves it as the expression, never as its words.
+    /// </summary>
+    [Fact]
+    public void AMessageCalculatedIsSavedAsTheExpression()
+    {
+        const string program = "sprocket 3 alpha 1\n\n"
+            + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
+            + "    optional slot Glow expects real = 1.5\n\n"
+            + "    sequence 1 {\n        abort saying \"Stuck\" as warning\n    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        screen.Run(2);
+
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+        var form = Assert.IsType<SequencePage>(editor.Current).Aborting!;
+        form.MarkOf(0)!.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.ValueExpression);
+        screen.Run(2);
+
+        var builder = Assert.IsType<ExpressionPage>(editor.Current);
+        var draft = builder.Panel.Draft;
+        draft.Remove(draft.Root);
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
+        var join = (DraftJoin)draft.Root;
+        draft.Fill((DraftHole)join.Parts[0], new DraftValue(new Operand(Literal.Of("Glow "))));
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Setting("Glow"))));
+        screen.Run(2);
+        Assert.True(builder.Panel.Reads, builder.Panel.Why);
+        builder.Primary();
+        screen.Run(2);
+
+        form = Assert.IsType<SequencePage>(editor.Current).Aborting!;
+        Assert.Equal("\"Glow \" + Glow", form.ExpressionAt(0)!.Text);
+        form.Parent!.Within().OfType<Button>().Single(button => button.Text == editor.Texts.ChromeDone).Command!.Execute();
+        screen.Run(2);
+
+        var abort = Assert.IsType<Abort>(Assert.Single(sequence.Steps));
+        Assert.Equal("\"Glow \" + Glow", abort.Expression?.Written);
+    }
+
+    /// <summary>Shift+Escape on an abort's open panel stores what it says, as Done would.</summary>
+    [Fact]
+    public void ShiftEscapeStoresWhatTheAbortSays()
+    {
+        var screen = Added();
+        PressPart(screen);
+        Type(screen, "Door jammed");
+
+        screen.Scene.Key(MyKeys.Escape, true, false);
+        screen.Run(2);
+
+        Assert.Equal(1, screen.Editor.Depth);
+        var abort = Assert.IsType<Abort>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
+        Assert.Equal("Door jammed", abort.Message);
+    }
+
+    /// <summary>A message calculated from a state, among other words, shows the state's name in the panel's field as names show among words: under its mark, on its pill.</summary>
+    [Fact]
+    public void AHeldMessageShowsTheStatesNameAsAName()
+    {
+        const string program = "sprocket 3\n\n"
+            + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
+            + "    let note = \"jammed\"\n\n"
+            + "    sequence 1 {\n        abort saying \"Door \" + note as warning\n    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out _);
+        var editor = screen.Editor;
+        screen.Run(2);
+
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+
+        var chip = Assert.IsType<SequencePage>(editor.Current).Aborting!.ExpressionAt(0)!;
+        Assert.True(chip.IsVisible);
+        var name = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
+        Assert.Equal("note", name.Name);
+        Assert.Equal(Symbols.State, name.Mark);
+        Assert.True(name.Pill);
+        Assert.Contains(chip.Pieces.Children.OfType<Label>(), words => words.Text.Contains("Door"));
     }
 
     static Screen Added()

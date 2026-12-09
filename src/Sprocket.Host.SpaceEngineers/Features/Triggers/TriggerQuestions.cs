@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.Slots.Edits;
@@ -8,6 +9,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Editing;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
@@ -45,6 +47,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// </summary>
         public void StartSequence(AutomationSystem system, Trigger trigger, Func<Trigger, Arrangement> placed)
         {
+            StartSequence(system, trigger, placed, null);
+        }
+
+        /// <summary>
+        /// Asks the questions a new sequence needs, one screen at a time, the first from the source <paramref name="from" /> where
+        /// it was chosen already, and puts the trigger made where <paramref name="placed" /> says among the others, as one step
+        /// back with making it; after them all, under no category, where that is null.
+        /// </summary>
+        public void StartSequence(AutomationSystem system, Trigger trigger, Func<Trigger, Arrangement> placed, PickSource? from)
+        {
             _placed = placed;
             _starting.Clear();
             _replaced = null;
@@ -55,7 +67,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             if (trigger is MomentTrigger || trigger is StateTrigger)
             {
-                Watching(system, trigger, true, aim, origin, OpeningColumn.Blocks);
+                Watching(system, trigger, true, aim, origin, OpeningColumn.Blocks, from);
                 return;
             }
 
@@ -63,9 +75,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (every == null)
                 return;
 
-            var timer = new TimerPage(_editor, every.Interval, aim, interval =>
+            var timer = new TimerPage(_editor, system, every.Interval, aim, (interval, setting, expression) =>
             {
                 every.Interval = interval;
+                every.IntervalSetting = setting;
+                every.IntervalExpression = expression;
                 Aimed(system, every, aim, origin, true, null);
             });
 
@@ -287,6 +301,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _editor.PushNamed(new SequencePage(_editor, sequence));
         }
 
+        /// <summary>Offers the sequences <paramref name="trigger" /> can run or stop instead, in a menu under what was pressed, and points it at the one chosen.</summary>
+        public void Repoint(AutomationSystem system, Trigger trigger)
+        {
+            var stops = trigger.Stops;
+            SequenceMenu.Offer(_editor, system, null, stops, trigger.Runs,
+                number => _editor.Do(system, new PointTrigger(_editor.Program, trigger, new Run(number, stops), null)),
+                delegate
+                {
+                    var sequence = _editor.Program.AddSequence(system);
+                    sequence.Name = _editor.Name(sequence);
+                    _editor.Do(system, new PointTrigger(_editor.Program, trigger, new Run(sequence.Number), sequence));
+                    _editor.PushNamed(new SequencePage(_editor, sequence));
+                });
+        }
+
         /// <summary>Takes a trigger out of a system.</summary>
         public void Forget(AutomationSystem system, Trigger trigger)
         {
@@ -303,14 +332,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (every != null)
             {
                 var rate = every.Interval;
-                var timer = new TimerPage(_editor, rate, aim, interval =>
-                    Aimed(system, every, aim, origin, false, interval == rate && every.IntervalSetting.Length == 0 ? null : new SetCadence(every, rate, every.IntervalSetting, interval)));
+                var timer = new TimerPage(_editor, system, rate, aim, (interval, setting, expression) =>
+                    Aimed(system, every, aim, origin, false, interval == rate && setting == every.IntervalSetting && expression == every.IntervalExpression ? null
+                        : new SetCadence(every, rate, every.IntervalSetting, interval, setting, every.IntervalExpression, expression)));
 
                 _editor.Push(timer);
                 return;
             }
 
-            if (trigger is MomentTrigger || trigger is StateTrigger)
+            if (trigger is MomentTrigger || trigger is StateTrigger || trigger is ExpressionTrigger)
                 Watching(system, trigger, false, aim, origin, opens);
         }
 
@@ -319,30 +349,76 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// on one of the logic system's states where it watches one, its first column's heading switching between those, and the
         /// slots the logic system already has; and puts the answer in its place.
         /// </summary>
-        void Watching(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin, OpeningColumn opens)
+        void Watching(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin, OpeningColumn opens, PickSource? from = null)
         {
             var kept = was as SignalTrigger;
             var keeps = !fresh && kept != null && !kept.IsWritten && system.IsBlueprint ? kept.Part : "";
             var source = new SourceSwitch(_editor,
-                (choice, slots) =>
+                slots =>
                 {
                     var page = OnBlocks(system, was, fresh, aim, origin, opens, slots);
-                    page.Source = choice;
                     page.Slotted = system;
                     page.ListsSlots = slots;
                     page.Keeps = keeps;
                     page.Replacing = fresh ? null : (was as MomentTrigger)?.Sources;
                     return page;
                 },
-                choice =>
-                {
-                    var page = OnState(system, was, fresh, aim, origin);
-                    page.Source = choice;
-                    return page;
-                });
+                () => OnState(system, was, fresh, aim, origin), null,
+                () => OnExpression(system, was, fresh, aim, origin));
 
-            var opened = source.Open(fresh ? source.Usual : was is StateTrigger ? PickSource.States : PickSource.Blocks);
-            _editor.Push(opened);
+            var current = fresh ? (PickSource?)null : was is StateTrigger ? PickSource.States : was is ExpressionTrigger ? PickSource.Expression : PickSource.Blocks;
+
+            // Only the part naming what it watches asks which source; any other opens on the one it has.
+            source.Open(from ?? (opens == OpeningColumn.Blocks ? null : current), current);
+        }
+
+        /// <summary>
+        /// The page the condition <paramref name="was" /> is to start on is built on, as a trigger made new where
+        /// <paramref name="fresh" />, or changed in place; a whole condition that is an any of some blocks starts as a when on each.
+        /// </summary>
+        ExpressionPage OnExpression(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin)
+        {
+            var expressed = was as ExpressionTrigger;
+            var start = expressed == null ? (Literal?)null : Literal.Worked(expressed.Condition);
+            return new ExpressionPage(_editor, system, "flag", null, start, built =>
+            {
+                var made = new ExpressionTrigger(built.IsExpression ? built.Tree : new Operand(built));
+                if (expressed != null)
+                {
+                    made.Interval = expressed.Interval;
+                    made.IntervalSetting = expressed.IntervalSetting;
+                    made.IntervalExpression = expressed.IntervalExpression;
+                }
+
+                var now = ConditionShapes.TriggerOf(system, made);
+                if (fresh)
+                {
+                    Aimed(system, now, aim, origin, true, null);
+                    return;
+                }
+
+                _copies.Remove(was);
+                Aimed(system, now, aim, origin, false, new ChangeTrigger(was, now));
+            }, true);
+        }
+
+        /// <summary>Changes what <paramref name="watch" /> starts on to <paramref name="test" /> as one edit.</summary>
+        public void Rewatch(AutomationSystem system, StateTrigger watch, StateTest test)
+        {
+            Trigger watching;
+            _editor.Do(system, Rewatching(system, watch, test, out watching));
+        }
+
+        /// <summary>
+        /// The edit that has <paramref name="watch" /> start on <paramref name="test" />: its test changed, or the trigger
+        /// <paramref name="watching" /> its comparison is shaped as put in its place, where it compares with an expression.
+        /// </summary>
+        static SystemEdit Rewatching(AutomationSystem system, StateTrigger watch, StateTest test, out Trigger watching)
+        {
+            var shaped = ConditionShapes.TriggerOf(system, test);
+            var stated = shaped as StateTrigger;
+            watching = stated != null ? watch : shaped;
+            return stated != null ? (SystemEdit)new SetWatch(watch, watch.Test, stated.Test) : new ChangeTrigger(watch, shaped);
         }
 
         /// <summary>The selector of a state <paramref name="was" /> is to start on, as a trigger made new where <paramref name="fresh" />, or changed in place.</summary>
@@ -353,8 +429,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             {
                 if (fresh)
                 {
-                    var starting = watch ?? new StateTrigger(test);
-                    starting.Test = test;
+                    var starting = ConditionShapes.TriggerOf(system, test);
+                    if (watch != null && starting is StateTrigger)
+                    {
+                        watch.Test = test;
+                        starting = watch;
+                    }
+
                     if (made != null && made.Type != null)
                         Starting(system, new AddType(made.Type, system.Types.Count));
 
@@ -367,14 +448,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
                 if (watch != null)
                 {
-                    var change = new SetWatch(watch, watch.Test, test);
-                    var start = made != null ? WithMade.State(system, made.State, made.Type, change) : change.Changes ? (SystemEdit)change : null;
-                    Aimed(system, watch, aim, origin, false, start);
+                    Trigger watching;
+                    var change = Rewatching(system, watch, test, out watching);
+                    var start = made != null ? WithMade.State(system, made.State, made.Type, change) : change.Changes ? change : null;
+                    Aimed(system, watching, aim, origin, false, start);
                     return;
                 }
 
                 _copies.Remove(was);
-                var now = new StateTrigger(test);
+                var now = ConditionShapes.TriggerOf(system, test);
                 var swap = new ChangeTrigger(was, now);
                 Aimed(system, now, aim, origin, false, made != null ? WithMade.State(system, made.State, made.Type, swap) : swap);
             });

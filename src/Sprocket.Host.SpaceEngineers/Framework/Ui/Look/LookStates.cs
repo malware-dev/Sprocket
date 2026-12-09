@@ -29,6 +29,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>A thing set aside from what it stands among: switched off, as tips are, or listed only to be read about.</summary>
         public static readonly State Off = State.Declare("Off", 50);
 
+        /// <summary>It would be taken by the grip under the pointer: the thing itself, or a part inside it.</summary>
+        public static readonly State Grabbable = State.Declare("Grabbable", 60);
+
+        /// <summary>It would be taken along inside what the grip under the pointer takes, which is the thing in view rather than it.</summary>
+        public static readonly State TakenAlong = State.Declare("TakenAlong", 60);
+
         /// <summary>It stands under another, one step in.</summary>
         public static readonly State Nested = State.Declare("Nested", 50);
 

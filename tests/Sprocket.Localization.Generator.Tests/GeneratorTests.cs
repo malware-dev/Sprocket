@@ -164,7 +164,8 @@ public class GeneratorTests
             ("Mod.Asks", "Opens the library. Put it on?"),
             ("Mod.Bold", "**Idle**\nLights green when it runs."),
             ("Mod.Command", "Close the editor"),
-            ("Mod.Sentence", "Switch this logic system on."))));
+            ("Mod.Sentence", "Switch this logic system on."),
+            ("Mod.Said", "{block} failed. {said}"))));
 
         var problem = Assert.Single(run.Diagnostics);
         Assert.Equal("LOC019", problem.Id);

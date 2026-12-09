@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System.Globalization;
 using System.Collections.Generic;
@@ -84,6 +85,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var named = Template.Fill(texts.SystemsInstanceOf, "installation", DescribeInstance(texts, bindings, system, instance));
             return Template.Fill(named, "name", Describe(texts, bindings, system));
+        }
+
+        /// <summary>The place <paramref name="key" /> filled with what <see cref="DescribeInstanceOf" /> says, the installation and its logic system each on a pill with its mark inside.</summary>
+        public static NamedPart NameInstanceOf(string key, Texts texts, Bindings bindings, AutomationSystem system, SystemInstance instance)
+        {
+            return NamedText.Inner(key, NamedText.Fill(texts.SystemsInstanceOf,
+                NamedText.Name("installation", MarkImages.Installation, DescribeInstance(texts, bindings, system, instance)),
+                NamedText.Name("name", MarkImages.LogicSystem, Describe(texts, bindings, system))));
         }
 
         /// <summary>Whether any sequence of this system is running on <paramref name="instance" />, or on any installation where it is null.</summary>

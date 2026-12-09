@@ -1,3 +1,6 @@
+using Sprocket.Host.SpaceEngineers.Features.States;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -18,7 +21,7 @@ public class TargetTests
         var screen = Screen.Fresh();
         screen.Editor.NewButtonSystem("Airlock");
         screen.Editor.Name("Cycle");
-        screen.Editor.BackKeeping();
+        screen.Editor.BackSaving();
         return screen.Run(2);
     }
 
@@ -114,6 +117,59 @@ public class TargetTests
         Assert.Equal(new[] { "A new sequence", "Sequences", "Cycle" }, does.Entries().Select(e => e.Text));
         Assert.Contains(does.Entries(), e => e.Text == "A new sequence" && e.IsChosen);
         Assert.True(does.Entries()[1].IsHeading, "the sequences are not set apart");
+    }
+
+    /// <summary>An airlock with a state and one sequence, open on its page.</summary>
+    const string WithState = "sprocket 3\n\n"
+        + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+        + "    let cycling = off\n\n"
+        + "    sequence 1 as Cycle {\n    }\n}\n";
+
+    /// <summary>A when on a state made in the selector is not finished while it stops no sequence, and leaving makes nothing.</summary>
+    [Fact]
+    public void AWhenOnANewStateWaitsForWhatItStops()
+    {
+        var screen = StateEditingTests.OnSystem(WithState, out var system);
+        var editor = screen.Editor;
+        editor.PressAdd(SentenceText.WhenWord, editor.Texts.PickSourceStates);
+        screen.Run(1);
+        editor.Pick().Stages[0].Entries().First(entry => entry.Text == editor.Texts.PickNewState).Pick(HeldModifier.Alone, 1);
+        screen.Run(1);
+        Assert.IsType<StatePage>(editor.Current).Head.Fields[0].Text = "alarm";
+        editor.PressChoice("stop");
+        screen.Run(1);
+
+        Assert.Null(editor.Screen.Primary);
+
+        editor.PressChoice("Cycle");
+        screen.Run(1);
+        Assert.NotNull(editor.Screen.Primary);
+
+        editor.PressChoice("run");
+        editor.PressChoice("stop");
+        screen.Run(1);
+        editor.Screen.Back!.Execute();
+        screen.Run(2);
+        Assert.Empty(system.Triggers);
+        Assert.Null(system.FindState("alarm"));
+    }
+
+    /// <summary>An every is not finished while it stops no sequence.</summary>
+    [Fact]
+    public void AnEveryWaitsForWhatItStops()
+    {
+        var screen = StateEditingTests.OnSystem(WithState, out _);
+        var editor = screen.Editor;
+        editor.PressStart("every");
+        screen.Run(1);
+        editor.PressChoice("stop");
+        screen.Run(1);
+
+        Assert.Null(editor.Screen.Primary);
+
+        editor.PressChoice("Cycle");
+        screen.Run(1);
+        Assert.NotNull(editor.Screen.Primary);
     }
 
     /// <summary>Deleting a trigger leaves a sequence that stands on its own alone.</summary>

@@ -147,7 +147,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
             var from = new HeadingPart(_system.Name);
             from.Mark = Symbols.LogicSystem;
             from.MarkAbout = Editor.Texts.Codex.TermLogicSystem;
-            from.About = Template.Fill(Editor.Texts.Codex.SystemsEditBlueprint, "name", _system.Name);
+            from.About = NamedText.Into(Editor.Texts.Codex.SystemsEditBlueprint, NamedText.Name("name", MarkImages.LogicSystem, _system.Name));
             from.Opens = Editor.Act(CommandKind.OpenSystem, () => Editor.Push(new LogicSystemPage(Editor, _system)));
             parts.Insert(0, from);
         }
@@ -266,7 +266,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
 
             var runs = chosen != null && Live(chosen);
             _locked.IsVisible = runs;
-            _locked.Text = runs ? Template.Fill(texts.SystemLocked, "name", Title) : "";
+            _locked.Markdown = runs ? NamedText.Fill(texts.SystemLocked, NamedText.Name("name", Blockset == null ? MarkImages.LogicSystem : MarkImages.Installation, Title)) : "";
             _rule.IsVisible = _description.IsVisible || _troubled.IsVisible;
         }
 
@@ -301,13 +301,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
             var filled = chosen != null && !chosen.Enabled && chosen.Halt == null && _system.Enabled && said.Length == 0;
             if (filled)
             {
-                said = Editor.Texts.BlueprintFilled;
+                said = NamedText.Words(Editor.Texts.BlueprintFilled);
                 mended = true;
             }
 
             _troubled.IsVisible = said.Length > 0;
-            _trouble.Text = said;
-            _trouble.Style = mended ? Styles.WarningLine : Styles.ProblemLine;
+            _trouble.Markdown = said;
+            _trouble.Style = mended ? Styles.WarningRemarkLine : Styles.ProblemRemarkLine;
             // As the installation's row on the home screen stands: wrong while anything counts against it, warned while it says something else.
             _standing = chosen != null && SystemSummary.Problems(Editor.Runner, _system, chosen) > 0 ? NoticeLevel.Problem
                 : said.Length > 0 ? NoticeLevel.Warning : NoticeLevel.Info;
@@ -370,7 +370,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Installations
                 ? (Action)(() => _asking = SettingPanel.Value(Editor, _system, chosen, part, () => row.ValueChip))
                 : () => _fill.Ask(part, chosen));
 
-            row.Problem = gone != null ? Template.Fill(Editor.Texts.BlueprintGone, "name", Called(gone)) : null;
+            row.Problem = gone != null ? NamedText.Fill(Editor.Texts.BlueprintGone, NamedText.Name("name", MarkImages.Block, Called(gone))) : null;
             row.Level = NoticeLevel.Problem;
 
             var changed = chosen != null && SlotMarks.Of(Editor.Runner.Bindings, chosen, part) == SlotMark.Changed;

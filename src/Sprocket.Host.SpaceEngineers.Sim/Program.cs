@@ -44,7 +44,7 @@ namespace Sprocket.Sim
                 return;
             }
 
-            // What a saved world remembers of the runtime, which the save keeps in binary.
+            // What a saved world remembers of the runtime, which the save stores in binary.
             if (args.Length > 1 && args[0] == "--state")
             {
                 Console.Write(SavedState.Render(args[1]));
@@ -200,7 +200,7 @@ namespace Sprocket.Sim
             }
 
             // A markdown file drawn by the rich text element, in the game's font, for looking at what it can do:
-            // --rich <file.md> <picture.png> <width> [tip|description|reading] [strong=RRGGBB] [emphasis=RRGGBB] [link=RRGGBB] [align=left|center|right] [fit=<height>]
+            // --rich <file.md> <picture.png> <width> [tip|description|reading|remark] [strong=RRGGBB] [emphasis=RRGGBB] [link=RRGGBB] [align=left|center|right] [fit=<height>]
             // A text panel's screen as the rich text app shows an empty panel, the full text or the brief one:
             // --panel <full.md> <brief.md> <picture.png> <width> <height> [ink=RRGGBB] [screen=RRGGBB] [fit] [code=<font>]
             if (args.Length > 5 && args[0] == "--panel")
@@ -216,6 +216,7 @@ namespace Sprocket.Sim
             {
                 var wide = float.Parse(args[3], CultureInfo.InvariantCulture);
                 var style = Array.IndexOf(args, "tip") > 3 ? Styles.Tip
+                    : Array.IndexOf(args, "remark") > 3 ? Styles.Remark
                     : Array.IndexOf(args, "reading") > 3 ? Styles.Reading
                     : Array.IndexOf(args, "description") > 3 ? Styles.Description
                     : null;
@@ -427,8 +428,10 @@ namespace Sprocket.Sim
                 rig.Weld(new Billboard(id, name));
             else if (kind == "cockpit")
                 rig.ScreenedCockpit(id, name);
+            else if (kind == "remote")
+                rig.RemoteControl(id, name);
             else
-                throw new ArgumentException($"--shot cannot weld '{kind}'; it welds a panel, a light, a door, cargo, a refinery, a billboard, a cockpit or a rotor.");
+                throw new ArgumentException($"--shot cannot weld '{kind}'; it welds a panel, a light, a door, cargo, a refinery, a billboard, a cockpit, a remote control or a rotor.");
         }
 
         /// <summary>Whether a word begins a script step rather than naming a file.</summary>

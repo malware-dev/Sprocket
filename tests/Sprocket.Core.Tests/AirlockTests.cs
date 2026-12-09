@@ -154,13 +154,13 @@ public class AirlockTests
         Assert.Equal(new[] { "hold" }, shown);
 
         shown.Clear();
-        ColorChannels.Shown(new[] { Literal.Of(Blocks.Vent.MoveOn) }, fields, shown);
+        ColorChannels.Shown(new[] { Literal.Name(Blocks.Vent.MoveOn) }, fields, shown);
         Assert.Equal(new[] { "move on" }, shown);
 
         // Holding is what the action does anyway, so a sentence leaves it out; moving on is said.
         Assert.True(new ArgumentsSlot(new Literal[0], fields, null).Quiet);
-        Assert.True(new ArgumentsSlot(new[] { Literal.Of(Blocks.Vent.Hold) }, fields, null).Quiet);
-        var movesOn = new ArgumentsSlot(new[] { Literal.Of(Blocks.Vent.MoveOn) }, fields, null);
+        Assert.True(new ArgumentsSlot(new[] { Literal.Name(Blocks.Vent.Hold) }, fields, null).Quiet);
+        var movesOn = new ArgumentsSlot(new[] { Literal.Name(Blocks.Vent.MoveOn) }, fields, null);
         Assert.False(movesOn.Quiet);
         Assert.Equal("or move on", SentenceText.Given(movesOn));
     }
@@ -170,15 +170,37 @@ public class AirlockTests
     public void ARoomToldToCarryOnIsWrittenAndReadSo()
     {
         var a = Build();
-        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Of(Blocks.Vent.MoveOn);
+        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Name(Blocks.Vent.MoveOn);
 
         var saved = ProgramWriter.Save(a.Automation, a.World.Values);
-        Assert.Contains("call sprocket.depressurize(1) on [ ", saved);
+        Assert.Contains("call sprocket.depressurize(move_on) on [ ", saved);
 
         var after = new Automation();
         Assert.Equal("", ProgramReader.Load(saved, after, a.World.Values));
         var told = Assert.IsType<Act>(after.Sequences[0].Steps[2]);
-        Assert.Equal(Blocks.Vent.MoveOn, Assert.Single(told.Arguments).Whole);
+        Assert.Equal(Blocks.Vent.MoveOn, Assert.Single(told.Arguments).Text);
+    }
+
+    /// <summary>A step written with the position of moving on reads as that position and shows as moving on.</summary>
+    [Fact]
+    public void ARoomToldToCarryOnByPositionShowsSo()
+    {
+        var a = Build();
+        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Of(1L);
+        var saved = ProgramWriter.Save(a.Automation, a.World.Values);
+        Assert.Contains("call sprocket.depressurize(1) on [ ", saved);
+        var after = new Automation();
+        Assert.Equal("", ProgramReader.Load(saved, after, a.World.Values));
+        var told = Assert.IsType<Act>(after.Sequences[0].Steps[2]);
+        Assert.Equal(1L, Assert.Single(told.Arguments).Integer);
+
+        var ship = new Rigged();
+        var vent = ship.Vent(1, "Vent");
+        var fields = new List<Field>();
+        ship.Entity(vent.Id).Kind.FindAction(Blocks.Vent.Depressurize, ReachKind.Native)!.Fields(fields);
+        var shown = new List<string>();
+        ColorChannels.Shown(told.Arguments, fields, shown);
+        Assert.Equal(new[] { "move on" }, shown);
     }
 
     /// <summary>A room whose air has nowhere to go holds the cycle, says why, and keeps the outer door shut, whether it was told to wait or told nothing.</summary>
@@ -189,7 +211,7 @@ public class AirlockTests
     {
         var a = Build();
         if (toldToWait)
-            ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Of(Blocks.Vent.Hold);
+            ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Name(Blocks.Vent.Hold);
         a.Inner.ForceOpen();
         a.Vent.Nowhere = true;
         a.Tick(3);
@@ -206,8 +228,8 @@ public class AirlockTests
         Assert.Equal(Cause.VentNowhere, fault.Because.Cause);
         Assert.Equal(2, fault.Step);
         Assert.Equal("Airlock Vent", fault.Which);
-        Assert.Equal("Airlock Vent cannot empty because there is nowhere to put the air.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Airlock Vent\" cannot empty because there is nowhere to put the air.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
     /// <summary>A door opened by something else while the cycle waits for it to close ends the run, and says so at its step, naming it.</summary>
@@ -231,8 +253,8 @@ public class AirlockTests
         Assert.Equal(SequenceProblem.Conflicted, fault.Problem);
         Assert.Equal(Cause.DoorToldToOpen, fault.Because.Cause);
         Assert.Equal(0, fault.Step);
-        Assert.Equal("Inner Door stopped closing because something else opened it.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Inner Door\" stopped closing because something else opened it.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
     /// <summary>A forced door reversed by something else is told again, and the cycle goes on when it arrives.</summary>
@@ -429,16 +451,21 @@ public class AirlockTests
         Assert.Equal(Cause.VentToldToFill, fault.Because.Cause);
         Assert.Equal(2, fault.Step);
         Assert.Equal("Airlock Vent", fault.Which);
-        Assert.Equal("Airlock Vent stopped because something else told this vent to fill the room.",
-            SequenceText.Problem(new Texts(), fault, a.LetMeOut));
+        Assert.Equal("\"Airlock Vent\" stopped because something else told this vent to fill the room.",
+            NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.LetMeOut)));
     }
 
-    /// <summary>A room told to carry on where its air has nowhere to go counts as empty, and the outer door opens.</summary>
-    [Fact]
-    public void ARoomToldToCarryOnOpensTheOuterDoorWhenItsAirHasNowhereToGo()
+    /// <summary>
+    /// A room told to carry on where its air has nowhere to go counts as empty, and the outer door opens, whether the step says
+    /// so by the choice or by its position.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARoomToldToCarryOnOpensTheOuterDoorWhenItsAirHasNowhereToGo(bool byPosition)
     {
         var a = Build();
-        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Of(Blocks.Vent.MoveOn);
+        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = byPosition ? Literal.Of(1L) : Literal.Name(Blocks.Vent.MoveOn);
         a.Inner.ForceOpen();
         a.Vent.Nowhere = true;
         a.Tick(3);
@@ -457,7 +484,7 @@ public class AirlockTests
     public void ARoomToldToCarryOnStillEmptiesWhereItCan()
     {
         var a = Build();
-        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Of(Blocks.Vent.MoveOn);
+        ((Act)a.LetMeOut.Steps[2]).Arguments[0] = Literal.Name(Blocks.Vent.MoveOn);
         a.Inner.ForceOpen();
         a.Tick(3);
         a.Log.Clear();
@@ -1813,7 +1840,7 @@ public class AirlockTests
     {
         var a = Emptied();
         var letMeIn = Cycle(a, "Let me in", a.Outer, a.Inner, "pressurize");
-        ((Act)letMeIn.Steps[4]).Arguments[0] = Literal.Of(toldToMoveOn ? Blocks.Vent.MoveOn : Blocks.Vent.Hold);
+        ((Act)letMeIn.Steps[4]).Arguments[0] = Literal.Name(toldToMoveOn ? Blocks.Vent.MoveOn : Blocks.Vent.Hold);
         a.Vent.Dry = true;
         a.Automation.Edited();
         a.Tick();
@@ -1833,7 +1860,7 @@ public class AirlockTests
     {
         var a = Emptied();
         var letMeIn = Cycle(a, "Let me in", a.Outer, a.Inner, "pressurize");
-        ((Act)letMeIn.Steps[4]).Arguments[0] = Literal.Of(Blocks.Vent.MoveOn);
+        ((Act)letMeIn.Steps[4]).Arguments[0] = Literal.Name(Blocks.Vent.MoveOn);
         a.Vent.Leaking = true;
         a.Automation.Edited();
         a.Tick();

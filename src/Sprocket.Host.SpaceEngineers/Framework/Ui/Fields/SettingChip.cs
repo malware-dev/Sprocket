@@ -14,8 +14,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>The setting's name.</summary>
         public string Setting
         {
-            get { return _name.Text; }
-            set { _name.Text = value ?? ""; }
+            get { return _name.Name; }
+            set { _name.Name = value ?? ""; }
         }
 
         /// <summary>What the setting is where an installation chooses nothing, as a person reads it; empty where it has no default.</summary>

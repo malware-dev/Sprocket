@@ -29,7 +29,7 @@ public class LineLevelTests
         row.Show(Simulation.Fresh().Texts);
         row.Restyle();
 
-        Assert.Equal(Ink(level, Palette.Faint), Words(row).Color);
+        Assert.Equal(Ink(level, Palette.Faint), WordsInk(row));
         var flag = row.Within().OfType<Glyph>().Single(glyph => glyph.Symbol == Symbols.Warning);
         Assert.Equal(level != NoticeLevel.Info, flag.IsVisible);
     }
@@ -45,7 +45,7 @@ public class LineLevelTests
         row.Show(null!, Simulation.Fresh().Texts);
         row.Restyle();
 
-        Assert.Equal(Ink(level, Palette.Faint), Words(row).Color);
+        Assert.Equal(Ink(level, Palette.Faint), WordsInk(row));
         Assert.Equal(RemarkLook.Wash(level, Palette.None), row.Background);
         Assert.Same(RemarkLook.Stripes(level), row.Pattern);
     }
@@ -60,7 +60,7 @@ public class LineLevelTests
         var row = new PartRow(new Texts()) { Problem = Said, Level = level };
         row.Restyle();
 
-        Assert.Equal(Ink(level, Palette.Faint), Words(row).Color);
+        Assert.Equal(Ink(level, Palette.Faint), WordsInk(row));
     }
 
     /// <summary>A sequence's bar writes each level in its ink, and the step it is about is washed red for a problem, amber for a warning and not at all for a note.</summary>
@@ -73,7 +73,7 @@ public class LineLevelTests
         var bar = new SequenceBar { Problem = Said, Level = level };
         bar.Show(Simulation.Fresh().Texts);
         bar.Restyle();
-        Assert.Equal(Ink(level, Palette.Muted), Words(bar).Color);
+        Assert.Equal(Ink(level, Palette.Muted), WordsInk(bar));
 
         var step = new StepRow { HasProblem = true, Level = level };
         step.Show(null!, Simulation.Fresh().Texts);
@@ -90,7 +90,7 @@ public class LineLevelTests
         banner.Show(new Notice { Text = Said, Level = NoticeLevel.Info });
         banner.Restyle();
 
-        Assert.Equal(Palette.Ink, Words(banner).Color);
+        Assert.Equal(Palette.Ink, WordsInk(banner));
         Assert.DoesNotContain(banner.Within(), element => element.Background == Palette.NoticeWash || element.Background == Palette.ProblemWash);
     }
 
@@ -99,4 +99,11 @@ public class LineLevelTests
 
     static Label Words(Element element) =>
         element.Within().OfType<Label>().Single(label => label.Text == Said);
+
+    /// <summary>The ink the words of <paramref name="element" /> are written in, whether they are a label or a remark written as rich text.</summary>
+    static Color WordsInk(Element element)
+    {
+        var remark = element.Within().OfType<RichText>().SingleOrDefault(text => text.Markdown == Said);
+        return remark != null ? remark.Color : Words(element).Color;
+    }
 }

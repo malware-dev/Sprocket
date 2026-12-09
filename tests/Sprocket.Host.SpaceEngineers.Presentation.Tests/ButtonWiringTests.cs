@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
@@ -155,7 +156,7 @@ public class ButtonWiringTests
         Tick(sim);
         Assert.EndsWith("/2/1", KeyIn(port));
 
-        Assert.Equal(Filled.With(sim.Texts.ChangeFillSlot, "thing", "signal slot 1", "place", "Installation 2", "now", "Port Button"), sim.Editor.Screen.UndoText);
+        Assert.Equal(Filled.With(sim.Texts.ChangeFillSlot, "thing", "\"signal slot 1\"", "place", "\"Installation 2\"", "now", "\"Port Button\""), NamedText.Plain(sim.Editor.Screen.UndoText));
         sim.Editor.Screen.Undo!.Execute();
         Tick(sim);
 

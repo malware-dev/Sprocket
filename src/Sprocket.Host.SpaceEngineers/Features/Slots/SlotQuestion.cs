@@ -74,11 +74,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             }
 
             var expects = Expects(texts);
-            _question = new ValuesQuestion(_editor, null, _fields, given, mark, (said, cancelled) =>
+            _question = new ValuesQuestion(_editor, null, _fields, given, mark, (values, cancelled) =>
             {
                 closed();
                 if (!cancelled)
-                    Done(said);
+                    Done(values);
             }, form =>
             {
                 form.After(0, texts.SlotPurpose, _about);
@@ -90,7 +90,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
 
         /// <summary>
         /// What the slot expects: for a block slot, a part naming the type of block, pressed to choose another after what the panel
-        /// says is kept; for any other, the words alone.
+        /// says is saved; for any other, the words alone.
         /// </summary>
         Element Expects(Texts texts)
         {
@@ -98,9 +98,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             if (_part.IsSignal || _part.Holds.Length > 0)
                 return new Label { Style = Styles.Phrase, TextWrapping = TextWrapping.Wrap, Text = said };
 
-            var chip = new SlotChip { Align = Align.Left };
+            var chip = new Chip { Align = Align.Left };
             chip.Say(said);
-            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout);
+            chip.Tip = CodexTip.For(chip.Tip, texts.Codex.SlotExpectsAbout, true);
             chip.Command = _editor.Act(CommandKind.SlotType, () =>
             {
                 _question?.Done();
@@ -119,9 +119,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>Renames the slot, and changes the few words its buttons say and what it is for, as one change.</summary>
-        void Done(string said)
+        void Done(List<Literal> values)
         {
-            var values = FieldSet.Read(said, _fields);
             var name = values.Count > 0 ? NameRules.Clean(values[0].Text) : "";
             var about = _about.Text ?? "";
 

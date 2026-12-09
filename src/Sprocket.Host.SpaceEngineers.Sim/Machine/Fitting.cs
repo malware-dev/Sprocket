@@ -429,7 +429,7 @@ public abstract class Fitting
     /// Gives it one that may only be a listed few, each word standing for what the block is told.
     /// </summary>
     /// <remarks>
-    /// What a combo box on the terminal amounts to. The game reports one as a whole number and keeps
+    /// What a combo box on the terminal amounts to. The game reports one as an integer and keeps
     /// the words on the control, so the two lists are written out here the same way they arrive.
     /// </remarks>
     public Fitting Carrying(string id, string text, params string[] wordsAndMeanings)
@@ -441,6 +441,47 @@ public abstract class Fitting
         _carries.Add(new Offer(id, text, ValueKind.Integer).Between(choices));
         return this;
     }
+
+    /// <summary>Hides one of the values or actions this block has, on this block alone, as another mod's control does on a block it does not serve.</summary>
+    public Fitting Hiding(string id)
+    {
+        _hidden.Add(id);
+        return this;
+    }
+
+    /// <summary>Returns true if this block hides its value or action <paramref name="id" />.</summary>
+    public bool Hides(string id) => _hidden.Contains(id);
+
+    readonly HashSet<string> _hidden = new HashSet<string>();
+
+    /// <summary>Gives this block alone the bounds <paramref name="least" /> to <paramref name="most" /> for its value <paramref name="id" />, as a control whose limits are worked out per block does.</summary>
+    public Fitting Ranging(string id, string least, string most)
+    {
+        _ranges[id] = new[] { least ?? "", most ?? "" };
+        return this;
+    }
+
+    /// <summary>The least, or the most where <paramref name="least" /> is false, this block accepts for its value <paramref name="id" />, empty where it sets none.</summary>
+    public string Bound(string id, bool least)
+    {
+        BoundsRead++;
+        string[] own;
+        if (_ranges.TryGetValue(id, out own))
+            return least ? own[0] : own[1];
+
+        foreach (var carry in _carries)
+        {
+            if (carry.Id == id)
+                return least ? carry.Least : carry.Most;
+        }
+
+        return "";
+    }
+
+    readonly Dictionary<string, string[]> _ranges = new Dictionary<string, string[]>();
+
+    /// <summary>How many times a bound of this block has been read.</summary>
+    public int BoundsRead { get; private set; }
 
     /// <summary>
     /// Gives this block a value that is one of a listed few, where the game will not hand over the list.

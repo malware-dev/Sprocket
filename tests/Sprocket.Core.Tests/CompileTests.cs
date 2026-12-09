@@ -21,9 +21,9 @@ public class CompileTests
 {
     const long Directly = 0;
 
-    /// <summary>A whole number is a real where a real is wanted, and nothing else becomes anything.</summary>
+    /// <summary>An integer is a real where a real is wanted, any value is text where text is wanted, and nothing else becomes anything.</summary>
     [Fact]
-    public void AWholeNumberIsARealWhereARealIsWantedAndNothingElseBecomesAnything()
+    public void AnIntegerIsARealAnyValueIsTextAndNothingElseBecomesAnything()
     {
         Literal became;
         Assert.True(Literal.Of(90L).Becomes(ValueKind.Real, out became));
@@ -33,7 +33,9 @@ public class CompileTests
         Assert.False(Literal.Of(2.5).Becomes(ValueKind.Integer, out _));
         Assert.False(Literal.Of("ninety").Becomes(ValueKind.Real, out _));
         Assert.False(Literal.Of(1L).Becomes(ValueKind.Flag, out _));
-        Assert.False(Literal.Of(42L).Becomes(ValueKind.Text, out _));
+        Assert.True(Literal.Of(42L).Becomes(ValueKind.Text, out became));
+        Assert.Equal(ValueKind.Text, became.Kind);
+        Assert.Equal("42", became.Text);
     }
 
     /// <summary>A step given a value of the wrong kind is a fault found before it runs, and the block is left alone when it is run.</summary>
@@ -130,7 +132,7 @@ public class CompileTests
     }
 
     /// <summary>
-    /// A game action declaring text where it takes numbers is taken at what it takes, so a whole number
+    /// A game action declaring text where it takes numbers is taken at what it takes, so an integer
     /// written for a piston's position arrives as a real one.
     /// </summary>
     [Fact]
@@ -147,10 +149,10 @@ public class CompileTests
 
         var fields = new List<Field>();
         action.Fields(fields);
-        Assert.All(fields, field => Assert.Equal(FieldInput.Decimal, field.Entry));
+        Assert.All(fields, field => Assert.Equal(FieldInput.Real, field.Entry));
     }
 
-    /// <summary>What an action declares stands where nothing corrects it.</summary>
+    /// <summary>What an action declares stands where nothing corrects it: a value given where it declares text is converted to text.</summary>
     [Fact]
     public void AnUncorrectedDeclarationStands()
     {
@@ -159,7 +161,9 @@ public class CompileTests
         var action = ship.Entity(block.Id).Kind.FindAction("Run", ReachKind.Action)!;
 
         Assert.True(action.Takes([Literal.Of("doors open")]));
-        Assert.False(action.Takes([Literal.Of(5L)]));
+        var converted = new List<Literal>();
+        Assert.True(action.Converts([Literal.Of(5L)], converted));
+        Assert.Equal("5", Assert.Single(converted).Text);
     }
 
     /// <summary>A value whose kind nothing says goes as it was written.</summary>
@@ -176,7 +180,7 @@ public class CompileTests
     }
 
     [Fact]
-    public void AWholeNumberFitsOnlyATypeLargeEnoughForIt()
+    public void AnIntegerFitsOnlyATypeLargeEnoughForIt()
     {
         Assert.True(Literal.Of(255L).Fits(Primitive.Byte, out _));
         Assert.False(Literal.Of(256L).Fits(Primitive.Byte, out _));
@@ -257,18 +261,18 @@ public class CompileTests
         ship.Entity(remote.Id).Kind.FindAction("Steer", ReachKind.Action)!.Fields(fields);
 
         var field = Assert.Single(fields);
-        Assert.Equal(FieldInput.Whole, field.Entry);
+        Assert.Equal(FieldInput.Integer, field.Entry);
         Assert.Equal("0", field.Least);
         Assert.Equal("255", field.Most);
     }
 
     [Fact]
-    public void AWholeNumberBoxRefusesAFraction()
+    public void AnIntegerBoxRefusesAFraction()
     {
         var field = Field.Between("count", "0", "10");
-        field.Entry = FieldInput.Whole;
+        field.Entry = FieldInput.Integer;
 
-        Assert.Equal("count must be a whole number.", field.Refuses(new Texts(), "count", "2.5"));
+        Assert.Equal("This value has decimals, but count can only hold whole numbers. You can round it to choose which whole number it gets.", field.Refuses(new Texts(), "count", "2.5"));
         Assert.Equal("", field.Refuses(new Texts(), "count", "2"));
     }
 
@@ -276,7 +280,7 @@ public class CompileTests
     public void ADecimalBoxShowsAPlaceAfterThePoint()
     {
         var field = Field.Between("speed", "0", "5");
-        field.Entry = FieldInput.Decimal;
+        field.Entry = FieldInput.Real;
 
         Assert.Equal("1.0", field.Shown("1"));
         Assert.Equal("0.25", field.Shown("0.25"));

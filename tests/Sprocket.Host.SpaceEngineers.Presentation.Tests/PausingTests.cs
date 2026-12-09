@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Home;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel.Controls;
 using Lumel.Text;
@@ -38,7 +39,7 @@ public class PausingTests
         Assert.Equal(new[] { Bert }, sim.Editor.Program.Owners);
     }
 
-    /// <summary>A hand-over within the faction keeps the automation running while its programmable block has belonged to somebody else all along.</summary>
+    /// <summary>A hand-over within the faction stores the automation running while its programmable block has belonged to somebody else all along.</summary>
     [Fact]
     public void AHandOverWithinTheFactionKeepsItRunningWhoeverOwnsTheProgrammableBlock()
     {
@@ -162,8 +163,8 @@ public class PausingTests
         Assert.IsType<PausedPage>(sim.Editor.Current);
         var said = Said(sim);
         Assert.Contains("# Automation is paused", said);
-        Assert.Contains("Test Rig passed from ", said);
-        Assert.Contains("It holds one logic system.", said);
+        Assert.Contains("[Test Rig]{.name} passed from ", said);
+        Assert.Contains(NamedText.Words("It holds one logic system."), said);
     }
 
     /// <summary>Resume starts it again and goes on to the home screen.</summary>
@@ -197,7 +198,7 @@ public class PausingTests
         Assert.IsType<HomePage>(sim.Editor.Current);
         var notice = sim.Editor.Notice!;
         Assert.Equal(NoticeLevel.Warning, notice.Level);
-        Assert.Equal("Paused when Test Rig changed hands.", notice.Text);
+        Assert.Equal("Paused when \"Test Rig\" changed hands.", NamedText.Plain(notice.Text));
 
         notice.Offers!.Execute();
         sim.Tick();
@@ -235,7 +236,7 @@ public class PausingTests
         sim.Editor.Opened();
         sim.Tick();
 
-        Assert.Contains("One of its blocks is out of its reach.", Said(sim));
+        Assert.Contains(NamedText.Words("One of its blocks is out of its reach."), Said(sim));
     }
 
     /// <summary>A block the old owners could not use and the new ones may is counted as back in reach.</summary>
@@ -256,7 +257,7 @@ public class PausingTests
         sim.Tick();
 
         Assert.True(sim.Editor.Program.Paused);
-        Assert.Contains("One is back in its reach.", Said(sim));
+        Assert.Contains(NamedText.Words("One is back in its reach."), Said(sim));
     }
 
     /// <summary>The airlock taken from Anna by Bert, paused.</summary>

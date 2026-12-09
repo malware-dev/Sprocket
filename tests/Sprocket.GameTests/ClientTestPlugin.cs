@@ -309,6 +309,27 @@ namespace Sprocket.GameTests
                     yield return shared.Current;
             }
 
+            if (Wants("textcount"))
+            {
+                var count = new TextCountGameTest(_blueprints, _report).Run();
+                while (count.MoveNext())
+                    yield return count.Current;
+            }
+
+            if (Wants("altitude"))
+            {
+                var altitude = new AltitudeGameTest(_blueprints, _report).Run();
+                while (altitude.MoveNext())
+                    yield return altitude.Current;
+            }
+
+            if (Wants("farm"))
+            {
+                var farm = new FarmGameTest(_blueprints, _report).Run();
+                while (farm.MoveNext())
+                    yield return farm.Current;
+            }
+
             if (Wants("settings"))
             {
                 var settings = new SettingsClientTest(tour, _report, _input).Run();

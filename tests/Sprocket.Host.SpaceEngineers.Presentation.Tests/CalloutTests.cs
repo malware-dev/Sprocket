@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Versioning;
 using VRage.Game.ModAPI.Ingame.Utilities;
 using Xunit;
@@ -9,6 +10,9 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// <summary>The callouts that point out what a release brought: where they hang, how they are dismissed, and what the player's file keeps of them.</summary>
 public class CalloutTests
 {
+    /// <summary>The release whose callouts the player met last, before every callout there is.</summary>
+    static readonly ModRelease Before = new ModRelease(1, 0);
+
     /// <summary>A screen shown to a player who has not been offered any callout, on the page the script ends on.</summary>
     static Screen Meeting(params string[] script)
     {
@@ -17,7 +21,7 @@ public class CalloutTests
         return screen.Run(3);
     }
 
-static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlock", "enter" };
+    static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlock", "enter" };
 
     static string[] Library => new[] { "press", "+ logic system", "type", "Airlock", "enter", "escape", "press", "Make blueprint" };
 
@@ -32,6 +36,20 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         Assert.Equal("share", screen.Editor.Callouts.Shown?.Id);
     }
 
+    /// <summary>A player who turned callouts off meets none, and nothing is recorded as seen, so turning them on again offers what is still new.</summary>
+    [Fact]
+    public void APlayerWithCalloutsOffMeetsNone()
+    {
+        var screen = Screen.Fresh(LogicSystem);
+        screen.Scene.MeetCallouts(false);
+        screen.Run(3);
+
+        Assert.Null(screen.Editor.Callouts.Shown);
+        Assert.False(screen.Shows(screen.Editor.Texts.CalloutShare), screen.Dump);
+        Assert.Equal(Before, screen.Player().Seen);
+        Assert.Empty(screen.Player().Dismissed);
+    }
+
     /// <summary>A screen without any place a callout hangs from has none, whatever is due.</summary>
     [Fact]
     public void NoCalloutShowsWhereItsAnchorIsNot()
@@ -40,14 +58,15 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         var texts = screen.Editor.Texts;
 
         Assert.NotEmpty(screen.Editor.Callouts.Due);
-        Assert.Null(screen.Editor.Callouts.Shown);
+        // The home page has the header's close mark, so only the callout hung from it shows there.
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
         Assert.False(screen.Shows(texts.CalloutShare) || screen.Shows(texts.CalloutImport) || screen.Shows(texts.CalloutSettings), screen.Dump);
     }
 
     /// <summary>Presses the callout hanging now, the one way to dismiss it.</summary>
     static Screen PressBubble(Screen screen)
     {
-        return screen.Do("press", screen.Editor.Callouts.Shown!.Said(screen.Editor.Texts));
+        return screen.Do("press", screen.Editor.Callouts.ShownSaid(screen.Editor.Texts)!);
     }
 
     /// <summary>One press on it dismisses it for good: it is not hung again where the player meets its other anchors.</summary>
@@ -65,6 +84,20 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         screen.Do("escape", "press", "Make blueprint").Run(3);
         Assert.False(screen.Shows(texts.CalloutShare), screen.Dump);
         Assert.NotEqual("share", screen.Editor.Callouts.Shown?.Id);
+    }
+
+    /// <summary>The cross in the bubble's corner dismisses it for good, as a press on its words does.</summary>
+    [Fact]
+    public void TheCrossInItsCornerDismissesIt()
+    {
+        var screen = Meeting(LogicSystem);
+        var texts = screen.Editor.Texts;
+        Assert.True(screen.Shows(texts.CalloutShare), screen.Dump);
+
+        screen.Do("press", "x").Run(3);
+
+        Assert.False(screen.Shows(texts.CalloutShare), screen.Dump);
+        Assert.True(screen.Player().HasDismissed("share"));
     }
 
     /// <summary>Escape goes to the editor beneath the bubble and never dismisses it: it hangs again at the next anchor the player meets.</summary>
@@ -133,12 +166,23 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
     }
 
-    /// <summary>What was dismissed is kept as the dismissed ids, and reads back from the global file; the release is recorded as seen only once every callout due is dismissed.</summary>
+    /// <summary>The callout for Shift+Escape hangs from the close mark in the header, here on the home page.</summary>
     [Fact]
-    public void WhatIsDismissedIsKept()
+    public void TheExitCalloutHangsFromClose()
+    {
+        var screen = Meeting();
+
+        // The bubble wraps its sentence over lines, each drawn on its own.
+        Assert.True(screen.Legible.Any(line => line.Contains("Shift+Escape")), screen.Dump);
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
+    }
+
+    /// <summary>What was dismissed is saved as the dismissed ids, and reads back from the global file; the release is recorded as seen only once every callout due is dismissed.</summary>
+    [Fact]
+    public void WhatIsDismissedIsSaved()
     {
         var screen = Meeting(LogicSystem);
-        Assert.Null(screen.Player().Seen);
+        Assert.Equal(Before, screen.Player().Seen);
         Assert.False(screen.Player().HasDismissed("share"));
 
         PressBubble(screen).Run(2);
@@ -146,13 +190,13 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
         var file = new MyIni();
         screen.Player().Write(file);
         var text = file.ToString();
-        Assert.DoesNotContain("seen=", text);
+        Assert.DoesNotContain("seen=" + ModVersion.Release, text);
         Assert.Contains("dismissed=share", text);
 
         var read = new MyIni();
         Assert.True(read.TryParse(text));
         var back = PlayerSettings.From(read);
-        Assert.Null(back.Seen);
+        Assert.Equal(Before, back.Seen);
         Assert.True(back.HasDismissed("share"));
         Assert.False(back.HasDismissed("import"));
     }
@@ -166,34 +210,96 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
 
         // The first session meets the share callout only.
         PressBubble(screen).Run(2);
-        Assert.Null(screen.Player().Seen);
+        Assert.Equal(Before, screen.Player().Seen);
 
         // The next one still has the import and settings callouts due, and shows import at the library.
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "import", "settings" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "import", "settings", "exit", "expressions", "valuesources", "statevalues", "runs" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Library").Run(3);
         Assert.Equal("import", screen.Editor.Callouts.Shown?.Id);
         PressBubble(screen).Run(2);
         Assert.True(screen.Player().HasDismissed("import"));
-        Assert.Null(screen.Player().Seen);
+        Assert.Equal(Before, screen.Player().Seen);
 
-        // The last one is met in the installation panel, and the release is then seen.
+        // The next is met in the installation panel.
         screen.Do("escape").Run(2);
         screen.Scene.Reopen();
         screen.Run(3);
-        Assert.Equal(new[] { "settings" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
+        Assert.Equal(new[] { "settings", "exit", "expressions", "valuesources", "statevalues", "runs" }, screen.Editor.Callouts.Due.Select(callout => callout.Id));
 
         screen.Do("press", "Airlock").Run(3).Do("press", "Installation panel").Run(3);
         Assert.True(screen.Shows(texts.CalloutSettings), screen.Dump);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The next is met at the header's close mark on the home page.
+        screen.Do("escape").Run(3);
+        Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The next is met beside Expression… in the menu of the step it may add, the next at the mark beside a delay's length,
+        // and the last at the States tab's plus, and the release is then seen.
+        screen.Do("press", "Airlock").Run(3).Do("press", texts.SystemSequences).Run(3).Do("press", "+ sequence").Run(3);
+        Assert.Null(screen.Editor.Callouts.Shown);
+        screen.Do("press", "+ step").Run(3).Do("press", SentenceText.IfWord).Run(30);
+        Assert.Equal("expressions", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        screen.Do("press", SentenceText.WaitWord).Run(30);
+        Assert.Equal("valuesources", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        screen.Do("escape").Run(3).Do("escape").Run(3).Do("press", texts.SystemState).Run(3);
+        Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
+        PressBubble(screen).Run(2);
+        Assert.Equal(Before, screen.Player().Seen);
+
+        // The last is met at the plus that adds a category, as the Sequences tab has none, and the release is then seen.
+        screen.Do("press", texts.SystemSequences).Run(3);
+        Assert.Equal("runs", screen.Editor.Callouts.Shown?.Id);
+        Assert.Equal(texts.CalloutRunsAdd, screen.Editor.Callouts.ShownSaid(texts));
         PressBubble(screen).Run(2);
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
 
         screen.Scene.Reopen();
         screen.Run(3);
         Assert.Empty(screen.Editor.Callouts.Due);
+    }
+
+    /// <summary>A callout hanging from a tab's plus shows as soon as that tab is chosen, and one on another tab's plus waits for its own tab.</summary>
+    [Fact]
+    public void ACalloutOnATabShowsWhenTheTabIsChosen()
+    {
+        var screen = Meeting(LogicSystem);
+        var texts = screen.Editor.Texts;
+        PressBubble(screen).Run(2);
+
+        screen.Do("press", texts.SystemState).Run(3);
+        Assert.Equal("statevalues", screen.Editor.Callouts.Shown?.Id);
+        Assert.Null(screen.Editor.Current.CalloutAnchor(CalloutPlace.SlotAdd));
+    }
+
+    /// <summary>
+    /// Where the Sequences tab has a category, the callout on how a category's sequences run hangs from the category's name
+    /// and says so, rather than from the plus that adds one.
+    /// </summary>
+    [Fact]
+    public void TheRunsCalloutHangsFromACategoryWhereThereIsOne()
+    {
+        var screen = Meeting(LogicSystem.Concat(new[] { "press", "Sequences", "press", "+ category", "tick", "5", "press", "Done" }).ToArray());
+        var texts = screen.Editor.Texts;
+        for (var i = 0; i < 10 && screen.Editor.Callouts.Shown != null && screen.Editor.Callouts.Shown.Id != "runs"; i++)
+            PressBubble(screen).Run(3);
+
+        Assert.Equal("runs", screen.Editor.Callouts.Shown?.Id);
+        Assert.Equal(texts.CalloutRuns, screen.Editor.Callouts.ShownSaid(texts));
+        Assert.NotNull(screen.Editor.Current.CalloutAnchor(CalloutPlace.CategoryName));
     }
 
     /// <summary>A player already offered this release has no callout of it, however often the editor opens.</summary>
@@ -218,9 +324,9 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
     {
         var all = new[]
         {
-            new Callout("old", new ModRelease(ModVersion.Major, ModVersion.Minor - 1), _ => "", CalloutPlace.HeaderShare),
-            new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-            new Callout("next", new ModRelease(ModVersion.Major, ModVersion.Minor + 1), _ => "", CalloutPlace.HeaderShare)
+            new Callout("old", new ModRelease(ModVersion.Major, ModVersion.Minor - 1), _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("next", new ModRelease(ModVersion.Major, ModVersion.Minor + 1), _ => "", _ => "", CalloutPlace.HeaderShare)
         };
 
         var notCaughtUp = Begun(all, new PlayerSettings(true));
@@ -237,7 +343,7 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
     {
         var book = new CalloutBook(all);
         var held = new[] { choices };
-        book.Keeping(() => held[0], kept => held[0] = kept);
+        book.Saving(() => held[0], saved => held[0] = saved);
         book.Begin();
         return book;
     }
