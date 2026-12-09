@@ -46,16 +46,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                         Value(kind, found.Key, member);
                         break;
                     case SprocketWire.KindFunction:
-                        Function(kind, block, found.Key, member);
+                        Function(kind, found.Key, member);
                         break;
                     case SprocketWire.KindAction:
-                        Action(kind, block, found.Key, member);
+                        Action(kind, found.Key, member);
                         break;
                     case SprocketWire.KindWhitelisted:
                         Whitelisted(kind, block, member);
                         break;
                     case SprocketWire.KindAwaitable:
-                        Awaitable(kind, block, found.Key, member);
+                        Awaitable(kind, found.Key, member);
                         break;
                     case SprocketWire.KindSignal:
                         kind.WithRaised(Id(member), Name(member), found.Key.Namespace);
@@ -87,7 +87,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
 
             kind.WithValue(Id(member), Name(member), value);
             Placed(kind, from, member);
-            Measured(kind, member, null);
+            Measured(kind, member);
             if (ModWire.Part<bool>(member, SprocketWire.Announced))
                 kind.Announced();
             else
@@ -95,7 +95,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
         }
 
         /// <summary>Adds the function <paramref name="member" /> describes to <paramref name="kind" />.</summary>
-        void Function(EntityKind kind, IMyTerminalBlock block, ModRegistration from, Dictionary<string, object> member)
+        void Function(EntityKind kind, ModRegistration from, Dictionary<string, object> member)
         {
             var ask = ModWire.Part<Func<IMyTerminalBlock, object[], object>>(member, SprocketWire.Ask);
             var options = ModWire.Part<Dictionary<string, object>[]>(member, SprocketWire.Options) ?? new Dictionary<string, object>[0];
@@ -106,14 +106,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             if (value == null)
                 return;
 
-            kind.WithValue(Id(member), Name(member), value.Taking(ModFields.Asked(options, block, _members)));
+            value.Taking(ModFields.Asked(options, null, _members));
+            for (var i = 0; i < options.Length; i++)
+                value.RangingParameter(i, ModFields.Range(options[i]));
+            kind.WithValue(Id(member), Name(member), value);
             Placed(kind, from, member);
-            Measured(kind, member, block);
+            Measured(kind, member);
             kind.Looked(Unannounced);
         }
 
         /// <summary>Adds the action <paramref name="member" /> describes to <paramref name="kind" />, done by the mod.</summary>
-        void Action(EntityKind kind, IMyTerminalBlock block, ModRegistration from, Dictionary<string, object> member)
+        void Action(EntityKind kind, ModRegistration from, Dictionary<string, object> member)
         {
             var run = ModWire.Part<Action<IMyTerminalBlock, object[]>>(member, SprocketWire.Run);
             if (run == null)
@@ -123,12 +126,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             var action = OwnAction.Of<IMyTerminalBlock, object[]>(
                 given => ModFields.Read(options, given),
                 (on, given, seen) => Ran(run, on, given));
-            kind.WithAction(Id(member), Name(member), action, ModFields.Asked(options, block, _members));
+            kind.WithAction(Id(member), Name(member), action, ModFields.Asked(options, null, _members));
+            ModFields.Ranged(kind, options);
             Placed(kind, from, member);
         }
 
         /// <summary>Adds the awaitable action <paramref name="member" /> describes to <paramref name="kind" />: a step waits on the task the mod starts until it ends.</summary>
-        void Awaitable(EntityKind kind, IMyTerminalBlock block, ModRegistration from, Dictionary<string, object> member)
+        void Awaitable(EntityKind kind, ModRegistration from, Dictionary<string, object> member)
         {
             var start = ModWire.Part<Func<IMyTerminalBlock, object[], Dictionary<string, object>>>(member, SprocketWire.Start);
             if (start == null)
@@ -143,7 +147,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 (on, given, seen) => tasks.Cancelled(on),
                 (on, given, seen) => tasks.Trouble(on),
                 tasks.Stop);
-            kind.WithAction(Id(member), Name(member), action, ModFields.Asked(options, block, _members));
+            kind.WithAction(Id(member), Name(member), action, ModFields.Asked(options, null, _members));
+            ModFields.Ranged(kind, options);
             Placed(kind, from, member);
             kind.LastingAnnounced();
         }
@@ -254,8 +259,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 kind.Joining(join);
         }
 
-        /// <summary>Gives the value added last to <paramref name="kind" /> the unit, percentage or range <paramref name="member" /> says, its range as asked of <paramref name="block" /> where one is given.</summary>
-        static void Measured(EntityKind kind, Dictionary<string, object> member, IMyTerminalBlock block)
+        /// <summary>Gives the value added last to <paramref name="kind" /> the unit, percentage or range <paramref name="member" /> says, its range asked of each block it is used on.</summary>
+        static void Measured(EntityKind kind, Dictionary<string, object> member)
         {
             var percent = ModWire.Part<bool>(member, SprocketWire.Percent);
             if (percent)
@@ -269,8 +274,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
 
             var least = ModWire.Part<Func<IMyTerminalBlock, double>>(member, SprocketWire.Least);
             var most = ModWire.Part<Func<IMyTerminalBlock, double>>(member, SprocketWire.Most);
-            if (block != null && (least != null || most != null))
-                kind.Between(ModFields.Bound(least, block, percent), ModFields.Bound(most, block, percent));
+            if (least != null || most != null)
+                kind.Ranged(0, new BlockRange(on => ModFields.Bound(least, on, percent), on => ModFields.Bound(most, on, percent)));
         }
 
         /// <summary>Gives the mod <paramref name="given" /> for the value <paramref name="member" /> describes, in the mod's type, a share where it is a percentage.</summary>

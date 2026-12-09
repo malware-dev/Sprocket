@@ -49,10 +49,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// </summary>
         /// <remarks>
         /// Two integers are compared as integers and any other two numbers as reals. Two lengths of time are compared by their ticks. A flag, a color and text answer
-        /// only sameness, and two of different kinds are never the same.
+        /// only sameness, and two of different kinds are never the same. Nothing holds against a block with no answer.
         /// </remarks>
         public static bool Holds(Literal reading, Relation relation, Literal operand)
         {
+            if (reading.Kind == ValueKind.NoAnswer || operand.Kind == ValueKind.NoAnswer)
+                return false;
+
             if (reading.Kind == ValueKind.Integer && operand.Kind == ValueKind.Integer)
                 return Integer(reading.Integer, relation, operand.Integer);
 

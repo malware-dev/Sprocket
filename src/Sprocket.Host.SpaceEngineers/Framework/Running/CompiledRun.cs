@@ -20,7 +20,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly Action _heard;
         readonly List<IDisposable> _listening = new List<IDisposable>();
         // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
-        readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
+        readonly Dictionary<Expression, JoinedText> _joins = new Dictionary<Expression, JoinedText>();
+        // What each reading in an expression of this run reads, until the program or its blocks change.
+        readonly Dictionary<BlockReading, HeldReading> _readings = new Dictionary<BlockReading, HeldReading>();
         CompiledAct[] _steps = new CompiledAct[0];
         CompiledTest[] _tests = new CompiledTest[0];
         bool[] _unfinished = new bool[0];
@@ -215,10 +217,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         // The blocks the expression being worked out reads them from.
         Bindings _evaluating;
 
+        /// <summary>The first block read in the expression last worked out that had no answer for what it was asked, or null.</summary>
+        public GridEntity Unanswered { get; private set; }
+
         /// <summary>Works out <paramref name="tree" /> against this installation and the blocks <paramref name="bindings" /> finds, into <paramref name="value" />.</summary>
-        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or blocks are read.</remarks>
+        /// <remarks>Asked as a step is reached, never on a tick; it allocates where text is joined of sides that changed, or a reading is first read or given other values.</remarks>
         public ExpressionFailure Evaluate(Expression tree, Bindings bindings, out Literal value)
         {
+            Fresh(bindings);
             _evaluating = bindings;
             Evaluations++;
             return tree.Evaluate(this, out value);
@@ -342,6 +348,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return worked;
         }
 
+        /// <summary>Whether a value the act at <paramref name="step" /> is given still has no answer from a block whose reading waits for one.</summary>
+        /// <remarks>Asked of a step held for an answer before it is built again, so a look that finds none builds nothing.</remarks>
+        public bool AwaitsAnswer(int step, Bindings bindings)
+        {
+            var given = ((Act)_sequence.Steps[step]).Arguments;
+            for (var i = 0; i < given.Count; i++)
+            {
+                Literal value;
+                if (given[i].IsExpression && Evaluate(given[i].Tree, bindings, out value) == ExpressionFailure.AwaitsAnswer)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>The value <paramref name="expression" /> comes to, a length of time as its ticks; where it has none, <paramref name="failure" /> says why where it says nothing yet.</summary>
         Literal WorkedValue(Literal expression, ref ExpressionFailure failure, Bindings bindings)
         {
@@ -377,7 +398,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <inheritdoc />
-        JoinedText IExpressionScope.Joining(Arithmetic join)
+        JoinedText IExpressionScope.Joining(Expression join)
         {
             JoinedText joined;
             if (!_joins.TryGetValue(join, out joined))
@@ -412,7 +433,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <inheritdoc />
         void IExpressionScope.Read(BlockReading reading, IList<Literal> arguments, List<Literal> into)
         {
-            var settled = SystemInstance.Settled(_instance, arguments);
+            HeldReading held;
+            if (!_readings.TryGetValue(reading, out held) || !held.Takes(_instance, arguments))
+            {
+                held = Held(reading, arguments);
+                _readings[reading] = held;
+            }
+
+            for (var i = 0; i < held.Probes.Count; i++)
+            {
+                var read = held.Probes[i].Current();
+                into.Add(read);
+                if (Unanswered == null && read.Kind == ValueKind.NoAnswer)
+                    Unanswered = held.Probes[i].Entity;
+            }
+        }
+
+        /// <summary>The blocks <paramref name="reading" /> reads in the expression being worked out, given <paramref name="arguments" />.</summary>
+        HeldReading Held(BlockReading reading, IList<Literal> arguments)
+        {
+            var held = new HeldReading(SystemInstance.Settled(_instance, arguments));
             var bindings = _evaluating;
             foreach (var name in ActedOn(reading.Targets, bindings))
             {
@@ -426,16 +466,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     if (facet > 0 && member?.Type != null && member.Type.Find(entity.Kind, facet) == null)
                         continue;
 
-                    var probe = Probe.Reading(entity, reading.Key, settled, _owner.Clock, facet);
+                    var probe = Probe.Reading(entity, reading.Key, held.Given, _owner.Clock, facet);
                     if (probe != null && !probe.PassedOver)
-                        into.Add(probe.Current());
+                        held.Probes.Add(probe);
                 }
             }
+
+            return held;
         }
 
         /// <summary>Forgets what every act and test came to, where the program or what its names point at has changed since.</summary>
         void Fresh(Bindings bindings)
         {
+            Unanswered = null;
             var bound = bindings.Revision;
             var edited = _owner.Program.Edits;
             if (bound == _boundAt && edited == _editedAt)
@@ -446,6 +489,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _steps = new CompiledAct[count];
             _tests = new CompiledTest[count];
             _unfinished = new bool[count];
+            _readings.Clear();
             for (var i = 0; i < count; i++)
                 _unfinished[i] = MissingParts.In(_sequence.Steps[i]);
 

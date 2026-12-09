@@ -33,7 +33,7 @@
     <comment>Codex page on "Installation panel", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Category" xml:space="preserve">
-    <value>A **category** is a heading on the [installation panel](Term.InstallationPanel class=term) or a logic system's Sequences or Triggers tab that groups the [slots](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) or [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) dragged under it. A category of sequences can be set to run them one at a time.</value>
+    <value>A **category** is a heading on the [installation panel](Term.InstallationPanel class=term) or a logic system's Sequences or Triggers tab that groups the [slots](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) or [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) dragged under it. A category of sequences can say how they run together.</value>
     <comment>Codex page on "Category", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Slot" xml:space="preserve">
@@ -41,7 +41,7 @@
     <comment>Codex page on "Slot", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a length of time, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
+    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a timespan, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
     <comment>Codex page on "Logic system states", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
@@ -73,7 +73,7 @@
     <comment>Codex page on "Setting", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Expression" xml:space="preserve">
-    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
+    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. Text joined with + to any other value becomes one text, such as "Rate: " followed by a block value. Wherever text is wanted, any value is written as text by itself: a number with at most two decimals, on or off as On or Off, a choice by its name and a timespan in seconds. format writes a number with exactly as many decimals as asked for. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
     <comment>Codex page on "Expression", shown in a tip on the line an expression is built in. It says what the term is, naming it in bold.</comment>
   </data>
   <data name="Sprocket.Term.Task" xml:space="preserve">
@@ -163,6 +163,10 @@
   <data name="Sprocket.Chrome.Back" xml:space="preserve">
     <value>Back</value>
     <comment>Tooltip on the back arrow at the left end of the editor's heading bar, shown on every screen except the home screen. Pressing it returns to the screen before.</comment>
+  </data>
+  <data name="Sprocket.Chrome.News" xml:space="preserve">
+    <value>What's new in each release.</value>
+    <comment>Tooltip on the news mark in the editor's heading bar, shown on the home screen. Pressing it opens the news window.</comment>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
     <value>Close the editor. Shift+Escape closes it from any page and stores what every open page holds, even where it isn't finished.</value>
@@ -502,7 +506,7 @@
   </data>
   <data name="Sprocket.Pick.StateTypedValueAbout" xml:space="preserve">
     <value>Type the value here.</value>
-    <comment>Said where the pointer rests on the field where the value that a step gives a state, or compares it with, is typed, for a state holding a number, a text or a length of time.</comment>
+    <comment>Said where the pointer rests on the field where the value that a step gives a state, or compares it with, is typed, for a state holding a number, a text or a timespan.</comment>
   </data>
   <data name="Sprocket.State.TypeRenameAbout" xml:space="preserve">
     <value>Rename this state type</value>
@@ -541,7 +545,7 @@
     <comment>Tooltip on the grip beside a state on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a length of time.</value>
+    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a timespan.</value>
     <comment>Said where the pointer rests on what a state holds, after its name on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">
@@ -928,13 +932,17 @@
     <value>The angle in degrees of the point the first value up and the second value along: 1 and 1 give 45, and 1 and -1 give 135.</value>
     <comment>Tip of the expression builder's atan2 piece, the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second.</comment>
   </data>
+  <data name="Sprocket.Expression.FormattedAbout" xml:space="preserve">
+    <value>The number as text with exactly that many decimals: 2 turns 3 into "3.00".</value>
+    <comment>Tip of the expression builder's format piece, the function that writes a number as text with exactly as many decimals as its second place says.</comment>
+  </data>
   <data name="Sprocket.Category.Open" xml:space="preserve">
     <value>Rename this category, or have its [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) run one at a time.</value>
     <comment>Tooltip on a category's name on a logic system's Sequences tab. Pressing it opens a panel with the category's name and the "One at a time" switch.</comment>
   </data>
-  <data name="Sprocket.Category.OneAtATimeAbout" xml:space="preserve">
-    <value>Where it is on, only one [![](mark:sequence)&amp;nbsp;sequence](Term.Sequence class=term) in this category runs at a time. A start while another one runs is missed.</value>
-    <comment>Tooltip on the "One at a time" switch in the panel a category of sequences opens, on a logic system's Sequences tab.</comment>
+  <data name="Sprocket.Category.RunsAbout" xml:space="preserve">
+    <value>How the [![](mark:sequence)&amp;nbsp;sequences](Term.Sequence class=term) in this category run together. "Side by side" lets any number run at once. "One at a time" ignores a start while another one runs. "Newest only" stops the running one when another starts, waits for its [finally](Term.Finally class=term) to end, and then starts the new one.</value>
+    <comment>Tooltip on the "Runs" field in the panel a category of sequences opens, on a logic system's Sequences tab.</comment>
   </data>
   <data name="Sprocket.Slot.OptimizeAbout" xml:space="preserve">
     <value>Reduce the [slots](Term.Slot class=term) to as few as the [steps](Term.Step class=term) and [![](mark:trigger)&amp;nbsp;triggers](Term.Trigger class=term) need.</value>
@@ -1832,17 +1840,29 @@
     <value>How full of air the block is, in percent.</value>
     <comment>Codex entry on the block member "oxygen level" of Cockpit, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.NaturalGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.NaturalGravity" xml:space="preserve">
     <value>The pull of natural gravity where the block is, in g.</value>
-    <comment>Codex entry on the block member "natural gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "natural gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ArtificialGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ArtificialGravity" xml:space="preserve">
     <value>The pull of artificial gravity where the block is, in g.</value>
-    <comment>Codex entry on the block member "artificial gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "artificial gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ShipMass" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ShipMass" xml:space="preserve">
     <value>The total mass of the ship with its cargo, in kilograms.</value>
-    <comment>Codex entry on the block member "ship mass" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
+    <value>How high the ship is above the ground below it, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
+    <value>How high the ship is above the sea level of the planet it is near, in meters. Outside a planet's gravity there is no altitude: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">
+    <value>On while the ship is in a planet's gravity, and off out in space. The altitudes can be read only while it is on.</value>
+    <comment>Codex entry on the block member near_planet of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.Cockpit.Handbrake" xml:space="preserve">
     <value>Whether the ship's handbrake is on.</value>
@@ -3084,6 +3104,22 @@
     <value>The emitter's countdown, in seconds.</value>
     <comment>Codex entry on the block member "countdown" of MicroEmitter, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.Planting.Growth" xml:space="preserve">
+    <value>How far the farm plot's plant has come: `empty`, `growing`, `ready` or `dead`. A `ready` plant can be harvested.</value>
+    <comment>Codex entry on the block member "growth" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.Planting.CropAmount" xml:space="preserve">
+    <value>How many items harvesting the farm plot gives now. A plant that has been damaged gives less.</value>
+    <comment>Codex entry on the block member "crop amount" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.ItemsPerMinute" xml:space="preserve">
+    <value>How many items the food generator makes per minute, which depends on how much sun reaches it.</value>
+    <comment>Codex entry on the block member "items per minute" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.TimeToNextBatch" xml:space="preserve">
+    <value>How long until the food generator's next batch, in seconds. With no sun on it there is no answer: a step that reads it stops there, or waits for an answer where it is told to, and a trigger waits until there is one.</value>
+    <comment>Codex entry on the block member "time to next batch" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.FarmPlot.Color" xml:space="preserve">
     <value>The color of the light.</value>
     <comment>Codex entry on the block member "color" of FarmPlot, the farm plot's light, shown in the picker when it is chosen.</comment>
@@ -4199,6 +4235,10 @@
   <data name="Sprocket.Expression.EmptyAbout" xml:space="preserve">
     <value>Empty: drop a value or a calculation here.</value>
     <comment>Tip of an empty place in the expression being built.</comment>
+  </data>
+  <data name="Sprocket.Value.ExpressionAbout" xml:space="preserve">
+    <value>Work out a value or a condition with an [expression](Term.Expression class=term), or put together text like "Speed: 12.5 m/s".</value>
+    <comment>Tip on Expression… in the menus that choose where a value or a condition comes from. Pressing it opens a page where an expression is built.</comment>
   </data>
   <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
     <value>Worked out by this expression. Press to change it. The mark beside it selects another source for the value.</value>

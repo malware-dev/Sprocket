@@ -64,16 +64,21 @@ public class PowerTests
         Assert.Equal(3.0, Read(ship, battery, "capacity"), 3);
     }
 
-    /// <summary>A recharge told to move on sets the battery recharging, and the sequence carries on long before it is full.</summary>
-    [Fact]
-    public void ARechargeThatMovesOnDoesNotHoldTheSequence()
+    /// <summary>
+    /// A recharge told to move on sets the battery recharging, and the sequence carries on long before it is full, whether it is
+    /// told by the flag or by the flag's position.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARechargeThatMovesOnDoesNotHoldTheSequence(bool byPosition)
     {
         var ship = new Rigged();
         var battery = ship.Battery(1, "Battery");
         var lamp = ship.Light(2, "Lamp");
         battery.Charge = 0.5f;
 
-        var frames = Run(ship, battery, lamp, Literal.Of(false));
+        var frames = Run(ship, battery, lamp, byPosition ? Literal.Of(0L) : Literal.Of(false));
 
         Assert.Equal(ChargeMode.Recharge, battery.ChargeMode);
         Assert.True(battery.Charge < 1f, "the sequence waited for the battery to fill");

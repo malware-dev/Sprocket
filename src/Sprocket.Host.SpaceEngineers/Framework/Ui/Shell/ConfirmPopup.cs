@@ -50,6 +50,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 if (answer.Within.Count == 0)
                 {
                     var item = new MenuItem { Style = Styles.MenuItem, Command = answer.Command, IsChosen = answer == taken };
+                    if (answer.About.Length != 0)
+                        item.Tip = CodexTip.For(null, answer.About, true);
                     if (answer.Mark == null)
                         item.Text = answer.Text;
                     else

@@ -724,6 +724,10 @@
   <data name="Sprocket.Problem.BlockStalled" xml:space="preserve">
     <value>Venter på at {block} skal virke igjen.</value>
   </data>
+  <data name="Sprocket.Problem.Unanswered" xml:space="preserve">
+    <value>{block} har ikke noe svar på dette nå, så dette venter til den har et.</value>
+    <comment>Warning on a trigger whose block has no answer for the value it watches, such as a ship's altitude with no planet near, so the trigger waits; {block} is the block's name. Shown on the trigger's row on a logic system's screen.</comment>
+  </data>
   <data name="Sprocket.Problem.ModFailed" xml:space="preserve">
     <value>{block} feilet. {said}</value>
   </data>
@@ -1882,8 +1886,20 @@
   <data name="Sprocket.Problem.NoValue" xml:space="preserve">
     <value>Dette steget tar gjennomsnittet, minste eller største verdi av ingen blokker, så det har ingen verdi.</value>
   </data>
+  <data name="Sprocket.Problem.NoAnswer" xml:space="preserve">
+    <value>Dette steget leser en verdi blokken ikke har noe svar på akkurat nå, som høyden når ingen planet er i nærheten.</value>
+  </data>
+  <data name="Sprocket.Problem.BlockAwaitingAnswer" xml:space="preserve">
+    <value>Venter på at {block} skal ha et svar, som høyden når en planet er i nærheten.</value>
+  </data>
+  <data name="Sprocket.Problem.AwaitingAnswer" xml:space="preserve">
+    <value>Venter på at en blokk skal ha et svar, som høyden når en planet er i nærheten.</value>
+  </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
     <value>det tok gjennomsnittet, minste eller største verdi av ingen blokker.</value>
+  </data>
+  <data name="Sprocket.Stopped.NoAnswer" xml:space="preserve">
+    <value>det leste en verdi blokken ikke hadde noe svar på akkurat da.</value>
   </data>
   <data name="Sprocket.Problem.ManyBlocks" xml:space="preserve">
     <value>Dette steget leser verdien til én blokk, men plassen har flere blokker.</value>
@@ -2311,8 +2327,17 @@
   <data name="Sprocket.Category.Name" xml:space="preserve">
     <value>Navn</value>
   </data>
-  <data name="Sprocket.Category.OneAtATime" xml:space="preserve">
+  <data name="Sprocket.Category.Runs" xml:space="preserve">
+    <value>Kjører</value>
+  </data>
+  <data name="Sprocket.Category.RunsSideBySide" xml:space="preserve">
+    <value>Side om side</value>
+  </data>
+  <data name="Sprocket.Category.RunsOneAtATime" xml:space="preserve">
     <value>Én om gangen</value>
+  </data>
+  <data name="Sprocket.Category.RunsNewestOnly" xml:space="preserve">
+    <value>Bare den nyeste</value>
   </data>
   <data name="Sprocket.System.Locked" xml:space="preserve">
     <value>{name} må slås av før det kan redigeres trygt.</value>
@@ -2644,8 +2669,8 @@ En omvendt skråstrek foran et merke viser merket slik det er skrevet.
   <data name="Sprocket.Change.AddSlot" xml:space="preserve">
     <value>La til en plass</value>
   </data>
-  <data name="Sprocket.Change.CategoryOneAtATime" xml:space="preserve">
-    <value>Endret om kategorien {thing} kjører én om gangen</value>
+  <data name="Sprocket.Change.CategoryRuns" xml:space="preserve">
+    <value>Endret hvordan sekvensene i kategorien {thing} kjører</value>
   </data>
   <data name="Sprocket.Change.AddType" xml:space="preserve">
     <value>La til tilstandstypen {thing}</value>
@@ -2899,13 +2924,67 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
     <value>Legg til en innstilling her.</value>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Formel… sjekker en betingelse eller regner ut en verdi.</value>
+    <value>Formel… sjekker en betingelse, regner ut verdier eller skriver verdier inn i tekst, som «Fart: 12.5».</value>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
     <value>Trykk på dette merket for å hente verdien fra noe annet, som en innstilling eller en formel.</value>
   </data>
   <data name="Sprocket.Callout.StateValues" xml:space="preserve">
     <value>Tilstander kan holde tall, tekst og tidsrom.</value>
+  </data>
+  <data name="Sprocket.Callout.Runs" xml:space="preserve">
+    <value>Trykk her for å velge hvordan sekvensene i denne kategorien kjører sammen - eller ikke.</value>
+  </data>
+  <data name="Sprocket.Callout.RunsAdd" xml:space="preserve">
+    <value>En kategori kan velge hvordan sekvensene i den kjører sammen - eller ikke.</value>
+  </data>
+  <data name="Sprocket.News.Title" xml:space="preserve">
+    <value>Hva er nytt</value>
+  </data>
+  <data name="Sprocket.News.Release" xml:space="preserve">
+    <value>Versjon {release}</value>
+  </data>
+  <data name="Sprocket.News.Unread" xml:space="preserve">
+    <value>Nytt</value>
+  </data>
+  <data name="Sprocket.News.Quiet" xml:space="preserve">
+    <value>Ikke vis dette etter oppdateringer</value>
+  </data>
+  <data name="Sprocket.News.Share" xml:space="preserve">
+    <value>Del logikksystemene dine med fraksjonen din, eller med spillerne du velger.</value>
+  </data>
+  <data name="Sprocket.News.Import" xml:space="preserve">
+    <value>Har du et logikksystem som tekst? Importer det rett i biblioteket.</value>
+  </data>
+  <data name="Sprocket.News.Settings" xml:space="preserve">
+    <value>Logikksystemer kan ha innstillinger, så hver installasjon kan justeres uten å røre stegene.</value>
+  </data>
+  <data name="Sprocket.News.Exit" xml:space="preserve">
+    <value>Må du ut i en fart? Shift+Escape er panikknappen: den tar deg ut fra hvilken som helst side, og lagrer det du holdt på med som det er.</value>
+  </data>
+  <data name="Sprocket.News.Expressions" xml:space="preserve">
+    <value>Formler! Regn med verdiene dine, bygg betingelser, eller sett sammen tekst som «Fart: 12.5 m/s, høyde: 340 m».</value>
+  </data>
+  <data name="Sprocket.News.ValueSources" xml:space="preserve">
+    <value>En verdi kan nå komme fra en innstilling, en tilstand eller en formel. Bare trykk på merket ved siden av.</value>
+  </data>
+  <data name="Sprocket.News.StateValues" xml:space="preserve">
+    <value>Tilstander kan nå holde tall, tekst og tidsrom, ikke bare valg.</value>
+  </data>
+  <data name="Sprocket.News.Runs" xml:space="preserve">
+    <value>En kategori kan bestemme hvordan sekvensene kjører: side om side, én om gangen, eller bare den nyeste.</value>
+  </data>
+  <data name="Sprocket.News.ModApi" xml:space="preserve">
+    <value>Andre mods kan nå koble seg på Sprocket og gi blokkene sine egne verdier, handlinger og signaler.</value>
+  </data>
+  <data name="Sprocket.News.Altitude" xml:space="preserve">
+    <value>Cockpiter, seter og fjernstyringer kan lese høyde, og om du er nær en planet.</value>
+  </data>
+  <data name="Sprocket.News.Farms" xml:space="preserve">
+    <value>Dyrkingsbed forteller hvordan planten har det og hvor mye du får ut av den. Solmatanlegg forteller hvor fort de jobber.</value>
+  </data>
+  <data name="Sprocket.News.Unlocks" xml:space="preserve">
+    <value>Kontakter og landingsstell har et signal for å låse opp også, ikke bare for å låse.</value>
   </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**Nytt:** {said}</value>
@@ -2999,6 +3078,9 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   </data>
   <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
     <value>atan2</value>
+  </data>
+  <data name="Sprocket.Expression.Formatted" xml:space="preserve">
+    <value>format</value>
   </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>Resultatet av dette uttrykket er {kind}, men {target} kan bare ha {wanted}. Du kan endre uttrykket slik at det gir {wanted}.</value>

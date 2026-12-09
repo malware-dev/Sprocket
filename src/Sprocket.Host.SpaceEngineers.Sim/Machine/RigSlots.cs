@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using System;
 using System.Collections.Generic;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
@@ -125,7 +126,11 @@ public sealed class RigSlots : ISlots
             if (fitting.Block != block)
                 continue;
 
+            var from = into.Count;
             fitting.Offered(into);
+            for (var i = from; i < into.Count; i++)
+                into[i] = into[i].Shown(Shows(into[i].Id));
+
             return;
         }
     }
@@ -138,9 +143,51 @@ public sealed class RigSlots : ISlots
             if (fitting.Block != block)
                 continue;
 
+            var from = into.Count;
             fitting.Carried(into);
+            for (var i = from; i < into.Count; i++)
+                into[i] = Ranged(into[i]).Shown(Shows(into[i].Id));
+
             return;
         }
+    }
+
+    /// <summary><paramref name="offer" /> with its bounds read off each made-up block, as the game reads a number's limits off each block.</summary>
+    Offer Ranged(Offer offer)
+    {
+        if (offer.Sets != ValueKind.Real)
+            return offer;
+
+        var id = offer.Id;
+        var ranged = new Offer(id, offer.Text, offer.Sets, "", "").Ranged(new BlockRange(block => Bound(block, id, true), block => Bound(block, id, false)));
+        return offer.Unreadable ? ranged.Unread() : ranged;
+    }
+
+    /// <summary>The least, or the most where <paramref name="least" /> is false, the made-up block <paramref name="block" /> accepts for its value <paramref name="id" />.</summary>
+    string Bound(IMyTerminalBlock block, string id, bool least)
+    {
+        foreach (Fitting fitting in _rig.InWorld)
+        {
+            if (fitting.Block == block)
+                return fitting.Bound(id, least);
+        }
+
+        return "";
+    }
+
+    /// <summary>The test that tells whether a made-up block shows its value or action <paramref name="id" />, as the terminal asks a control.</summary>
+    Func<IMyTerminalBlock, bool> Shows(string id)
+    {
+        return block =>
+        {
+            foreach (Fitting fitting in _rig.InWorld)
+            {
+                if (fitting.Block == block)
+                    return !fitting.Hides(id);
+            }
+
+            return true;
+        };
     }
 
     /// <inheritdoc />

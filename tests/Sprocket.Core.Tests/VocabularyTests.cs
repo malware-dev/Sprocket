@@ -81,7 +81,7 @@ public class VocabularyTests
     [Fact]
     public void EveryShapeReadsAndIsWrittenBackAsItWas()
     {
-        const string written = "sprocket 3 alpha 6\n\n"
+        const string written = "sprocket 3\n\n"
             + "let door1 = block 'Door/LargeBlockDoor' [ 1 ]\n"
             + "let light = block 'InteriorLight/SmallLight' [ 2 ]\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
@@ -131,7 +131,7 @@ public class VocabularyTests
     [Fact]
     public void AMoveInTotalAndOneWithoutAreWrittenBackAsTheyWere()
     {
-        const string written = "sprocket 3 alpha 6\n\n"
+        const string written = "sprocket 3\n\n"
             + "let piston = block 'ExtendedPistonBase/LargePistonBase' [ 1 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Arm\n{\n"
             + "    sequence 1 {\n"
@@ -157,7 +157,7 @@ public class VocabularyTests
     public void AComparisonReadsWhateverItsSpacing(string line)
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\nlet light = block 'InteriorLight/SmallLight' [ 2 ]\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3\n\nlet light = block 'InteriorLight/SmallLight' [ 2 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Lamp\n{\n    sequence 1 {\n        " + line + "\n        }\n    }\n}\n",
             program, new Values()));
 
@@ -453,7 +453,7 @@ public class VocabularyTests
     [Fact]
     public void ASetOfAnOwnValueReadsAndIsWrittenBack()
     {
-        var written = "sprocket 3 alpha 6\n\n"
+        var written = "sprocket 3\n\n"
             + "let door1 = block 'Door/LargeBlockDoor' [ 1 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Airlock\n{\n"
             + "    sequence 1 {\n"
@@ -495,6 +495,27 @@ public class VocabularyTests
 
         ship.Start();
         Assert.Equal(problem, SequenceSummary.Checked(ship.Rig.World, ship.Runner.Bindings, cycle, cycle.System.First).Problem);
+    }
+
+    /// <summary>
+    /// A step sets a value on a block the game hides it on, as a script can: what the game shows decides what the editor
+    /// offers, never what a program does.
+    /// </summary>
+    [Fact]
+    public void AStepSetsAValueOnABlockThatHidesIt()
+    {
+        var ship = new Ship();
+        ship.Left.Carrying("Floor", "Floor offset", ValueKind.Real).Hiding("Floor");
+
+        var cycle = ship.Program.AddSequence(new EveryTrigger(600));
+        var step = new Act("Floor") { Form = ReachKind.Value };
+        step.Targets.Add(ship.Name(ship.Left));
+        step.Arguments.Add(Literal.Of(3.0));
+        cycle.Steps.Add(step);
+
+        ship.Start();
+        ship.Tick(600);
+        Assert.Equal(3.0, ship.Left.Read("Floor").Number);
     }
 
     /// <summary>A test compares with whatever it likes: a number outside a value's bounds still says something.</summary>
@@ -663,7 +684,7 @@ public class VocabularyTests
     public void ASignalWrittenInPlaceIsAnsweredOnItsBlocks()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n\n"
             + "system \"" + Identity + "\" as MalTek.Bell\n{\n    whenever sprocket.toolbar(1, 2, 3) on [ panel2 ] then run 1\n\n"
@@ -694,7 +715,7 @@ public class VocabularyTests
         var act = new Act(Blocks.Vent.Depressurize) { Form = ReachKind.Native };
         act.Targets.Add(ship.Name(vent));
         for (var i = 0; i < given; i++)
-            act.Arguments.Add(Literal.Of(Blocks.Vent.Hold));
+            act.Arguments.Add(Literal.Name(Blocks.Vent.Hold));
 
         cycle.Steps.Add(act);
 
@@ -710,8 +731,8 @@ public class VocabularyTests
     {
         var ship = new Ship();
         var cycle = ship.Program.AddSequence((Trigger)null!);
-        var act = new Act("close") { Form = ReachKind.Native };
-        act.Targets.Add(ship.Name(ship.Door));
+        var act = new Act("OnOff_On") { Form = ReachKind.Action };
+        act.Targets.Add(ship.Name(ship.Left));
         act.Arguments.Add(Literal.Of(1L));
         cycle.Steps.Add(act);
 
@@ -726,7 +747,7 @@ public class VocabularyTests
     public void ASignalOnTwoBlocksIsAnsweredOnBoth()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n"
@@ -746,7 +767,7 @@ public class VocabularyTests
     public void ASignalPickedOnOneBlockIsNotOneOnSeveral()
     {
         var program = new Automation();
-        Assert.Equal("", ProgramReader.Load("sprocket 3 alpha 6\n\n"
+        Assert.Equal("", ProgramReader.Load("sprocket 3\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n",
@@ -763,7 +784,7 @@ public class VocabularyTests
     [Fact]
     public void ASignalVariableIsWrittenOnlyWhereAllOfItAnswers()
     {
-        const string head = "sprocket 3 alpha 6\n\n"
+        const string head = "sprocket 3\n\n"
             + "let panel1 = block 'ButtonPanel/ButtonPanelLarge' [ 3 ]\n"
             + "let panel2 = block 'ButtonPanel/ButtonPanelLarge' [ 4 ]\n"
             + "let button = sprocket.toolbar(1, 1, 4) on [ panel1, panel2 ]\n\n"

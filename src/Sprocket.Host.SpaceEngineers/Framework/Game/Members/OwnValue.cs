@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
@@ -75,6 +76,56 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             UnitOf = unitOf;
             return this;
         }
+
+        /// <summary>Gives the parameter at <paramref name="at" /> the bounds <paramref name="range" /> reads off each block, where <paramref name="range" /> is given.</summary>
+        public OwnValue RangingParameter(int at, BlockRange range)
+        {
+            if (range == null)
+                return this;
+
+            if (_ranges == null)
+                _ranges = new List<BlockRange>();
+            while (_ranges.Count <= at)
+                _ranges.Add(null);
+            _ranges[at] = range;
+            return this;
+        }
+
+        /// <summary>Whether any parameter it is read with has bounds read off each block.</summary>
+        public bool RangesParameters => _ranges != null;
+
+        /// <summary>
+        /// Adds to <paramref name="into" /> the fields it is read with, each number held to what every one of
+        /// <paramref name="blocks" /> accepts, returning false where a number is left with nothing it may be.
+        /// </summary>
+        public bool ParametersOn(IList<Field> into, IList<IMyTerminalBlock> blocks)
+        {
+            var from = into.Count;
+            foreach (var parameter in _parameters)
+                into.Add(parameter);
+            if (_ranges == null || blocks == null || blocks.Count == 0)
+                return true;
+
+            for (var i = 0; i < _ranges.Count && from + i < into.Count; i++)
+            {
+                if (_ranges[i] == null)
+                    continue;
+
+                var field = into[from + i];
+                var least = field.Least;
+                var most = field.Most;
+                if (!_ranges[i].Narrow(blocks, ref least, ref most))
+                    return false;
+
+                field.Least = least;
+                field.Most = most;
+                into[from + i] = field;
+            }
+
+            return true;
+        }
+
+        List<BlockRange> _ranges;
 
         /// <summary>A copy of this value that asks for each part of its blocks by number.</summary>
         public OwnValue WithPartsNumbered()
@@ -178,7 +229,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             for (var i = 0; i < _parameters.Count; i++)
             {
                 covered += _parameters[i].Covers;
-                if (given < covered)
+                if (given < covered && !_parameters[i].MayBeLeftOut)
                     return _parameters[i].Name ?? "";
             }
 
@@ -189,11 +240,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What the first of <paramref name="arguments" /> it cannot take is called; empty where nothing names it or it is one
         /// too many, and null where it takes them all.
         /// </summary>
-        /// <remarks>Asked when a test is checked or compiled, and never while it runs.</remarks>
-        public string Refused(IList<Literal> arguments)
+        /// <remarks>Asked when a test is checked or compiled, and never while it runs. A number is held to the bounds <paramref name="on" /> gives it where it is given.</remarks>
+        public string Refused(IList<Literal> arguments, IMyTerminalBlock on = null)
         {
+            IList<Field> fields = _parameters;
+            if (on != null && _ranges != null)
+            {
+                fields = new List<Field>(_parameters.Count);
+                ParametersOn(fields, new[] { on });
+            }
+
             var at = 0;
-            foreach (var field in _parameters)
+            foreach (var field in fields)
             {
                 if (field.Covers != 1)
                 {
@@ -210,10 +268,41 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return arguments.Count > at ? "" : null;
         }
 
+        /// <summary>
+        /// <paramref name="arguments" /> with each whole number given where a parameter takes on or off or a choice type made the
+        /// choice at that position; the same list where none is.
+        /// </summary>
+        /// <remarks>Asked as a reading is made, never while it runs.</remarks>
+        public IList<Literal> Positioned(IList<Literal> arguments)
+        {
+            List<Literal> positioned = null;
+            var at = 0;
+            foreach (var field in _parameters)
+            {
+                if (at >= arguments.Count)
+                    break;
+
+                if (field.Covers == 1)
+                {
+                    var value = field.Positioned(arguments[at]);
+                    if (value.Kind != arguments[at].Kind)
+                    {
+                        positioned = positioned ?? new List<Literal>(arguments);
+                        positioned[at] = value;
+                    }
+                }
+
+                at += field.Covers;
+            }
+
+            return positioned ?? arguments;
+        }
+
         /// <summary>Whether <paramref name="field" /> takes <paramref name="given" />: its kind, one of its words, within its bounds.</summary>
         static bool Takes(Field field, Literal given)
         {
             ValueKind kind;
+            given = field.Positioned(given);
             if (EntityAction.Kind(field.Entry, out kind) && !given.Becomes(kind, out given))
                 return false;
 
@@ -252,6 +341,51 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         {
             return new TypedOwnValue<T, object>(ValueKind.Real, None, false, Nothing,
                 (block, options, seen) => Literal.Of(number(block)));
+        }
+
+        /// <summary>What a reading that can have no answer is given to stop the run that meets no answer, the default.</summary>
+        public const string StopsWithNoAnswer = "stop";
+
+        /// <summary>What a reading that can have no answer is given to hold the run that meets no answer until there is one.</summary>
+        public const string WaitsForAnswer = "wait";
+
+        /// <summary>
+        /// A real number read off a <typeparamref name="T" />, or no answer where <paramref name="number" /> gives null: no answer
+        /// yet where its first argument is <see cref="WaitsForAnswer" />.
+        /// </summary>
+        public static OwnValue RealOrNoAnswer<T>(Func<T, double?> number) where T : class
+        {
+            return new TypedOwnValue<T, Literal>(ValueKind.Real, None, false, NoAnswerAsked,
+                (block, noAnswer, seen) =>
+                {
+                    var read = number(block);
+                    return read.HasValue ? Literal.Of(read.Value) : noAnswer;
+                }).Taking(WithNoAnswer());
+        }
+
+        // The field that asks what a step does where the reading has no answer, which a step may leave out to stop.
+        static Field WithNoAnswer()
+        {
+            var field = Field.Among("with no answer", new[] { "stop", "wait for an answer" }, new[] { StopsWithNoAnswer, WaitsForAnswer });
+            field.Entry = FieldInput.Name;
+            field.Choices = ChoiceTypes.NoAnswer;
+            field.Default = "stop";
+            field.Quiet = "stop";
+            field.Lead = "or";
+            field.MayBeLeftOut = true;
+            return field;
+        }
+
+        // What a reading that can have no answer gives where it has none, as its arguments ask.
+        static Literal NoAnswerAsked(IList<Literal> arguments)
+        {
+            return arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Name && arguments[0].Text == WaitsForAnswer ? Literal.NoAnswerYet : Literal.NoAnswer;
+        }
+
+        /// <summary>A flag read off a <typeparamref name="T" />.</summary>
+        public static OwnValue Flag<T>(Func<T, bool> flag) where T : class
+        {
+            return new TypedOwnValue<T, object>(ValueKind.Flag, None, false, Nothing, (block, options, seen) => Literal.Of(flag(block)));
         }
 
         /// <summary>A real number read off a <typeparamref name="T" />, remembering between looks.</summary>

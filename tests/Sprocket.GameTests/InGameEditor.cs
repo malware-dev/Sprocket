@@ -458,8 +458,7 @@ namespace Sprocket.GameTests
         /// <summary>What the callout hanging now says, or null where none is.</summary>
         public string ShownCalloutSaid()
         {
-            dynamic shown = _editor.Callouts.Shown;
-            return shown == null ? null : (string)((Delegate)shown.Said).DynamicInvoke((object)_editor.Texts);
+            return (string)_editor.Callouts.ShownSaid(_editor.Texts);
         }
 
         /// <summary>The ids of the callouts due in this editor's session, in the order they are offered.</summary>

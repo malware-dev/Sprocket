@@ -35,6 +35,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 case ExpressionFailure.ManyBlocks: return new SequenceFault(SequenceProblem.ManyBlocks, step);
                 case ExpressionFailure.Overflowed: return new SequenceFault(SequenceProblem.Overflowed, step);
                 case ExpressionFailure.NoNumber: return new SequenceFault(SequenceProblem.NoNumber, step);
+                case ExpressionFailure.NoAnswer: return new SequenceFault(SequenceProblem.NoAnswer, step);
+                case ExpressionFailure.AwaitsAnswer: return new SequenceFault(SequenceProblem.AwaitingAnswer, step);
                 case ExpressionFailure.Unanswered: return new SequenceFault(SequenceProblem.Unfilled, step);
                 case ExpressionFailure.Missing: return new SequenceFault(SequenceProblem.Unfilled, step);
             }
@@ -105,6 +107,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>A warning is not counted as wrong and never has the sequence parked.</remarks>
         public bool IsWarning => Problem == SequenceProblem.NothingStarts
             || Problem == SequenceProblem.PassedOver
+            || Problem == SequenceProblem.Unanswered
             || Problem == SequenceProblem.Conflicted
             || Problem == SequenceProblem.NothingToAwait
             || Problem == SequenceProblem.Aborted
@@ -120,8 +123,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>
         /// Whether this is reason to switch the sequence off.
         /// </summary>
-        /// <remarks>A fault that holds a run mid-way, stuck or stalled, is no reason; the world may mend it. Neither is one that waits.</remarks>
-        public bool Parks => Exists && !IsWarning && !Waits && Problem != SequenceProblem.Stuck && Problem != SequenceProblem.Stalled;
+        /// <remarks>A fault that holds a run mid-way, stuck, stalled or awaiting an answer, is no reason; the world may mend it. Neither is one that waits.</remarks>
+        public bool Parks => Exists && !IsWarning && !Waits && !Holds;
+
+        /// <summary>Whether this holds a run at its step for the world to mend it: stuck, stalled, or awaiting a block's answer.</summary>
+        public bool Holds => Problem == SequenceProblem.Stuck || Problem == SequenceProblem.Stalled || Problem == SequenceProblem.AwaitingAnswer;
 
         /// <summary>Whether the sequence starts nothing until its installation is filled in, an empty slot, or the host has a namespace a step needs, rather than being switched off.</summary>
         public bool Waits => Problem == SequenceProblem.EmptySlot || AwaitsNamespace;

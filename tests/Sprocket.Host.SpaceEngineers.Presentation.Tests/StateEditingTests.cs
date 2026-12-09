@@ -43,7 +43,7 @@ public class StateEditingTests
     const string Setting = Head + "    sequence 1 {\n        set where to outside\n    }\n}\n";
 
     /// <summary>A blueprint with a flag setting and a sequence with no steps yet.</summary>
-    const string Armed = "sprocket 3 alpha 6\n\n"
+    const string Armed = "sprocket 3\n\n"
         + "system blueprint \"6d1e4b2a-8c3f-4a7e-9b15-2e7c9a4f1d63\" as Malware.Alarm\n{\n"
         + "    optional slot Armed expects flag = on\n\n"
         + "    sequence 1 {\n    }\n}\n";
@@ -485,7 +485,7 @@ public class StateEditingTests
     [Fact]
     public void ANumberStateSetToItsOwnValueOpensItsPanel()
     {
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let 'state 1' = 0\n\n"
             + "    sequence 1 {\n"
@@ -512,7 +512,7 @@ public class StateEditingTests
     [Fact]
     public void AnIfComparingANumberStateWithAnotherOpensItsPanel()
     {
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let count = 0\n"
             + "    let limit = 3\n\n"
@@ -536,7 +536,7 @@ public class StateEditingTests
     [Fact]
     public void AWhenComparingANumberStateWithAnotherOpensItsPanel()
     {
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let count = 0\n"
             + "    let limit = 3\n\n"

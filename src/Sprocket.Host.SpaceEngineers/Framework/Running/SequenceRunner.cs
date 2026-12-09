@@ -29,6 +29,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         readonly CompiledRun _workings;
 
+        // The text each set step of a text state last converted a value to, made the first time one converts.
+        Dictionary<SetState, JoinedText> _converted;
+
         readonly RunFaults _faults;
 
         /// <summary>
@@ -90,7 +93,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         bool Fits()
         {
             var steps = _sequence.Steps;
-            if (_memory.Step >= steps.Count)
+            if (_memory.Step >= steps.Count && !_memory.AwaitsGroup)
                 return false;
 
             foreach (var step in _memory.Outstanding)
@@ -173,8 +176,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             private set { _memory.StoppedFrom = value; }
         }
 
-        /// <summary>Which step is executing or waiting, or -1 when idle.</summary>
-        public int CurrentStep => _memory.Step;
+        /// <summary>Which step is executing or waiting, or -1 when idle or waiting for its group, before its first step.</summary>
+        public int CurrentStep => _memory.AwaitsGroup ? -1 : _memory.Step;
 
         /// <summary>True while the sequence is held at an await or a wait.</summary>
         public bool IsWaiting
@@ -360,6 +363,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
+            if (_memory.AwaitsGroup)
+            {
+                if (GroupBusy())
+                {
+                    Schedule();
+                    return;
+                }
+
+                _memory.AwaitsGroup = false;
+                IsWaiting = false;
+                EnterStep();
+            }
+
             Advance();
             Schedule();
         }
@@ -378,6 +394,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (!IsRunning)
             {
                 _rota.Leave(_busy);
+                return;
+            }
+
+            // The sequence it waits for wakes it as it ends; the slow look only covers a world loaded mid-wait.
+            if (_memory.AwaitsGroup)
+            {
+                _rota.Every(_busy, Rota.Hundred);
                 return;
             }
 
@@ -489,11 +512,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
-            if (Held(tick))
+            bool waits;
+            if (Held(tick, out waits))
                 return;
 
             _memory.ByHand = byHand;
-            Start(tick, byHand ? RunStart.Hand : RunStart.Call);
+            Start(tick, byHand ? RunStart.Hand : RunStart.Call, waits);
         }
 
         /// <summary>Whether the run under way was started by hand, from the editor's play button.</summary>
@@ -526,11 +550,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
             }
 
-            if (Held(tick))
+            bool waits;
+            if (Held(tick, out waits))
                 return;
 
             _memory.ByHand = false;
-            Start(tick, RunStart.Trigger);
+            Start(tick, RunStart.Trigger, waits);
         }
 
         /// <summary>
@@ -539,6 +564,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </summary>
         public void Stop()
         {
+            // A run still waiting for its group has done none of its steps, its finally included.
+            if (AwaitsGroup)
+            {
+                End();
+                return;
+            }
+
             if (!Handle(false))
                 End();
         }
@@ -565,7 +597,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// Whether the run is in its catch or finally, which run on to their end though what it runs on is switched off.
         /// </summary>
         /// <remarks>Walks the lines, so it is asked as something switches off or ends the run, never every tick.</remarks>
-        public bool Cleaning => IsRunning && _memory.Step >= _sequence.HandlersAt;
+        public bool Cleaning => IsRunning && !_memory.AwaitsGroup && _memory.Step >= _sequence.HandlersAt;
 
         /// <summary>
         /// Takes the run, ending where it <paramref name="fails" /> or not, on into its catch, where it fails before reaching it,
@@ -627,6 +659,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>A last step with no wait after it leaves what it started still in flight when the run ends.</remarks>
         void Finish()
         {
+            AnswerHeard();
             IsRunning = false;
             IsWaiting = false;
             _memory.ByHand = false;
@@ -637,6 +670,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Release();
             _memory.Started.Clear();
             _rota.Leave(_busy);
+            _memory.AwaitsGroup = false;
+            Freed();
         }
 
         /// <summary>Tells every block still being waited on to call off what was started on it, saying why the run ends, and forgets why.</summary>
@@ -704,35 +739,107 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>
-        /// Whether another sequence with the same <c>exclusive</c> id runs in the same instance, which skips this start, as a
-        /// start while it runs is skipped, and keeps which sequence held it.
+        /// Whether another sequence of this one's group runs in the same instance, which, in an exclusive group, skips this start,
+        /// as a start while it runs is skipped, and keeps which sequence held it. In a preemptive group the other is stopped
+        /// instead, and <paramref name="waits" /> says whether one still runs its finally, which this run waits for.
         /// </summary>
-        /// <remarks>Asked only as a run is asked to start; walks the system's sequences only where this one names an id.</remarks>
-        bool Held(int tick)
+        /// <remarks>Asked only as a run is asked to start; walks the system's sequences only where this one is in a group.</remarks>
+        bool Held(int tick, out bool waits)
         {
-            var id = _sequence.Exclusive;
-            if (id.Length == 0 || _sequence.System == null)
+            waits = false;
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
                 return false;
 
-            var sequences = _sequence.System.Sequences;
+            var group = system.FindGroup(name);
+            var preempts = group != null && group.Mode == GroupMode.Preemptive;
+            var sequences = system.Sequences;
             for (var i = 0; i < sequences.Count; i++)
             {
                 var other = sequences[i];
-                if (other == _sequence || other.Exclusive != id)
+                if (other == _sequence || other.Group != name)
                     continue;
 
                 var run = _owner.Get(other, _instance);
                 if (run == null || !run.IsRunning)
                     continue;
 
-                SkippedCount++;
-                LastSkippedTick = tick;
-                HeldBy = other;
-                _owner.Log?.Refused(this, tick, RunRefusal.Held);
-                return true;
+                if (!preempts)
+                {
+                    SkippedCount++;
+                    LastSkippedTick = tick;
+                    HeldBy = other;
+                    _owner.Log?.Refused(this, tick, RunRefusal.Held);
+                    return true;
+                }
+
+                // A finally under way finishes: a stop would cut it short.
+                if (!run.Cleaning)
+                    run.Interrupt(StopCause.Sequence, _sequence.Number);
+
+                if (run.IsRunning && !run.AwaitsGroup)
+                    waits = true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether the run was started in a preemptive group and waits for another sequence of it to finish its finally before
+        /// its first step.
+        /// </summary>
+        public bool AwaitsGroup => IsRunning && _memory.AwaitsGroup;
+
+        /// <summary>Whether a sequence of this one's group, other than this one, still runs in the same instance.</summary>
+        /// <remarks>Asked as a run waiting for its group is woken, never every tick.</remarks>
+        bool GroupBusy()
+        {
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
+                return false;
+
+            var sequences = system.Sequences;
+            for (var i = 0; i < sequences.Count; i++)
+            {
+                var other = sequences[i];
+                if (other == _sequence || other.Group != name)
+                    continue;
+
+                var run = _owner.Get(other, _instance);
+                if (run != null && run.IsRunning && !run.AwaitsGroup)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Wakes the runs of this one's group that wait for it, on the next tick, now that it has ended.</summary>
+        void Freed()
+        {
+            var name = _sequence.Group;
+            var system = _sequence.System;
+            if (name.Length == 0 || system == null)
+                return;
+
+            var sequences = system.Sequences;
+            for (var i = 0; i < sequences.Count; i++)
+            {
+                var other = sequences[i];
+                if (other == _sequence || other.Group != name)
+                    continue;
+
+                var run = _owner.Get(other, _instance);
+                if (run != null && run.AwaitsGroup)
+                    run.Wake();
+            }
+        }
+
+        /// <summary>Looks at the run on the next tick.</summary>
+        void Wake()
+        {
+            _rota.At(_busy, _owner.CurrentTick + 1);
         }
 
         /// <summary>
@@ -741,7 +848,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </summary>
         public Sequence HeldBy { get; private set; }
 
-        void Start(int tick, RunStart how)
+        void Start(int tick, RunStart how, bool waits)
         {
             HeldBy = null;
             _owner.Log?.Started(this, tick, how);
@@ -755,6 +862,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _faults.Hold(SequenceFault.None);
             StoppedBy = StopCause.None;
             _memory.Step = 0;
+            _memory.AwaitsGroup = waits;
+            if (waits)
+            {
+                IsWaiting = true;
+                Schedule();
+                return;
+            }
+
             EnterStep();
             Advance();
             Schedule();
@@ -762,6 +877,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         void EnterStep()
         {
+            AnswerHeard();
             _memory.WaitTicks = 0;
             _memory.WaitUntil = -1;
             if (_memory.Step < 0 || _memory.Step >= _sequence.Steps.Count)
@@ -789,8 +905,45 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (!StateValues.Fits(_sequence.System, state, worked))
                 return ExpressionFailure.Mistyped;
 
-            value = StateValues.Held(state, worked);
+            value = state.Kind == ValueKind.Text && worked.Kind != ValueKind.Text ? Converted(set, worked) : StateValues.Held(state, worked);
             return ExpressionFailure.None;
+        }
+
+        /// <summary>The value the set step <paramref name="set" /> copies from another state, converted to text where it sets a text state from one of another type; null otherwise.</summary>
+        Literal? Copied(SetState set)
+        {
+            var system = _sequence.System;
+            var state = system.FindState(set.State);
+            if (state == null || state.Kind != ValueKind.Text)
+                return null;
+
+            var from = system.FindState(set.From);
+            if (from == null || from.Kind == ValueKind.Text)
+                return null;
+
+            return Converted(set, _owner.States.Read(system, _instance, from));
+        }
+
+        /// <summary><paramref name="value" />, which the set step <paramref name="set" /> gives a text state, converted to text.</summary>
+        /// <remarks>Asked each time the step is reached: the value it converted last time gives the text it gave, and makes no new one.</remarks>
+        Literal Converted(SetState set, Literal value)
+        {
+            if (_converted == null)
+                _converted = new Dictionary<SetState, JoinedText>();
+
+            JoinedText last;
+            if (!_converted.TryGetValue(set, out last))
+            {
+                last = new JoinedText();
+                _converted.Add(set, last);
+            }
+
+            if (last.Text.Kind == ValueKind.Text && StateMentions.Same(value, last.Left))
+                return last.Text;
+
+            last.Left = value;
+            last.Text = Literal.Of(value.AsText);
+            return last.Text;
         }
 
         // Why the expression the wait just entered holds has no length, said where the run next looks at the step.
@@ -844,6 +997,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 var act = step as Act;
                 if (act != null)
                 {
+                    // Held for a block's answer: its values are looked at again before the step is built, which waits for them.
+                    if (_awaited != null && _workings.AwaitsAnswer(_memory.Step, _bindings))
+                    {
+                        AwaitAnswer();
+                        return;
+                    }
+
                     IsWaiting = false;
 
                     // A block the step needs that is gone, or may have been swapped, is found here; the working-out it rests
@@ -945,6 +1105,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                             return;
                         }
                     }
+                    else if (sets.From.Length > 0)
+                        given = Copied(sets);
 
                     _owner.Set(_sequence.System, _instance, sets, given);
                     if (!IsRunning)
@@ -1126,6 +1288,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         return false;
                     }
 
+                    var unanswered = Unanswered(tested);
+                    if (unanswered != null)
+                    {
+                        _testUnanswered = unanswered.Entity;
+                        Meet(SequenceFault.Worked(unanswered.Gauge.Read().AwaitsAnswer ? ExpressionFailure.AwaitsAnswer : ExpressionFailure.NoAnswer, at));
+                        return false;
+                    }
+
                     holds = Holds(tested, compared);
                     _owner.Log?.Tested(this, _memory.Looked, at, tested, holds);
                 }
@@ -1169,6 +1339,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 test = next.Test;
             }
+        }
+
+        /// <summary>The first block <paramref name="tested" /> reads that has no answer for its value, which fails the test, or null.</summary>
+        static Probe Unanswered(CompiledTest tested)
+        {
+            for (var i = 0; i < tested.Reads.Count; i++)
+            {
+                var gauge = tested.Reads[i].Gauge;
+                if (gauge != null && gauge.Read().Kind == ValueKind.NoAnswer)
+                    return tested.Reads[i];
+            }
+
+            return null;
         }
 
         /// <summary>Whether <paramref name="test" /> holds on its blocks as they are now: on one of them, on all, or on their sum, average, lowest or highest.</summary>
@@ -1264,7 +1447,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return;
                 }
 
-                message = reason.Said;
+                message = reason.AsText;
             }
 
             if (abort.Level == AbortLevel.Note && message.Length == 0)
@@ -1294,10 +1477,53 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Ends the run at a step it cannot do, or takes it on into its catch or finally, keeping why, and has what it runs on switched off.</summary>
         void Meet(SequenceFault fault)
         {
+            if (fault.Problem == SequenceProblem.AwaitingAnswer)
+            {
+                AwaitAnswer();
+                return;
+            }
+
+            _testUnanswered = null;
+
             _faults.Met(fault);
             _owner.Log?.Faulted(this, _memory.Looked, fault);
             Fail();
             _owner.Faulted(_sequence, _instance, fault);
+        }
+
+        // How long a step that awaits a block's answer waits between looks: twice a second, as a person sees a change.
+        const int AnswerLooks = 30;
+
+        // The block a step held for an answer awaits, or null while no step is held for one.
+        GridEntity _awaited;
+
+        // The block of a test read the old way that had no answer, for the step held for it to name.
+        GridEntity _testUnanswered;
+
+        /// <summary>Holds the run at its step until the block it reads has an answer, looking again every <see cref="AnswerLooks" /> ticks and naming the block.</summary>
+        /// <remarks>The step is taken again from the start at each look; the fault is made again only where the block changes.</remarks>
+        void AwaitAnswer()
+        {
+            var by = _testUnanswered ?? _workings.Unanswered;
+            _testUnanswered = null;
+            if (by != _awaited || _awaited == null)
+            {
+                _awaited = by;
+                _faults.Hold(new SequenceFault(SequenceProblem.AwaitingAnswer, _memory.Step, BlockTrouble.None, by?.Name));
+            }
+
+            _memory.WaitUntil = _memory.Looked + AnswerLooks;
+            IsWaiting = true;
+        }
+
+        /// <summary>Lets go of a step held for a block's answer, as the run moves past it or ends.</summary>
+        void AnswerHeard()
+        {
+            if (_awaited == null)
+                return;
+
+            _awaited = null;
+            _faults.Hold(SequenceFault.None);
         }
 
         /// <summary>Whether conflicts are due to be looked for, once every <see cref="Conflicts" /> ticks, and notes that they are.</summary>

@@ -138,6 +138,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (!Tree(statement, written, system, trouble, out tree))
                 return false;
 
+            tree = ExpressionChoices.Positioned(system, tree, SettingReader.Flag);
             var operand = tree as Operand;
             if (operand == null || operand.Value.IsSetting || operand.Value.Kind == ValueKind.Flag)
                 return true;
@@ -150,7 +151,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         {
             tree = null;
             if (written.Form == ValueForm.Expression)
-                return Terms(statement, written, system, trouble, out tree);
+            {
+                if (!Terms(statement, written, system, trouble, out tree))
+                    return false;
+
+                tree = ExpressionChoices.Positioned(system, tree, "");
+                return true;
+            }
 
             if (written.Form == ValueForm.Reference)
                 return Reading(statement, written, Combination.None, system, trouble, out tree);

@@ -82,11 +82,11 @@ optional slot button expects signal
 | :--- | :--- | :--- |
 | **Name** | `inner`, `'Airlock System'` | Begins with an ASCII letter, followed by letters, digits, and underscores. Quoted if containing spaces or special characters. Escape embedded quotes by doubling: `'Mal''s airlock'`. |
 | **Qualified Name** | `MalTek.Airlock`, `'Corp Inc.'.'Air System'` | Identifiers joined by the `.` operator. Segment identity is preserved (`'a.b'.c` is distinct from `a.'b.c'`). Whitespace around the dot is ignored. |
-| **Text** | `"Airlock Inner Door"` | Enclosed in double quotes. Doubled double-quotes escape quotes inside text: `"the ""inner"" door"`. Line breaks are written as `&br;` and literal ampersands as `&amp;`. |
+| **Text** | `"Airlock Inner Door"` | Enclosed in double quotes. Doubled double-quotes escape quotes inside text: `"the ""inner"" door"`. Line breaks are written as `&br;` and literal ampersands as `&amp;`. Any value can be used where text is expected, and is converted to text (§4.4). |
 | **Integer** | `60`, `74857693847562934` | 64-bit signed whole integer. |
 | **Real** | `0.25`, `1E-05` | Floating-point value, denoted by a decimal point or an exponent. An integer may substitute for a real where accepted. |
 | **Duration** | `600t`, `2s`, `1.5s` | Token pairing a numeric scalar with a unit suffix: `t` (game ticks) or `s` (seconds, where `1s = 60t`). Seconds can have fractional parts and round to the nearest whole tick (`0.25s` = 15t, `0.01s` = 1t). |
-| **Flag** | `on`, `off` | The two choices of the built-in type `flag`, resolved as any choice is (§9.2). The language's truth value: `on` is true and `off` is false. Comparisons give a flag, and `if`, `when`, `not`, `and` and `or` take one. |
+| **Flag** | `off`, `on` | The two choices of the built-in type `flag`, in that order, resolved as any choice is (§9.2). The language's truth value: `on` is true and `off` is false. Comparisons give a flag, and `if`, `when`, `not`, `and` and `or` take one. |
 | **Choice** | `inside`, `side(inside)`, `gearbox.door_status(closed)` | A choice of a type the system declares (§9.1) or of a host type (§5.2). Written bare, or with its type as a kind (§4.3). |
 | **Color** | `#FF8800`, `#FF8800CC` | Hexadecimal color literal (RGB or RGBA). |
 | **Vector** | `(3 0 -2)` | Three space-separated integers or reals enclosed in parentheses. No operator stands between them: `(3 + 4)` is an expression (§4.4). |
@@ -151,8 +151,9 @@ wait setting(Delay) * 2
   * `sqrt(<a>)`, `pow(<a>, <b>)`, `exp(<a>)`, `log(<a>)` (natural) and `log10(<a>)` give a real.
   * `sin(<a>)`, `cos(<a>)` and `tan(<a>)` take an angle in degrees. `asin(<a>)`, `acos(<a>)`, `atan(<a>)` and `atan2(<y>, <x>)` give one in degrees. All of them give a real.
   * A function whose result is no number fails the step, as dividing by zero does: the square root or logarithm of a negative number, `asin` or `acos` outside -1 to 1, a result too large to hold.
+  * Rounding, by `round`, `format` or anywhere else, takes a value halfway between two to the one further from zero: `round(2.5, 0)` is `3`, `round(-2.5, 0)` is `-3`.
 * **Numbers:** an integer with a real gives a real; `/` always gives a real. Dividing by zero fails the step.
-* **Text:** `+` with text on either side joins the two, writing the other side as text.
+* **Text:** `+` with text on either side joins the two, converting the other side to text. Any value used where text is expected is converted the same way: `call gearbox.show_text(Count) on [ panel ]` shows the state's number. `format(<a>, <decimals>)` gives the number `<a>` as text with exactly that many decimals: `format(3, 2)` is `"3.00"`. The decimals are an integer literal, as `round`'s are.
 * **Durations:** `+` and `-` between durations; `*` and `/` by a number.
 * An expression is evaluated whenever its value is needed: each time its step is reached, and on each check of its `when` or `every`.
 
@@ -247,6 +248,7 @@ system "<guid>" as <namespace>.<name>
     <types>
     <states>
     <triggers, watchers and clocks>
+    <groups>
     <sequences>
 }
 
@@ -258,6 +260,7 @@ system blueprint "<guid>" as <namespace>.<name>
     <types>
     <states>
     <triggers, watchers and clocks>
+    <groups>
     <sequences>
 }
 ```
@@ -326,6 +329,7 @@ type stage = idle | 'cycling in' | 'cycling out'
 
   let intake = valve(open)  # `open` alone is an ambiguous error
   ```
+* Wherever the type a value must have is known, a choice may also be written as its position in that type, a whole number counted from `0`: with `type valve = open | shut`, `0` is `open` and `1` is `shut`. A number with no choice at that position is an error. The choice's own name is the recommended form.
 
 ### 9.3 States
 
@@ -436,10 +440,16 @@ sequence 1 as Cycle {
 * **Naming:** May declare an optional name (`as <name>`).
 * **Concurrency:** Steps execute sequentially. An asynchronous action or sequence execution starts immediately, allowing the script to proceed to the next statement without blocking unless paused by `await` or `wait`.
 * `await`, `wait`, `if` and `abort` belong to sequences alone.
-* **Mutual exclusion (`exclusive`):** `sequence <n> [as <name>] exclusive <id> { ... }`. Sequences of a system that name the same id run one at a time in each instance: a start while another of them runs is skipped, as a start of a sequence already running is, and the skipped sequence says which one holds it. A sequence names at most one id. The id is an identifier or a quoted name, compared exactly, and shares no namespace with anything else.
+* **Groups (`exclusive group`, `preemptive group`):** Only one sequence of a group runs at a time in an instance. If one of them is running and another is started, then:
+  * in an `exclusive` group, the new start is rejected;
+  * in a `preemptive` group, the running sequence is stopped, as `stop` does, before the new one runs. If the stopped sequence has a `finally`, the new one waits for it to end.
+
+  A system declares a group with `exclusive group <name>` or `preemptive group <name>`, and a sequence joins one with `sequence <n> [as <name>] in <group> { ... }`. A sequence is in at most one group. A group's name is an identifier or a quoted name, compared exactly, and shares no namespace with anything else. A sequence naming a group the system does not declare is an error.
 
 ```sprocket
-sequence 2 as 'Shallow Drill' exclusive Drilling {
+preemptive group Drilling
+
+sequence 2 as 'Shallow Drill' in Drilling {
     wait 1s
 }
 ```
@@ -451,7 +461,7 @@ sequence 2 as 'Shallow Drill' exclusive Drilling {
 | `call <member>[(<args>)] on [ <names> ]` | Invokes an action on all blocks identified by `<names>`. |
 | `set <member> on [ <names> ] to <value>` | Assigns a writable host block property. Where an id names both an action and a value, `set` always means the value. |
 | `set <state> to <value>` | Updates a system state within the current instance. Value must be of the state's type (§9.3), or another state holding that type or, where it holds a real, an integer. |
-| `run <sequence>` | Starts a sequence of the same system asynchronously. If it is already running, or another sequence with the same `exclusive` id is, does nothing. Self-recursion or cyclical invocation chains produce an error. |
+| `run <sequence>` | Starts a sequence of the same system asynchronously. Does nothing if the sequence is already running. If another sequence in its group is running, does nothing in an `exclusive` group, and stops it first in a `preemptive` one (§11.1). Self-recursion or cyclical invocation chains produce an error. |
 | `stop <sequence>` | Halts a sequence of the same system if running. A sequence can stop itself, terminating execution immediately. |
 | `abort [saying <text>] [as <level>]` | Ends the sequence it is in, at once. `saying` gives the reason the sequence shows, as written. `as` says how it shows: `note`, the default; `warning`; or `problem`, which also switches off the installation it ran on, with the reason. |
 | `await` | Blocks the sequence until all actions and sequences started above it in the current sequence have completed. |

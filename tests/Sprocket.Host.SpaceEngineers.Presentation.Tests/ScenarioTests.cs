@@ -110,6 +110,55 @@ public class ScenarioTests
         Assert.Equal(TextCount.Last, scenario.Panel.Text);
     }
 
+    /// <summary>Out in space the altitude panel and the trigger panel stay empty; near a planet both show, and the planet panel says which, the altitude read only where the seat is near a planet.</summary>
+    [Fact]
+    public void TheAltitudeShowsOnlyNearAPlanet()
+    {
+        var scenario = new Altitude();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        Run(sim);
+        Assert.Equal(Altitude.InSpace, scenario.PlanetPanel.Text);
+        Assert.Equal("", scenario.AltitudePanel.Text);
+        Assert.Equal("", scenario.TriggerPanel.Text);
+        Assert.Equal(Altitude.Waiting, scenario.WaitPanel.Text);
+        Assert.True(sim.Editor.Program.Systems[0].Enabled);
+
+        scenario.Seat.Altitude = 500;
+        Run(sim);
+        Assert.Equal("Waited: 500", scenario.WaitPanel.Text);
+        Assert.Equal(Altitude.NearPlanet, scenario.PlanetPanel.Text);
+        Assert.Equal("Altitude: 500", scenario.AltitudePanel.Text);
+        Assert.Equal(Altitude.Fired, scenario.TriggerPanel.Text);
+    }
+
+    /// <summary>
+    /// The farm's panels show the plot's growth and crop amount and the algae farm's rate; the batch panel waits while no sun
+    /// reaches the farm, and shows the time to the next batch once there is one.
+    /// </summary>
+    [Fact]
+    public void TheFarmShowsItsReadings()
+    {
+        var scenario = new Farm();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        Run(sim);
+        Assert.Equal("Growth: empty", scenario.GrowthPanel.Text);
+        Assert.Equal("Crop: 0", scenario.CropPanel.Text);
+        Assert.Equal("Rate: 0", scenario.RatePanel.Text);
+        Assert.Equal(Farm.Waiting, scenario.BatchPanel.Text);
+        Assert.True(sim.Editor.Program.Systems[0].Enabled);
+
+        scenario.Plot.Planted = true;
+        scenario.Plot.Grown = true;
+        scenario.Plot.Crop = 12;
+        scenario.Algae.ItemsPerMinute = 2;
+        scenario.Algae.NextBatch = 45;
+        Run(sim);
+        Assert.Equal("Growth: ready", scenario.GrowthPanel.Text);
+        Assert.Equal("Crop: 12", scenario.CropPanel.Text);
+        Assert.Equal("Rate: 2", scenario.RatePanel.Text);
+        Assert.Equal("Batch: 45", scenario.BatchPanel.Text);
+    }
+
     /// <summary>The kept count's first logic system is kept to its programmable block, and its second is listed everywhere.</summary>
     [Fact]
     public void TheKeptCountKeepsOneSystemToItsBlock()

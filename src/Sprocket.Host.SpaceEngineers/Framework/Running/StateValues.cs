@@ -255,10 +255,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return value.Kind == ValueKind.Name && type != null && type.Has(value.Text);
         }
 
-        /// <summary><paramref name="value" />, which <paramref name="state" /> holds, as the kind it holds: an integer given to a real state becomes a real.</summary>
+        /// <summary><paramref name="value" />, which <paramref name="state" /> holds, as the kind it holds: an integer given to a real state becomes a real, and any value given to a text state becomes text.</summary>
+        /// <remarks>Converting to text allocates.</remarks>
         public static Literal Held(State state, Literal value)
         {
-            return state.Kind == ValueKind.Real && value.Kind == ValueKind.Integer ? Literal.Of((double)value.Integer) : value;
+            Literal became;
+            return (state.Kind == ValueKind.Real || state.Kind == ValueKind.Text) && value.Becomes(state.Kind, out became) ? became : value;
         }
     }
 }

@@ -11,6 +11,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>The categories with nothing under them.</summary>
         IList<EmptyCategory> Empty { get; }
 
+        /// <summary>The groups its things may be in, whose members run one at a time, or null where they are never in one.</summary>
+        IList<SequenceGroup> Groups { get; }
+
         /// <summary>Puts them in the order of <paramref name="order" />, which holds every one of them.</summary>
         void Arrange(IList<ICategorized> order);
     }

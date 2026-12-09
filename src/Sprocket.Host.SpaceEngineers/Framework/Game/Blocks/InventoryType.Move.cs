@@ -46,7 +46,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 if (move.Amount >= 0 && (move.Item == null || !ItemIds.IsWeighed(arguments[2].Text)))
                     move.Amount = System.Math.Floor(move.Amount);
 
-                move.MovesOn = arguments.Count > 4 && arguments[4].Kind == ValueKind.Integer && arguments[4].Integer == MoveOn;
+                move.MovesOn = arguments.Count > 4 && arguments[4].Kind == ValueKind.Name && arguments[4].Text == MoveOn;
                 return move;
             }
 

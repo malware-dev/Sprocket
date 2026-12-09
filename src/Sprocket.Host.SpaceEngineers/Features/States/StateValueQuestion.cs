@@ -180,7 +180,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             SettingSources.States(editor, Others(system, state), other ?? "", name => chosen(Of(name)),
                 () => asking(SettingSources.NewState(editor, system, type, start, part, name => chosen(Of(name)), delegate { })));
 
-            editor.Answer(editor.Texts.ValueExpression, () => Build(editor, system, state, taken ? value : (Literal?)null, chosen));
+            editor.Answer(editor.Texts.ValueExpression, editor.Texts.Codex.ValueExpressionAbout, () => Build(editor, system, state, taken ? value : (Literal?)null, chosen), false);
         }
 
         /// <summary>The value of the state <paramref name="other" />, as the expression reading it alone.</summary>

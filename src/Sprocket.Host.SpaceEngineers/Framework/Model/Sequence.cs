@@ -5,7 +5,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
     /// <summary>
     /// Something the machine does: the ordered steps a trigger, or a step of another sequence, runs.
     /// </summary>
-    public sealed class Sequence : ICategorized, IExclusive
+    public sealed class Sequence : ICategorized, IGrouped
     {
         readonly List<Step> _steps = new List<Step>();
 
@@ -42,11 +42,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>The category the sequence is listed under on the Sequences tab, with the sequences beside it under the same one, or empty for none.</summary>
         public string Category { get; set; } = "";
 
-        /// <summary>
-        /// The id of the sequences of its system it runs one at a time with, in each instance, or empty where it runs whenever it is
-        /// started.
-        /// </summary>
-        public string Exclusive { get; set; } = "";
+        /// <summary>The name of the group of its system it is in, whose sequences run one at a time in each instance, or empty for none.</summary>
+        public string Group { get; set; } = "";
 
         /// <summary>Whether somebody has given it a name.</summary>
         public bool HasName => !string.IsNullOrEmpty(Name);

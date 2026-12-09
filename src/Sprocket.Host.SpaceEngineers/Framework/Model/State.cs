@@ -78,10 +78,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return false;
         }
 
-        /// <summary>Whether <paramref name="value" /> is of the kind a state of <paramref name="kind" /> holds: its own, or an integer for a real.</summary>
+        /// <summary>Whether <paramref name="value" /> is of the kind a state of <paramref name="kind" /> holds: its own, an integer for a real, or any value for text, which converts it.</summary>
         public static bool Takes(ValueKind kind, ValueKind value)
         {
-            return value == kind || kind == ValueKind.Real && value == ValueKind.Integer;
+            return value == kind || kind == ValueKind.Real && value == ValueKind.Integer || kind == ValueKind.Text && Literal.ConvertsToText(value);
+        }
+
+        /// <summary>
+        /// Whether a value of the type <paramref name="type" /> may stand where the type <paramref name="wanted" /> is asked for, both
+        /// as the language names them: one of its type, an integer for a real, or any value for text, which converts it.
+        /// </summary>
+        public static bool Suits(string wanted, string type)
+        {
+            return type == wanted || wanted == "real" && type == "integer" || wanted == "text" && type != null;
         }
     }
 }

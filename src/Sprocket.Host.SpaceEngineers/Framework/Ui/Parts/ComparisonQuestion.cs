@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
@@ -29,9 +30,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// The fields a check on <paramref name="value" /> asks for: the relation, then what it is compared with, in the state
-        /// words <paramref name="events" /> say it in where they say any.
+        /// words <paramref name="events" /> say it in where they say any, each number held to what
+        /// every one of <paramref name="blocks" /> accepts where they are given.
         /// </summary>
-        public static List<Field> Fields(EntityAction value, IList<EntityEvent> events, IList<Literal> arguments = null)
+        public static List<Field> Fields(EntityAction value, IList<EntityEvent> events, IList<Literal> arguments = null,
+            IList<IMyTerminalBlock> blocks = null)
         {
             var fields = new List<Field>();
             if (value == null)
@@ -45,7 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             fields.Add(relation);
 
             var compared = new List<Field>();
-            value.Fields(compared);
+            value.Fields(compared, blocks);
             Measure(value, compared, arguments);
             foreach (var field in compared)
                 fields.Add(value.Holds == ValueKind.Flag ? Stated(field, value, events) : field);
@@ -98,12 +101,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return null;
         }
 
-        /// <summary>The fields <paramref name="value" /> is read with, one per argument in order; empty for a value that takes none.</summary>
-        public static List<Field> Parameters(EntityAction value)
+        /// <summary>The fields <paramref name="value" /> is read with, one per argument in order, each number held to what every one of <paramref name="blocks" /> accepts where they are given; empty for a value that takes none.</summary>
+        public static List<Field> Parameters(EntityAction value, IList<IMyTerminalBlock> blocks = null)
         {
             var fields = new List<Field>();
             if (value?.OwnValue != null)
-                fields.AddRange(value.OwnValue.Parameters);
+                value.OwnValue.ParametersOn(fields, blocks);
 
             return fields;
         }

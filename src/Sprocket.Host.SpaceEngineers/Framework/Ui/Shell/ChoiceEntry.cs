@@ -26,7 +26,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>The mark of the kind of thing it names, one of the symbols, where it is a name a player gave; null for words.</summary>
         public string Mark { get; set; }
 
-        /// <summary>The tip on an action at the foot of the screen, or empty for none.</summary>
+        /// <summary>The tip on an action at the foot of the screen or an answer in a menu, or empty for none.</summary>
         public string About { get; set; } = "";
 
         /// <summary>A line between the answers before it and those after it, in a menu of answers, which says and does nothing.</summary>

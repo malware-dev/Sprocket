@@ -201,6 +201,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
             if (fault.Problem == SequenceProblem.Stalled && !string.IsNullOrEmpty(fault.Which))
                 return NamedText.Fill(texts.ProblemBlockStalled, NamedText.Name("block", MarkImages.Block, fault.Which));
 
+            if (fault.Problem == SequenceProblem.AwaitingAnswer && !string.IsNullOrEmpty(fault.Which))
+                return NamedText.Fill(texts.ProblemBlockAwaitingAnswer, NamedText.Name("block", MarkImages.Block, fault.Which));
+
+            if (fault.Problem == SequenceProblem.Unanswered)
+                return NamedText.Fill(texts.ProblemUnanswered, NamedText.Name("block", MarkImages.Block, fault.Which ?? ""));
+
             if (fault.Problem == SequenceProblem.Unstarted)
                 return NamedText.Fill(fault.Step == SequenceFault.Trigger ? texts.ProblemTriggerUnstarted : texts.ProblemUnstarted, NamedText.Name("state", MarkImages.State, fault.Which));
 
@@ -384,6 +390,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return NamedText.Words(texts.StoppedDividedByZero);
             if (problem == SequenceProblem.NoValue)
                 return NamedText.Words(texts.StoppedNoValue);
+            if (problem == SequenceProblem.NoAnswer)
+                return NamedText.Words(texts.StoppedNoAnswer);
             if (problem == SequenceProblem.ManyBlocks)
                 return NamedText.Words(texts.StoppedManyBlocks);
             if (problem == SequenceProblem.Overflowed)
@@ -460,12 +468,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 return texts.ProblemUnable;
             if (problem == SequenceProblem.Stalled)
                 return texts.ProblemStalled;
+            if (problem == SequenceProblem.AwaitingAnswer)
+                return texts.ProblemAwaitingAnswer;
             if (problem == SequenceProblem.NothingToAverage)
                 return texts.ProblemNothingToAverage;
             if (problem == SequenceProblem.DividedByZero)
                 return texts.ProblemDividedByZero;
             if (problem == SequenceProblem.NoValue)
                 return texts.ProblemNoValue;
+            if (problem == SequenceProblem.NoAnswer)
+                return texts.ProblemNoAnswer;
             if (problem == SequenceProblem.ManyBlocks)
                 return texts.ProblemManyBlocks;
             if (problem == SequenceProblem.Overflowed)

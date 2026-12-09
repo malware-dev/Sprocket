@@ -61,6 +61,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         ArcTangent,
 
         /// <summary>The angle in degrees of the point at y and x, from the x axis.</summary>
-        ArcTangentOfPoint
+        ArcTangentOfPoint,
+
+        /// <summary>A number as text with a given count of decimals.</summary>
+        Format
     }
 }

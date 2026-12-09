@@ -98,7 +98,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             var read = stated ? _picked.Member.WithId(value) : _picked.Member;
             // A check of any or all of the blocks asks how each is compared, and with what, as a test of blocks does.
             if (_forReadings && !_picked.Checking)
-                return ComparisonQuestion.Parameters(Vocabulary.ValueOf(_editor.World, selection, read));
+                return ComparisonQuestion.Parameters(Vocabulary.ValueOf(_editor.World, selection, read), Vocabulary.Terminals(_editor.World, selection));
 
             return ComparisonQuestion.Asked(Vocabulary.ValueOf(_editor.World, selection, read), Vocabulary.EventsOf(_editor.World, selection), stated);
         }

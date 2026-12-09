@@ -188,10 +188,31 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             return Found(Words, word, Means);
         }
 
-        /// <summary>The word for <paramref name="said" />, what the program holds.</summary>
+        /// <summary>The word for <paramref name="said" />, what the program holds; a whole number where this takes on or off or a choice type is the choice at that position.</summary>
         public string Wording(string said)
         {
+            long position;
+            if ((HoldsOnOff || Choices != null) && long.TryParse(said, NumberStyles.Integer, CultureInfo.InvariantCulture, out position))
+                said = Positioned(Literal.Of(position)).Said;
+
             return Found(Means, said, Words);
+        }
+
+        /// <summary>
+        /// The choice <paramref name="given" /> stands for where it is a whole number and this takes on or off or a choice type: the
+        /// choice at that position; <paramref name="given" /> itself otherwise, or where no choice is there.
+        /// </summary>
+        public Literal Positioned(Literal given)
+        {
+            if (given.Kind != ValueKind.Integer)
+                return given;
+
+            bool on;
+            if (HoldsOnOff)
+                return ChoicePositions.Flag(given.Integer, out on) ? Literal.Of(on) : given;
+
+            var choice = Choices == null ? null : ChoicePositions.At(Choices.Choices, given.Integer);
+            return choice == null ? given : Literal.Name(choice, Choices);
         }
 
         /// <summary>

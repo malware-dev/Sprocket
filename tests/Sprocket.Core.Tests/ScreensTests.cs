@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
@@ -151,6 +152,70 @@ public class ScreensTests
         Assert.Equal(2, board.Faces[1].Writes);
     }
 
+    /// <summary>
+    /// Two steps writing one screen in the same frame leave it showing the second's text, every time the sequence runs, though
+    /// the game takes a write up only when the block next updates.
+    /// </summary>
+    [Fact]
+    public void TheLastOfTwoWritesInAFrameIsShownEveryRun()
+    {
+        var ship = new Rigged();
+        var panel = ship.Rig.TextPanel(1, "Panel");
+        var program = new Automation();
+        Assert.Equal("", ProgramReader.Load(ScriptFormat.Line + "\n\n"
+            + "let panel = block 'TextPanel/LargeTextPanel' [ 1 ]\n\n"
+            + "system \"9a4e2c7b-1f3d-4b85-a6c0-3e8d5b2f7a19\" as Works\n{\n"
+            + "    every 1s run 1\n\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.show_text(\"waiting\") on [ panel ]\n"
+            + "        call sprocket.show_text(\"done\") on [ panel ]\n"
+            + "    }\n}\n", program, ship.World.Values));
+        var runner = new AutomationRunner(program, ship.World);
+        for (var frame = 1; frame <= 300; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+            if (frame > 70)
+                Assert.Equal("done", panel.Text);
+        }
+    }
+
+    /// <summary>
+    /// A screen written again a few ticks after a first write shows the second, every time the sequence runs, though the game
+    /// takes a write up only once in ten frames.
+    /// </summary>
+    [Fact]
+    public void AWriteSoonAfterAnotherIsShownEveryRun()
+    {
+        var ship = new Rigged();
+        var panel = ship.Rig.TextPanel(1, "Panel");
+        var program = new Automation();
+        Assert.Equal("", ProgramReader.Load(ScriptFormat.Line + "\n\n"
+            + "let panel = block 'TextPanel/LargeTextPanel' [ 1 ]\n\n"
+            + "system \"5d2b8e41-7c9a-4f36-b0e2-8a1c4d6f3e57\" as Works\n{\n"
+            + "    every 1s run 1\n\n"
+            + "    sequence 1 {\n"
+            + "        call sprocket.show_text(\"waiting\") on [ panel ]\n"
+            + "        wait 5t\n"
+            + "        call sprocket.show_text(\"done\") on [ panel ]\n"
+            + "    }\n}\n", program, ship.World.Values));
+        var runner = new AutomationRunner(program, ship.World);
+        SequenceRunner? run = null;
+        for (var frame = 1; frame <= 600; frame++)
+        {
+            ship.Tick();
+            runner.Tick(frame);
+            run = runner.Get(program.Systems[0].FindSequence(1)!, program.Systems[0].Uses[0]);
+            if (run == null)
+                continue;
+
+            if (run.FiredCount > 0 && !run.IsRunning)
+                Assert.Equal("done", panel.Text);
+        }
+
+        Assert.True(run != null && run.FiredCount > 5);
+    }
+
     /// <summary>Text on a block named without a slot holding one of its screens is written on its first screen.</summary>
     [Fact]
     public void TextWithNoScreenHeldIsShownOnTheFirst()
@@ -285,7 +350,7 @@ public class ScreensTests
         var (ship, board) = Built();
         var (program, _, _, _) = Slotted(ship, board, 2, ScreenType.ShowText, Literal.Of("Docked"));
         var values = new Values();
-        var text = ProgramWriter.Save(program, values).Replace("sprocket 3 alpha 6", "sprocket 1").Replace("sprocket.get_screen(", "sprocket.screen(");
+        var text = ProgramWriter.Save(program, values).Replace("sprocket 3", "sprocket 1").Replace("sprocket.get_screen(", "sprocket.screen(");
 
         var read = new Automation();
         Assert.Equal("", ProgramReader.Load(text, read, values));

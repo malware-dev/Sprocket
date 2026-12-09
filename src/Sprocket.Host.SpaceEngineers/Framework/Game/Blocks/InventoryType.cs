@@ -17,10 +17,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         public const string MoveItems = "move_items";
 
         /// <summary>What a step stuck with nothing it can move does: it waits until it can.</summary>
-        public const long Hold = 0;
+        public const string Hold = "hold";
 
         /// <summary>What a step stuck with nothing it can move does: it carries on with what it moved.</summary>
-        public const long MoveOn = 1;
+        public const string MoveOn = "move_on";
 
         // A move has no state of the block to arrive at: its step is settled by what it has moved.
         static readonly Reading Arrives = Reading.Of<IMyTerminalBlock>(block => false);
@@ -130,8 +130,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <summary>What a step does where it is stuck, hold or move on.</summary>
         static Field WhenStuck()
         {
-            var field = Field.Among("when stuck", new[] { "move on", "hold" }, new[] { Literal.Of(MoveOn).Said, Literal.Of(Hold).Said });
-            field.Entry = FieldInput.Integer;
+            var field = Field.Among("when stuck", new[] { "move on", "hold" }, new[] { MoveOn, Hold });
+            field.Entry = FieldInput.Name;
+            field.Choices = ChoiceTypes.WhenStuck;
             field.Default = "hold";
             field.Quiet = "hold";
             field.Lead = "or";

@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
@@ -24,7 +25,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly Dictionary<BlockReading, ReadingProbes> _read = new Dictionary<BlockReading, ReadingProbes>();
         readonly Stack<List<Literal>> _lent = new Stack<List<Literal>>();
         // What each join of text last joined on this installation; a blueprint's expression is shared by all of its installations.
-        readonly Dictionary<Arithmetic, JoinedText> _joins = new Dictionary<Arithmetic, JoinedText>();
+        readonly Dictionary<Expression, JoinedText> _joins = new Dictionary<Expression, JoinedText>();
         Bindings _bindings;
         bool _listen;
 
@@ -52,10 +53,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Whether a block read since <see cref="Unmark" /> could change unannounced: it announces no change, and nothing rules one out now.</summary>
         public bool Possible { get; private set; }
 
-        /// <summary>Starts a look, with no block yet found that could change unannounced.</summary>
+        /// <summary>The first block read since <see cref="Unmark" /> that had no answer for what it was asked, or null.</summary>
+        public GridEntity Unanswered { get; private set; }
+
+        /// <summary>Starts a look, with no block yet found that could change unannounced or had no answer.</summary>
         public void Unmark()
         {
             Possible = false;
+            Unanswered = null;
         }
 
         /// <summary>Makes ready the blocks each reading of <paramref name="expressions" /> names, as <paramref name="bindings" /> finds them, listening to the ones that announce where <paramref name="listen" /> says to.</summary>
@@ -188,7 +193,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <inheritdoc />
-        public JoinedText Joining(Arithmetic join)
+        public JoinedText Joining(Expression join)
         {
             JoinedText joined;
             if (!_joins.TryGetValue(join, out joined))
@@ -218,7 +223,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             for (var i = 0; i < made.Probes.Count; i++)
             {
                 var probe = made.Probes[i];
-                into.Add(probe.Current());
+                var read = probe.Current();
+                into.Add(read);
+                if (Unanswered == null && read.Kind == ValueKind.NoAnswer)
+                    Unanswered = probe.Entity;
+
                 if (_listen && !Possible && !probe.Announced && (probe.RuledOutBy == null || !probe.Entity.Reads(probe.RuledOutBy, made.Rulings[i])))
                     Possible = true;
             }

@@ -7,6 +7,7 @@ using Sprocket.Host.SpaceEngineers.Features.Installations.Edits;
 using Sprocket.Host.SpaceEngineers.Features.Library;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems.Edits;
+using Sprocket.Host.SpaceEngineers.Features.News;
 using Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
@@ -138,6 +139,9 @@ namespace Sprocket.Host.SpaceEngineers
 
         /// <summary>The guide to rich text's window, made the first time it is opened, or null before then.</summary>
         public GuideWindow Guide { get; private set; }
+
+        /// <summary>The news window while it is open, or null while it is not.</summary>
+        public NewsWindow News { get; private set; }
 
         /// <summary>What every button for the guide to rich text does: opens it, as a press the editor may refuse.</summary>
         public ICommand Guides { get; }
@@ -503,8 +507,14 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Adds the answer <paramref name="text" /> to the standing question, carrying out <paramref name="chosen" />, after the answers already offered; the one Enter takes where <paramref name="byDefault" />.</summary>
         public void Answer(string text, Action chosen, bool byDefault)
         {
+            Answer(text, "", chosen, byDefault);
+        }
+
+        /// <summary>Adds the answer <paramref name="text" />, explained by the tip <paramref name="about" />, to the standing question, carrying out <paramref name="chosen" />, after the answers already offered; the one Enter takes where <paramref name="byDefault" />.</summary>
+        public void Answer(string text, string about, Action chosen, bool byDefault)
+        {
             var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
-            _screen.Answer(new ChoiceEntry(text, false, command), byDefault);
+            _screen.Answer(new ChoiceEntry(text, false, command) { About = about }, byDefault);
         }
 
         /// <summary>Adds a line to the standing question's menu, between the answers offered so far and those offered after it.</summary>
@@ -1268,9 +1278,30 @@ namespace Sprocket.Host.SpaceEngineers
             Rewordings++;
             Codex.Reword();
             Guide?.Show(Texts);
+            News?.Show(Texts);
             Invalidate();
             Reworded?.Invoke();
         }
+
+        /// <summary>Opens the news window over whatever screen is showing, and records every release's news as shown.</summary>
+        public void OpenNews()
+        {
+            if (News != null || Windows == null)
+                return;
+
+            var news = new NewsWindow(Callouts, Texts);
+            news.Closed += reason =>
+            {
+                News = null;
+                NewsClosed?.Invoke();
+            };
+            News = news;
+            Windows.Open(news);
+            Callouts.RecordNewsShown();
+        }
+
+        /// <summary>Raised when the news window closes, so the callouts it held back may hang.</summary>
+        public event Action NewsClosed;
 
         /// <summary>Opens the guide to rich text beside whatever screen is showing.</summary>
         public void OpenGuide()

@@ -1,3 +1,5 @@
+using Sprocket.Host.SpaceEngineers.Framework.Model;
+
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 {
     /// <summary>Which type of setting may stand in for a value a field asks for.</summary>
@@ -35,17 +37,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             return null;
         }
 
-        /// <summary>Whether a setting holding <paramref name="type" /> may stand in for what <paramref name="field" /> asks for: one of its type, or an integer for a real.</summary>
+        /// <summary>Whether a setting holding <paramref name="type" /> may stand in for what <paramref name="field" /> asks for: one of its type, an integer for a real, or any value for text, which converts it.</summary>
         public static bool Fits(Field field, string type)
         {
             var wanted = Of(field);
             return wanted != null && Fits(wanted, type);
         }
 
-        /// <summary>Whether a value of the type <paramref name="type" /> may stand where the type <paramref name="wanted" /> is asked for: one of its type, or an integer for a real.</summary>
+        /// <summary>Whether a value of the type <paramref name="type" /> may stand where the type <paramref name="wanted" /> is asked for: one of its type, an integer for a real, or any value for text, which converts it.</summary>
         public static bool Fits(string wanted, string type)
         {
-            return type == wanted || wanted == "real" && type == "integer";
+            return State.Suits(wanted, type);
         }
     }
 }

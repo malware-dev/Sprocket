@@ -940,6 +940,10 @@
     <value>Waiting for {block} to work again.</value>
     <comment>Problem while a step waits on a block that is switched off, unpowered or broken, so the run holds; {block} is the block's name. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
   </data>
+  <data name="Sprocket.Problem.Unanswered" xml:space="preserve">
+    <value>{block} has no answer for this right now, so this waits until it has one.</value>
+    <comment>Warning on a trigger whose block has no answer for the value it watches, such as a ship's altitude with no planet near, so the trigger waits; {block} is the block's name. Shown on the trigger's row on a logic system's screen.</comment>
+  </data>
   <data name="Sprocket.Problem.ModFailed" xml:space="preserve">
     <value>{block} failed. {said}</value>
     <comment>Said as a problem after a run ended because an action a mod adds failed while a step waited for it, as in "Connector 1 failed. The connector isn't docked to another connector."; {block} is the block's name and {said} the mod's own whole sentence for what went wrong, shown as the mod wrote it. Shown under the step's line on a sequence's screen, on the sequence's row on a logic system's screen, and after the step number on the home screen and the installation panel.</comment>
@@ -1819,6 +1823,10 @@
   <data name="Sprocket.Expression.ArcTangentOfPoint" xml:space="preserve">
     <value>atan2</value>
     <comment>Button on the expression page adding the function that gives the angle in degrees of the point as far up as its first place says and as far along as its second. It is the script's own word for the function and stays as it is.</comment>
+  </data>
+  <data name="Sprocket.Expression.Formatted" xml:space="preserve">
+    <value>format</value>
+    <comment>Button on the expression page adding the function that writes a number as text with exactly as many decimals as its second place says. It is the script's own word for the function and stays as it is.</comment>
   </data>
   <data name="Sprocket.Expression.WrongKind" xml:space="preserve">
     <value>The result of this expression is {kind}, but {target} can only hold {wanted}. You can change the expression to give {wanted}.</value>
@@ -2706,11 +2714,27 @@
   </data>
   <data name="Sprocket.Problem.NoValue" xml:space="preserve">
     <value>This step takes the average, smallest or largest value of no blocks, so it has no value.</value>
-    <comment>Problem when a step works out a value from the average, the smallest or the largest of a reading over a set that holds no blocks, such as an empty slot, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
+    <comment>Problem when a step reads a value its block has no answer for (such as a ship's altitude with no planet near), or works out a value from the average, the smallest or the largest of a reading over a set that holds no blocks, such as an empty slot, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
+  </data>
+  <data name="Sprocket.Problem.NoAnswer" xml:space="preserve">
+    <value>This step reads a value its block has no answer for right now, such as an altitude with no planet near.</value>
+    <comment>A step that reads a value its block has no answer for right now; the sequence stays on and tries again on its next run.</comment>
+  </data>
+  <data name="Sprocket.Problem.BlockAwaitingAnswer" xml:space="preserve">
+    <value>Waiting for {block} to have an answer, such as an altitude with a planet near.</value>
+    <comment>Problem while a step waits for a block to have an answer for a value it reads, where the reading was told to wait for one, so the run holds; {block} is the block's name. Shown where the other problems of a step are.</comment>
+  </data>
+  <data name="Sprocket.Problem.AwaitingAnswer" xml:space="preserve">
+    <value>Waiting for a block to have an answer, such as an altitude with a planet near.</value>
+    <comment>Problem while a step waits for a block to have an answer for a value it reads, where the reading was told to wait for one, so the run holds; used where the block's name is not known. Shown where the other problems of a step are.</comment>
   </data>
   <data name="Sprocket.Stopped.NoValue" xml:space="preserve">
     <value>it took the average, smallest or largest value of no blocks.</value>
-    <comment>Reason a run stopped: a step worked out a value from the average, the smallest or the largest of a reading over a set that holds no blocks. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+    <comment>Reason a run stopped: a step read a value its block had no answer for (such as a ship's altitude with no planet near), or worked out a value from the average, the smallest or the largest of a reading over a set that holds no blocks. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
+  </data>
+  <data name="Sprocket.Stopped.NoAnswer" xml:space="preserve">
+    <value>it read a value its block had no answer for right now.</value>
+    <comment>Why a run stopped: a value its block had no answer for.</comment>
   </data>
   <data name="Sprocket.Problem.ManyBlocks" xml:space="preserve">
     <value>This step reads the value of one block, but its slot holds several blocks.</value>
@@ -3280,9 +3304,21 @@
     <value>Name</value>
     <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the box the category's name is typed in.</comment>
   </data>
-  <data name="Sprocket.Category.OneAtATime" xml:space="preserve">
+  <data name="Sprocket.Category.Runs" xml:space="preserve">
+    <value>Runs</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the field that says how the sequences in the category run together.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsSideBySide" xml:space="preserve">
+    <value>Side by side</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: any number of the sequences in the category run at once.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsOneAtATime" xml:space="preserve">
     <value>One at a time</value>
-    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, the label of the switch that has only one sequence in the category run at a time.</comment>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: while one sequence of the category runs, a start of another is ignored.</comment>
+  </data>
+  <data name="Sprocket.Category.RunsNewestOnly" xml:space="preserve">
+    <value>Newest only</value>
+    <comment>In the panel a category of sequences opens, on a logic system's Sequences tab, one of the choices of the "Runs" field: a start of a sequence of the category stops the one running, waits for its finally to end, then starts.</comment>
   </data>
   <data name="Sprocket.System.Locked" xml:space="preserve">
     <value>{name} must be turned off in order to be edited safely.</value>
@@ -3681,9 +3717,9 @@ A backslash before a mark shows the mark as it is typed.
     <value>Added a slot</value>
     <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo. Shows when the change to be undone or redone is adding a slot from the "+ slot" button on a logic system's installation panel tab. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
   </data>
-  <data name="Sprocket.Change.CategoryOneAtATime" xml:space="preserve">
-    <value>Changed whether the category {thing} runs one at a time</value>
-    <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo, on a logic system's screen and the screens opened from it. Shows when the change to be undone or redone is switching "One at a time" on or off for a category on the logic system's Sequences tab. {thing} is the category's name. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
+  <data name="Sprocket.Change.CategoryRuns" xml:space="preserve">
+    <value>Changed how the sequences in the category {thing} run</value>
+    <comment>On the tooltips of the undo and redo arrows in the editor's heading bar, as its own line after the word Undo or Redo, on a logic system's screen and the screens opened from it. Shows when the change to be undone or redone is changing "Runs" for a category on the logic system's Sequences tab. {thing} is the category's name. The text is a short past-tense statement that stands alone, and reads the same under Undo and under Redo.</comment>
   </data>
   <data name="Sprocket.Change.AddType" xml:space="preserve">
     <value>Added the state type {thing}</value>
@@ -4012,7 +4048,7 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout over the close mark in the editor's header; shown once to a player after an update, until it is pressed.</comment>
   </data>
   <data name="Sprocket.Callout.Expressions" xml:space="preserve">
-    <value>Expression… works out a condition or a value.</value>
+    <value>Expression… works out a condition, makes calculations, or writes values into text, such as "Speed: 12.5".</value>
     <comment>Callout beside the Expression… entry, in the first menu a player opens that offers it; shown once to a player after an update, until it is pressed. "Expression…" is the menu entry's own words.</comment>
   </data>
   <data name="Sprocket.Callout.ValueSources" xml:space="preserve">
@@ -4020,8 +4056,80 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout beside the link mark next to a value, in the first panel a player opens that has one; shown once to a player after an update, until it is pressed. Names examples only, so it stays true as sources are added.</comment>
   </data>
   <data name="Sprocket.Callout.StateValues" xml:space="preserve">
-    <value>States can hold numbers, text and lengths of time.</value>
+    <value>States can hold numbers, text and timespans.</value>
     <comment>Callout over the plus that adds a state in a logic system's States tab; shown once to a player after an update, until it is pressed.</comment>
+  </data>
+  <data name="Sprocket.Callout.Runs" xml:space="preserve">
+    <value>Press here to choose how this category's sequences run together - or not.</value>
+    <comment>Callout on the name of the first category on a logic system's Sequences tab, which opens the panel saying how its sequences run; shown once to a player after an update, until it is pressed.</comment>
+  </data>
+  <data name="Sprocket.Callout.RunsAdd" xml:space="preserve">
+    <value>A category can choose how its sequences run together - or not.</value>
+    <comment>Callout on the plus that adds a category on a logic system's Sequences tab, where it has no category yet; shown once to a player after an update, until it is pressed.</comment>
+  </data>
+  <data name="Sprocket.News.Title" xml:space="preserve">
+    <value>What's new</value>
+    <comment>Title of the window listing what each release of Sprocket brought.</comment>
+  </data>
+  <data name="Sprocket.News.Release" xml:space="preserve">
+    <value>Version {release}</value>
+    <comment>Heading over one release's news in the news window. {release} is the release, such as 1.2.</comment>
+  </data>
+  <data name="Sprocket.News.Unread" xml:space="preserve">
+    <value>New</value>
+    <comment>Mark beside the heading of a release whose news the player has not been shown before.</comment>
+  </data>
+  <data name="Sprocket.News.Quiet" xml:space="preserve">
+    <value>Don't show this after updates</value>
+    <comment>Check box at the foot of the news window. Checked, the window no longer opens by itself after an update; it still opens from its mark in the heading bar.</comment>
+  </data>
+  <data name="Sprocket.News.Share" xml:space="preserve">
+    <value>Share your logic systems with your faction, or with the players you pick.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Import" xml:space="preserve">
+    <value>Got a logic system as text? Import it right in the library.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Settings" xml:space="preserve">
+    <value>Logic systems can have settings, so each installation can be tuned without touching the steps.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Exit" xml:space="preserve">
+    <value>Need out in a hurry? Shift+Escape is your panic button: it gets you out from any page, saving whatever you were working on as it is.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Expressions" xml:space="preserve">
+    <value>Expressions! Do math with your values, build conditions, or put together text like "Speed: 12.5 m/s, altitude: 340 m".</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.ValueSources" xml:space="preserve">
+    <value>A value can come from a setting, a state or an expression now. Just press the mark next to it.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.StateValues" xml:space="preserve">
+    <value>States can hold numbers, text and timespans now, not just choices.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Runs" xml:space="preserve">
+    <value>A category gets to decide how its sequences run: side by side, one at a time, or newest only.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.ModApi" xml:space="preserve">
+    <value>Other mods can hook into Sprocket now, giving their blocks their own values, actions and signals.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Altitude" xml:space="preserve">
+    <value>Cockpits, seats and remote controls can read altitude, and whether you're near a planet.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Farms" xml:space="preserve">
+    <value>Farm plots tell you how the plant's doing and how much you'll get out of it. Food generators tell you how fast they're going.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Unlocks" xml:space="preserve">
+    <value>Connectors and landing gear have a signal for unlocking too, not just locking.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
   </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**New:** {said}</value>

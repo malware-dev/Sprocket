@@ -206,6 +206,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             return this;
         }
 
+        /// <summary>Gives the number the field at <paramref name="place" /> of the member added last asks for the bounds <paramref name="range" /> reads off each block.</summary>
+        public EntityKind Ranged(int place, BlockRange range)
+        {
+            if (range != null && _actions.Count > 0)
+                _actions[_actions.Count - 1].Ranged(place, range);
+            return this;
+        }
+
         /// <summary>Says the value of Sprocket's own added last is a percent, 0 to 100, which a slider sets and checks.</summary>
         public EntityKind Percent()
         {

@@ -14,7 +14,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             value = default(Literal);
             if (op == Operator.Add && (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text))
             {
-                value = Literal.Of(left.Said + right.Said);
+                value = Literal.Of(left.AsText + right.AsText);
                 return ExpressionFailure.None;
             }
 
@@ -429,6 +429,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 if (values.Count == 0)
                     return ExpressionFailure.NoValue;
 
+                if (values[0].Kind == ValueKind.NoAnswer)
+                    return values[0].AwaitsAnswer ? ExpressionFailure.AwaitsAnswer : ExpressionFailure.NoAnswer;
+
                 value = values[0];
                 return ExpressionFailure.None;
             }
@@ -448,6 +451,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             var overflowed = false;
             for (var i = 0; i < values.Count; i++)
             {
+                if (values[i].Kind == ValueKind.NoAnswer)
+                    return values[i].AwaitsAnswer ? ExpressionFailure.AwaitsAnswer : ExpressionFailure.NoAnswer;
+
                 if (!Expression.IsNumber(values[i].Kind))
                     return ExpressionFailure.Mistyped;
 

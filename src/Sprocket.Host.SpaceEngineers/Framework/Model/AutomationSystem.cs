@@ -17,6 +17,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         readonly List<DeclaredType> _types = new List<DeclaredType>();
         readonly List<State> _states = new List<State>();
         readonly List<Trigger> _triggers = new List<Trigger>();
+        readonly List<SequenceGroup> _groups = new List<SequenceGroup>();
         readonly SystemInstance[] _self;
         DateTime? _changed;
         DateTime? _originChanged;
@@ -257,7 +258,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         public ICategorizedList SlotList => new Listed<Part>(_parts, _emptyCategories);
 
         /// <summary>Its sequences as the Sequences tab lists them, to be arranged there.</summary>
-        public ICategorizedList SequenceList => new Listed<Sequence>(_sequences, _emptySequenceCategories);
+        public ICategorizedList SequenceList => new Listed<Sequence>(_sequences, _emptySequenceCategories, _groups);
+
+        /// <summary>The groups it declares, whose sequences run one at a time in each instance.</summary>
+        public IList<SequenceGroup> Groups => _groups;
 
         /// <summary>The categories on its Triggers tab with no trigger under them, which the program does not store.</summary>
         public IList<EmptyCategory> EmptyTriggerCategories => _emptyTriggerCategories;
@@ -770,6 +774,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         {
             if (number > _lastSequence)
                 _lastSequence = number;
+        }
+
+        /// <summary>The group of this system called <paramref name="name" />, or null.</summary>
+        public SequenceGroup FindGroup(string name)
+        {
+            foreach (var group in _groups)
+                if (group.Name == name)
+                    return group;
+
+            return null;
         }
 
         /// <summary>The sequence of this system with that number, or null.</summary>

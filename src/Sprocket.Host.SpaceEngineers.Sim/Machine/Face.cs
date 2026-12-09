@@ -22,7 +22,7 @@ public sealed class Face
             .Does("GetFonts", arguments => ((List<string>)arguments[0]).AddRange(Fonts))
             .Does("WriteText", arguments =>
             {
-                Text = (string)arguments[0];
+                _shown = (string)arguments[0];
                 Writes++;
                 return true;
             })
@@ -33,7 +33,7 @@ public sealed class Face
                 if (!(bool)arguments[1])
                     into.Clear();
 
-                into.Append(Text);
+                into.Append(_settled);
             })
             .Does("ClearImagesFromSelection", _ => Images.Clear())
             .Does("AddImageToSelection", arguments => Images.Add((string)arguments[0]))
@@ -89,8 +89,35 @@ public sealed class Face
     /// <summary>The screen as the game hands it to a mod.</summary>
     public IMyTextSurface Surface { get; }
 
-    /// <summary>The text last written on it.</summary>
-    public string Text { get; set; } = "";
+    /// <summary>The text last written on it, which a test setting it gives the screen at once.</summary>
+    public string Text
+    {
+        get => _shown;
+        set
+        {
+            _shown = value;
+            _settled = value;
+        }
+    }
+
+    string _shown = "";
+
+    // What reading the screen gives: as in the game, a mod's write is held until the block's next update of its screens.
+    string _settled = "";
+
+    // Frames since the screen last took up a write. The game's screens take up what a mod wrote once in ten
+    // frames, read in the game's code.
+    int _sinceUpdate;
+
+    /// <summary>A frame of the block running, which takes up what was last written on every tenth.</summary>
+    public void Settle()
+    {
+        if (++_sinceUpdate < 10)
+            return;
+
+        _sinceUpdate = 0;
+        _settled = _shown;
+    }
 
     /// <summary>How many times text has been written on it.</summary>
     public int Writes { get; private set; }

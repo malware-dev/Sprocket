@@ -9,7 +9,7 @@ namespace Sprocket.Tests;
 /// <summary>A choice of a logic system's type named inside an expression is renamed with the choice, and counts as using it.</summary>
 public class ExpressionChoiceTests
 {
-    const string Program = "sprocket 3 alpha 6\n\n"
+    const string Program = "sprocket 3\n\n"
         + "system blueprint \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as MalTek.Airlock\n{\n"
         + "    optional slot Home expects side = outside\n\n"
         + "    type side = inside | outside\n\n"

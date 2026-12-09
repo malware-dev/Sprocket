@@ -146,7 +146,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         {
             var top = Fours(size * TextSizes.CapTop);
             var bottom = Fours(size * (1f - TextSizes.Baseline));
-            return new RichTextStyle { Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, FontSize = size, Padding = new Thickness(0f, -top, 0f, -bottom) } };
+            return NameSpans.Dress(new RichTextStyle { Base = { Font = MyFontEnum.White, StrongFont = TextSizes.Bold, FontSize = size, Padding = new Thickness(0f, -top, 0f, -bottom) } });
         }
 
         static float Fours(float size)

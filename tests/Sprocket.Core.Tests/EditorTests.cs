@@ -109,6 +109,120 @@ public class EditorTests
     }
 
     /// <summary>
+    /// A value the game hides on a block, as another mod's control hides itself on a block it does not serve, is not offered
+    /// on that block, and is still offered on another block of the same kind that shows it, whichever was met first.
+    /// </summary>
+    [Fact]
+    public void AValueHiddenOnABlockIsOfferedOnlyWhereItIsShown()
+    {
+        static bool Offered(string block)
+        {
+            var ship = new Ship();
+            ship.Rig.Panel(3, "Airlock Button");
+            ship.Rig.Light(4, "Plain Light").Carrying("Floor", "Floor offset", ValueKind.Real).Hiding("Floor");
+            ship.Rig.Light(5, "Elevator Light").Carrying("Floor", "Floor offset", ValueKind.Real);
+            ship.Runner = new AutomationRunner(ship.Automation, ship.World);
+            ship.Editor = new SprocketEditor(ship.World, ship.Automation, ship.Runner, new Texts());
+            var editor = ship.Editor;
+
+            // The plain light is met first, so the kind both share is described from the block that hides the value.
+            Assert.Same(ship.Rig.Entity(4).Kind, ship.Rig.Entity(5).Kind);
+
+            StartOnTheButton(editor);
+            editor.PressAdd("task");
+            editor.PressBlock(block);
+            editor.Pick().Stages.Last().Views[1].Command!.Execute();
+            return editor.Pick().Stages.SelectMany(s => s.Entries()).Any(e => e.Text == "Floor offset");
+        }
+
+        Assert.False(Offered("Plain Light"));
+        Assert.True(Offered("Elevator Light"));
+    }
+
+    /// <summary>
+    /// A number whose bounds each block works out for itself is asked for between the bounds every picked block accepts, and
+    /// is not offered at all where the picked blocks share no value it may be, which the list says it leaves out.
+    /// </summary>
+    [Fact]
+    public void ANumberWithBoundsOfEachBlocksIsHeldToWhatEveryPickedBlockAccepts()
+    {
+        var ship = new Ship();
+        ship.Rig.Light(4, "Low Light").Carrying("Floor", "Floor offset", ValueKind.Real).Ranging("Floor", "0", "10");
+        ship.Rig.Light(5, "High Light").Carrying("Floor", "Floor offset", ValueKind.Real).Ranging("Floor", "5", "20");
+        ship.Rig.Light(6, "Far Light").Carrying("Floor", "Floor offset", ValueKind.Real).Ranging("Floor", "30", "40");
+        long[] Ids(params int[] at) => at.Select(i => ship.Rig.Entity(i).Id).ToArray();
+
+        EntityAction Floor(long[] ids) => Vocabulary.ActionsOf(ship.World, ids).FirstOrDefault(a => a.GamePropertyId == "Floor");
+
+        (string, string) Bounds(long[] ids)
+        {
+            var floor = Floor(ids);
+            var field = Vocabulary.Fields(ship.World, ids, floor.Key, floor.Form).Single();
+            return (field.Least, field.Most);
+        }
+
+        Assert.Equal(("0", "10"), Bounds(Ids(4)));
+        Assert.Equal(("30", "40"), Bounds(Ids(6)));
+        Assert.Equal(("5", "10"), Bounds(Ids(4, 5)));
+        Assert.Null(Floor(Ids(4, 6)));
+        Assert.Null(Floor(Ids(4, 5, 6)));
+        Assert.False(Vocabulary.Narrowed(ship.World, Ids(4, 5), true));
+        Assert.True(Vocabulary.Narrowed(ship.World, Ids(4, 6), true));
+    }
+
+    /// <summary>
+    /// Listing what a thousand picked blocks offer, then opening the field of a number whose bounds each block works out
+    /// for itself, reads each bound of each block once for the list and once for the field.
+    /// </summary>
+    [Fact]
+    public void BoundsOfEachBlockAreReadOncePerBlockForAListAndOnceForAField()
+    {
+        const int count = 1000;
+        var ship = new Ship();
+        var lights = new List<Sim.Machine.Lamp>();
+        for (var i = 0; i < count; i++)
+            lights.Add((Sim.Machine.Lamp)ship.Rig.Light(5000 + i, "Light " + i).Carrying("Floor", "Floor offset", ValueKind.Real).Ranging("Floor", "0", "10"));
+        var ids = Enumerable.Range(5000, count).Select(i => ship.Rig.Entity(i).Id).ToArray();
+
+        var floor = Vocabulary.ActionsOf(ship.World, ids).Single(a => a.GamePropertyId == "Floor");
+        Assert.Equal(2 * count, lights.Sum(l => l.BoundsRead));
+
+        Vocabulary.Fields(ship.World, ids, floor.Key, floor.Form);
+        Assert.Equal(2 * count + 2 * count, lights.Sum(l => l.BoundsRead));
+    }
+
+    /// <summary>
+    /// An action another mod hides on some blocks of a kind is offered on the blocks that show it, whichever block the kind
+    /// was described from.
+    /// </summary>
+    [Fact]
+    public void AnActionHiddenOnABlockIsOfferedOnlyWhereItIsShown()
+    {
+        static bool Offered(string block)
+        {
+            var ship = new Ship();
+            ship.Rig.Panel(3, "Airlock Button");
+            ship.Rig.Light(4, "Plain Light").Offering("VCZ_Stop", "Stop elevator").Hiding("VCZ_Stop");
+            ship.Rig.Light(5, "Elevator Light").Offering("VCZ_Stop", "Stop elevator");
+            ship.Runner = new AutomationRunner(ship.Automation, ship.World);
+            ship.Editor = new SprocketEditor(ship.World, ship.Automation, ship.Runner, new Texts());
+            var editor = ship.Editor;
+
+            // The plain light is met first, so the kind both share is described from the block that hides the action.
+            Assert.Same(ship.Rig.Entity(4).Kind, ship.Rig.Entity(5).Kind);
+
+            StartOnTheButton(editor);
+            editor.PressAdd("task");
+            editor.PressBlock(block);
+            editor.Pick().Stages.Last().Views[1].Command!.Execute();
+            return editor.Pick().Stages.SelectMany(s => s.Entries()).Any(e => e.Text == "Stop elevator");
+        }
+
+        Assert.False(Offered("Plain Light"));
+        Assert.True(Offered("Elevator Light"));
+    }
+
+    /// <summary>
     /// A switch's value and the act that flips it share an id, and choosing one is not choosing both.
     /// </summary>
     /// <remarks>

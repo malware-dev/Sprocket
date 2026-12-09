@@ -6,13 +6,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
     {
         /// <summary>
         /// The category <paramref name="name" />, standing above <paramref name="above" />, or under every one where that is null,
-        /// what is put in it running one at a time where <paramref name="oneAtATime" />.
+        /// what is put in it running together as <paramref name="runs" /> says.
         /// </summary>
-        public EmptyCategory(string name, ICategorized above, bool oneAtATime = false)
+        public EmptyCategory(string name, ICategorized above, GroupMode runs = GroupMode.None)
         {
             Name = name;
             Above = above;
-            OneAtATime = oneAtATime;
+            Runs = runs;
         }
 
         /// <summary>What the category is called.</summary>
@@ -21,7 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>What it stands above, or null where it stands under every one.</summary>
         public ICategorized Above { get; }
 
-        /// <summary>Whether what is put in it runs one at a time, which it then says by naming the category as its <see cref="IExclusive.Exclusive" />.</summary>
-        public bool OneAtATime { get; }
+        /// <summary>How what is put in it runs together: the mode of the group named for the category it joins, or <see cref="GroupMode.None" /> for side by side.</summary>
+        public GroupMode Runs { get; }
     }
 }

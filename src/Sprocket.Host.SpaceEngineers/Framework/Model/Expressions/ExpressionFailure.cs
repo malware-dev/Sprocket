@@ -9,7 +9,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// <summary>It divides by zero.</summary>
         DividedByZero,
 
-        /// <summary>A reading, or the smallest, largest or average of readings, has no block to take a value from.</summary>
+        /// <summary>A reading has no value: no block to take one from, or the smallest, largest or average of no readings.</summary>
         NoValue,
 
         /// <summary>A reading names more than one block, and nothing says how to combine their values.</summary>
@@ -31,6 +31,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// It comes to no number: the square root or logarithm of a negative number, the logarithm of 0, an arcsine or arccosine
         /// of a number past -1 to 1, the tangent of a right angle, or a clamp whose low is above its high.
         /// </summary>
-        NoNumber
+        NoNumber,
+
+        /// <summary>A block read has no answer for its value right now, such as an altitude with no planet near.</summary>
+        NoAnswer,
+
+        /// <summary>A block read has no answer for its value yet, and the reading was told to wait for one.</summary>
+        AwaitsAnswer
     }
 }

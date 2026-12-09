@@ -620,7 +620,7 @@ public class ProductionTests
         Assert.Equal("item", function.Refused(new[] { Literal.Of("Ingot/Gold") }));
     }
 
-    /// <summary>Where no item is listed, as where the game has loaded none, an item is any written out.</summary>
+    /// <summary>Where no item is listed, as where the game has loaded none, an item is any written out, a number as its text.</summary>
     [Fact]
     public void AnItemWithNothingListedIsAnyWrittenOut()
     {
@@ -628,7 +628,7 @@ public class ProductionTests
         var function = OwnValue.Flag<IMyTerminalBlock, Item>(Item.First, (_, _) => true).Taking(item);
 
         Assert.Null(function.Refused(new[] { Literal.Of("Ingot/Gold") }));
-        Assert.Equal("item", function.Refused(new[] { Literal.Of(3L) }));
+        Assert.Null(function.Refused(new[] { Literal.Of(3L) }));
     }
 
     /// <summary>

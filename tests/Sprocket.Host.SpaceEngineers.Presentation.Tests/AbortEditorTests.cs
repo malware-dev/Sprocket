@@ -95,12 +95,12 @@ public class AbortEditorTests
         Assert.Equal("", abort.Message);
     }
 
-    /// <summary>A blueprint's abort offers its text settings under the message's mark; one chosen says the message, as one change.</summary>
+    /// <summary>A blueprint's abort offers its settings under the message's mark, any of them converted to text; one chosen says the message, as one change.</summary>
     [Fact]
     public void AnAbortsMarkChoosesASettingToSayItsMessage()
     {
         var sim = Simulation.Fresh();
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    optional slot Why expects text = \"Door jammed\"\n"
             + "    optional slot Glow expects real = 1.5\n\n"
@@ -124,7 +124,7 @@ public class AbortEditorTests
         var texts = sim.Editor.Texts;
         var answers = sim.Editor.Screen.Answers;
         Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, answers.Select(answer => answer.Text).ToArray());
-        Assert.Equal(new[] { "Why", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "Why", "Glow", "", texts.ValueNewSetting }, answers[1].Within.Select(answer => answer.Text).ToArray());
 
         sim.Editor.PressAnswer("Why");
         sim.Tick();
@@ -204,7 +204,7 @@ public class AbortEditorTests
     [Fact]
     public void AHeldMessageShowsTheStatesNameAsAName()
     {
-        const string program = "sprocket 3 alpha 6\n\n"
+        const string program = "sprocket 3\n\n"
             + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    let note = \"jammed\"\n\n"
             + "    sequence 1 {\n        abort saying \"Door \" + note as warning\n    }\n}\n";

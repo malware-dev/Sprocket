@@ -28,6 +28,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>The built-in type a setting holds a color of.</summary>
         public const string Color = "color";
 
+        // The types a value written where text is expected is tried as, in order, before it is converted to text; an immutable table.
+        static readonly string[] Converted = { Integer, Real, Duration, Color, Flag };
+
         // The built-in types a setting may hold, besides the types a system declares.
         static readonly string[] BuiltIn = { Flag, Text, Integer, Real, Duration, Color };
 
@@ -185,12 +188,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             value = default(Literal);
             if (written.Form == ValueForm.Kinded && statement.KindOf(written).IsWord && IsBuiltIn(statement.KindOf(written).Word))
             {
-                // A built-in kind only says what the thing already is: an integer stands for a real, as written alone.
+                // A built-in kind only says what the thing already is: text(4) is no text. What it is then stands where it would
+                // stand written alone: an integer for a real, any value for text.
                 var kind = statement.KindOf(written).Word;
-                if (kind != type && !(kind == Integer && type == Real))
+                if (!State.Suits(type, kind))
                     return false;
 
                 var thing = statement.ThingOf(written);
+                if (kind == Text && thing.Form != ValueForm.Text)
+                    return false;
+
                 Literal checkedAs;
                 return Typed(statement, thing, kind, system, trouble, out said, out checkedAs)
                     && Typed(statement, thing, type, system, trouble, out said, out value);
@@ -200,18 +207,31 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             {
                 case Flag:
                     bool on;
-                    if (!Kinds.Spells(statement, written, out on))
+                    if (!Kinds.Spells(statement, written, out on) && !(written.Form == ValueForm.Integer && ChoicePositions.Flag(written.Integer, out on)))
                         return false;
 
                     value = Literal.Of(on);
                     return true;
 
                 case Text:
-                    if (written.Form != ValueForm.Text)
-                        return false;
+                    if (written.Form == ValueForm.Text)
+                    {
+                        value = Literal.Of(written.Word);
+                        return true;
+                    }
 
-                    value = Literal.Of(written.Word);
-                    return true;
+                    // Any other value written where text is expected is converted to text.
+                    Literal other;
+                    foreach (var kind in Converted)
+                    {
+                        if (!Typed(statement, written, kind, system, trouble, out said, out other))
+                            continue;
+
+                        value = Literal.Of(other.AsText);
+                        return true;
+                    }
+
+                    return false;
 
                 case Integer:
                     if (written.Form != ValueForm.Integer)
@@ -262,6 +282,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 if (of != declared)
                     return false;
             }
+            else if (written.Form == ValueForm.Integer)
+                choice = ChoicePositions.At(declared.Choices, written.Integer);
             else if (ScriptQuotes.Named(written))
                 choice = written.Word;
 

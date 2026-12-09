@@ -26,13 +26,13 @@
     <value>**Installasjonspanelet** er der du setter opp en [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) og velger blokkene og [![](mark:signal)&amp;nbsp;signalene](Term.Signal class=term) for hver av [plassene](Term.Slot class=term) dens. Åpne det fra installasjonens rad på startskjermen. Fanen `Installasjonspanel` i [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) er der du velger hva hvert panel viser.</value>
   </data>
   <data name="Sprocket.Term.Category" xml:space="preserve">
-    <value>En **kategori** er en overskrift på [installasjonspanelet](Term.InstallationPanel class=term) eller på fanene Sekvenser og Utløsere som samler [plassene](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) eller [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) som dras inn under den. En kategori av sekvenser kan settes til å kjøre dem én om gangen.</value>
+    <value>En **kategori** er en overskrift på [installasjonspanelet](Term.InstallationPanel class=term) eller på fanene Sekvenser og Utløsere som samler [plassene](Term.Slot class=term), [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) eller [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) som dras inn under den. En kategori av sekvenser kan si hvordan de kjører sammen.</value>
   </data>
   <data name="Sprocket.Term.Slot" xml:space="preserve">
     <value>En **plass** er et navngitt sted i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term), som den indre døra, som hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) fyller med sine egne blokker eller sitt eget [![](mark:signal)&amp;nbsp;signal](Term.Signal class=term). En påkrevd plass som står tom, eller som har mistet blokkene sine, fylles på nytt på [installasjonspanelet](Term.InstallationPanel class=term).</value>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>![](mark:state)&amp;nbsp;**Tilstandene** i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) er det det husker mellom jobbene. Hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) har sine egne. En tilstand har én verdi om gangen. De fleste er på eller av. Andre har et tall, en tekst eller en tidslengde, for eksempel et antall sykluser, eller et alternativ fra en egendefinert [tilstandstype](Term.Type class=term), som slusetilstanden i en luftsluse.</value>
+    <value>![](mark:state)&amp;nbsp;**Tilstandene** i et [![](mark:logic-system)&amp;nbsp;logikksystem](Term.LogicSystem class=term) er det det husker mellom jobbene. Hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) har sine egne. En tilstand har én verdi om gangen. De fleste er på eller av. Andre har et tall, en tekst eller et tidsrom, for eksempel et antall sykluser, eller et alternativ fra en egendefinert [tilstandstype](Term.Type class=term), som slusetilstanden i en luftsluse.</value>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
     <value>En **tilstandstype** bestemmer hvilke verdier en [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) kan ha. For eksempel kan slusetilstanden i en luftsluse være *inne*, *sluser inn*, *sluser ut* eller *ute*. Flere tilstander kan bruke samme tilstandstype.</value>
@@ -120,6 +120,9 @@
   </data>
   <data name="Sprocket.Chrome.Back" xml:space="preserve">
     <value>Tilbake</value>
+  </data>
+  <data name="Sprocket.Chrome.News" xml:space="preserve">
+    <value>Hva som er nytt i hver versjon.</value>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
     <value>Lukk editoren. Shift+Escape lukker den fra alle sider og lagrer det alle åpne sider inneholder, også når det ikke er ferdig.</value>
@@ -404,7 +407,7 @@
     <value>Dra for å flytte tilstanden.</value>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Endre hva denne [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term) inneholder. Den starter på nytt med det første alternativet i en [tilstandstype](Term.Type class=term), med av for på eller av, med 0 for et tall, tom for en tekst og med ett sekund for en tidslengde.</value>
+    <value>Endre hva denne [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term) inneholder. Den starter på nytt med det første alternativet i en [tilstandstype](Term.Type class=term), med av for på eller av, med 0 for et tall, tom for en tekst og med ett sekund for et tidsrom.</value>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">
     <value>Verdien [![](mark:state)&amp;nbsp;tilstanden](Term.LogicSystemStates class=term) har når [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) starter.</value>
@@ -635,8 +638,8 @@
   <data name="Sprocket.Category.Open" xml:space="preserve">
     <value>Gi kategorien nytt navn, eller la [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) i den kjøre én om gangen.</value>
   </data>
-  <data name="Sprocket.Category.OneAtATimeAbout" xml:space="preserve">
-    <value>Når den er på, kjører bare én [![](mark:sequence)&amp;nbsp;sekvens](Term.Sequence class=term) i denne kategorien om gangen. En start mens en annen kjører, går tapt.</value>
+  <data name="Sprocket.Category.RunsAbout" xml:space="preserve">
+    <value>Hvordan [![](mark:sequence)&amp;nbsp;sekvensene](Term.Sequence class=term) i denne kategorien kjører sammen. «Side om side» lar så mange som helst kjøre samtidig. «Én om gangen» overser en start mens en annen kjører. «Bare den nyeste» stopper den som kjører når en annen starter, venter til [finally](Term.Finally class=term) er ferdig, og starter så den nye.</value>
   </data>
   <data name="Sprocket.Slot.OptimizeAbout" xml:space="preserve">
     <value>Reduser [plassene](Term.Slot class=term) til så få som [stegene](Term.Step class=term) og [![](mark:trigger)&amp;nbsp;utløserne](Term.Trigger class=term) trenger.</value>
@@ -1522,17 +1525,29 @@
     <value>Hvor full av luft blokken er, i prosent.</value>
     <comment>Codex entry on the block member "oxygen level" of Cockpit, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.NaturalGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.NaturalGravity" xml:space="preserve">
     <value>Trekket fra naturlig tyngdekraft der blokken står, i g.</value>
-    <comment>Codex entry on the block member "natural gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "natural gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ArtificialGravity" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ArtificialGravity" xml:space="preserve">
     <value>Trekket fra kunstig tyngdekraft der blokken står, i g.</value>
-    <comment>Codex entry on the block member "artificial gravity" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "artificial gravity" of ShipController, shown in the picker when it is chosen.</comment>
   </data>
-  <data name="Sprocket.Member.Cockpit.ShipMass" xml:space="preserve">
+  <data name="Sprocket.Member.ShipController.ShipMass" xml:space="preserve">
     <value>Den samlede massen til skipet med lasten, i kilogram.</value>
-    <comment>Codex entry on the block member "ship mass" of Cockpit, shown in the picker when it is chosen.</comment>
+    <comment>Codex entry on the block member "ship mass" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.Altitude" xml:space="preserve">
+    <value>Hvor høyt skipet er over bakken under det, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes en.</value>
+    <comment>Codex entry on the block member "altitude" of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.AltitudeAboveSeaLevel" xml:space="preserve">
+    <value>Hvor høyt skipet er over havnivået til planeten det er nær, i meter. Utenfor en planets tyngdekraft finnes ingen høyde: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes en.</value>
+    <comment>Codex entry on the block member sea_level_altitude of ShipController, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.ShipController.NearAPlanet" xml:space="preserve">
+    <value>På mens skipet er i en planets tyngdekraft, og av ute i rommet. Høydene kan bare leses mens den er på.</value>
+    <comment>Codex entry on the block member near_planet of ShipController, shown in the picker when it is chosen.</comment>
   </data>
   <data name="Sprocket.Member.Cockpit.Handbrake" xml:space="preserve">
     <value>Om skipets håndbrekk er på.</value>
@@ -2774,6 +2789,22 @@
     <value>Nedtellingen til emitteren, i sekunder.</value>
     <comment>Codex entry on the block member "countdown" of MicroEmitter, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.Planting.Growth" xml:space="preserve">
+    <value>Hvor langt planten i dyrkingsbedet har kommet: `empty`, `growing`, `ready` eller `dead`. En plante som er `ready` kan høstes.</value>
+    <comment>Codex entry on the block member "growth" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.Planting.CropAmount" xml:space="preserve">
+    <value>Hvor mange gjenstander en høsting av dyrkingsbedet gir nå. En plante som har tatt skade gir færre.</value>
+    <comment>Codex entry on the block member "crop amount" of Planting, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.ItemsPerMinute" xml:space="preserve">
+    <value>Hvor mange gjenstander solmatanlegget lager per minutt, noe som avhenger av hvor mye sol som når det.</value>
+    <comment>Codex entry on the block member "items per minute" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
+  <data name="Sprocket.Member.FoodGenerator.TimeToNextBatch" xml:space="preserve">
+    <value>Hvor lenge det er til solmatanleggets neste omgang, i sekunder. Uten sol på det finnes det ikke noe svar: et steg som leser den stopper der, eller venter på et svar der det er bedt om det, og en utløser venter til det finnes et.</value>
+    <comment>Codex entry on the block member "time to next batch" of FoodGenerator, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.FarmPlot.Color" xml:space="preserve">
     <value>Fargen på lyset.</value>
     <comment>Codex entry on the block member "color" of FarmPlot, the farm plot's light, shown in the picker when it is chosen.</comment>
@@ -3837,7 +3868,7 @@
     <value>Velg hvem du vil dele denne plantegningen med.</value>
   </data>
   <data name="Sprocket.Term.Expression" xml:space="preserve">
-    <value>En **formel** er en verdi som regnes ut fra [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term), [![](mark:setting)&amp;nbsp;innstillinger](Term.Setting class=term) og [![](mark:state)&amp;nbsp;tilstander](Term.LogicSystemStates class=term), med +, -, × og ÷ og funksjonene abs, min, max, clamp og sign; round, floor og ceil; sqrt, pow, exp, log og log10; og sin, cos, tan, asin, acos, atan og atan2, som regner i grader. Den bygges på sin egen side ved å dra utregninger og verdier på plass. En blokkverdi som leses fra flere blokker settes sammen som summen, gjennomsnittet, den laveste eller den høyeste av dem. Den regnes ut hver gang [steget](Term.Step class=term) som bruker den, kjøres. Lag en med «Formel…», fra en verdis ![](mark:link)&amp;nbsp;lenkemerke eller fra menyen under verdien et steg setter en tilstand til. En formel kan også være betingelsen et hvis eller et `when` sjekker: velg «Formel…» i kildemenyen under hvis, `otherwise if` eller `when`, ved siden av «Blokker…», «Eksisterende plass…» og «Tilstander…». En betingelse bygges av sammenligningene is, is not, is above, is at least, is below og is at most, og av not, and og or, som bare tilbys der. En blokkverdi, innstilling eller tilstand som er på eller av, satt der en betingelse står, sammenlignes med på, og den sammenligningen kan endres som alle andre. I en betingelse kan en blokkverdi som leses fra flere blokker også sjekkes på noen av dem eller på alle. Der på eller av settes i stedet for å sjekkes, som verdien et steg setter en tilstand til, er det én verdi alene: på, av, eller en blokkverdi, innstilling eller tilstand som er på eller av. Ingenting regnes ut der. En verdi som må være fastsatt på forhånd, får ingen: en tilstands startverdi, en innstillings standardverdi og svaret til en [installasjon](Term.Installation class=term).</value>
+    <value>En **formel** er en verdi som regnes ut fra [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term), [![](mark:setting)&amp;nbsp;innstillinger](Term.Setting class=term) og [![](mark:state)&amp;nbsp;tilstander](Term.LogicSystemStates class=term), med +, -, × og ÷ og funksjonene abs, min, max, clamp og sign; round, floor og ceil; sqrt, pow, exp, log og log10; og sin, cos, tan, asin, acos, atan og atan2, som regner i grader. Tekst som settes sammen med + og en annen verdi, blir én tekst, som «Fart: » fulgt av en blokkverdi. Der det trengs tekst, skrives enhver verdi som tekst av seg selv: et tall med høyst to desimaler, på eller av som On eller Off, et valg med navnet sitt og et tidsrom i sekunder. format skriver et tall med akkurat så mange desimaler som det bes om. Den bygges på sin egen side ved å dra utregninger og verdier på plass. En blokkverdi som leses fra flere blokker settes sammen som summen, gjennomsnittet, den laveste eller den høyeste av dem. Den regnes ut hver gang [steget](Term.Step class=term) som bruker den, kjøres. Lag en med «Formel…», fra en verdis ![](mark:link)&amp;nbsp;lenkemerke eller fra menyen under verdien et steg setter en tilstand til. En formel kan også være betingelsen et hvis eller et `when` sjekker: velg «Formel…» i kildemenyen under hvis, `otherwise if` eller `when`, ved siden av «Blokker…», «Eksisterende plass…» og «Tilstander…». En betingelse bygges av sammenligningene is, is not, is above, is at least, is below og is at most, og av not, and og or, som bare tilbys der. En blokkverdi, innstilling eller tilstand som er på eller av, satt der en betingelse står, sammenlignes med på, og den sammenligningen kan endres som alle andre. I en betingelse kan en blokkverdi som leses fra flere blokker også sjekkes på noen av dem eller på alle. Der på eller av settes i stedet for å sjekkes, som verdien et steg setter en tilstand til, er det én verdi alene: på, av, eller en blokkverdi, innstilling eller tilstand som er på eller av. Ingenting regnes ut der. En verdi som må være fastsatt på forhånd, får ingen: en tilstands startverdi, en innstillings standardverdi og svaret til en [installasjon](Term.Installation class=term).</value>
   </data>
   <data name="Sprocket.Expression.ReadingAbout" xml:space="preserve">
     <value>Slipp den på en tom plass, og velg så blokker og en av blokkenes [![](mark:value)&amp;nbsp;blokkverdier](Term.Value class=term). Flere blokker settes alltid sammen: som summen, med mindre du velger gjennomsnitt, laveste eller høyeste.</value>
@@ -3902,6 +3933,9 @@
   <data name="Sprocket.Expression.ArcTangentOfPointAbout" xml:space="preserve">
     <value>Vinkelen i grader til punktet der den første verdien er hvor langt opp og den andre hvor langt bortover: 1 og 1 gir 45, og 1 og -1 gir 135.</value>
   </data>
+  <data name="Sprocket.Expression.FormattedAbout" xml:space="preserve">
+    <value>Tallet som tekst med akkurat så mange desimaler: 2 gjør 3 til «3.00».</value>
+  </data>
   <data name="Sprocket.Expression.AddAbout" xml:space="preserve">
     <value>Legger sammen de to verdiene. Hvis en av dem er en tekst, settes de sammen som tekst.</value>
   </data>
@@ -3934,6 +3968,9 @@
   </data>
   <data name="Sprocket.Expression.EmptyAbout" xml:space="preserve">
     <value>Tom: slipp en verdi eller en utregning her.</value>
+  </data>
+  <data name="Sprocket.Value.ExpressionAbout" xml:space="preserve">
+    <value>Regn ut en verdi eller en betingelse med en [formel](Term.Expression class=term), eller bygg tekst som «Fart: 12.5 m/s».</value>
   </data>
   <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
     <value>Regnes ut av denne formelen. Trykk for å endre den. Merket ved siden av velger en annen kilde for verdien.</value>

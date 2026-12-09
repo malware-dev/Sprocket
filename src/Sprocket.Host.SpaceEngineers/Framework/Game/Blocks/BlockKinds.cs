@@ -238,6 +238,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
                 Act(kind, offer, offer.Id, said);
                 Last(kind).Unaltered = true;
+                Last(kind).ShownBy(offer.ShownOn);
 
                 string word;
                 if (kind.Renames(offer.Id, false, out word))
@@ -300,6 +301,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 kind.WithValue(offer.Id, said, offer.Id, Asks(offer, renamed ? word : said), offer.Sets);
                 Last(kind).Unaltered = true;
                 Unread(Last(kind), offer);
+                Last(kind).ShownBy(offer.ShownOn);
+                if (offer.Range != null)
+                    Last(kind).Ranged(0, offer.Range);
 
                 if (renamed)
                     Last(kind).Rename(word);

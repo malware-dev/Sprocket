@@ -562,7 +562,7 @@ public class UpgradeTests
     [InlineData("sprocket 1 alpha 13")]
     [InlineData("sprocket 1 alpha 29")]
     [InlineData("sprocket 2 alpha 14")]
-    [InlineData("sprocket 3")]
+    [InlineData("sprocket 4")]
     public void AnyOtherFormatIsRefused(string header)
     {
         var text = Switching.Replace("sprocket 1 alpha 14", header);
