@@ -16,10 +16,13 @@ param(
     [string[]]$Scenarios = @('Sprocket Piston Status', 'Sprocket Kept Count', 'Sprocket Move Items', 'Sprocket Status Pages'),
     [int]$TimeoutSeconds = 900,
     # The parts to play, of scene, kept, pages, callouts, editor, sharedtext, settings, share, menus, move, remote and banner; every part where none is named. A test in the Local folder plays only when its part is named, with its scenario among -Scenarios.
+    # newplayer plays only when named, with no part but kept, in user data left with no Sprocket settings file.
     # hailstone plays only when named, with -Template a copy of Mal's world holding Hailstone Station.
     [string[]]$Only = @()
 )
 $ErrorActionPreference = 'Stop'
+# Parts named as one comma-separated word, as powershell -File passes them, count as the parts they name.
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $repo = Resolve-Path "$PSScriptRoot\..\.."
 $work = Join-Path $AppData 'run'
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -59,9 +62,13 @@ foreach ($file in (Join-Path $world 'Sandbox.sbc'), (Join-Path $world 'Sandbox_c
     [IO.File]::WriteAllText($file, $xml)
 }
 
-# An empty library and no player settings (the callouts seen and dismissed among them), as a player new to Sprocket has;
-# both are stored in the user data, beside the worlds.
+# An empty library, and player settings with no callout seen or dismissed, as a player has after the update that brings
+# the current release's callouts; both are stored in the user data, beside the worlds. A run of the newplayer part has no
+# settings file at all, as a new player has, who is offered no callouts.
 Get-ChildItem (Join-Path $AppData 'Storage') -Filter 'sprocket*' -ErrorAction SilentlyContinue | Remove-Item -Force
+New-Item -ItemType Directory -Force (Join-Path $AppData 'Storage') | Out-Null
+if ($Only -contains 'newplayer' -and $Only -contains 'callouts') { throw "newplayer needs user data with no Sprocket settings file, which the callouts part writes: run them apart." }
+if ($Only -notcontains 'newplayer') { [IO.File]::WriteAllText((Join-Path $AppData 'Storage\sprocket.ini'), "[Player]`r`ntips=true`r`n") }
 
 # The world's own mod storage, where Sprocket keeps its backups: for a world outside a player's folder the game keeps it in
 # Saves\<player id>\<session name>\Storage, which the fresh world above does not replace (seen 2026-11-12).

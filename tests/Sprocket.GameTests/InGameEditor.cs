@@ -421,11 +421,11 @@ namespace Sprocket.GameTests
             return (bool)_editor.Callouts.Choices.HasDismissed(id);
         }
 
-        /// <summary>The number of the release the player has dismissed every callout of, or null where there is none.</summary>
-        public int? SeenRelease()
+        /// <summary>The release the player has dismissed every callout of, as major.minor, or null where there is none.</summary>
+        public string SeenRelease()
         {
             dynamic seen = _editor.Callouts.Choices.Seen;
-            return seen == null ? (int?)null : (int)seen;
+            return seen == null ? null : (string)seen.Text;
         }
 
         /// <summary>Answers the question the editor asks with the answer saying <paramref name="text" />, and says whether there was one.</summary>
