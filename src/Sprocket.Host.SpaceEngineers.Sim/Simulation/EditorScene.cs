@@ -188,7 +188,13 @@ namespace Sprocket.Sim.Simulation
         /// </summary>
         public void MeetCallouts(bool offered = true)
         {
-            _player = new PlayerSettings(true, new ModRelease(1, 0), callouts: offered);
+            OpenFor(new PlayerSettings(true, new ModRelease(1, 0), callouts: offered));
+        }
+
+        /// <summary>Opens the editor again for a player whose choices are <paramref name="player" />, as the game reads them from the player's file.</summary>
+        public void OpenFor(PlayerSettings player)
+        {
+            _player = player;
             Reopen();
         }
 

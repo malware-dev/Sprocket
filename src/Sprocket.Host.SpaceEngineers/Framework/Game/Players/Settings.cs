@@ -155,6 +155,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Players
             return Parse(Text(true), Where(true));
         }
 
+        /// <summary>The global file read to be changed: as it stands, empty where there is none or it is empty, and null where one is there that will not open or read, which is never written over.</summary>
+        public static MyIni GlobalFileToChange()
+        {
+            var text = Text(true);
+            if (text == null)
+                return GlobalFileExists() ? null : new MyIni();
+
+            return text.Length == 0 ? new MyIni() : Parse(text, Where(true));
+        }
+
+        /// <summary>Whether there is a global file on the machine it is asked on, or one that cannot be told apart from it.</summary>
+        static bool GlobalFileExists()
+        {
+            IMyUtilities files = MyAPIGateway.Utilities;
+            if (files == null)
+                return false;
+
+            try
+            {
+                return files.FileExistsInGlobalStorage(File);
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
         /// <summary>Writes <paramref name="ini" /> as the global file, on the machine it is asked on.</summary>
         public static void SaveGlobal(MyIni ini)
         {
