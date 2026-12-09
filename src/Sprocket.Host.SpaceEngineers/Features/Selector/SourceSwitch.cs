@@ -65,7 +65,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 options.Add(new AddOption(texts.PickSourceMods, null, adds(PickSource.Mods)));
 
             if (expression)
-                options.Add(new AddOption(texts.ValueExpression, null, adds(PickSource.Expression)));
+                options.Add(new AddOption(texts.ValueExpression, texts.Codex.ValueExpressionAbout,adds(PickSource.Expression)));
 
             return options;
         }

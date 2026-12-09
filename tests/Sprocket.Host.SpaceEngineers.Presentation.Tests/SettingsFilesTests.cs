@@ -171,7 +171,7 @@ public class SettingsFilesTests
             var book = new CalloutBook();
             book.Saving(PlayerSettings.Read, kept => kept.Save());
             book.Begin();
-            Assert.Equal(CalloutBook.All.Where(callout => callout.Release == ModVersion.Release).Select(callout => callout.Id), book.Due.Select(callout => callout.Id));
+            Assert.Equal(CalloutBook.All.Where(callout => callout.Hangs && callout.Release == ModVersion.Release).Select(callout => callout.Id), book.Due.Select(callout => callout.Id));
         });
 
         Assert.Empty(_written);

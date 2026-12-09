@@ -41,7 +41,7 @@
     <comment>Codex page on "Slot", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a length of time, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
+    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a timespan, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
     <comment>Codex page on "Logic system states", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
@@ -73,7 +73,7 @@
     <comment>Codex page on "Setting", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Expression" xml:space="preserve">
-    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. Text joined with + to any other value becomes one text, such as "Rate: " followed by a block value. Wherever text is wanted, any value is written as text by itself: a number with at most two decimals, on or off as On or Off, a choice by its name and a length of time in seconds. format writes a number with exactly as many decimals as asked for. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
+    <value>An **expression** is a value worked out from [![](mark:value)&amp;nbsp;block values](Term.Value class=term), [![](mark:setting)&amp;nbsp;settings](Term.Setting class=term) and [![](mark:state)&amp;nbsp;states](Term.LogicSystemStates class=term), with +, -, × and ÷ and the functions abs, min, max, clamp and sign; round, floor and ceil; sqrt, pow, exp, log and log10; and sin, cos, tan, asin, acos, atan and atan2, which work in degrees. Text joined with + to any other value becomes one text, such as "Rate: " followed by a block value. Wherever text is wanted, any value is written as text by itself: a number with at most two decimals, on or off as On or Off, a choice by its name and a timespan in seconds. format writes a number with exactly as many decimals as asked for. It is built on its own page by dragging calculations and values into place. A block value read from several blocks is combined as their sum, average, lowest or highest. It is worked out each time the [step](Term.Step class=term) using it runs. Make one with "Expression…", from a value's ![](mark:link)&amp;nbsp;link mark or from the menu under the value a step sets a state to. An expression can also be the condition an if or a when tests: choose "Expression…" in the menu of sources under if, otherwise if or when, beside "Blocks…", "Existing slot…" and "States…". A condition is built from the comparisons is, is not, is above, is at least, is below and is at most, and from not, and and or, which are offered only there. A block value, setting or state that is on or off, put where a condition stands, is compared with on, and that comparison can be changed like any other. In a condition, a block value read from several blocks can also be checked on any of them or all of them. Where on or off is set rather than tested, such as the value a step sets a state to, it is one value alone: on, off, or a block value, setting or state that is on or off. Nothing is calculated there. A value that has to be fixed beforehand takes none: a state's starting value, a setting's default and an [installation](Term.Installation class=term)'s answer.</value>
     <comment>Codex page on "Expression", shown in a tip on the line an expression is built in. It says what the term is, naming it in bold.</comment>
   </data>
   <data name="Sprocket.Term.Task" xml:space="preserve">
@@ -163,6 +163,10 @@
   <data name="Sprocket.Chrome.Back" xml:space="preserve">
     <value>Back</value>
     <comment>Tooltip on the back arrow at the left end of the editor's heading bar, shown on every screen except the home screen. Pressing it returns to the screen before.</comment>
+  </data>
+  <data name="Sprocket.Chrome.News" xml:space="preserve">
+    <value>What's new in each release.</value>
+    <comment>Tooltip on the news mark in the editor's heading bar, shown on the home screen. Pressing it opens the news window.</comment>
   </data>
   <data name="Sprocket.Chrome.Close" xml:space="preserve">
     <value>Close the editor. Shift+Escape closes it from any page and stores what every open page holds, even where it isn't finished.</value>
@@ -502,7 +506,7 @@
   </data>
   <data name="Sprocket.Pick.StateTypedValueAbout" xml:space="preserve">
     <value>Type the value here.</value>
-    <comment>Said where the pointer rests on the field where the value that a step gives a state, or compares it with, is typed, for a state holding a number, a text or a length of time.</comment>
+    <comment>Said where the pointer rests on the field where the value that a step gives a state, or compares it with, is typed, for a state holding a number, a text or a timespan.</comment>
   </data>
   <data name="Sprocket.State.TypeRenameAbout" xml:space="preserve">
     <value>Rename this state type</value>
@@ -541,7 +545,7 @@
     <comment>Tooltip on the grip beside a state on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a length of time.</value>
+    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a timespan.</value>
     <comment>Said where the pointer rests on what a state holds, after its name on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">
@@ -4231,6 +4235,10 @@
   <data name="Sprocket.Expression.EmptyAbout" xml:space="preserve">
     <value>Empty: drop a value or a calculation here.</value>
     <comment>Tip of an empty place in the expression being built.</comment>
+  </data>
+  <data name="Sprocket.Value.ExpressionAbout" xml:space="preserve">
+    <value>Work out a value or a condition with an [expression](Term.Expression class=term), or put together text like "Speed: 12.5 m/s".</value>
+    <comment>Tip on Expression… in the menus that choose where a value or a condition comes from. Pressing it opens a page where an expression is built.</comment>
   </data>
   <data name="Sprocket.Value.ExpressionHeldAbout" xml:space="preserve">
     <value>Worked out by this expression. Press to change it. The mark beside it selects another source for the value.</value>

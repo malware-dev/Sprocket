@@ -2938,6 +2938,54 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   <data name="Sprocket.Callout.RunsAdd" xml:space="preserve">
     <value>En kategori kan velge hvordan sekvensene i den kjører sammen - eller ikke.</value>
   </data>
+  <data name="Sprocket.News.Title" xml:space="preserve">
+    <value>Hva er nytt</value>
+  </data>
+  <data name="Sprocket.News.Release" xml:space="preserve">
+    <value>Versjon {release}</value>
+  </data>
+  <data name="Sprocket.News.Unread" xml:space="preserve">
+    <value>Nytt</value>
+  </data>
+  <data name="Sprocket.News.Quiet" xml:space="preserve">
+    <value>Ikke vis dette etter oppdateringer</value>
+  </data>
+  <data name="Sprocket.News.Share" xml:space="preserve">
+    <value>Del logikksystemene dine med fraksjonen din, eller med spillerne du velger.</value>
+  </data>
+  <data name="Sprocket.News.Import" xml:space="preserve">
+    <value>Har du et logikksystem som tekst? Importer det rett i biblioteket.</value>
+  </data>
+  <data name="Sprocket.News.Settings" xml:space="preserve">
+    <value>Logikksystemer kan ha innstillinger, så hver installasjon kan justeres uten å røre stegene.</value>
+  </data>
+  <data name="Sprocket.News.Exit" xml:space="preserve">
+    <value>Må du ut i en fart? Shift+Escape er panikknappen: den tar deg ut fra hvilken som helst side, og lagrer det du holdt på med som det er.</value>
+  </data>
+  <data name="Sprocket.News.Expressions" xml:space="preserve">
+    <value>Formler! Regn med verdiene dine, bygg betingelser, eller sett sammen tekst som «Fart: 12.5 m/s, høyde: 340 m».</value>
+  </data>
+  <data name="Sprocket.News.ValueSources" xml:space="preserve">
+    <value>En verdi kan nå komme fra en innstilling, en tilstand eller en formel. Bare trykk på merket ved siden av.</value>
+  </data>
+  <data name="Sprocket.News.StateValues" xml:space="preserve">
+    <value>Tilstander kan nå holde tall, tekst og tidsrom, ikke bare valg.</value>
+  </data>
+  <data name="Sprocket.News.Runs" xml:space="preserve">
+    <value>En kategori kan bestemme hvordan sekvensene kjører: side om side, én om gangen, eller bare den nyeste.</value>
+  </data>
+  <data name="Sprocket.News.ModApi" xml:space="preserve">
+    <value>Andre mods kan nå koble seg på Sprocket og gi blokkene sine egne verdier, handlinger og signaler.</value>
+  </data>
+  <data name="Sprocket.News.Altitude" xml:space="preserve">
+    <value>Cockpiter, seter og fjernstyringer kan lese høyde, og om du er nær en planet.</value>
+  </data>
+  <data name="Sprocket.News.Farms" xml:space="preserve">
+    <value>Dyrkingsbed forteller hvordan planten har det og hvor mye du får ut av den. Solmatanlegg forteller hvor fort de jobber.</value>
+  </data>
+  <data name="Sprocket.News.Unlocks" xml:space="preserve">
+    <value>Kontakter og landingsstell har et signal for å låse opp også, ikke bare for å låse.</value>
+  </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**Nytt:** {said}</value>
   </data>

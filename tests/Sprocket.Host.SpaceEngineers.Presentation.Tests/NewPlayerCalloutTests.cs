@@ -26,9 +26,9 @@ public class NewPlayerCalloutTests
     /// <summary>A callout of each release, around the current one.</summary>
     static Callout[] AroundNow => new[]
     {
-        new Callout("old", Earlier, _ => "", CalloutPlace.HeaderShare),
-        new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-        new Callout("other", ModVersion.Release, _ => "", CalloutPlace.LibraryImport)
+        new Callout("old", Earlier, _ => "", _ => "", CalloutPlace.HeaderShare),
+        new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+        new Callout("other", ModVersion.Release, _ => "", _ => "", CalloutPlace.LibraryImport)
     };
 
     /// <summary>A book of <paramref name="all" /> whose player's choices live in <paramref name="held" />, as the game keeps them in the file.</summary>
@@ -97,6 +97,8 @@ public class NewPlayerCalloutTests
         Assert.Empty(book.Due);
         Assert.Equal(ModVersion.Release, held[0].Seen);
         Assert.False(held[0].IsNewPlayer);
+        Assert.Equal(ModVersion.Release, held[0].NewsShown);
+        Assert.False(book.NewsDue);
         Assert.Empty(held[0].Dismissed);
         Assert.True(held[0].Tips);
     }
@@ -138,8 +140,8 @@ public class NewPlayerCalloutTests
     {
         var all = new[]
         {
-            new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-            new Callout("next", Later, _ => "", CalloutPlace.HeaderShare)
+            new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("next", Later, _ => "", _ => "", CalloutPlace.HeaderShare)
         };
         var held = new[] { PlayerSettings.NewPlayer };
         var book = Book(all, held);
@@ -271,11 +273,14 @@ public class NewPlayerCalloutTests
         Assert.Equal(ModVersion.Release, screen.Player().Seen);
     }
 
-    /// <summary>A player whose file has a line of their own and no release seen meets the current release's callout, as after the update that brought callouts.</summary>
+    /// <summary>A player whose file has a line of their own and no release seen meets the current release's callout once the news has closed, as after the update that brought callouts.</summary>
     [Fact]
     public void AnExistingPlayerMeetsTheCalloutOnTheScreen()
     {
         var screen = OpenedFor(PlayerSettings.From(Ini("[Player]\ntips=false\n")));
+        Assert.NotNull(screen.Editor.News);
+        Assert.Null(screen.Editor.Callouts.Shown);
+        screen.Do("press", screen.Editor.Texts.AdminClose).Run(3);
 
         var shown = screen.Editor.Callouts.Shown;
         Assert.NotNull(shown);

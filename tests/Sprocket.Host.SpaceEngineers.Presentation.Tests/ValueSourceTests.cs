@@ -639,6 +639,31 @@ public class ValueSourceTests
         + "    let where = inside\n"
         + "    let there = outside\n\n";
 
+    /// <summary>Expression… explains in its tip what an expression does, in the menu a value's mark opens and in the plus entry's submenu.</summary>
+    [Fact]
+    public void ExpressionSaysWhatItDoesInItsTip()
+    {
+        var screen = StateEditingTests.OnSequence(Choices + "    sequence 1 {\n    }\n}\n", out _);
+        var editor = screen.Editor;
+        var texts = editor.Texts;
+        editor.PressAdd(SentenceText.SetStateWords);
+        screen.Run(1);
+        editor.Pick().Stages[0].Entries().First(entry => entry.Text == "where").Pick(Framework.Ui.Shell.HeldModifier.Alone, 1);
+        screen.Run(1);
+        var form = Assert.IsType<StatePage>(editor.Current).Form;
+        var mark = ExpressionBuilderTests.Middle(form.MarkOf(form.Count - 1)!);
+        screen.Do(ExpressionBuilderTests.Say(mark.X), ExpressionBuilderTests.Say(mark.Y), "tick", "2");
+
+        var item = Target.Within(editor.Windows!.Top!).OfType<Lumel.Menus.MenuItem>().Single(entry => entry.Text == texts.ValueExpression);
+        var at = ExpressionBuilderTests.Middle(item);
+        screen.Do("move", ExpressionBuilderTests.Say(at.X), ExpressionBuilderTests.Say(at.Y), "tick", Styles.TipDelay.ToString());
+        Assert.Same(item, screen.Scene.CodexTip!.Owner);
+        Assert.Equal(texts.Codex.ValueExpressionAbout, screen.Scene.CodexTip.Page!.Text);
+
+        var offered = Features.Selector.SourceSwitch.Options(texts, true, true, _ => null!, true).Single(option => option.Text == texts.ValueExpression);
+        Assert.Equal(texts.Codex.ValueExpressionAbout, offered.About);
+    }
+
     /// <summary>Presses the part of the first step's row saying the value it sets, and returns the panel it opens.</summary>
     static ValuesQuestion PressValue(Screen screen)
     {

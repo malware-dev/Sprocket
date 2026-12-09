@@ -183,12 +183,19 @@ namespace Sprocket.Sim.Simulation
         public PlayerSettings Player => _player;
 
         /// <summary>
-        /// Opens the editor again for a player who has been offered no callout since release 1.0, as one is after an update, so
-        /// every callout there is is due, with callouts offered where <paramref name="offered" /> says.
+        /// Opens the editor again for a player who has been offered no callout since release 1.0 and has read the news, as one is
+        /// after an update once the news window is closed, so every callout there is is due, with callouts offered where
+        /// <paramref name="offered" /> says.
         /// </summary>
         public void MeetCallouts(bool offered = true)
         {
-            OpenFor(new PlayerSettings(true, new ModRelease(1, 0), callouts: offered));
+            OpenFor(new PlayerSettings(true, new ModRelease(1, 0), callouts: offered, newsShown: ModVersion.Release));
+        }
+
+        /// <summary>Opens the editor again for a player last shown the news of release 1.0, as one is after an update, so the news window opens by itself.</summary>
+        public void MeetNews()
+        {
+            OpenFor(new PlayerSettings(true, new ModRelease(1, 0), newsShown: new ModRelease(1, 0)));
         }
 
         /// <summary>Opens the editor again for a player whose choices are <paramref name="player" />, as the game reads them from the player's file.</summary>

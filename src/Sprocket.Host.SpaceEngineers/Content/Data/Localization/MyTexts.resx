@@ -4056,7 +4056,7 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <comment>Callout beside the link mark next to a value, in the first panel a player opens that has one; shown once to a player after an update, until it is pressed. Names examples only, so it stays true as sources are added.</comment>
   </data>
   <data name="Sprocket.Callout.StateValues" xml:space="preserve">
-    <value>States can hold numbers, text and lengths of time.</value>
+    <value>States can hold numbers, text and timespans.</value>
     <comment>Callout over the plus that adds a state in a logic system's States tab; shown once to a player after an update, until it is pressed.</comment>
   </data>
   <data name="Sprocket.Callout.Runs" xml:space="preserve">
@@ -4066,6 +4066,70 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
   <data name="Sprocket.Callout.RunsAdd" xml:space="preserve">
     <value>A category can choose how its sequences run together - or not.</value>
     <comment>Callout on the plus that adds a category on a logic system's Sequences tab, where it has no category yet; shown once to a player after an update, until it is pressed.</comment>
+  </data>
+  <data name="Sprocket.News.Title" xml:space="preserve">
+    <value>What's new</value>
+    <comment>Title of the window listing what each release of Sprocket brought.</comment>
+  </data>
+  <data name="Sprocket.News.Release" xml:space="preserve">
+    <value>Version {release}</value>
+    <comment>Heading over one release's news in the news window. {release} is the release, such as 1.2.</comment>
+  </data>
+  <data name="Sprocket.News.Unread" xml:space="preserve">
+    <value>New</value>
+    <comment>Mark beside the heading of a release whose news the player has not been shown before.</comment>
+  </data>
+  <data name="Sprocket.News.Quiet" xml:space="preserve">
+    <value>Don't show this after updates</value>
+    <comment>Check box at the foot of the news window. Checked, the window no longer opens by itself after an update; it still opens from its mark in the heading bar.</comment>
+  </data>
+  <data name="Sprocket.News.Share" xml:space="preserve">
+    <value>Share your logic systems with your faction, or with the players you pick.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Import" xml:space="preserve">
+    <value>Got a logic system as text? Import it right in the library.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Settings" xml:space="preserve">
+    <value>Logic systems can have settings, so each installation can be tuned without touching the steps.</value>
+    <comment>One line in the news window: what release 1.1 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Exit" xml:space="preserve">
+    <value>Need out in a hurry? Shift+Escape is your panic button: it gets you out from any page, saving whatever you were working on as it is.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Expressions" xml:space="preserve">
+    <value>Expressions! Do math with your values, build conditions, or put together text like "Speed: 12.5 m/s, altitude: 340 m".</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.ValueSources" xml:space="preserve">
+    <value>A value can come from a setting, a state or an expression now. Just press the mark next to it.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.StateValues" xml:space="preserve">
+    <value>States can hold numbers, text and timespans now, not just choices.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Runs" xml:space="preserve">
+    <value>A category gets to decide how its sequences run: side by side, one at a time, or newest only.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.ModApi" xml:space="preserve">
+    <value>Other mods can hook into Sprocket now, giving their blocks their own values, actions and signals.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Altitude" xml:space="preserve">
+    <value>Cockpits, seats and remote controls can read altitude, and whether you're near a planet.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Farms" xml:space="preserve">
+    <value>Farm plots tell you how the plant's doing and how much you'll get out of it. Food generators tell you how fast they're going.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
+  </data>
+  <data name="Sprocket.News.Unlocks" xml:space="preserve">
+    <value>Connectors and landing gear have a signal for unlocking too, not just locking.</value>
+    <comment>One line in the news window: what release 1.2 brought.</comment>
   </data>
   <data name="Sprocket.Callout.New" xml:space="preserve">
     <value>**New:** {said}</value>

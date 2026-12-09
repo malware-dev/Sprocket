@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Sharing;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Versioning;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
@@ -38,6 +39,9 @@ namespace Sprocket.Host.SpaceEngineers
         readonly HeadingRow _title;
         readonly Glyph _undo;
         readonly Glyph _redo;
+        readonly ZStack _newsMark;
+        readonly Glyph _news;
+        readonly Glyph _newsDot;
         readonly Glyph _tips;
         readonly Switch _switch;
         readonly Button _done;
@@ -141,6 +145,15 @@ namespace Sprocket.Host.SpaceEngineers
                             // Quietest first, Done or the close cross last: the row stands against the right edge, so a
                             // control's place depends only on what stands to its right.
                             new HazardButton { Style = Styles.Button, Command = new RelayCommand(OpenAdmin) }.As(out _admin),
+                            new ZStack
+                            {
+                                Placement = FixedSize.Size(32f, 32f),
+                                Children =
+                                {
+                                    new Glyph { Symbol = Symbols.News, Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f), Command = new RelayCommand(OpenNews) }.As(out _news),
+                                    new Glyph { Symbol = Symbols.Disc, Style = Styles.NewsDot, Placement = FixedSize.Size(10f, 10f), Align = Align.Top | Align.Right, InputTransparency = InputTransparency.Self }.As(out _newsDot)
+                                }
+                            }.As(out _newsMark),
                             new Glyph { Symbol = "?", Style = Styles.Tips, Placement = FixedSize.Size(32f, 32f), Command = new RelayCommand(ToggleTips) }.As(out _tips),
                             new Glyph { Symbol = Symbols.Play, Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f), Command = _runs }.As(out _run),
                             new Glyph { Symbol = Symbols.Undo, Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f), Command = _undoes }.As(out _undo),
@@ -254,8 +267,18 @@ namespace Sprocket.Host.SpaceEngineers
             _layer = Windows;
             if (_layer != null)
                 _layer.Opened += WindowOpened;
+            _editor.NewsClosed += CalloutsChanged;
             _editor.Callouts.Begin();
+            if (_editor.Callouts.NewsDue)
+                _editor.OpenNews();
             _calloutsDue = true;
+        }
+
+        /// <summary>Opens the news window, and takes the mark's dot away now that nothing is unread.</summary>
+        void OpenNews()
+        {
+            _editor.OpenNews();
+            _newsDot.IsVisible = false;
         }
 
         /// <summary>Has the callouts look for a place to hang, as one was dismissed or a place has come into view.</summary>
@@ -275,6 +298,7 @@ namespace Sprocket.Host.SpaceEngineers
         protected override void OnClosed(CloseReason reason)
         {
             _editor.Callouts.Changed -= CalloutsChanged;
+            _editor.NewsClosed -= CalloutsChanged;
             if (_layer != null)
                 _layer.Opened -= WindowOpened;
             _editor.Callouts.Close();
@@ -347,7 +371,8 @@ namespace Sprocket.Host.SpaceEngineers
                 _calloutsDue = true;
             }
 
-            if (_calloutsDue)
+            // Held while the news window is open: the callouts follow it, and the flag stays up until it closes.
+            if (_calloutsDue && _editor.News == null)
             {
                 _calloutsDue = false;
                 _editor.Callouts.Offer(_editor.Texts, CalloutAnchor);
@@ -669,6 +694,10 @@ namespace Sprocket.Host.SpaceEngineers
             // Asked as the screen is dressed, which is enough: creative tools are switched on and off with the editor put away.
             _admin.IsVisible = !screen.CanGoBack && _editor.MayAdminister;
             _admin.Text = texts.AdminButton;
+
+            _newsMark.IsVisible = closes;
+            _newsDot.IsVisible = _editor.Callouts.IsUnread(ModVersion.Release);
+            _news.Tip = EssentialTip.For(_news.Tip, closes ? texts.Codex.ChromeNews : null);
 
             _tips.Set(LookStates.Off, !_editor.TipsShown);
             _tips.Tip = EssentialTip.For(_tips.Tip, _editor.TipsShown ? texts.Codex.ChromeTips : texts.Codex.ChromeTipsOn);
