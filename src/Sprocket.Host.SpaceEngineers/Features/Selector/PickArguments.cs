@@ -1,6 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
-using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -25,15 +24,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         readonly Func<bool> _complete;
         readonly bool _forEvents;
         readonly bool _forTests;
+        readonly bool _forReadings;
         readonly bool _opensHere;
         readonly List<Literal> _arrivedValues = new List<Literal>();
+
+        // The form the options are given in, whose expressions a line of its words is read back with.
+        FieldSet _form;
         readonly List<string> _filled = new List<string>();
         readonly List<Field> _nothing = new List<Field>();
         readonly List<Field> _shownFields = new List<Field>();
 
         // Whether the values last opened show what the block holds now rather than what anybody gave.
         bool _offering;
-        string _entered;
+        List<Literal> _entered;
         string _shown;
         bool _openedArguments;
         ValuesQuestion _making;
@@ -42,11 +45,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <summary>
         /// The arguments asked on <paramref name="page" /> for what <paramref name="picked" /> holds, which opened as
         /// <paramref name="arrived" /> holds it, given <paramref name="arguments" /> or none; they are asked only once
-        /// <paramref name="complete" /> says the pick can be finished, and take the keyboard once where <paramref name="opensHere" />.
+        /// <paramref name="complete" /> says the pick can be finished, and take the keyboard once where <paramref name="opensHere" />;
+        /// where <paramref name="forReadings" />, only the options a value is read with are asked, as an expression reads it.
         /// </summary>
         public PickArguments(SprocketEditor editor, EditorPage page, PickChoices picked, PickChoices arrived, IList<Literal> arguments,
-            Func<bool> complete, bool forEvents, bool forTests, bool opensHere)
+            Func<bool> complete, bool forEvents, bool forTests, bool opensHere, bool forReadings = false)
         {
+            _forReadings = forReadings;
             _editor = editor;
             _page = page;
             _picked = picked;
@@ -91,6 +96,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             string value = "", state;
             var stated = _forTests && ComparisonQuestion.Split(_picked.Member.Id, out value, out state);
             var read = stated ? _picked.Member.WithId(value) : _picked.Member;
+            // A check of any or all of the blocks asks how each is compared, and with what, as a test of blocks does.
+            if (_forReadings && !_picked.Checking)
+                return ComparisonQuestion.Parameters(Vocabulary.ValueOf(_editor.World, selection, read), Vocabulary.Terminals(_editor.World, selection));
+
             return ComparisonQuestion.Asked(Vocabulary.ValueOf(_editor.World, selection, read), Vocabulary.EventsOf(_editor.World, selection), stated);
         }
 
@@ -139,8 +148,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 if (_entered == null)
                     return false;
 
-                var entered = new List<Literal>();
-                ValueLine.Read(_entered, entered);
+                var entered = Given(_entered);
                 if (entered.Count != _arrivedValues.Count)
                     return true;
 
@@ -159,7 +167,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         public List<Literal> Read(string said)
         {
             var fields = Wanted();
-            var arguments = FieldSet.Read(said, fields);
+            var held = new List<Literal>(_arrivedValues);
+            if (_form != null)
+                held.AddRange(_form.Holding());
+
+            return Given(FieldSet.Read(said, fields, held));
+        }
+
+        /// <summary><paramref name="values" />, as the form gives them, each one for a list of names given as that name.</summary>
+        public List<Literal> Given(IList<Literal> values)
+        {
+            var fields = Wanted();
+            var arguments = new List<Literal>(values);
             var at = 0;
             for (var f = 0; f < fields.Count && at < arguments.Count; f++)
             {
@@ -217,11 +236,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             }
 
             var system = (_page as PickPage)?.Slotted;
-            strip.Sourced = system != null && system.IsBlueprint ? field => SettingTypes.Of(field) != null : (Func<Field, bool>)null;
+            strip.Sourced = system != null ? field => SettingTypes.Of(field) != null : (Func<Field, bool>)null;
             var made = strip.Arguments == null;
             var arguments = strip.Restate(shown, chosenName, fields, Filled, new ColorOffer(colors, _editor.Viewer, _editor.Preferred));
-            if (system != null && _arrivedValues.Count > 0 && _picked.Member == _arrived.Member && _picked.Form == _arrived.Form)
-                SettingSources.Given(arguments.Form, system, fields, _arrivedValues);
+            _form = arguments.Form;
+            if (_arrivedValues.Count > 0 && _picked.Member == _arrived.Member && _picked.Form == _arrived.Form)
+                SettingSources.Given(_editor, arguments.Form, system, fields, _arrivedValues);
 
             Target.Reads(arguments.Form);
             if (_offering)
@@ -235,7 +255,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                     if (_editor.Current != _page)
                         return;
 
-                    _entered = arguments.Form.Answer;
+                    _entered = arguments.Form.Values;
                     arguments.Why = arguments.Form.Wrong;
                 };
 
@@ -252,6 +272,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                         SettingSources.Source(_editor, slotted, arguments.Form, at, mark, question => _making = question);
                 };
 
+                arguments.Form.Expressing += at =>
+                {
+                    var slotted = (_page as PickPage)?.Slotted;
+                    if (_editor.Current == _page && slotted != null)
+                        SettingSources.Rebuild(_editor, slotted, arguments.Form, at);
+                };
+
                 arguments.Form.Selects += field => Target.Select(field, null);
                 arguments.Form.Opens += lines =>
                 {
@@ -260,7 +287,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 };
             }
 
-            _entered = arguments.Form.Answer;
+            _entered = arguments.Form.Values;
 
             // Nowhere to type is nowhere to keep the keyboard. Somebody who came for the values gets it in them, once.
             if (_opensHere && !_openedArguments && arguments.Form.Count > 0)

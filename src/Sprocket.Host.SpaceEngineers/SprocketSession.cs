@@ -7,6 +7,7 @@ using Sprocket.Host.SpaceEngineers.Features.Terminal;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Copies;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Mods;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -15,6 +16,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Versioning;
 using System;
@@ -40,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers
     [MySessionComponentDescriptor(MyUpdateOrder.AfterSimulation)]
     public class SprocketSession : MySessionComponentBase
     {
-        const int Keeping = 30;
+        const int Saving = 30;
 
         const int Reclaiming = 300;
 
@@ -91,6 +93,7 @@ namespace Sprocket.Host.SpaceEngineers
         SlotPresses _presses;
 
         Constructs _constructs;
+        ModSupportHost _modApi;
 
         ScreenMotion _motion;
 
@@ -110,7 +113,7 @@ namespace Sprocket.Host.SpaceEngineers
 
         readonly PlayerMemory _mine = new PlayerMemory();
 
-        Interval _keeping = new Interval(Keeping);
+        Interval _saving = new Interval(Saving);
 
         // Due every Reclaiming ticks on the rota, only while the server has lent a Sprocket to somebody.
         Shift _reclaim;
@@ -321,6 +324,10 @@ namespace Sprocket.Host.SpaceEngineers
             // Made here rather than with the session, since the mods they are read from are known only once the world loads.
             _kinds = new BlockKinds();
 
+            // Other mods register their blocks' members into the kinds through Sprocket's mod API.
+            _modApi = new ModSupportHost(_kinds.Mods, On, _rota);
+            _modApi.Start();
+
             // Made before Speak, which rewords every Sprocket.
             _roster = new Roster(() => Asked, _rota, _kinds, _texts, _memories, _backups, Frame, Later)
             {
@@ -403,6 +410,7 @@ namespace Sprocket.Host.SpaceEngineers
         {
             _gameTexts.Load(MyAPIGateway.Session.Config.Language);
             _texts.Load(_gameTexts);
+            _kinds.Reword();
 
             foreach (SprocketUnit unit in _roster.All)
                 unit.Reword();
@@ -449,7 +457,7 @@ namespace Sprocket.Host.SpaceEngineers
             _restedProgram = null;
             _copy = copy;
             _copyOf = id;
-            _handover.Kept(id, copy);
+            _handover.Remember(id, copy);
 
             if (again)
             {
@@ -463,21 +471,21 @@ namespace Sprocket.Host.SpaceEngineers
             // Runs on the server, where a change still on its way is not found yet.
             copy.Editor.Elsewhere = (sequence, instance, stops) =>
             {
-                _handover.Keep(id, copy);
+                _handover.Save(id, copy);
                 _handover.Run(id, sequence, instance, stops);
             };
 
-            // Kept on the server; the copy shows it at once.
+            // Saved on the server; the copy shows it at once.
             copy.Editor.HeldElsewhere = (system, instance, held, value) =>
             {
-                _handover.Keep(id, copy);
+                _handover.Save(id, copy);
                 _handover.Hold(id, system, instance, held, value);
             };
 
             // The program that wants the button reaches the server first.
             copy.Editor.Wire = panel =>
             {
-                _handover.Keep(id, copy);
+                _handover.Save(id, copy);
                 _handover.Wire(id, panel);
             };
             copy.Editor.Unwire = () => _handover.Unwire(id);
@@ -486,13 +494,13 @@ namespace Sprocket.Host.SpaceEngineers
             Lent(block, id, copy);
         }
 
-        /// <summary>Shows <paramref name="copy" />, lent of <paramref name="block" />, and hands it back when it is closed, keeping it for its way back.</summary>
+        /// <summary>Shows <paramref name="copy" />, lent of <paramref name="block" />, and hands it back when it is closed, saving it for its way back.</summary>
         void Lent(IMyTerminalBlock block, long id, SprocketUnit copy)
         {
             Show(Opened(block), copy, delegate
             {
-                // Kept before handed back: the server ignores a change from somebody who no longer holds it.
-                _handover.Keep(id, copy);
+                // Saved before handed back: the server ignores a change from somebody who no longer holds it.
+                _handover.Save(id, copy);
                 _handover.Hand(id);
                 if (_copy == copy)
                     _copy = null;
@@ -512,7 +520,7 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>A client's change arriving at the server, which builds the Sprocket again from it and writes it into the block.</summary>
         void Changed(long id, string program, string switches)
         {
-            SprocketUnit was = _roster.Kept(id);
+            SprocketUnit was = _roster.Stored(id);
             if (was == null)
             {
                 GameLog.Say($"a change arrived for block {id}, which carries no Sprocket here");
@@ -545,13 +553,13 @@ namespace Sprocket.Host.SpaceEngineers
             _handover.Rule();
         }
 
-        /// <summary>Runs the world by <paramref name="next" /> from now on, keeps each level that changed in its own file, and has every Sprocket here follow.</summary>
+        /// <summary>Runs the world by <paramref name="next" /> from now on, saves each level that changed in its own file, and has every Sprocket here follow.</summary>
         /// <remarks>Called on the machine that runs the world.</remarks>
         void Rule(Settings next)
         {
             var was = Asked;
             _settings = next;
-            next.Keep(was);
+            next.Save(was);
             Timed(next);
             foreach (var unit in _roster.All)
                 unit.Apply(next);
@@ -601,7 +609,9 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Shows this machine's player <paramref name="tiding" />, and refreshes what the library shows where the editor is open.</summary>
         void Told(ShareTiding tiding)
         {
-            var said = Template.Fill(Template.Fill(tiding.IsUpdate ? _texts.ShareUpdated : _texts.ShareArrived, "name", tiding.Name), "sharer", tiding.Sharer);
+            // The game's own notification draws no Markdown, so each name shows in quotes.
+            var said = NamedText.Plain(NamedText.Fill(tiding.IsUpdate ? _texts.ShareUpdated : _texts.ShareArrived,
+                NamedText.Name("name", MarkImages.Blueprint, tiding.Name), NamedText.Name("sharer", null, tiding.Sharer)));
             MyAPIGateway.Utilities?.ShowNotification(said, Telling);
             if (_shown != null)
                 _shares.Board.Ask();
@@ -771,7 +781,7 @@ namespace Sprocket.Host.SpaceEngineers
             var name = multiplayer == null ? "" : multiplayer.MyName;
             if (!IsServer)
             {
-                // The server answers with the block that keeps the automation; the editor is still opened from this one.
+                // The server answers with the block that stores the automation; the editor is still opened from this one.
                 _current._asked = block.EntityId;
                 _current._handover.Ask(block.EntityId, name);
                 return;
@@ -821,15 +831,15 @@ namespace Sprocket.Host.SpaceEngineers
             var player = MyAPIGateway.Session == null || MyAPIGateway.Session.Player == null ? 0L : MyAPIGateway.Session.Player.IdentityId;
             unit.Viewer = Player(player);
             unit.Editor.TipsShown = Choices.Tips;
-            unit.Editor.KeepTips = on =>
+            unit.Editor.SaveTips = on =>
             {
                 _choices = Choices.WithTips(on);
-                _choices.Keep();
+                _choices.Save();
             };
-            unit.Editor.Callouts.Keeping(() => Choices, kept =>
+            unit.Editor.Callouts.Saving(() => Choices, saved =>
             {
-                _choices = kept;
-                kept.Keep();
+                _choices = saved;
+                saved.Save();
             });
             unit.Editor.Preferred = IsServer ? null : (Action)(() => _handover.Prefer(_mine));
             unit.Administers = Administers;
@@ -879,8 +889,8 @@ namespace Sprocket.Host.SpaceEngineers
             {
                 _copy.Tick(frame);
                 _copy.Show(frame);
-                if (_keeping.Due(frame) && _copy.Editor.Holder == null)
-                    _handover.Keep(_copyOf, _copy);
+                if (_saving.Due(frame) && _copy.Editor.Holder == null)
+                    _handover.Save(_copyOf, _copy);
             }
 
             // The rota holds a door's coming close as well as the Sprockets' work, so it runs while either is there.
@@ -952,6 +962,7 @@ namespace Sprocket.Host.SpaceEngineers
             if (StandsDown)
                 return base.GetObjectBuilder();
 
+            _roster.StoreUnfinished();
             _roster.Flush();
             Remember();
             Carry();
@@ -1009,6 +1020,7 @@ namespace Sprocket.Host.SpaceEngineers
             }
 
             SignalAction.End();
+            _modApi?.Stop();
 
             if (_gameTexts != null && MyAPIGateway.Gui != null)
                 MyAPIGateway.Gui.GuiControlRemoved -= Closed;

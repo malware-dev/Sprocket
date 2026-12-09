@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -14,7 +15,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
     {
         static readonly Literal[] NoArguments = new Literal[0];
 
-        /// <summary>The program <paramref name="program" /> written out, as the block keeps it.</summary>
+        /// <summary>The program <paramref name="program" /> written out, as the block stores it.</summary>
         public static string Save(Automation program, Values values)
         {
             return Save(program, values, null);
@@ -88,7 +89,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return with != null && with.Identity == system.Identity ? with : system;
         }
 
-        /// <summary>The blueprint <paramref name="system" /> written out alone, as a player's library keeps it.</summary>
+        /// <summary>The blueprint <paramref name="system" /> written out alone, as a player's library stores it.</summary>
         /// <remarks>The system alone, without its instances.</remarks>
         public static string Blueprint(AutomationSystem system)
         {
@@ -98,12 +99,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         /// <summary>Writes the version line this build writes, with its draft where the version is unfinished.</summary>
         static void Head(ScriptWriter pen)
         {
-            pen.Start(ScriptFormat.Header, false).Whole(ScriptFormat.Version);
+            pen.Start(ScriptFormat.Header, false).Integer(ScriptFormat.Version);
             if (ScriptFormat.IsDraft)
-                pen.Says(Keyword.Alpha).Whole(ScriptFormat.Draft);
+                pen.Says(Keyword.Alpha).Integer(ScriptFormat.Draft);
         }
 
-        /// <summary>The blueprint <paramref name="system" /> written out alone under the identity <paramref name="identity" />, as the library keeps the blueprint it is linked to.</summary>
+        /// <summary>The blueprint <paramref name="system" /> written out alone under the identity <paramref name="identity" />, as the library stores the blueprint it is linked to.</summary>
         /// <remarks>A blueprint as it is stored carries no link of its own.</remarks>
         public static string Blueprint(AutomationSystem system, Guid identity)
         {
@@ -114,7 +115,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return pen.ToString();
         }
 
-        /// <summary>The logic system <paramref name="system" /> written out alone with its own identity and the blueprint it is linked to, as a backup keeps it.</summary>
+        /// <summary>The logic system <paramref name="system" /> written out alone with its own identity and the blueprint it is linked to, as a backup stores it.</summary>
         public static string Linked(AutomationSystem system)
         {
             var pen = new ScriptWriter();
@@ -124,7 +125,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return pen.ToString();
         }
 
-        /// <summary>The blueprints <paramref name="systems" /> written out together, as a backup keeps them: no blocks, and no installations.</summary>
+        /// <summary>The blueprints <paramref name="systems" /> written out together, as a backup stores them: no blocks, and no installations.</summary>
         public static string Blueprints(IList<AutomationSystem> systems)
         {
             var pen = new ScriptWriter();
@@ -239,9 +240,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (key.Kind == ValueKind.Integer)
             {
-                long whole;
-                values.TryInteger(key.Kind, key.Value, out whole);
-                pen.Whole(whole);
+                long integer;
+                values.TryInteger(key.Kind, key.Value, out integer);
+                pen.Integer(integer);
                 return;
             }
 
@@ -337,6 +338,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             for (var i = 0; i < triggers.Count; i++)
                 WriteTrigger(pen, system, triggers[i]);
 
+            if (system.Groups.Count > 0)
+                pen.Blank();
+
+            foreach (var group in system.Groups)
+                pen.Head(group.Mode == GroupMode.Preemptive ? SequenceWords.Preemptive : SequenceWords.Exclusive).Word(SequenceWords.Group).Word(group.Name).End();
+
             var sequences = system.Sequences;
             for (var i = 0; i < sequences.Count; i++)
                 WriteSequence(pen, sequences[i]);
@@ -418,7 +425,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             pen.Note(state.Annotation);
             pen.Attributes(state.Attributes);
             pen.Start(Keyword.Let).Word(state.Name).Says(Keyword.Equals);
-            Choice(pen, system, state.Type, state.Start, true);
+            // A real state's start is the one value that says its type, so it is written as a real even where it is whole.
+            if (state.Kind == ValueKind.Real && state.Start.Kind == ValueKind.Real)
+                pen.RealAlone(state.Start.Real);
+            else if (state.Start.IsExpression)
+                pen.Expression(ExpressionWriter.Text(system, state.Start.Tree));
+            else
+                Choice(pen, system, state.Type, state.Start, true);
+
             pen.End();
         }
 
@@ -514,21 +528,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (system != null && Shared(system, type, state, false))
                 pen.Kinded("", Kinds.State, state);
             else
-                pen.Word(state);
+                pen.Part(state);
         }
 
         /// <summary>
         /// The state or setting <paramref name="name" />, of the kind <paramref name="kind" />, written with it where alone it could
         /// also mean another thing; where it <paramref name="tests" />, it stands where a test starts.
         /// </summary>
-        static void Named(ScriptWriter pen, AutomationSystem system, string kind, string name, bool tests)
+        public static void Named(ScriptWriter pen, AutomationSystem system, string kind, string name, bool tests)
         {
             if (system != null && Meanings(system, name) > 1)
                 pen.Kinded("", kind, name);
             else if (tests)
                 pen.Tested(name);
             else
-                pen.Word(name);
+                pen.Part(name);
         }
 
         /// <summary>The slots <paramref name="names" />, in brackets, each written <c>slot(side)</c> where alone it could also mean another thing.</summary>
@@ -583,7 +597,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             pen.Blank();
             pen.Note(instance.Annotation);
             pen.Attributes(instance.Attributes);
-            pen.Start(Keyword.Instance).Whole(instance.Number)
+            pen.Start(Keyword.Instance).Integer(instance.Number)
                 .Says(Keyword.Of).Text(system.Identity.ToString("D"));
 
             if (instance.HasName)
@@ -600,7 +614,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             foreach (var part in parts)
             {
                 pen.Note(instance.NoteOn(part));
-                pen.Attributes(instance.KeptOn(part));
+                pen.Attributes(instance.UnusedOn(part));
                 pen.Head(part).Says(Keyword.Equals);
 
                 Literal answer;
@@ -739,12 +753,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 pen.AttributeText(ScriptAttributes.Category, sequence.Category);
 
             pen.Attributes(sequence.Attributes);
-            pen.Start(Keyword.Sequence).Whole(sequence.Number);
+            pen.Start(Keyword.Sequence).Integer(sequence.Number);
             if (sequence.HasName)
                 pen.Says(Keyword.As).Word(sequence.Name);
 
-            if (sequence.Exclusive.Length > 0)
-                pen.Word(SequenceWords.Exclusive).Word(sequence.Exclusive);
+            if (sequence.Group.Length > 0)
+                pen.Word(SequenceWords.In).Word(sequence.Group);
 
             pen.Body();
 
@@ -825,12 +839,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         {
             var compared = test as Comparison;
             var host = test as HostTest;
+            var worked = test as ExpressionTest;
             if (compared != null)
                 WriteComparison(pen, system, compared);
             else if (host != null)
                 WriteHostTest(pen, host);
+            else if (worked != null)
+                pen.Expression(Condition(system, worked.Condition)).Says(Keyword.Then);
             else
                 WriteStateTest(pen, system, (StateTest)test);
+        }
+
+        /// <summary><paramref name="condition" /> as an <c>if</c> or a <c>when</c> writes it: in parentheses where it would otherwise read as a test written as the statement's parts.</summary>
+        static string Condition(AutomationSystem system, Expression condition)
+        {
+            var text = ExpressionWriter.Text(system, condition);
+            return ConditionShape.ReadsWhole(text) ? text : "(" + text + ")";
         }
 
         /// <summary><c>gearbox.lifts is installed then</c> or <c>gearbox.lifts is not installed then</c>: whether the host has a namespace.</summary>
@@ -854,7 +878,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             else
                 Named(pen, system, Kinds.State, test.State, true);
 
-            pen.Says(test.Relation == Relation.IsNot ? Keyword.NotEqualTo : Keyword.EqualTo);
+            pen.Says(Said(test.Relation));
             if (test.Other.Length > 0)
                 State(pen, system, test.Setting.Length > 0 ? SettingType(system, test.Setting) : TypeOf(system, test.State), test.Other);
             else
@@ -873,9 +897,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         }
 
         /// <summary><c>sprocket.amount("Ingot/Iron") on [ cargo ]</c>: a member, bare or qualified, with its arguments where it has any, and its blocks.</summary>
-        static void WriteMember(ScriptWriter pen, AutomationSystem system, string provider, string id, IList<Literal> arguments, IList<string> targets)
+        public static void WriteMember(ScriptWriter pen, AutomationSystem system, string provider, string id, IList<Literal> arguments, IList<string> targets)
         {
-            pen.HostQualified(provider, id);
+            // A member not given yet has no id, and is written missing.
+            if (id.Length == 0)
+                pen.Says(Keyword.Missing);
+            else
+                pen.HostQualified(provider, id);
+
             if (arguments.Count > 0)
             {
                 pen.Open();
@@ -897,6 +926,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 case Quantifier.All: return Keyword.All;
                 case Quantifier.Sum: return Keyword.Sum;
                 case Quantifier.Average: return Keyword.Average;
+                case Quantifier.Min: return Keyword.Min;
+                case Quantifier.Max: return Keyword.Max;
             }
 
             return Keyword.Any;
@@ -934,10 +965,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (needed != null)
             {
                 pen.Start(Keyword.Whenever);
-                if (!needed.IsWritten && system != null && system.FindPart(needed.Part) != null && Meanings(system, needed.Part) > 1)
+                if (needed.Unsaid)
+                    WriteMember(pen, system, "", "", NoArguments, needed.Sources);
+                else if (!needed.IsWritten && needed.Part.Length == 0)
+                    pen.Says(Keyword.Missing);
+                else if (!needed.IsWritten && system != null && system.FindPart(needed.Part) != null && Meanings(system, needed.Part) > 1)
                     pen.Kinded("", Keywords.Name(Keyword.Slot), needed.Part);
                 else if (!needed.IsWritten)
-                    pen.Word(needed.Part);
+                    pen.Part(needed.Part);
                 else if (needed.At != null)
                     pen.Signal(needed.Sources, needed.At);
                 else
@@ -966,10 +1001,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 WriteMember(pen, system, when.Provider, when.EventId, when.Arguments, when.Sources);
                 pen.Says(Said(when.Relation));
                 Word(pen, system, when.Value);
-                if (when.IntervalSetting.Length > 0)
-                    pen.Says(Keyword.Every).Word(when.IntervalSetting);
+                if (when.IntervalExpression != null)
+                    pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, when.IntervalExpression));
+                else if (when.IntervalSetting.Length > 0)
+                    Named(pen.Says(Keyword.Every), system, Kinds.Setting, when.IntervalSetting, false);
                 else if (when.IntervalTicks > 0)
                     Lasting(pen.Says(Keyword.Every), when.Interval);
+
+                pen.Says(Keyword.Then);
+                WriteDoes(pen, system, trigger.Does);
+                pen.End();
+                return;
+            }
+
+            var expressed = trigger as ExpressionTrigger;
+            if (expressed != null)
+            {
+                pen.Start(Keyword.When).Expression(Condition(system, expressed.Condition));
+                if (expressed.IntervalExpression != null)
+                    pen.Says(Keyword.Every).Expression(ExpressionWriter.Text(system, expressed.IntervalExpression));
+                else if (expressed.IntervalSetting.Length > 0)
+                    Named(pen.Says(Keyword.Every), system, Kinds.Setting, expressed.IntervalSetting, false);
+                else if (expressed.Interval.Ticks > 0)
+                    Lasting(pen.Says(Keyword.Every), expressed.Interval);
 
                 pen.Says(Keyword.Then);
                 WriteDoes(pen, system, trigger.Does);
@@ -981,8 +1035,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (every == null)
                 throw new InvalidOperationException($"a {trigger.GetType().Name} has no way to be written.");
 
-            if (every.IntervalSetting.Length > 0)
-                pen.Start(Keyword.Every).Word(every.IntervalSetting);
+            if (every.IntervalExpression != null)
+                pen.Start(Keyword.Every).Expression(ExpressionWriter.Text(system, every.IntervalExpression));
+            else if (every.IntervalSetting.Length > 0)
+                Named(pen.Start(Keyword.Every), system, Kinds.Setting, every.IntervalSetting, false);
             else
                 Lasting(pen.Start(Keyword.Every), every.Interval);
             WriteDoes(pen, system, trigger.Does);
@@ -1094,8 +1150,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             var abort = step as Abort;
             if (abort != null)
             {
-                if (abort.Setting.Length > 0)
-                    pen.Word(AbortWords.Saying).Word(abort.Setting);
+                if (abort.Expression != null)
+                    pen.Word(AbortWords.Saying).Expression(ExpressionWriter.Text(system, abort.Expression));
+                else if (abort.Setting.Length > 0)
+                    Named(pen.Word(AbortWords.Saying), system, Kinds.Setting, abort.Setting, false);
                 else if (abort.Message.Length > 0)
                     pen.Word(AbortWords.Saying).Text(abort.Message);
                 if (abort.Level != AbortLevel.Note)
@@ -1107,9 +1165,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             var sets = step as SetState;
             if (sets != null)
             {
-                Named(pen, system, Kinds.State, sets.State, false);
+                // A state not given yet is written missing.
+                if (sets.State.Length == 0)
+                    pen.Says(Keyword.Missing);
+                else
+                    Named(pen, system, Kinds.State, sets.State, false);
+
                 pen.Says(Keyword.To);
-                if (sets.From.Length > 0)
+                if (sets.Expression != null)
+                    pen.Expression(ExpressionWriter.Text(system, sets.Expression));
+                else if (sets.From.Length > 0)
                     State(pen, system, TypeOf(system, sets.State), sets.From);
                 else
                     Choice(pen, system, TypeOf(system, sets.State), sets.Value, false);
@@ -1140,8 +1205,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             var wait = step as Wait;
             if (wait != null)
             {
-                if (wait.Setting.Length > 0)
-                    pen.Word(wait.Setting);
+                if (wait.Expression != null)
+                    pen.Expression(ExpressionWriter.Text(system, wait.Expression));
+                else if (wait.Setting.Length > 0)
+                    Named(pen, system, Kinds.Setting, wait.Setting, false);
                 else
                     Lasting(pen, wait.Length);
 
@@ -1149,8 +1216,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             }
 
             var run = step as Run;
-            if (run != null)
-                pen.Whole(run.Number);
+            if (run != null && run.IsMissing)
+                pen.Says(Keyword.Missing);
+            else if (run != null)
+                pen.Integer(run.Number);
         }
 
         /// <summary>
@@ -1158,11 +1227,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         /// back as the kind it is; a word of the member spelled like a thing of <paramref name="system" />'s written with its host type,
         /// <c>door_status(closed)</c>, the type the word was read with or the one type that has it, so it is read back as the word.
         /// </summary>
-        static void Word(ScriptWriter pen, AutomationSystem system, Literal value)
+        public static void Word(ScriptWriter pen, AutomationSystem system, Literal value)
         {
+            if (value.IsExpression)
+            {
+                pen.Expression(ExpressionWriter.Text(system, value.Tree));
+                return;
+            }
+
             if (value.Kind == ValueKind.Flag && system != null && Meanings(system, Flag(value)) > 0)
             {
                 pen.Kinded("", SettingReader.Flag, Flag(value));
+                return;
+            }
+
+            // A setting another thing shares its name with, such as a state, is written with its kind, since alone it is ambiguous.
+            if (value.IsSetting && !value.IsKinded && system != null && Meanings(system, value.Text) > 1)
+            {
+                pen.Kinded("", Kinds.Setting, value.Text);
                 return;
             }
 
@@ -1190,7 +1272,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Name)
             {
-                pen.Word(value.Text);
+                pen.Part(value.Text);
                 return;
             }
 
@@ -1202,7 +1284,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Integer)
             {
-                pen.Whole(value.Whole);
+                pen.Integer(value.Integer);
                 return;
             }
 
@@ -1233,7 +1315,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Setting)
             {
-                pen.Word(value.Text);
+                pen.Part(value.Text);
                 return;
             }
 

@@ -13,11 +13,11 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </remarks>
 public class LeavingTests
 {
-    const string Filled = "60 196 type Airlock enter press trigger press when 200 384 560 340";
+    const string Filled = "60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340";
     const string Back = "25 62";
 
-    const string WantsValues = "60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-        + "press step press task 200 485 press radius";
+    const string WantsValues = "60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+        + "press step press task press Blocks… 200 485 press radius";
 
     [Fact]
     public void LeavingAFilledPickerAsksFirst()
@@ -52,14 +52,14 @@ public class LeavingTests
     [Fact]
     public void AndOneNobodyTouchedJustGoesBack()
     {
-        var picker = Screen.Fresh(("60 196 type Airlock enter press trigger press when " + Back).Split(' '));
+        var picker = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… " + Back).Split(' '));
 
         Assert.False(picker.Scene.IsQuestioning, "leaving an untouched picker asked something");
         Assert.False(picker.Shows("Save your changes?"), "it asked anyway");
     }
 
     /// <summary>
-    /// And keeping is pressing Done, including the values Done would have asked for.
+    /// And saving is pressing Done, including the values Done would have asked for.
     /// </summary>
     /// <remarks>
     /// The two are the same act arrived at from two directions, so an answer that did half of it -
@@ -67,7 +67,7 @@ public class LeavingTests
     /// of the second.
     /// </remarks>
     [Fact]
-    public void AndKeepingAsksForValuesTheSameWayDoneDoes()
+    public void AndSavingAsksForValuesTheSameWayDoneDoes()
     {
         var picker = Screen.Fresh((WantsValues + " 1348 276 clear " + Back).Split(' '));
 
@@ -76,8 +76,8 @@ public class LeavingTests
         picker.Scene.TakeDefault();
         picker.Run(2);
 
-        // Keeping is Done, and Done with nothing given says so and puts the caret in the field.
-        Assert.True(picker.Shows("Radius is missing."), "keeping did not ask for the value");
+        // Saving is Done, and Done with nothing given says so and puts the caret in the field.
+        Assert.True(picker.Shows("Radius is missing."), "saving did not ask for the value");
         Assert.True(picker.Scene.IsFilling, "the caret did not go to the field");
 
         picker.Do("type", "5");

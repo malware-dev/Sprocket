@@ -1,11 +1,13 @@
 using Sprocket.Host.SpaceEngineers.Features.Callouts;
 using Sprocket.Host.SpaceEngineers.Features.Codex;
 using Sprocket.Host.SpaceEngineers.Features.Developing;
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Home;
 using Sprocket.Host.SpaceEngineers.Features.Installations.Edits;
 using Sprocket.Host.SpaceEngineers.Features.Library;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems.Edits;
+using Sprocket.Host.SpaceEngineers.Features.News;
 using Sprocket.Host.SpaceEngineers.Features.Selector.Toolbar;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
@@ -18,6 +20,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Players;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
+using Sprocket.Host.SpaceEngineers.Features.States.Edits;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
@@ -25,11 +28,13 @@ using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Writing;
 using System;
 using System.Collections.Generic;
+using Lumel;
 using Lumel.Input;
 using Lumel.Layout;
 using Lumel.Text;
@@ -50,6 +55,7 @@ namespace Sprocket.Host.SpaceEngineers
         EditorHabits _habits = new EditorHabits();
         PlayerMemory _viewer = new PlayerMemory();
         readonly List<EditorPage> _stack = new List<EditorPage>();
+        readonly PartPanels _panels = new PartPanels();
 
         readonly Dictionary<int, int> _standIns = new Dictionary<int, int>();
         readonly PressFilter _gate;
@@ -78,7 +84,7 @@ namespace Sprocket.Host.SpaceEngineers
             _program = program;
             _runner = runner;
             Texts = texts;
-            _history = new EditHistory(program, runner, texts);
+            _history = new EditHistory(program, runner, texts, (system, expression) => ExpressionShown.Of(this, system, expression));
             Ago = new AgoText(texts);
             Codex = new CodexPages(texts);
             Guides = new RelayCommand(() => Act(CommandKind.OpenGuide, OpenGuide)?.Execute());
@@ -134,6 +140,9 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>The guide to rich text's window, made the first time it is opened, or null before then.</summary>
         public GuideWindow Guide { get; private set; }
 
+        /// <summary>The news window while it is open, or null while it is not.</summary>
+        public NewsWindow News { get; private set; }
+
         /// <summary>What every button for the guide to rich text does: opens it, as a press the editor may refuse.</summary>
         public ICommand Guides { get; }
 
@@ -147,10 +156,10 @@ namespace Sprocket.Host.SpaceEngineers
         public WindowLayer Windows { get; set; }
 
         /// <summary>How the screen showing the editor gives a name in place, or null while nothing shows it.</summary>
-        public Action<NamePlate, Naming> Renamer { get; set; }
+        public Action<IRenamedInPlace, Naming> Renamer { get; set; }
 
         /// <summary>Begins giving the name <paramref name="naming" /> holds in <paramref name="plate" />, in place, on the screen showing the editor.</summary>
-        public void Rename(NamePlate plate, Naming naming)
+        public void Rename(IRenamedInPlace plate, Naming naming)
         {
             Renamer?.Invoke(plate, naming);
         }
@@ -172,11 +181,11 @@ namespace Sprocket.Host.SpaceEngineers
         /// Where a state's value changed by hand goes as well where it is not the runner here, or null: the logic system, the
         /// installation, the state and its new value.
         /// </summary>
-        /// <remarks>Set on a client's copy: the copy shows the value at once, and the server keeps it.</remarks>
+        /// <remarks>Set on a client's copy: the copy shows the value at once, and the server stores it.</remarks>
         public Action<AutomationSystem, SystemInstance, State, Literal> HeldElsewhere { get; set; }
 
         /// <summary>Where a button somebody has just picked goes to be written into its panel's slots: the panel, by entity id.</summary>
-        /// <remarks>On a client's copy, set by whoever lent it, since the toolbars are written where the Sprocket is kept.</remarks>
+        /// <remarks>On a client's copy, set by whoever lent it, since the toolbars are written where the Sprocket is stored.</remarks>
         public Action<long> Wire { get; set; }
 
         /// <summary>Where paused automation resumed here is resumed for real, or null where this is the automation itself.</summary>
@@ -280,14 +289,14 @@ namespace Sprocket.Host.SpaceEngineers
             }
         }
 
-        /// <summary>Keeps the player's choice of whether tips are shown where the host keeps it, or null for a host that keeps none.</summary>
-        public Action<bool> KeepTips { get; set; }
+        /// <summary>Saves the player's choice of whether tips are shown where the host stores it, or null for a host that stores none.</summary>
+        public Action<bool> SaveTips { get; set; }
 
-        /// <summary>Turns tips off where they are shown and on where they are not, and keeps the choice.</summary>
+        /// <summary>Turns tips off where they are shown and on where they are not, and saves the choice.</summary>
         public void ToggleTips()
         {
             TipsShown = !TipsShown;
-            KeepTips?.Invoke(TipsShown);
+            SaveTips?.Invoke(TipsShown);
         }
 
         /// <summary>The ticks the runner has counted.</summary>
@@ -316,6 +325,7 @@ namespace Sprocket.Host.SpaceEngineers
                 Current.RefreshHeading(_screen.Heading);
 
             _screen.Subtitle = Current.Subtitle;
+            _screen.SubtitlePieces = Current.SubtitlePieces;
             _screen.SwitchIsOn = Current.SwitchIsOn;
             _screen.SwitchAbout = Current.SwitchAbout;
             _screen.Running = Current.IsRunning;
@@ -368,18 +378,91 @@ namespace Sprocket.Host.SpaceEngineers
             _screen.Ask(question, arguments, false);
         }
 
-        /// <summary>Gives <paramref name="system" /> the setting <paramref name="setting" />, as one change.</summary>
+        /// <summary>
+        /// Gives <paramref name="system" /> the setting <paramref name="setting" />, as one change; made on a page with no history
+        /// of its own, a selector, it is held by that page and given with the change its Done makes, as a state made there is.
+        /// </summary>
         public void MakeSetting(AutomationSystem system, Part setting)
         {
+            if (!Current.HasHistory)
+            {
+                Current.SettingsMade.Add(setting);
+                return;
+            }
+
             var reslot = new Reslot(system, null);
             reslot.Make(setting, new List<string>());
             Do(system, new ChangeSlots(ChangeKind.AddSlot, reslot));
+        }
+
+        /// <summary>
+        /// Gives <paramref name="system" /> the state <paramref name="state" />, as one change; made on a page with no history of its
+        /// own, a selector, it is held by that page and given with the change its Done makes, as a setting made there is.
+        /// </summary>
+        public void MakeState(AutomationSystem system, State state)
+        {
+            if (!Current.HasHistory)
+            {
+                Current.StatesMade.Add(state);
+                return;
+            }
+
+            Do(system, new AddState(state, system.States.Count));
+        }
+
+        /// <summary>The setting of <paramref name="system" /> called <paramref name="name" />, or one made for it on the page shown and not given yet; null where there is neither.</summary>
+        public Part SettingNamed(AutomationSystem system, string name)
+        {
+            var part = system?.FindPart(name);
+            if (part != null)
+                return part;
+
+            foreach (var made in Current.SettingsMade)
+            {
+                if (made.Id == name)
+                    return made;
+            }
+
+            return null;
+        }
+
+        /// <summary>Hands the settings made on <paramref name="page" /> to the change made next to <paramref name="system" />, which gives them to it.</summary>
+        public void MakeWithNext(EditorPage page, AutomationSystem system)
+        {
+            foreach (var setting in page.SettingsMade)
+                _picks.Make(system, null, setting);
+
+            page.SettingsMade.Clear();
+            foreach (var state in page.StatesMade)
+                _statesMade.Add(new KeyValuePair<AutomationSystem, State>(system, state));
+
+            page.StatesMade.Clear();
+        }
+
+        // The states made on a selector, each with its logic system, that the next change to that system gives it.
+        readonly List<KeyValuePair<AutomationSystem, State>> _statesMade = new List<KeyValuePair<AutomationSystem, State>>();
+
+        /// <summary><paramref name="edit" />, after giving <paramref name="system" /> the states made for it on a selector, as one change.</summary>
+        SystemEdit Stated(AutomationSystem system, SystemEdit edit)
+        {
+            var made = _statesMade.FindAll(pair => pair.Key == system);
+            for (var i = made.Count - 1; i >= 0; i--)
+                edit = new WithMade(new AddState(made[i].Value, system.States.Count + i), edit);
+
+            _statesMade.RemoveAll(pair => pair.Key == system);
+            return edit;
         }
 
         /// <summary>Puts the question <paramref name="question" /> under the control somebody just pressed, to be answered before anything else.</summary>
         public void AskHere(string question)
         {
             _screen.Ask(question, true);
+        }
+
+        /// <summary>Puts the question <paramref name="question" /> under <paramref name="under" />, to be answered before anything else.</summary>
+        public void AskUnder(string question, Element under)
+        {
+            _screen.AskUnder(question, under);
         }
 
         /// <summary>Puts the question <paramref name="question" /> under the control somebody just pressed, to be answered before anything else, its named slots taking their words from <paramref name="arguments" />.</summary>
@@ -395,6 +478,26 @@ namespace Sprocket.Host.SpaceEngineers
             Answer(text, chosen, false);
         }
 
+        /// <summary>
+        /// Adds the answer <paramref name="name" />, a name a player gave to a thing whose mark is <paramref name="mark" />, to the
+        /// standing question, carrying out <paramref name="chosen" />; the one Enter takes where <paramref name="byDefault" />.
+        /// </summary>
+        public void AnswerName(string name, string mark, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.Answer(new ChoiceEntry(name, false, command) { Mark = mark }, byDefault);
+        }
+
+        /// <summary>
+        /// Adds the answer <paramref name="name" />, a name a player gave to a thing whose mark is <paramref name="mark" />, to the
+        /// menu <paramref name="opening" /> opens, carrying out <paramref name="chosen" />; the one Enter takes where <paramref name="byDefault" />.
+        /// </summary>
+        public void AnswerName(ChoiceEntry opening, string name, string mark, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.AnswerWithin(opening, new ChoiceEntry(name, false, command) { Mark = mark }, byDefault);
+        }
+
         /// <summary>Adds an answer to the standing question that finishes the page on top, as its primary button does.</summary>
         public void AnswerPrimary(string text, bool byDefault)
         {
@@ -404,14 +507,41 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>Adds the answer <paramref name="text" /> to the standing question, carrying out <paramref name="chosen" />, after the answers already offered; the one Enter takes where <paramref name="byDefault" />.</summary>
         public void Answer(string text, Action chosen, bool byDefault)
         {
+            Answer(text, "", chosen, byDefault);
+        }
+
+        /// <summary>Adds the answer <paramref name="text" />, explained by the tip <paramref name="about" />, to the standing question, carrying out <paramref name="chosen" />, after the answers already offered; the one Enter takes where <paramref name="byDefault" />.</summary>
+        public void Answer(string text, string about, Action chosen, bool byDefault)
+        {
             var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
-            _screen.Answer(new ChoiceEntry(text, false, command), byDefault);
+            _screen.Answer(new ChoiceEntry(text, false, command) { About = about }, byDefault);
         }
 
         /// <summary>Adds a line to the standing question's menu, between the answers offered so far and those offered after it.</summary>
         public void AnswerRule()
         {
             _screen.Answer(ChoiceEntry.Rule(), false);
+        }
+
+        /// <summary>Adds to the standing question an answer reading <paramref name="text" /> that opens a menu of its own, after the answers already offered, and returns it to give answers within.</summary>
+        public ChoiceEntry AnswerOpening(string text)
+        {
+            var opening = ChoiceEntry.Opening(text);
+            _screen.Answer(opening, false);
+            return opening;
+        }
+
+        /// <summary>Adds the answer <paramref name="text" />, carrying out <paramref name="chosen" />, to the menu <paramref name="opening" /> opens, after the answers already in it; the one Enter takes where <paramref name="byDefault" />.</summary>
+        public void Answer(ChoiceEntry opening, string text, Action chosen, bool byDefault)
+        {
+            var command = _gate.Refuses(CommandKind.Answer) ? null : new RelayCommand(() => Reply(chosen));
+            _screen.AnswerWithin(opening, new ChoiceEntry(text, false, command), byDefault);
+        }
+
+        /// <summary>Adds a line to the menu <paramref name="opening" /> opens, between the answers in it so far and those given after it.</summary>
+        public void AnswerRule(ChoiceEntry opening)
+        {
+            _screen.AnswerWithin(opening, ChoiceEntry.Rule(), false);
         }
 
         /// <summary>Carries out an answer to the standing question, which takes the question away first.</summary>
@@ -494,10 +624,10 @@ namespace Sprocket.Host.SpaceEngineers
             return gives;
         }
 
-        /// <summary>The world's backups, which the library lists; null on a machine that does not keep them.</summary>
+        /// <summary>The world's backups, which the library lists; null on a machine that does not store them.</summary>
         public Backups Backups { get; set; }
 
-        /// <summary>The player's library, which keeps blueprints for every world; null on a machine that keeps none.</summary>
+        /// <summary>The player's library, which stores blueprints for every world; null on a machine that stores none.</summary>
         /// <remarks>Setting it links each logic system that links to no blueprint to the library's one of its identity.</remarks>
         public LibraryShelf Shelf
         {
@@ -568,6 +698,38 @@ namespace Sprocket.Host.SpaceEngineers
         /// <summary>How deep the stack is, for a run of questions to return to.</summary>
         public int Depth => _stack.Count;
 
+        /// <summary>
+        /// Has every open page hand on its unfinished work, the topmost first, so nothing is lost as the editor goes, and leaves
+        /// the home page alone open.
+        /// </summary>
+        /// <remarks>Asked as the editor is dropped, and by Shift+Escape; each page's work is one change, as its Done makes.</remarks>
+        public void StoreUnfinished()
+        {
+            // A page handing on its work may open another page or panel, which is put away in turn; the bound keeps a page that
+            // always opens another from holding the game forever.
+            for (var turns = 0; turns < 256 && (_stack.Count > 1 || _panels.Count > 0); turns++)
+            {
+                // A panel asked on the page now open, or one below it, goes before that page; a page opened from a panel goes first.
+                var panel = _panels.Topmost();
+                if (panel != null && panel.Depth >= _stack.Count || _stack.Count <= 1)
+                {
+                    panel?.StoreUnfinished();
+                    _panels.Closed(panel);
+                    continue;
+                }
+
+                var page = Current;
+                page.StoreUnfinished();
+                if (Current == page)
+                    _stack.RemoveAt(_stack.Count - 1);
+            }
+
+            _structureDirty = true;
+        }
+
+        /// <summary>The panels hung from parts of sentences that are open, waiting for their answers.</summary>
+        public PartPanels Panels => _panels;
+
         /// <summary>Drops every page above <paramref name="depth" />.</summary>
         public void UnwindTo(int depth)
         {
@@ -616,10 +778,10 @@ namespace Sprocket.Host.SpaceEngineers
                 page.Unmake();
         }
 
-        /// <summary>Goes back a page as Done, where the page lets it go, keeping what it was opened on whether or not anything was done to it.</summary>
+        /// <summary>Goes back a page as Done, where the page lets it go, saving what it was opened on whether or not anything was done to it.</summary>
         public void Finish()
         {
-            Keep(Current);
+            Save(Current);
             if (Current.Leaving())
                 Pop();
         }
@@ -653,14 +815,14 @@ namespace Sprocket.Host.SpaceEngineers
         public void Do(Sequence sequence, SequenceEdit edit)
         {
             var system = sequence.System;
-            Record(system, new OnSequence(sequence, _picks.Slotted(system, edit)));
+            Record(system, Stated(system, new OnSequence(sequence, _picks.Slotted(system, edit))));
         }
 
         /// <summary>Makes a change to a system and remembers how to take it back.</summary>
         /// <remarks>Every change to a trigger goes through here.</remarks>
         public void Do(AutomationSystem system, SystemEdit edit)
         {
-            Record(system, _picks.Slotted(system, edit));
+            Record(system, _picks.Slotted(system, Stated(system, edit)));
         }
 
         /// <summary>Makes <paramref name="edit" /> to <paramref name="system" /> as the next step of its history.</summary>
@@ -690,14 +852,14 @@ namespace Sprocket.Host.SpaceEngineers
             return 0;
         }
 
-        /// <summary>Whether a change made on <paramref name="page" /> still stands, to keep or discard on leaving it.</summary>
+        /// <summary>Whether a change made on <paramref name="page" /> still stands, to save or discard on leaving it.</summary>
         public bool Changed(EditorPage page)
         {
             return _history.MadeBy(page.Opened);
         }
 
-        /// <summary>Keeps every change made on <paramref name="page" />, so leaving it asks nothing about them.</summary>
-        public void Keep(EditorPage page)
+        /// <summary>Saves every change made on <paramref name="page" />, so leaving it asks nothing about them.</summary>
+        public void Save(EditorPage page)
         {
             _history.Disown(page.Opened);
         }
@@ -877,14 +1039,14 @@ namespace Sprocket.Host.SpaceEngineers
             Invalidate();
         }
 
-        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
+        /// <summary>Asks <paramref name="question" /> about <paramref name="named" />, a name of the kind marked by <paramref name="mark" />, with <paramref name="warning" /> under it, and deletes only on the answer that says so.</summary>
         /// <remarks><paramref name="arguments" /> fills the warning's slots and may be null.</remarks>
-        public void Deleting(string question, string named, string warning, Arguments arguments, Action delete)
+        public void Deleting(string question, string named, string mark, string warning, Arguments arguments, Action delete)
         {
             arguments = arguments ?? new Arguments();
             arguments.Set("named", named ?? "");
 
-            Ask($"{question}\n\n**{{named}}**{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
+            Ask($"{question}\n\n{NamedText.Place("named", mark)}{(string.IsNullOrEmpty(warning) ? "" : $"\n\n{warning}")}", arguments);
             Answer(Texts.DeleteKeep, () => { }, true);
             Answer(Texts.DeleteConfirm, delete);
         }
@@ -942,7 +1104,7 @@ namespace Sprocket.Host.SpaceEngineers
             BlockSwitches.Put(switches, _program);
 
             _gate.Told = true;
-            _program.Kept();
+            _program.OriginalIsSafe();
             _program.Edited();
             _program.Rewire();
             Invalidate();
@@ -1006,6 +1168,7 @@ namespace Sprocket.Host.SpaceEngineers
         void Rebuild()
         {
             Rebuilds++;
+            _panels.PutAwayDeeperThan(_stack.Count);
 
             // Before the page is built, which reads what is wrong, so an edit just made is checked now rather than on the next tick.
             _runner.Checking();
@@ -1054,6 +1217,7 @@ namespace Sprocket.Host.SpaceEngineers
             page.Refresh();
 
             _screen.Subtitle = page.Subtitle;
+            _screen.SubtitlePieces = page.SubtitlePieces;
             _screen.SwitchIsOn = page.SwitchIsOn;
             _screen.Standing = page.Standing;
             Walking();
@@ -1114,9 +1278,30 @@ namespace Sprocket.Host.SpaceEngineers
             Rewordings++;
             Codex.Reword();
             Guide?.Show(Texts);
+            News?.Show(Texts);
             Invalidate();
             Reworded?.Invoke();
         }
+
+        /// <summary>Opens the news window over whatever screen is showing, and records every release's news as shown.</summary>
+        public void OpenNews()
+        {
+            if (News != null || Windows == null)
+                return;
+
+            var news = new NewsWindow(Callouts, Texts);
+            news.Closed += reason =>
+            {
+                News = null;
+                NewsClosed?.Invoke();
+            };
+            News = news;
+            Windows.Open(news);
+            Callouts.RecordNewsShown();
+        }
+
+        /// <summary>Raised when the news window closes, so the callouts it held back may hang.</summary>
+        public event Action NewsClosed;
 
         /// <summary>Opens the guide to rich text beside whatever screen is showing.</summary>
         public void OpenGuide()
@@ -1391,9 +1576,9 @@ namespace Sprocket.Host.SpaceEngineers
         public void RemoveAll()
         {
             var systems = new List<AutomationSystem>(_program.Systems);
-            var question = Template.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion, "construct",
-                _world.Name);
-            Ask(Template.Fill(question, "count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Ask(NamedText.Fill(systems.Count == 1 ? Texts.PausedRemoveOneQuestion : Texts.PausedRemoveQuestion,
+                NamedText.Name("construct", null, _world.Name),
+                NamedText.Value("count", systems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             Answer(Texts.PausedRemoveAll, delegate
             {
                 foreach (var doomed in systems)
@@ -1448,7 +1633,7 @@ namespace Sprocket.Host.SpaceEngineers
             var listed = Bullets(instances.Count,
                 i => SystemSummary.DescribeInstance(Texts, _runner.Bindings, system, instances[i]), arguments);
             var running = SystemSummary.IsRunning(system, _runner, null);
-            Ask($"{Texts.BlueprintSwitchOffQuestion}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
+            Ask($"{NamedText.Placed(Texts.BlueprintSwitchOffQuestion, "name", MarkImages.LogicSystem)}\n\n{Texts.BlueprintSwitchOffStops}{listed}{(running ? $"\n\n{Texts.BlueprintSwitchOffRunning}" : "")}", arguments);
 
             Answer(Texts.BlueprintKeepRunning, () => { }, true);
             Answer(Texts.BlueprintSwitchThemOff, delegate

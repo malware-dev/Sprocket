@@ -28,9 +28,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         HStack _using;
         Label _usingLead;
         HStack _usingChoice;
-        Label _halted;
+        RichText _halted;
         HStack _locked;
-        Label _lockedText;
+        RichText _lockedText;
         VStack _addTriggers;
         PlusMenu _addTrigger;
         CategoryList _triggerList;
@@ -65,7 +65,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                                 }
                             }.As(out _using),
 
-                            new Label { Style = Styles.WarningLine, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _halted),
+                            new RichText { Style = Styles.WarningRemarkLine, IsVisible = false }.As(out _halted),
 
                             new HStack
                             {
@@ -73,7 +73,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                                 IsVisible = false,
                                 Children =
                                 {
-                                    new Label { Style = Styles.Aside }.As(out _lockedText)
+                                    new RichText { Style = Styles.AsideRemark }.As(out _lockedText)
                                 }
                             }.As(out _locked)
                         }

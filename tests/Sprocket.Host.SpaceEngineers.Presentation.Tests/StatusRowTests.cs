@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel;
 using Lumel.Layout;
@@ -60,7 +61,7 @@ public class StatusRowTests
     static (StatusRow Marked, StatusRow Plain) Laid()
     {
         var texts = Simulation.Fresh().Texts;
-        var marked = new StatusRow { Summary = "Sequence 1", Problem = "Nothing starts this yet.", Level = NoticeLevel.Warning, Status = "ready" };
+        var marked = new StatusRow { Summary = "Sequence 1", Problem = NamedText.Words("Nothing starts this yet."), Level = NoticeLevel.Warning, Status = "ready" };
         var plain = new StatusRow { Summary = "Sequence 2", Status = "switched off" };
         marked.Show(texts);
         plain.Show(texts);
@@ -69,6 +70,6 @@ public class StatusRowTests
         return (marked, plain);
     }
 
-    static Label Word(Element row, string text) =>
-        row.Within().OfType<Label>().Single(label => label.IsVisible && label.Text == text);
+    static Element Word(Element row, string text) =>
+        row.Within().Single(element => element.IsVisible && ((element as Label)?.Text == text || (element as RichText) != null && NamedText.Plain(((RichText)element).Markdown) == text));
 }

@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,7 +23,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
         // The contextual keywords each place reads, which a name standing there and spelled like one is quoted against;
         // immutable tables, read by every write.
-        static readonly Keyword[] Testing = { Keyword.Any, Keyword.All, Keyword.Sum, Keyword.Average };
+        static readonly Keyword[] Testing = { Keyword.Any, Keyword.All, Keyword.Sum, Keyword.Average, Keyword.Min, Keyword.Max, Keyword.Missing };
+        static readonly Keyword[] Parts = { Keyword.Missing };
         static readonly Keyword[] Expecting = { Keyword.Signal };
 
         readonly StringBuilder _text = new StringBuilder();
@@ -105,14 +107,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             Attribute(name, value.ToString());
         }
 
-        /// <summary>Every attribute of <paramref name="kept" />, written back as they were, or nothing where it is null.</summary>
-        public void Attributes(KeptAttributes kept)
+        /// <summary>Every attribute of <paramref name="unused" />, written back as they were, or nothing where it is null.</summary>
+        public void Attributes(UnusedAttributes unused)
         {
-            if (kept == null)
+            if (unused == null)
                 return;
 
-            for (var i = 0; i < kept.Count; i++)
-                Attribute(kept.Name(i), kept.Written(i));
+            for (var i = 0; i < unused.Count; i++)
+                Attribute(unused.Name(i), unused.Written(i));
         }
 
         /// <summary>Starts a statement with one of the format's own words.</summary>
@@ -164,10 +166,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>A name where a test starts: quoted also where it is spelled like <c>any</c>, <c>all</c>, <c>sum</c> or <c>average</c>, which a test of blocks starts with.</summary>
+        /// <summary>A name where a test starts: quoted also where it is spelled like <c>any</c>, <c>all</c>, <c>sum</c> or <c>average</c>, which a test of blocks starts with, or <c>missing</c>.</summary>
         public ScriptWriter Tested(string id)
         {
             return Among(id, Testing);
+        }
+
+        /// <summary>A name where a value, a state or a sequence stands: quoted also where it is spelled <c>missing</c>, which a part not given yet is written as there.</summary>
+        public ScriptWriter Part(string id)
+        {
+            return Among(id, Parts);
         }
 
         /// <summary>A name after <c>expects</c>: quoted also where it is spelled <c>signal</c>, which a slot answered by a signal expects.</summary>
@@ -215,6 +223,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         {
             Space();
             Quote(_text, value, '"');
+            return this;
+        }
+
+        /// <summary>An expression already written as <paramref name="written" />, standing as one value.</summary>
+        public ScriptWriter Expression(string written)
+        {
+            Space();
+            _text.Append(written);
             return this;
         }
 
@@ -310,8 +326,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return spelt.ToString();
         }
 
-        /// <summary>A whole number.</summary>
-        public ScriptWriter Whole(long value)
+        /// <summary>An integer.</summary>
+        public ScriptWriter Integer(long value)
         {
             Space();
             _text.Append(value.ToString(CultureInfo.InvariantCulture));
@@ -343,6 +359,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         {
             Space();
             _text.Append(value.ToString("R", CultureInfo.InvariantCulture));
+            return this;
+        }
+
+        /// <summary>A real written so it reads back as a real alone, where nothing says its type: a whole number gains <c>.0</c>, <c>0.0</c> for nought.</summary>
+        public ScriptWriter RealAlone(double value)
+        {
+            Space();
+            var written = value.ToString("R", CultureInfo.InvariantCulture);
+            _text.Append(written);
+            if (written.IndexOfAny(new[] { '.', 'E', 'e', 'N', 'I' }) < 0)
+                _text.Append(".0");
+
             return this;
         }
 
@@ -382,7 +410,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>Three whole numbers in brackets: <c>(3 0 -2)</c>.</summary>
+        /// <summary>Three integers in brackets: <c>(3 0 -2)</c>.</summary>
         public ScriptWriter Vector(int x, int y, int z)
         {
             Space();
@@ -528,11 +556,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>Writes <paramref name="thing" /> with its kind, a keyword such as <c>type</c> written bare as the kind it is.</summary>
+        /// <summary>
+        /// Writes <paramref name="thing" /> with its kind, a keyword such as <c>type</c> written bare as the kind it is, and a
+        /// kind spelled like a built-in function quoted, as a bare one would read as the function.
+        /// </summary>
         static void Kind(StringBuilder into, string space, string kind, string thing)
         {
+            FunctionKind function;
             if (string.IsNullOrEmpty(space) && Kinds.IsKeyword(Keywords.Find(kind)))
                 into.Append(kind);
+            else if (string.IsNullOrEmpty(space) && Function.Named(kind, out function))
+                Quote(into, kind, '\'');
             else
                 SpellHost(into, space, kind);
 

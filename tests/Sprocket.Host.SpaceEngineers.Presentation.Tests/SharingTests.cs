@@ -6,6 +6,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Network;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Lumel.Controls;
@@ -48,7 +49,7 @@ public class SharingTests
         var page = Library(rig);
 
         var row = page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar");
-        Assert.Equal("Shared by Ann", row.Status);
+        Assert.Equal("Shared by \"Ann\"", NamedText.Plain(row.Status));
     }
 
     /// <summary>A player away when something is shared finds it marked, and opening the library counts it as seen.</summary>
@@ -63,7 +64,7 @@ public class SharingTests
         Assert.True(board.HasNew);
 
         var page = Library(rig);
-        Assert.Equal("New, shared by Ann", page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar").Status);
+        Assert.Equal("New, shared by \"Ann\"", NamedText.Plain(page.Rows.OfType<StatusRow>().Single(r => r.Summary == "Hangar").Status));
 
         _now = 2;
         board.Look();
@@ -101,14 +102,14 @@ public class SharingTests
 
     /// <summary>A copy kept is the player's own: it keeps its maker's name and outlasts the share.</summary>
     [Fact]
-    public void AKeptCopyOutlastsTheShare()
+    public void ASavedCopyOutlastsTheShare()
     {
         var identity = Guid.NewGuid();
         _world.Share(Ann, Blueprint("Hangar", identity), ShareReach.Everyone, null, 100);
         var rig = Sharing();
         Library(rig);
 
-        rig.Editor.Holdings.KeepCopy(rig.Editor.Sharing!.Reaching[0]);
+        rig.Editor.Holdings.SaveCopy(rig.Editor.Sharing!.Reaching[0]);
         rig.Tick();
         _world.Withdraw(Ann, identity);
 
@@ -323,7 +324,7 @@ public class SharingTests
         screen.Editor.Sharing = board;
         screen.Editor.IsInFaction = () => inFaction;
         screen.Editor.Shelf = new LibraryShelf(new Folder(), delegate { });
-        screen.Editor.Shelf.Keep(new AutomationSystem(1, Guid.NewGuid()) { Name = "Hangar", Namespace = "Shop", IsBlueprint = true });
+        screen.Editor.Shelf.Save(new AutomationSystem(1, Guid.NewGuid()) { Name = "Hangar", Namespace = "Shop", IsBlueprint = true });
         var texts = screen.Editor.Texts;
         screen.Editor.OpenLibrary();
         screen.Run(2);
@@ -347,7 +348,7 @@ public class SharingTests
         board.Changed += screen.Editor.Invalidate;
         board.Ask();
         screen.Editor.Shelf = new LibraryShelf(new Folder(), delegate { });
-        screen.Editor.Shelf.Keep(new AutomationSystem(1, Guid.NewGuid()) { Name = "Hangar", Namespace = "Shop", IsBlueprint = true });
+        screen.Editor.Shelf.Save(new AutomationSystem(1, Guid.NewGuid()) { Name = "Hangar", Namespace = "Shop", IsBlueprint = true });
         var texts = screen.Editor.Texts;
         screen.Editor.OpenLibrary();
         screen.Run(2);

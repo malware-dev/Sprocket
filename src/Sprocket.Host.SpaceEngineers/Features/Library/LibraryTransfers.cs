@@ -7,6 +7,8 @@ using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
 using System.Collections.Generic;
@@ -14,7 +16,7 @@ using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Library
 {
-    /// <summary>Moving logic systems between the construct and the library: putting blueprints on, taking them off, keeping and renewing them.</summary>
+    /// <summary>Moving logic systems between the construct and the library: putting blueprints on, taking them off, saving and renewing them.</summary>
     public sealed class LibraryTransfers
     {
         readonly SprocketEditor _editor;
@@ -28,23 +30,23 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         }
 
         /// <summary>
-        /// Puts the blueprint <paramref name="system" /> in the library as it is now, promoting the backup that keeps it as it is,
+        /// Puts the blueprint <paramref name="system" /> in the library as it is now, promoting the backup that stores it as it is,
         /// where there is one; and has the library, where it is showing, choose it and bring it into view.
         /// </summary>
         public void Shelve(AutomationSystem system)
         {
             _editor.Stamp(true);
-            var twin = _editor.Backups?.Keeping(system, _editor.World.Values);
-            var kept = _editor.Shelf.Keep(system);
-            _editor.Sharing?.Renew(kept.Identity, kept.Text);
+            var twin = _editor.Backups?.Stored(system, _editor.World.Values);
+            var saved = _editor.Shelf.Save(system);
+            _editor.Sharing?.Renew(saved.Identity, saved.Text);
             if (twin != null)
                 _editor.Backups.Forget(twin);
 
-            (_editor.Current as LibraryPage)?.ShowKept(kept.Identity);
+            (_editor.Current as LibraryPage)?.ShowSaved(saved.Identity);
             _editor.Invalidate();
         }
 
-        /// <summary>Calls <paramref name="blueprint" />, read from the library's <paramref name="volume" />, <paramref name="name" />, and keeps it there so.</summary>
+        /// <summary>Calls <paramref name="blueprint" />, read from the library's <paramref name="volume" />, <paramref name="name" />, and saves it there so.</summary>
         public void Rename(AutomationSystem blueprint, LibraryEntry volume, string name)
         {
             var wanted = NameRules.Clean(name);
@@ -53,26 +55,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
             blueprint.Name = wanted;
             blueprint.Origin = volume.Identity;
-            var kept = _editor.Shelf.Keep(blueprint);
-            _editor.Sharing?.Renew(kept.Identity, kept.Text);
-            (_editor.Current as LibraryPage)?.ShowKept(kept.Identity);
+            var saved = _editor.Shelf.Save(blueprint);
+            _editor.Sharing?.Renew(saved.Identity, saved.Text);
+            (_editor.Current as LibraryPage)?.ShowSaved(saved.Identity);
             _editor.Invalidate();
         }
 
         /// <summary>Asks before deleting <paramref name="volume" /> from the library.</summary>
         public void Unshelve(LibraryEntry volume)
         {
-            _editor.Deleting(_editor.Texts.LibraryForgetQuestion, volume.State == LibraryEntryState.Read ? volume.Name : volume.File, _editor.Texts.DeleteFinal, null, delegate
+            _editor.Deleting(_editor.Texts.LibraryForgetQuestion, volume.State == LibraryEntryState.Read ? volume.Name : volume.File, MarkImages.Blueprint, _editor.Texts.DeleteFinal, null, delegate
             {
                 _editor.Shelf.Forget(volume);
                 _editor.Invalidate();
             });
         }
 
-        /// <summary>Asks before forgetting <paramref name="backup" />, a logic system kept of a construct that lost its automation.</summary>
+        /// <summary>Asks before forgetting <paramref name="backup" />, a logic system stored of a construct that lost its automation.</summary>
         public void ForgetBackup(Backup backup)
         {
-            _editor.Deleting(_editor.Texts.LibraryForgetBackupQuestion, backup.Name, _editor.Texts.DeleteFinal, null, delegate
+            _editor.Deleting(_editor.Texts.LibraryForgetBackupQuestion, backup.Name, MarkImages.Blueprint, _editor.Texts.DeleteFinal, null, delegate
             {
                 _editor.Backups.Forget(backup);
                 _editor.Invalidate();
@@ -101,7 +103,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         }
 
         /// <summary>
-        /// Puts the logic system <paramref name="backed" />, as a backup keeps it, back on the construct with its own identity
+        /// Puts the logic system <paramref name="backed" />, as a backup stores it, back on the construct with its own identity
         /// and its link, with its first installation, answering what was wrong with it, or empty.
         /// </summary>
         /// <remarks>Refused where a logic system of its identity is here already.</remarks>
@@ -174,15 +176,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         }
 
         /// <summary>Adds a copy of the blueprint of <paramref name="shared" /> to the player's library, with an identity of its own and its maker's name.</summary>
-        public void KeepCopy(ShareLine shared)
+        public void SaveCopy(ShareLine shared)
         {
             AutomationSystem system;
             if (_editor.Shelf == null || ProgramReader.Lone(shared.Blueprint, _editor.World.Values, out system).Length > 0)
                 return;
 
             system.Identity = Guid.NewGuid();
-            var kept = _editor.Shelf.Keep(system);
-            (_editor.Current as LibraryPage)?.ShowKept(kept.Identity);
+            var saved = _editor.Shelf.Save(system);
+            (_editor.Current as LibraryPage)?.ShowSaved(saved.Identity);
             _editor.Invalidate();
         }
 
@@ -217,7 +219,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                 return;
             }
 
-            // A blueprint the library has as new or newer is left as it is; the rest are added or update the one kept.
+            // A blueprint the library has as new or newer is left as it is; the rest are added or update the one saved.
             // The names go in as arguments, so a name is never read as markup.
             var arguments = new Arguments();
             var wanted = new List<AutomationSystem>();
@@ -232,8 +234,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
                 if (newer)
                     wanted.Add(system);
 
-                var line = had == null ? "**{name}**" : newer ? texts.LibraryImportUpdates : texts.LibraryImportHave;
-                lines += "\n" + line.Replace("{name}", "{" + slot + "}");
+                var line = had == null ? "{name}" : newer ? texts.LibraryImportUpdates : texts.LibraryImportHave;
+                lines += "\n" + NamedText.Placed(line, "name", MarkImages.Blueprint).Replace("{name}", "{" + slot + "}");
             }
 
             if (readable.Count < found.Count)
@@ -247,18 +249,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             }
 
             _editor.Ask(texts.LibraryImportQuestion + "\n" + lines, arguments);
-            _editor.Answer(texts.LibraryImportConfirm, () => Keep(wanted), true);
+            _editor.Answer(texts.LibraryImportConfirm, () => SaveImported(wanted), true);
             _editor.Answer(texts.LibraryImportKeep, () => { });
         }
 
-        void Keep(List<AutomationSystem> systems)
+        void SaveImported(List<AutomationSystem> systems)
         {
-            LibraryEntry kept = null;
+            LibraryEntry saved = null;
             foreach (var system in systems)
-                kept = _editor.Shelf.Import(system);
+                saved = _editor.Shelf.Import(system);
 
-            if (kept != null)
-                (_editor.Current as LibraryPage)?.ShowKept(kept.Identity);
+            if (saved != null)
+                (_editor.Current as LibraryPage)?.ShowSaved(saved.Identity);
             _editor.Invalidate();
         }
 
@@ -283,7 +285,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             }
         }
 
-        /// <summary>Whether the library keeps the blueprint the logic system <paramref name="system" /> is linked to.</summary>
+        /// <summary>Whether the library stores the blueprint the logic system <paramref name="system" /> is linked to.</summary>
         public bool Stored(AutomationSystem system)
         {
             return _editor.Shelf != null && system.HasOrigin && _editor.Shelf.Find(system.Origin) != null;
@@ -299,13 +301,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
             if (!ChangedSince(system))
             {
-                _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryTakeOffKept}", arguments);
+                _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryTakeOffKept}", arguments);
                 _editor.Answer(_editor.Texts.LibraryTakeOffKeep, () => { }, true);
                 _editor.Answer(_editor.Texts.LibraryTakeOffConfirm, () => TakeOff(system, false));
                 return;
             }
 
-            _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryTakeOffGoes}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryTakeOffQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryTakeOffGoes}", arguments);
             _editor.Answer(_editor.Texts.LibraryTakeOffKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryTakeOffConfirm, () => AskTakeOffBlueprint(system));
         }
@@ -319,7 +321,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask(_editor.Texts.LibraryTakeOffChanged, arguments);
+            _editor.Ask(NamedText.Placed(_editor.Texts.LibraryTakeOffChanged, "named", MarkImages.LogicSystem), arguments);
             _editor.Answer(_editor.Texts.LibraryTakeOffUpdate, () => TakeOff(system, true));
             _editor.Answer(_editor.Texts.LibraryTakeOffLeave, () => TakeOff(system, false), true);
         }
@@ -332,7 +334,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryUpdateQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryUpdateReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryUpdateQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryUpdateReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryUpdateKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryUpdateConfirm, delegate
             {
@@ -399,7 +401,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         public void AskShelve(AutomationSystem system)
         {
             var texts = _editor.Texts;
-            Confirm(texts.LibraryMakeQuestion, texts.LibraryMakeKept, system.Name, texts.LibraryMakeConfirm, texts.LibraryMakeLeave, () => Shelve(system));
+            Confirm(texts.LibraryMakeQuestion, texts.LibraryMakeSaved, system.Name, texts.LibraryMakeConfirm, texts.LibraryMakeLeave, () => Shelve(system));
         }
 
         /// <summary>Asks before <paramref name="copy" /> makes a copy of the logic system called <paramref name="named" />; leaving it is the answer Enter takes.</summary>
@@ -417,7 +419,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", named);
 
-            _editor.Ask($"{question}\n\n**{{named}}**\n\n{says}", arguments);
+            _editor.Ask($"{question}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{says}", arguments);
             _editor.Answer(leave, () => { }, true);
             _editor.Answer(confirm, act);
         }
@@ -425,7 +427,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         /// <summary>
         /// Promotes the backup whose logic system reads as <paramref name="backed" /> to a blueprint in the library, and it is a
         /// backup no longer: where the blueprint it is linked to is there, after asking whether it updates that blueprint or is
-        /// kept as a new one; leaving both is the answer Enter takes.
+        /// saved as a new one; leaving both is the answer Enter takes.
         /// </summary>
         public void PromoteBackup(AutomationSystem backed)
         {
@@ -440,10 +442,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", backed.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryKeepBackupQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryKeepBackupLinked}", arguments);
-            _editor.Answer(_editor.Texts.LibraryKeepBackupLeave, () => { }, true);
-            _editor.Answer(_editor.Texts.LibraryKeepBackupUpdate, () => Shelve(backed));
-            _editor.Answer(_editor.Texts.LibraryKeepBackupNew, delegate
+            _editor.Ask($"{_editor.Texts.LibrarySaveBackupQuestion}\n\n{NamedText.Place("named", MarkImages.Blueprint)}\n\n{_editor.Texts.LibrarySaveBackupLinked}", arguments);
+            _editor.Answer(_editor.Texts.LibrarySaveBackupLeave, () => { }, true);
+            _editor.Answer(_editor.Texts.LibrarySaveBackupUpdate, () => Shelve(backed));
+            _editor.Answer(_editor.Texts.LibrarySaveBackupNew, delegate
             {
                 backed.Origin = Guid.Empty;
                 backed.OriginChanged = null;
@@ -459,7 +461,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryRenewQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryRenewReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryRenewQuestion}\n\n{NamedText.Place("named", MarkImages.Blueprint)}\n\n{_editor.Texts.LibraryRenewReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryRenewKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryRenewConfirm, () => Renew(system, ChangeKind.UpdateFromLibrary));
         }
@@ -472,7 +474,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             var arguments = new Arguments();
             arguments.Set("named", system.Name);
 
-            _editor.Ask($"{_editor.Texts.LibraryResetQuestion}\n\n**{{named}}**\n\n{_editor.Texts.LibraryResetReplaced}", arguments);
+            _editor.Ask($"{_editor.Texts.LibraryResetQuestion}\n\n{NamedText.Place("named", MarkImages.LogicSystem)}\n\n{_editor.Texts.LibraryResetReplaced}", arguments);
             _editor.Answer(_editor.Texts.LibraryRenewKeep, () => { }, true);
             _editor.Answer(_editor.Texts.LibraryResetConfirm, () => Renew(system, ChangeKind.ResetToBlueprint));
         }
@@ -555,7 +557,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
 
             _editor.Stamp(true);
             if (update && !_editor.Shelf.Holds(system))
-                _editor.Shelf.Keep(system);
+                _editor.Shelf.Save(system);
 
             _editor.Do(new TakeSystemOut(system, ChangeKind.TakeOffSystem));
             _editor.Gone(system);

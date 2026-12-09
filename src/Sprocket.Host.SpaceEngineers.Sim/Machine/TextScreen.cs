@@ -27,6 +27,13 @@ public sealed class TextScreen : Fitting
             .Does("GetScripts", arguments => ((List<string>)arguments[0]).AddRange(Face.Apps)));
     }
 
+    /// <inheritdoc />
+    public override void Tick()
+    {
+        base.Tick();
+        Face.Settle();
+    }
+
     /// <summary>Its one screen, which the game names none for.</summary>
     public Face Face { get; } = new Face("");
 

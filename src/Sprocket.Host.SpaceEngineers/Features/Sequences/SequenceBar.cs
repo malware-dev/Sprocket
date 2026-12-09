@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             _skipped.Set(LookStates.Warned, true);
         }
 
-        /// <summary>What it is doing, in a word or two.</summary>
+        /// <summary>What it is doing, in a word or two, as Markdown.</summary>
         public string Status { get; set; }
 
         /// <summary>What is wrong with it, or worth a word, said in place of its status, or empty.</summary>
@@ -34,7 +34,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Whether it ran a moment ago.</summary>
         public bool JustRan { get; set; }
 
-        /// <summary>What was asked of it and did not happen, or empty.</summary>
+        /// <summary>What was asked of it and did not happen, as Markdown, or empty.</summary>
         public string Skipped { get; set; }
 
         /// <summary>Shows what it has been told.</summary>
@@ -43,16 +43,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var wrong = Problem.Length != 0;
             _status.IsVisible = !wrong;
-            _status.Text = Status;
+            _status.Markdown = Status;
             _problem.IsVisible = wrong;
-            _problem.Text = Problem;
+            _problem.Markdown = Problem;
             _problem.Set(LookStates.Warned, Level == NoticeLevel.Warning);
             _problem.Set(LookStates.Broken, Level == NoticeLevel.Problem);
             _lastRun.Text = LastRun;
             _light.Base.Tint = JustRan ? Palette.Live : Palette.Dim;
 
             _skipped.IsVisible = Skipped.Length != 0;
-            _skipped.Text = Skipped;
+            _skipped.Markdown = Skipped;
         }
     }
 }

@@ -57,7 +57,7 @@ public static class RichShot
     public static Vector2 Save(string path, string markdown, float wide, IStyle<RichText> style, Color? strong, Color? emphasis, Color? link,
         TextAlignment align, float fit)
     {
-        var text = new RichText { Base = { TextAlignment = align }, Style = style ?? Page, Document = Markdown.Parse(markdown) };
+        var text = new RichText { Base = { TextAlignment = align }, Style = style ?? Page, Markdown = markdown };
 
         if (strong.HasValue)
             text.Base.StrongColor = strong.Value;

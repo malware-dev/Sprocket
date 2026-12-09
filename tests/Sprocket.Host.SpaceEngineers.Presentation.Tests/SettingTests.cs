@@ -63,7 +63,7 @@ public class SettingTests
         // falloff stops at two where another light's stops somewhere else.
         Field one = Assert.Single(screen.Editor.Picking().Fields);
         Assert.Equal("falloff (0 - 2)", one.Label(new Texts()));
-        Assert.Equal("Falloff must be between 0 and 2.", one.Refuses(new Texts(), "Falloff", "5"));
+        Assert.Equal("This value is 5, but Falloff can only hold a value between 0 and 2. You can give a value within that.", one.Refuses(new Texts(), "Falloff", "5"));
     }
 
     /// <summary>And the step holds the value the way an action's values are held.</summary>
@@ -81,7 +81,7 @@ public class SettingTests
         var act = Assert.IsType<Act>(screen.Editor.Program.Sequences[0].Steps[0]);
         Assert.Equal("Falloff", act.ActionId);
         Assert.True(act.Sets, "a value was picked and the step does not say it sets one");
-        Assert.Equal(2, Assert.Single(act.Arguments).Whole);
+        Assert.Equal(2, Assert.Single(act.Arguments).Integer);
     }
 
     /// <summary>And running it tells the block, which is the whole point of the exercise.</summary>
@@ -191,7 +191,7 @@ public class SettingTests
 
         var act = Assert.IsType<Act>(screen.Editor.Program.Sequences[0].Steps[0]);
         Assert.Equal("Radius", act.ActionId);
-        Assert.Equal(4, Assert.Single(act.Arguments).Whole);
+        Assert.Equal(4, Assert.Single(act.Arguments).Integer);
     }
 
     static string Named(Simulation sim, Fitting fitting)
@@ -209,7 +209,7 @@ public class SettingTests
         var speed = 0;
         door.Kind.WithValue("speed", "speed",
                 OwnValue.OneOf<Sandbox.ModAPI.IMyTerminalBlock>(new ChoiceType(BlockKinds.Own, "speed", "low", "middle", "high"), _ => speed)
-                    .Writing<Sandbox.ModAPI.IMyTerminalBlock>((_, given) => speed = (int)given.Whole))
+                    .Writing<Sandbox.ModAPI.IMyTerminalBlock>((_, given) => speed = (int)given.Integer))
             .Looked("A test value.");
 
         screen.Editor.PressAdd("task");

@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Collections.Generic;
 using Lumel.Text;
 
@@ -57,7 +58,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs
         /// <inheritdoc />
         public override string Warning(Texts texts, SequenceFault fault)
         {
-            return Template.Fill(texts.RepairScreenOnBlockSlotWarning, "slot", fault.Which);
+            return NamedText.Fill(texts.RepairScreenOnBlockSlotWarning, NamedText.Name("slot", MarkImages.Block, fault.Which));
         }
 
         /// <inheritdoc />
@@ -127,7 +128,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs
                     continue;
 
                 var said = AllUse(bindings, system, shown, slot, type) ? texts.RepairScreenOnBlockSlotAheadInPlace : texts.RepairScreenOnBlockSlotAheadSplit;
-                return Template.Fill(said, "slot", slot);
+                return NamedText.Fill(said, NamedText.Name("slot", MarkImages.Block, slot));
             }
 
             return "";

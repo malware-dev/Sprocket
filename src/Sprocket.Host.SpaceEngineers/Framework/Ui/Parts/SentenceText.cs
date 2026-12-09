@@ -130,7 +130,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public const string TheWord = "the";
 
         /// <summary>Every way a test can read its blocks, in the order they are offered.</summary>
-        public static readonly IReadOnlyList<Quantifier> Readings = new[] { Quantifier.Any, Quantifier.All, Quantifier.Sum, Quantifier.Average };
+        public static readonly IReadOnlyList<Quantifier> Readings = new[] { Quantifier.Any, Quantifier.All, Quantifier.Sum, Quantifier.Average, Quantifier.Min, Quantifier.Max };
 
         const int Quoted = 48;
 
@@ -263,7 +263,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>Whether <paramref name="quantifier" /> reads a total of a number on the blocks, a sum or an average.</summary>
-        public static bool Totals(Quantifier quantifier) => quantifier == Quantifier.Sum || quantifier == Quantifier.Average;
+        public static bool Totals(Quantifier quantifier) => Quantifiers.Totals(quantifier);
 
         /// <summary>How a test reads its blocks, as the list choosing it offers it: any, all / each, the sum of, the average of.</summary>
         /// <remarks>A line says the reading in its own words, which <see cref="TestShape" /> gives.</remarks>
@@ -274,6 +274,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 case Quantifier.All: return "all / each";
                 case Quantifier.Sum: return "the sum of";
                 case Quantifier.Average: return "the average of";
+                case Quantifier.Min: return "the lowest of";
+                case Quantifier.Max: return "the highest of";
             }
 
             return "any";
@@ -409,7 +411,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             var duration = slot as DurationSlot;
             if (duration != null)
-                return duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Length);
+                return duration.Expression.Length > 0 ? duration.Expression : duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Length);
 
             return Of(world, slot);
         }
@@ -469,7 +471,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (i > 0)
                     into.Add(new Mention(names.Count == 2 ? " and " : ", ", null));
 
-                into.Add(marks == null ? new Mention(names[i], null) : Mention.Member(names[i], marks[i]));
+                into.Add(marks == null ? new Mention(names[i], null) : Mention.Name(names[i], marks[i]));
             }
 
             if (names.Count > Said)
@@ -619,6 +621,65 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return after.Length == 0 ? said : said.Length == 0 ? after : $"{said} {after}";
         }
 
+        /// <summary>
+        /// <paramref name="slot" /> said as <see cref="Given(ArgumentsSlot)" /> says it, in pieces: the value of each field
+        /// <paramref name="expressed" /> gives pieces for, by its index, said in those pieces, and every other value in words.
+        /// </summary>
+        public static List<Mention> Given(ArgumentsSlot slot, Func<int, IList<Mention>> expressed)
+        {
+            var said = new List<Mention>();
+            if (slot.IsEmpty)
+            {
+                said.Add(new Mention(Empty, null));
+                return said;
+            }
+
+            List<Mention> after = null;
+            for (var i = 0; i < slot.Filled.Count; i++)
+            {
+                if (i < slot.Fields.Count && !slot.Fields[i].IsSaid(slot.Filled[i]))
+                    continue;
+
+                if (string.IsNullOrEmpty(slot.Filled[i]) || i < slot.Fields.Count && slot.Fields[i].Quiet == slot.Filled[i])
+                    continue;
+
+                var pieces = expressed(i);
+                var word = pieces == null ? new List<Mention> { new Mention(Around(slot.Fields, i, slot.Filled[i]), null) } : Around(slot.Fields, i, pieces);
+                if (i < slot.Fields.Count && slot.Fields[i].IsPart)
+                {
+                    after = word;
+                    continue;
+                }
+
+                if (said.Count > 0)
+                    said.Add(new Mention(" ", null));
+
+                said.AddRange(word);
+            }
+
+            if (after != null)
+            {
+                if (said.Count > 0)
+                    said.Add(new Mention(" ", null));
+
+                said.AddRange(after);
+            }
+
+            return said;
+        }
+
+        // The pieces of one expressed value with the words its field puts before it.
+        static List<Mention> Around(IList<Field> fields, int at, IList<Mention> pieces)
+        {
+            var said = new List<Mention>();
+            var lead = at < fields.Count ? fields[at].Lead : null;
+            if (!string.IsNullOrEmpty(lead))
+                said.Add(new Mention(lead + " ", null));
+
+            said.AddRange(pieces);
+            return said;
+        }
+
         /// <summary><paramref name="words" />, cut short with an ellipsis where they run longer than a sentence quotes.</summary>
         public static string Short(string words)
         {
@@ -662,16 +723,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Adds what <paramref name="slot" /> names to <paramref name="into" /> under the mark of its kind, where it names
-        /// something that has one: something a block does, a moment, a test, or a sequence.
+        /// something that has one: something a block does, a moment, a test, a sequence, a state or a setting.
         /// </summary>
         static bool Marked(GridWorld world, SentenceSlot slot, List<Mention> into)
         {
+            var pieces = slot.Pieces;
+            if (pieces != null)
+            {
+                into.AddRange(pieces);
+                return true;
+            }
+
             var mark = MarkOf(slot);
             if (mark == null)
                 return false;
 
-            into.Add(Mention.Member(Of(world, slot), mark));
+            into.Add(Names(slot) ? Mention.Name(Of(world, slot), mark) : Mention.Member(Of(world, slot), mark));
             return true;
+        }
+
+        /// <summary>Whether what <paramref name="slot" /> names is a name a player gave: a sequence, a state or a setting.</summary>
+        static bool Names(SentenceSlot slot)
+        {
+            return slot is SequenceSlot || slot is SystemStateSlot || slot is DurationSlot || slot is ArgumentsSlot;
         }
 
         /// <summary>The mark of what <paramref name="slot" /> names, or null where it names nothing that has one.</summary>

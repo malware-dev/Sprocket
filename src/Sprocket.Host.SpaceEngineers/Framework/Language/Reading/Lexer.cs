@@ -21,6 +21,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             _ptr = new TextPtr(text ?? "");
         }
 
+        /// <summary>A lexer reading on from where this one is, which moves this one nowhere.</summary>
+        public Lexer Ahead()
+        {
+            return new Lexer("") { _ptr = _ptr, Earlier = Earlier, Version = Version, Draft = Draft };
+        }
+
+        /// <summary>The version of the format the script was written for, as its first line says; this build's until it has said.</summary>
+        public int Version { get; set; } = Format.ScriptFormat.Version;
+
+        /// <summary>The draft of <see cref="Version" /> the script was written for, <see cref="Format.ScriptFormat.Finished" /> for a finished one; this build's until it has said.</summary>
+        public int Draft { get; set; } = Format.ScriptFormat.Draft;
+
         /// <summary>The whole script, so trouble can be placed on a line after the fact.</summary>
         public string Script => _ptr.Content;
 
@@ -57,6 +69,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 case ':': return One(TokenKind.Colon);
                 case '.': return One(TokenKind.Dot);
                 case '|': return One(TokenKind.Bar);
+                case '+': return One(TokenKind.Plus);
+                case '*': return One(TokenKind.Star);
                 case '=': return Equality();
                 case '!': return Different();
                 case '<': return Ordered(Keyword.Below, Keyword.AtMost);
@@ -64,8 +78,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 case '#': return Hash();
                 case '/': return Slashes();
                 case '"': return Quoted('"', TokenKind.Text);
-                case '\'': return Quoted('\'', TokenKind.Identifier);
+                case '\'': return Quoted('\'', TokenKind.Identifier).Quoted();
             }
+
+            // A dash against its digits is part of the number; any other dash is the operator.
+            if (c == '-' && !Digit((_ptr + 1).Char))
+                return One(TokenKind.Minus);
 
             if (c == '-' || Digit(c))
                 return Number();
@@ -141,13 +159,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return new Token(TokenKind.Comparison, start.Index, keyword: inclusive);
         }
 
-        /// <summary><c>//</c>, or trouble where a single slash stands alone.</summary>
+        /// <summary><c>//</c>, or the division operator where a single slash stands alone.</summary>
         Token Slashes()
         {
             var start = _ptr;
             _ptr++;
             if (_ptr.IsOutOfBounds() || _ptr.Char != '/')
-                return Bad(start, "unexpected '/'.");
+                return new Token(TokenKind.Slash, start.Index);
 
             _ptr++;
             return new Token(TokenKind.Off, start.Index);
@@ -289,7 +307,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// A whole number, or a real told by a dot or an exponent.
+        /// An integer, or a real told by a dot or an exponent.
         /// </summary>
         Token Number()
         {
@@ -335,19 +353,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     : new Token(TokenKind.Real, start.Index, default(StringSegment), 0, value);
             }
 
-            long whole;
-            if (!long.TryParse(body, NumberStyles.Integer, CultureInfo.InvariantCulture, out whole))
+            long integer;
+            if (!long.TryParse(body, NumberStyles.Integer, CultureInfo.InvariantCulture, out integer))
                 return Bad(start, $"'{body}' is too large for a whole number.");
 
             return Letter(_ptr.Char)
-                ? Duration(start, whole, whole, false)
-                : new Token(TokenKind.Integer, start.Index, default(StringSegment), whole);
+                ? Duration(start, integer, integer, false)
+                : new Token(TokenKind.Integer, start.Index, default(StringSegment), integer);
         }
 
         /// <summary>
-        /// A number that had a unit written against it: ticks, or seconds counted as the nearest whole tick.
+        /// A number that had a unit written against it: ticks, or seconds counted as the nearest integer tick.
         /// </summary>
-        Token Duration(TextPtr start, long whole, double number, bool real)
+        Token Duration(TextPtr start, long integer, double number, bool real)
         {
             var from = _ptr;
 
@@ -363,7 +381,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             {
                 return real
                     ? Bad(start, $"expected a whole number of ticks, not '{Since(start)}'.")
-                    : new Token(TokenKind.Duration, start.Index, unit, whole, number);
+                    : new Token(TokenKind.Duration, start.Index, unit, integer, number);
             }
 
             if (unit.Length != 1 || unit[0] != 's')
@@ -388,7 +406,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// A word starting with a letter, so a leading dash is always part of a number.
+        /// A word starting with a letter.
         /// </summary>
         Token Identifier()
         {
@@ -397,7 +415,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             while (true)
             {
                 var c = ptr.Char;
-                // No dash: a-1 is a subtraction.
+                // No dash: a dash ends a word.
                 if (!Letter(c) && !Digit(c) && c != '_')
                     break;
 
@@ -407,6 +425,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             _ptr = ptr;
             var word = Since(start);
             var keyword = Keywords.Find(word);
+            if (!Keywords.Knows(keyword, Version, Draft))
+                keyword = Keyword.None;
+
             if (Earlier)
             {
                 return keyword != Keyword.None && !Keywords.ArrivedWithContextual(keyword)

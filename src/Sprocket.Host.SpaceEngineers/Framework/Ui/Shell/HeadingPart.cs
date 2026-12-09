@@ -1,3 +1,5 @@
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using System.Collections.Generic;
 using Lumel.Input;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
@@ -10,6 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         string _mark;
         string _markAbout;
         string _text;
+        IList<Mention> _pieces;
         bool _emphasized;
         ICommand _opens;
         string _about;
@@ -55,6 +58,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             get { return _text; }
             set { Set(ref _text, value ?? ""); }
+        }
+
+        /// <summary>What this part reads as, in pieces, where it names a player's names among its words, each on its pill as a sentence shows it; null for <see cref="Text" /> alone.</summary>
+        /// <remarks>A part in pieces is not renamed in place.</remarks>
+        public IList<Mention> Pieces
+        {
+            get { return _pieces; }
+            set { Set(ref _pieces, value); }
         }
 
         /// <summary>Whether the words are in italics: names this part shows of things it does not stand for, which it cannot rename.</summary>

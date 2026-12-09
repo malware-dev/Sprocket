@@ -70,6 +70,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (Awaits(triggers[i]))
                     continue;
 
+                // A part not given yet is unfinished work, which never fires.
+                if (MissingParts.In(triggers[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, "");
+
                 // A signal part left unanswered is said by Empty; whether the slots it is given answer is the
                 // construct's to say below. One that names no part yet is somebody still building it.
                 var required = triggers[i] as SignalTrigger;
@@ -83,7 +87,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         foreach (var source in sending)
                         {
                             GridEntity block = bindings.Entity(source);
-                            if (block != null && Probe.Watching(block, required.Key) == null)
+                            if (block != null && block.Kind.FindEvent(required.Key)?.IsRaised != true && Probe.Watching(block, required.Key) == null)
                                 return SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
                         }
                     }
@@ -139,15 +143,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     if (shared != null)
                         return new SequenceFault(SequenceProblem.Ambiguous, SequenceFault.Trigger, BlockTrouble.None, shared);
 
-                    var refused = asked?.Refused(SystemInstance.Settled(through, when.Arguments));
+                    // What an expression comes to is known only as the watcher looks, so its kind is what is checked, with the expressions.
+                    var worked = Literal.HoldsExpression(when.Arguments);
+                    var refused = worked ? null : asked?.Refused(SystemInstance.Settled(through, when.Arguments));
                     if (refused != null)
                         return new SequenceFault(SequenceProblem.Mistyped, SequenceFault.Trigger, BlockTrouble.None, refused);
 
-                    if (block != null && Probe.Of(block, when.Key, SystemInstance.Settled(through, when.Arguments), when.Quantifier,
-                            when.Relation, Settled(through, when.Value)) == null)
+                    Literal? compared = Settled(through, when.Value);
+                    if (when.Value.IsExpression)
+                    {
+                        ValueKind? kind;
+                        when.Value.Tree.TypeOf(new ExpressionTypes(system, through, bindings), out kind);
+                        compared = ExpressionTypes.Sample(kind);
+                    }
+
+                    if (!worked && compared != null && block != null && Probe.Of(block, when.Key, SystemInstance.Settled(through, when.Arguments),
+                            when.Quantifier, when.Relation, compared.Value) == null)
                         return SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
 
-                    if (asked != null && !asked.Answers(block.Block, SystemInstance.Settled(through, when.Arguments)) && !passed.Exists)
+                    if (asked != null && !worked && !asked.Answers(block.Block, SystemInstance.Settled(through, when.Arguments)) && !passed.Exists)
                         passed = new SequenceFault(SequenceProblem.PassedOver, SequenceFault.Trigger, BlockTrouble.None, block.Name);
                 }
             }
@@ -245,6 +259,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             SequenceFault mistyped = Mistyped(bindings, sequence, through);
             if (mistyped.Exists)
                 return mistyped;
+
+            SequenceFault worked = ExpressionChecks.Checked(bindings, sequence, through);
+            if (worked.Exists)
+                return worked;
 
             // Last, because it is about the sequence as a whole rather than about something it names; a warning about a step
             // is said ahead of one about the whole, a fault behind none.
@@ -354,13 +372,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var triggers = system == null ? null : system.Triggers;
             for (var i = 0; triggers != null && i < triggers.Count; i++)
             {
-                var moment = triggers[i] as MomentTrigger;
-                if (moment == null || !moment.IsAbout(sequence))
+                if (!triggers[i].IsAbout(sequence))
                     continue;
 
-                var lost = Lost(bindings, system, through, moment.Sources, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
-                if (lost.Exists)
-                    return lost;
+                var moment = triggers[i] as MomentTrigger;
+                if (moment != null)
+                {
+                    var lost = Lost(bindings, system, through, moment.Sources, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
+                    if (lost.Exists)
+                        return lost;
+                }
+
+                // What an expression of the trigger reads is watched too.
+                var read = new List<IList<string>>();
+                triggers[i].ReadLists(read);
+                foreach (var names in read)
+                {
+                    var gone = Lost(bindings, system, through, names, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
+                    if (gone.Exists)
+                        return gone;
+                }
             }
 
             for (var i = 0; i < sequence.Steps.Count; i++)
@@ -430,13 +461,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var triggers = system.Triggers;
             for (var i = 0; i < triggers.Count; i++)
             {
-                var moment = triggers[i] as MomentTrigger;
-                if (moment == null || !moment.IsAbout(sequence))
+                if (!triggers[i].IsAbout(sequence))
                     continue;
 
-                var slot = EmptyOf(system, through, moment.Sources);
+                var moment = triggers[i] as MomentTrigger;
+                var slot = moment == null ? null : EmptyOf(system, through, moment.Sources);
                 if (slot != null)
                     return new SequenceFault(SequenceProblem.EmptySlot, SequenceFault.Trigger, BlockTrouble.None, slot);
+
+                var read = new List<IList<string>>();
+                triggers[i].ReadLists(read);
+                foreach (var names in read)
+                {
+                    slot = EmptyOf(system, through, names);
+                    if (slot != null)
+                        return new SequenceFault(SequenceProblem.EmptySlot, SequenceFault.Trigger, BlockTrouble.None, slot);
+                }
             }
 
             var settings = new List<string>();
@@ -452,12 +492,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     return unanswered;
             }
 
-            // A state starting at a setting may be read by any step, so its setting is owed by the first.
-            settings.Clear();
-            SettingMentions.Started(system, settings);
-            if (sequence.Steps.Count > 0)
+            // A state whose starting value is not given yet, or starts at a setting left unanswered, holds only the sequences that
+            // read it, at the first step or trigger that does.
+            foreach (var state in system.States)
             {
-                var unanswered = Unanswered(through, settings, 0);
+                var unstarted = state.Start.IsExpression && MissingParts.Holds(state.Start.Tree);
+                settings.Clear();
+                SettingMentions.Started(state, settings);
+                if (!unstarted && settings.Count == 0)
+                    continue;
+
+                var at = Reader(system, sequence, state.Name);
+                if (at == NoReader)
+                    continue;
+
+                if (unstarted)
+                    return new SequenceFault(SequenceProblem.Unstarted, at, BlockTrouble.None, state.Name);
+
+                var unanswered = Unanswered(through, settings, at);
                 if (unanswered.Exists)
                     return unanswered;
             }
@@ -481,6 +533,30 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             return SequenceFault.None;
+        }
+
+        // What Reader answers where nothing in the sequence reads the state.
+        const int NoReader = int.MinValue;
+
+        /// <summary>
+        /// Where <paramref name="sequence" /> first reads the state <paramref name="state" />: the step at that place, a trigger of
+        /// <paramref name="system" /> starting it as <see cref="SequenceFault.Trigger" />, or <see cref="NoReader" /> where nothing does.
+        /// </summary>
+        static int Reader(AutomationSystem system, Sequence sequence, string state)
+        {
+            foreach (var trigger in system.Triggers)
+            {
+                if (trigger.IsAbout(sequence) && StateMentions.Reads(trigger, state))
+                    return SequenceFault.Trigger;
+            }
+
+            for (var i = 0; i < sequence.Steps.Count; i++)
+            {
+                if (StateMentions.Reads(sequence.Steps[i], state))
+                    return i;
+            }
+
+            return NoReader;
         }
 
         /// <summary>
@@ -586,6 +662,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
+                // A part not given yet is unfinished work, which is never carried out.
+                if (MissingParts.In(sequence.Steps[i]))
+                    return new SequenceFault(SequenceProblem.Unfilled, i, BlockTrouble.None, "");
+
                 var test = TestOf(sequence.Steps[i]);
                 if (test != null)
                 {
@@ -632,7 +712,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
                 var test = TestOf(sequence.Steps[i]);
-                if (test == null)
+                if (test == null || Literal.HoldsExpression(test.Arguments))
                     continue;
 
                 foreach (var target in SystemInstance.Through(through, test.Targets))
@@ -720,6 +800,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
                 var test = TestOf(sequence.Steps[i]);
+                if (test != null && (test.Value.IsExpression || Literal.HoldsExpression(test.Arguments)))
+                    continue;
+
                 if (test != null)
                 {
                     compared.Clear();
@@ -732,7 +815,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 }
 
                 var act = sequence.Steps[i] as Act;
-                if (act == null || !act.HasAction || act.Arguments.Count == 0)
+                if (act == null || !act.HasAction || act.Arguments.Count == 0 || Literal.HoldsExpression(act.Arguments))
                     continue;
 
                 var targets = SystemInstance.Through(through, act.Targets);
@@ -743,7 +826,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         continue;
 
                     EntityAction doing = act.Names(entity.Kind.Actions);
-                    var refused = doing?.Refused(SystemInstance.Settled(through, act.Arguments));
+                    var refused = doing?.Refused(SystemInstance.Settled(through, act.Arguments), true, entity.Block);
                     if (refused != null)
                         return new SequenceFault(SequenceProblem.Mistyped, i, BlockTrouble.None, refused);
                 }
@@ -769,7 +852,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (value != null && !value.Takes(compared))
                     return "";
 
-                var refused = value?.OwnValue?.Refused(SystemInstance.Settled(through, test.Arguments));
+                var refused = value?.OwnValue?.Refused(SystemInstance.Settled(through, test.Arguments), entity.Block);
                 if (refused != null)
                     return refused;
 

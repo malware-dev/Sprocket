@@ -15,7 +15,7 @@ public static class Given
     public static Act Defaults(Act act)
     {
         if (act.Arguments.Count == 0 && (act.ActionId == Vent.Pressurize || act.ActionId == Vent.Depressurize))
-            act.Arguments.Add(Literal.Of(Vent.Hold));
+            act.Arguments.Add(Literal.Name(Vent.Hold));
 
         if (act.Arguments.Count == 0 && act.ActionId == Tank.Stockpile)
             act.Arguments.Add(Literal.Of(true));

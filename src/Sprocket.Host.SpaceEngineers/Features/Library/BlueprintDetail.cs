@@ -55,8 +55,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (system == null)
                 return;
 
-            _line.Text = Made(texts, system);
-            _line.IsVisible = _line.Text.Length > 0;
+            var made = Made(texts, system);
+            _line.Markdown = made;
+            _line.IsVisible = made.Length > 0;
             _about.Markdown = system.Annotation;
             _about.IsVisible = system.Annotation.Length > 0;
 
@@ -82,7 +83,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         {
             var texts = _editor.Texts;
             var board = _editor.Sharing;
-            var volume = chosen.Section == LibrarySection.Kept ? _editor.Shelf?.Find(chosen.Identity) : null;
+            var volume = chosen.Section == LibrarySection.Saved ? _editor.Shelf?.Find(chosen.Identity) : null;
             var mine = volume == null || board == null ? null : board.MineOf(volume.Identity);
             var line = chosen.Share;
 
@@ -93,12 +94,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (onConstruct)
             {
                 // A logic system on the construct shares as the editor shares it, through the library.
-                _share.Tip = CodexTip.For(_share.Tip, texts.Codex.ShareSystemTip);
+                _share.Tip = EssentialTip.For(_share.Tip, texts.Codex.ShareSystemTip);
                 _shareMenu.Offer = _editor.Holdings.Offering(system);
             }
             else if (shares)
             {
-                _share.Tip = CodexTip.For(_share.Tip, texts.Codex.ShareBlueprintTip);
+                _share.Tip = EssentialTip.For(_share.Tip, texts.Codex.ShareBlueprintTip);
                 var offer = new ShareOffer { FnName = () => volume.Name, FnText = () => volume.Text };
                 if (inWorld)
                 {
@@ -125,19 +126,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
             if (mine != null)
                 _reach.Text = Reach(texts, mine);
 
-            _keep.IsVisible = line != null && _editor.Shelf != null && chosen.Read != null;
+            _saveCopy.IsVisible = line != null && _editor.Shelf != null && chosen.Read != null;
             _block.IsVisible = line != null;
             if (line != null)
             {
-                _keep.Text = texts.LibraryKeepCopy;
-                _keep.Tip = CodexTip.For(null, Template.Fill(texts.LibraryKeepCopyAbout, "sharer", line.SharerName));
-                _keep.Command = _editor.Act(CommandKind.Shelve, () => _editor.Holdings.KeepCopy(line));
+                _saveCopy.Text = texts.LibrarySaveCopy;
+                _saveCopy.Tip = CodexTip.For(null, NamedText.Fill(texts.LibrarySaveCopyAbout, NamedText.Name("sharer", null, line.SharerName)), true);
+                _saveCopy.Command = _editor.Act(CommandKind.Shelve, () => _editor.Holdings.SaveCopy(line));
                 _block.Text = Template.Fill(texts.LibraryBlock, "name", line.SharerName);
-                _block.Tip = CodexTip.For(null, Template.Fill(texts.LibraryBlockAbout, "name", line.SharerName));
+                _block.Tip = CodexTip.For(null, NamedText.Fill(texts.LibraryBlockAbout, NamedText.Name("name", null, line.SharerName)), true);
                 _block.Command = _editor.Act(CommandKind.Expand, () => board?.Block(line.Sharer));
             }
 
-            _shares.IsVisible = _withdraw.IsVisible || _keep.IsVisible || _block.IsVisible;
+            _shares.IsVisible = _withdraw.IsVisible || _saveCopy.IsVisible || _block.IsVisible;
             _acting.IsVisible = _shares.IsVisible || _reach.IsVisible;
         }
 
@@ -200,12 +201,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Library
         {
             var by = system.Namespace;
             if (!system.Changed.HasValue)
-                return by.Length == 0 ? "" : Template.Fill(texts.LibraryBy, "name", by);
+                return by.Length == 0 ? "" : NamedText.Fill(texts.LibraryBy, NamedText.Name("name", null, by));
 
             var time = LibraryPage.Time(system.Changed.Value);
             return by.Length == 0
-                ? Template.Fill(texts.LibraryChanged, "time", time)
-                : Template.Fill(Template.Fill(texts.LibraryByChanged, "name", by), "time", time);
+                ? NamedText.Fill(texts.LibraryChanged, NamedText.Value("time", time))
+                : NamedText.Fill(texts.LibraryByChanged, NamedText.Name("name", null, by), NamedText.Value("time", time));
         }
     }
 }

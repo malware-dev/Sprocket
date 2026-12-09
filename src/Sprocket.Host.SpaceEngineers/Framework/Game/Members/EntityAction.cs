@@ -1,7 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using System;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 {
@@ -52,6 +54,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         {
             Readiness = readiness;
             Why = why;
+        }
+
+        /// <summary>Whether the game shows this on a given block, as its terminal does, or null where it shows it on every block.</summary>
+        public Func<IMyTerminalBlock, bool> ShownOn { get; private set; }
+
+        /// <summary>Shows this on a block only where <paramref name="shownOn" /> says so.</summary>
+        public void ShownBy(Func<IMyTerminalBlock, bool> shownOn)
+        {
+            ShownOn = shownOn;
         }
 
         /// <summary>Says that reaching this action's state takes time.</summary>
@@ -205,6 +216,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What this member is about, which is the group it is listed under.
         /// </summary>
         public Category Category { get; set; }
+
+        /// <summary>The heading of the group of its own a mod stands the member in, in the player's language, or null where it stands in its <see cref="Category" />.</summary>
+        public string Group { get; set; }
+
+        /// <summary>What the mod that adds the member says of it, in the player's language, or null for a member the codex describes.</summary>
+        public string About { get; set; }
 
         /// <summary>The type the host provides that this is a member of, or null for a member of the block itself.</summary>
         /// <remarks>Its options receive the number of the thing it acts on first, from 1, ahead of the step's own values.</remarks>
@@ -388,14 +405,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What the first of <paramref name="given" /> that this cannot take is called; empty where nothing names it, and null
         /// where it takes them all.
         /// </summary>
-        /// <remarks>Asked when a program is bound, never while it runs.</remarks>
-        public string Refused(IList<Literal> given)
+        /// <remarks>Asked when a program is bound, never while it runs. A number is held to the bounds the member gives it unless <paramref name="bounded" /> is false, for a value only its kind is known of; the bounds are those <paramref name="on" /> gives it where it is given.</remarks>
+        public string Refused(IList<Literal> given, bool bounded = true, IMyTerminalBlock on = null)
         {
             var some = new List<Literal>(given.Count);
             for (var i = 0; i < given.Count; i++)
             {
                 some.Add(given[i]);
-                if (!Converts(some, null))
+                if (!(bounded ? ConvertsOn(some, on) : Takes(some)))
                     return Called(i);
             }
 
@@ -427,7 +444,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public bool Compares(Literal value, out Literal became)
         {
             became = value;
-            return Form == ReachKind.Value && value.Becomes(_holds, out became);
+            return Form == ReachKind.Value && Positioned(value, _holds == ValueKind.Flag).Becomes(_holds, out became);
         }
 
         /// <summary>Whether every value a test compares this with is one it can be: its kind, and one of its words where it lists some.</summary>
@@ -454,11 +471,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return Convert(given, into) && Admits(into, from, true);
         }
 
-        /// <summary>Whether each of <paramref name="values" /> from <paramref name="from" /> on is one its field admits.</summary>
-        bool Admits(List<Literal> values, int from, bool bounded)
+        /// <summary>Whether <paramref name="given" /> converts to the kinds this takes, each number within the bounds <paramref name="on" /> gives it where it is given.</summary>
+        bool ConvertsOn(IList<Literal> given, IMyTerminalBlock on)
+        {
+            _converted.Clear();
+            return Convert(given, _converted) && Admits(_converted, 0, true, on);
+        }
+
+        /// <summary>Whether each of <paramref name="values" /> from <paramref name="from" /> on is one its field admits, within the bounds <paramref name="on" /> gives it where it is given.</summary>
+        bool Admits(List<Literal> values, int from, bool bounded, IMyTerminalBlock on = null)
         {
             _wanted.Clear();
-            Fields(_wanted);
+            if (on == null)
+                Fields(_wanted);
+            else
+                Fields(_wanted, new[] { on });
 
             var at = from;
             for (var f = 0; f < _wanted.Count && at < values.Count; f++)
@@ -483,7 +510,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             {
                 for (var i = 0; i < given.Count; i++)
                 {
-                    if (!given[i].Becomes(_holds, out became))
+                    if (!Positioned(given[i], _holds == ValueKind.Flag).Becomes(_holds, out became))
                         return false;
 
                     if (_holds == ValueKind.Name && OwnValue != null && OwnValue.Position(became.Text) < 0)
@@ -500,7 +527,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             {
                 for (var i = 0; i < given.Count; i++)
                 {
-                    if (!given[i].Fits(i < _takes.Count ? _takes[i] : Primitive.None, out became))
+                    var primitive = i < _takes.Count ? _takes[i] : Primitive.None;
+                    if (!Positioned(given[i], primitive == Primitive.Boolean).Fits(primitive, out became))
                         return false;
 
                     if (into != null)
@@ -517,18 +545,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             for (var f = 0; f < _wanted.Count && at < given.Count; f++)
             {
                 ValueKind kind;
-                if (_wanted[f].Covers != 1 || !Kind(_wanted[f].Entry, out kind) || _wanted[f].Unfilled(given[at]))
+                var value = _wanted[f].Covers == 1 ? _wanted[f].Positioned(given[at]) : given[at];
+                if (_wanted[f].Covers != 1 || !Kind(_wanted[f].Entry, out kind) || _wanted[f].Unfilled(value))
                 {
                     for (var c = 0; c < _wanted[f].Covers && at < given.Count; c++, at++)
                     {
                         if (into != null)
-                            into.Add(given[at]);
+                            into.Add(c == 0 ? value : given[at]);
                     }
 
                     continue;
                 }
 
-                if (!given[at].Becomes(kind, out became))
+                if (!value.Becomes(kind, out became))
                     return false;
 
                 if (into != null)
@@ -541,6 +570,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 into.Add(given[at]);
 
             return true;
+        }
+
+        /// <summary>
+        /// The choice <paramref name="given" /> stands for where it is a whole number and a flag is taken where
+        /// <paramref name="flag" /> says so, or else one of this value's own choices: the choice at that position;
+        /// <paramref name="given" /> itself otherwise, or where no choice is there.
+        /// </summary>
+        Literal Positioned(Literal given, bool flag)
+        {
+            if (given.Kind != ValueKind.Integer)
+                return given;
+
+            bool on;
+            if (flag)
+                return ChoicePositions.Flag(given.Integer, out on) ? Literal.Of(on) : given;
+
+            var names = _holds == ValueKind.Name ? OwnValue?.Names : null;
+            return names != null && given.Integer >= 0 && given.Integer < names.Count ? Literal.Name(names[(int)given.Integer]) : given;
         }
 
         /// <summary>The value among <paramref name="actions" /> that <paramref name="key" />, as a program wrote it, names; null where none does, or a bare name meets more than one.</summary>
@@ -598,9 +645,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             switch (kind)
             {
                 case ValueKind.Integer:
-                    return FieldInput.Whole;
+                    return FieldInput.Integer;
                 case ValueKind.Real:
-                    return FieldInput.Decimal;
+                    return FieldInput.Real;
                 case ValueKind.Text:
                     return FieldInput.Text;
             }
@@ -614,10 +661,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             kind = ValueKind.Text;
             switch (entry)
             {
-                case FieldInput.Whole:
+                case FieldInput.Integer:
                     kind = ValueKind.Integer;
                     return true;
-                case FieldInput.Decimal:
+                case FieldInput.Real:
                     kind = ValueKind.Real;
                     return true;
                 case FieldInput.Text:
@@ -634,6 +681,76 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             Listed(into);
             Entered(into, from);
         }
+
+        /// <summary>
+        /// Adds to <paramref name="into" /> the field each of its options is asked for by, each number held to what every one of
+        /// <paramref name="blocks" /> accepts, returning false where a number is left with nothing it may be.
+        /// </summary>
+        /// <remarks>Asks every block the game shows this on for its bounds, once for each call.</remarks>
+        public bool Fields(IList<Field> into, IList<IMyTerminalBlock> blocks)
+        {
+            var from = into.Count;
+            Fields(into);
+            if (_ranges == null || blocks == null || blocks.Count == 0)
+                return true;
+
+            var asked = Showing(blocks);
+            for (var i = 0; i < _ranges.Count && from + i < into.Count; i++)
+            {
+                if (_ranges[i] == null)
+                    continue;
+
+                var field = into[from + i];
+                var least = field.Least;
+                var most = field.Most;
+                if (!_ranges[i].Narrow(asked, ref least, ref most))
+                    return false;
+
+                field.Least = least;
+                field.Most = most;
+                into[from + i] = field;
+            }
+
+            return true;
+        }
+
+        /// <summary>Returns true if every number it asks for, or is read with, has a value every one of <paramref name="blocks" /> accepts.</summary>
+        public bool Fits(IList<IMyTerminalBlock> blocks)
+        {
+            return (_ranges == null || Fields(new List<Field>(), blocks))
+                   && (OwnValue == null || !OwnValue.RangesParameters || OwnValue.ParametersOn(new List<Field>(), blocks));
+        }
+
+        /// <summary>Whether any number it asks for, or is read with, has bounds read off each block.</summary>
+        public bool Ranges => _ranges != null || (OwnValue != null && OwnValue.RangesParameters);
+
+        /// <summary>Gives the number its field at <paramref name="place" /> asks for the bounds <paramref name="range" /> reads off each block.</summary>
+        public void Ranged(int place, BlockRange range)
+        {
+            if (_ranges == null)
+                _ranges = new List<BlockRange>();
+            while (_ranges.Count <= place)
+                _ranges.Add(null);
+            _ranges[place] = range;
+        }
+
+        /// <summary>The blocks of <paramref name="blocks" /> the game shows this on, which are the only ones asked anything of it.</summary>
+        IList<IMyTerminalBlock> Showing(IList<IMyTerminalBlock> blocks)
+        {
+            if (ShownOn == null)
+                return blocks;
+
+            var shown = new List<IMyTerminalBlock>(blocks.Count);
+            foreach (var block in blocks)
+            {
+                if (Wiring.TerminalVisibility.Shows(ShownOn, block))
+                    shown.Add(block);
+            }
+
+            return shown;
+        }
+
+        List<BlockRange> _ranges;
 
         /// <summary>Holds each box to the type its value is taken as, where the box says nothing of its own.</summary>
         void Entered(IList<Field> into, int from)
@@ -669,10 +786,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 case Primitive.UInt32:
                 case Primitive.Int64:
                 case Primitive.UInt64:
-                    return FieldInput.Whole;
+                    return FieldInput.Integer;
                 case Primitive.Single:
                 case Primitive.Double:
-                    return FieldInput.Decimal;
+                    return FieldInput.Real;
                 case Primitive.Char:
                 case Primitive.String:
                     return FieldInput.Text;
@@ -682,7 +799,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         }
 
         /// <summary>
-        /// Gives a box the bounds of a small whole-number type, where nobody has given it any.
+        /// Gives a box the bounds of a small integer type, where nobody has given it any.
         /// </summary>
         static void Bound(ref Field field, Primitive type)
         {

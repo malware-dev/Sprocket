@@ -71,7 +71,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             var editor = Editor;
             bool taken;
-            if (editor != null && editor.Decides(key, out taken))
+            if (editor != null && editor.Decides(key, shift, out taken))
                 return taken;
 
             return base.Key(key, shift, ctrl);

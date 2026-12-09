@@ -12,17 +12,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
     {
         VStack _column;
         DragHandle _grip;
-        Glyph _mark;
-        Button _name;
-        Label _words;
+        Chip _name;
         VStack _aboutRoom;
         RichText _about;
-        SlotChip _blocks;
-        SlotChip _signals;
-        Label _problem;
+        Chip _blocks;
+        Chip _signals;
+        RichText _problem;
         Button _accept;
         Glyph _remove;
-        Label _marks;
+        RichText _marks;
 
         /// <summary>Makes the part's name and what it says about itself, with the blocks beside them and what is still to do under those.</summary>
         void CreateView()
@@ -42,19 +40,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                         Children =
                         {
                             new DragHandle { IsVisible = false, Align = Align.Center, Placement = FixedSize.Size(24f, 24f) }.As(out _grip),
-                            new Button
-                            {
-                                Style = Styles.SlotName,
-                                Content = new HStack
-                                {
-                                    Base = { Spacing = Gaps.Parts },
-                                    Children =
-                                    {
-                                        new Glyph { Style = Styles.Waits, Align = Align.Center }.As(out _mark),
-                                        new Label { Style = Styles.Name }.As(out _words)
-                                    }
-                                }
-                            }.As(out _name)
+                            new Chip { Style = Styles.SlotName }.As(out _name)
                         }
                     },
                     new VStack
@@ -77,13 +63,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                         Base = { Spacing = Gaps.Parts },
                         Children =
                         {
-                            new SlotChip(false) { Spacing = Gaps.Within }.As(out _blocks),
-                            new SlotChip { IsVisible = false, Align = Align.Top }.As(out _signals),
-                            new Label { Style = Styles.ProblemLine, IsVisible = false }.As(out _problem),
+                            new Chip(false) { Spacing = Gaps.Within }.As(out _blocks),
+                            new Chip { IsVisible = false, Align = Align.Top }.As(out _signals),
+                            new RichText { Style = Styles.ProblemRemarkLine, IsVisible = false }.As(out _problem),
                             new Button { Style = Styles.Button, IsVisible = false, Align = Align.Center }.As(out _accept)
                         }
                     },
-                    new Label { Style = Styles.WarningLine, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _marks)
+                    new RichText { Style = Styles.WarningRemarkLine, IsVisible = false }.As(out _marks)
                 }
             });
 

@@ -17,7 +17,7 @@ public class SettingTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 2\n\n";
+    const string Version = "sprocket 3\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n";
 
@@ -183,7 +183,7 @@ public class SettingTests
     [InlineData("    required slot angle expects real\n    sequence 1 {\n        wait angle\n    }\n", "", "setting 'angle' holds a real; expected a duration here")]
     [InlineData("    required slot lamp expects InteriorLight\n    required slot hi expects text\n    sequence 1 {\n        if any Radius on [ lamp ] > hi then {\n        }\n    }\n", "", "setting 'hi' holds text; expected a number here")]
     [InlineData("    required slot on_ expects integer\n    let lit = off\n    sequence 1 {\n        set lit to on_\n    }\n", "", "setting 'on_' holds an integer; expected a flag here")]
-    [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit == 3 then {\n        }\n    }\n", "", "unexpected 3; expected on or off")]
+    [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit == 3 then {\n        }\n    }\n", "", "no choice at position 3 in flag.")]
     [InlineData("    required slot lit expects flag\n    sequence 1 {\n        if lit >= on then {\n        }\n    }\n", "", "expected == or != after the setting")]
     [InlineData("    required slot lit expects flag\n    required slot n expects integer\n    sequence 1 {\n        if lit == n then {\n        }\n    }\n", "", "setting 'n' holds an integer; expected a flag here")]
     public void AnErrorTheSpecNamesIsTrouble(string body, string answers, string why)
@@ -325,13 +325,14 @@ public class SettingTests
     [InlineData("sprocket 1 alpha 28")]
     [InlineData("sprocket 1")]
     [InlineData("sprocket 2")]
+    [InlineData("sprocket 3")]
     public void AGameTypeSharingATypesNameIsWrittenWithItsKind(string version)
     {
         // A rig stands behind the game's gateway and its kinds of object, which telling a block type by its name asks.
         _ = new Rigged();
         var text = version + "\n\nsystem blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
-            + "    required slot hatch expects " + (version.StartsWith("sprocket 2") ? "block_type(Door)" : "Door") + "\n"
-            + (version.StartsWith("sprocket 2") ? "    optional slot mode expects type(Door) = open\n" : "")
+            + "    required slot hatch expects " + (!version.StartsWith("sprocket 1") ? "block_type(Door)" : "Door") + "\n"
+            + (!version.StartsWith("sprocket 1") ? "    optional slot mode expects type(Door) = open\n" : "")
             + "\n    type Door = open | shut\n\n"
             + "    sequence 1 {\n        call sprocket.close on [ hatch ]\n    }\n}\n";
 
@@ -343,7 +344,7 @@ public class SettingTests
 
         var saved = ProgramWriter.Save(program, _store);
         Assert.Contains("    required slot hatch expects block_type(Door)\n", saved);
-        if (version.StartsWith("sprocket 2"))
+        if (!version.StartsWith("sprocket 1"))
         {
             Assert.Equal("Door", system.FindPart("mode")!.Setting);
             Assert.Contains("    optional slot mode expects type(Door) = open\n", saved);
@@ -358,7 +359,7 @@ public class SettingTests
     /// </summary>
     [Theory]
     [InlineData("sprocket 1", "", "side")]
-    [InlineData("sprocket 2", "    optional slot mode expects type(side) = inside\n", "slot(side)")]
+    [InlineData("sprocket 3", "    optional slot mode expects type(side) = inside\n", "slot(side)")]
     public void ATypeAndASlotShareAName(string version, string setting, string slot)
     {
         var text = version + "\n\nsystem blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
@@ -455,6 +456,22 @@ public class SettingTests
 
         Assert.Equal(Literal.Of(true), lit.Held("shut"));
         Assert.Contains("== " + saved + " then", ProgramWriter.Save(lit.Program, lit.Rig.Values));
+    }
+
+    /// <summary>A value a member compares with is the choice at a position, written with the member's type or alone, and is saved as the choice where written with its type.</summary>
+    [Theory]
+    [InlineData("door_status(1)", "== closed then")]
+    [InlineData("1", "== 1 then")]
+    public void AMembersChoiceIsTakenByPosition(string written, string saved)
+    {
+        var lit = new Lit("\n    let shut = off\n\n"
+            + "    sequence 1 {\n        if all sprocket.status on [ door ] == " + written + " then {\n            set shut to on\n        }\n    }\n", "");
+
+        lit.Run(1);
+        lit.Tick(3);
+
+        Assert.Equal(Literal.Of(true), lit.Held("shut"));
+        Assert.Contains(saved, ProgramWriter.Save(lit.Program, lit.Rig.Values));
     }
 
     /// <summary>A word written with a host type it is not a choice of is trouble where it is read.</summary>

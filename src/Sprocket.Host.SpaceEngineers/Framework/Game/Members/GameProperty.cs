@@ -20,6 +20,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         readonly ITerminalProperty<long> _whole;
         readonly ITerminalProperty<Color> _color;
         readonly ITerminalProperty<StringBuilder> _text;
+        readonly ITerminalProperty<string> _plainText;
 
         /// <summary>The property <paramref name="property" /> of <paramref name="block" />, read as a value of the kind <paramref name="kind" />.</summary>
         public GameProperty(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
@@ -41,7 +42,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                     _color = property.AsColor();
                     break;
                 default:
-                    _text = property.As<StringBuilder>();
+                    // The game's own text properties hold a StringBuilder; one a mod makes with CreateProperty may hold a string.
+                    if (property.TypeName == "String")
+                        _plainText = property.As<string>();
+                    else
+                        _text = property.As<StringBuilder>();
                     break;
             }
         }
@@ -65,7 +70,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                     return Literal.Color(color.R, color.G, color.B, color.A);
             }
 
-            return Literal.Of(_text.GetValue(_block).ToString());
+            return _plainText != null ? Literal.Of(_plainText.GetValue(_block) ?? "") : Literal.Of(_text.GetValue(_block).ToString());
         }
 
         /// <remarks>A real is compared in the single the block keeps it as, so 0.1 written matches the 0.1 it holds.</remarks>
@@ -73,6 +78,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         {
             if (_kind == ValueKind.Real)
                 return Relations.Holds(Read(), relation, Literal.Of((float)operand.Number));
+
+            if (_kind == ValueKind.Text && _plainText != null && (relation == Relation.Is || relation == Relation.IsNot))
+                return ((_plainText.GetValue(_block) ?? "") == operand.Text) == (relation == Relation.Is);
 
             if (_kind == ValueKind.Text && (relation == Relation.Is || relation == Relation.IsNot))
                 return Same(_text.GetValue(_block), operand.Text) == (relation == Relation.Is);

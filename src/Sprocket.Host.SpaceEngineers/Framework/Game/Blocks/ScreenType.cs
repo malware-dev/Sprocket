@@ -3,6 +3,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Sandbox.Definitions;
 using Sandbox.Game.GameSystems.TextSurfaceScripts;
 using Sandbox.ModAPI;
@@ -124,17 +125,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 (provider, which) => Surface(provider, which).BackgroundColor));
             Value(kind, "font", OwnValue.Text<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).Font));
-            Value(kind, "font size", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "font size", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).FontSize));
             Value(kind, "alignment", OwnValue.OneOf<IMyTextSurfaceProvider, Picked>(ChoiceTypes.Alignment, picked,
                 (provider, which) => Position(TextAlignments, Surface(provider, which).Alignment)));
-            Value(kind, "padding", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "padding", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).TextPadding));
             Value(kind, "app color", OwnValue.Color<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ScriptForegroundColor));
             Value(kind, "app background color", OwnValue.Color<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ScriptBackgroundColor));
-            Value(kind, "image interval", OwnValue.Number<IMyTextSurfaceProvider, Picked>(picked,
+            Value(kind, "image interval", OwnValue.Real<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).ChangeInterval));
             Value(kind, "keep aspect ratio", OwnValue.Flag<IMyTextSurfaceProvider, Picked>(picked,
                 (provider, which) => Surface(provider, which).PreserveAspectRatio));
@@ -326,7 +327,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         static Field Decimal(string name, string least, string most)
         {
             var field = Field.Between(name, least, most);
-            field.Entry = FieldInput.Decimal;
+            field.Entry = FieldInput.Real;
             return field;
         }
 
@@ -351,11 +352,110 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             return at < 0 ? 1 : at;
         }
 
-        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show.</summary>
-        /// <remarks>A screen set to show nothing or an app keeps that.</remarks>
-        static void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
+        // What a screen shows, read into it to compare with what a step would write: one buffer, which reading reuses.
+        readonly StringBuilder _onScreen = new StringBuilder();
+
+        // The texts written in the last WriteHeld frames, each with its screen: the game holds a mod's write until the block next
+        // updates its screens, and reading the screen gives what it showed before until then. Reused and cut back as frames pass,
+        // so writing allocates nothing once it has room.
+        readonly List<Written> _written = new List<Written>();
+
+        // How many frames the game may hold a write: a block's screens take up what a mod wrote once in ten
+        // frames, read in the game's code.
+        const int WriteHeld = 10;
+
+        /// <summary>Writes <paramref name="shown" />'s text on its screen, whatever the screen is set to show, where it does not show those words already.</summary>
+        /// <remarks>A screen set to show nothing or an app keeps that. What a step wrote this frame counts as shown, though the game has not taken it up yet.</remarks>
+        void Show(IMyTextSurfaceProvider provider, Shown shown, ReaderMemory seen)
         {
-            Surface(provider, shown.Which).WriteText(shown.Text);
+            var surface = Surface(provider, shown.Which);
+            var frame = MyAPIGateway.Session == null ? 0 : MyAPIGateway.Session.GameplayFrameCounter;
+            var pending = Pending(surface, frame);
+            if (pending != null)
+            {
+                if (pending == shown.Text)
+                    return;
+            }
+            else
+            {
+                _onScreen.Clear();
+                surface.ReadText(_onScreen);
+                if (Says(_onScreen, shown.Text))
+                    return;
+            }
+
+            surface.WriteText(shown.Text);
+            Remember(surface, shown.Text, frame);
+        }
+
+        /// <summary>The text last written on <paramref name="surface" /> that the game may still be holding, or null where none was; older writes are let go.</summary>
+        string Pending(IMyTextSurface surface, int frame)
+        {
+            string text = null;
+            for (var i = _written.Count - 1; i >= 0; i--)
+            {
+                var written = _written[i];
+                if (frame - written.Frame >= WriteHeld || written.Frame > frame)
+                {
+                    _written.RemoveAt(i);
+                    continue;
+                }
+
+                if (text == null && written.Screen == surface)
+                    text = written.Text;
+            }
+
+            return text;
+        }
+
+        void Remember(IMyTextSurface surface, string text, int frame)
+        {
+            for (var i = 0; i < _written.Count; i++)
+            {
+                if (_written[i].Screen == surface)
+                {
+                    _written[i] = new Written(surface, text, frame);
+                    return;
+                }
+            }
+
+            _written.Add(new Written(surface, text, frame));
+        }
+
+        /// <summary>A text written on a screen, and the frame it was written in.</summary>
+        struct Written
+        {
+            /// <summary>The screen written on.</summary>
+            public readonly IMyTextSurface Screen;
+
+            /// <summary>The text written.</summary>
+            public readonly string Text;
+
+            /// <summary>The frame it was written in.</summary>
+            public readonly int Frame;
+
+            /// <summary>The text <paramref name="text" /> written on <paramref name="screen" /> in frame <paramref name="frame" />.</summary>
+            public Written(IMyTextSurface screen, string text, int frame)
+            {
+                Screen = screen;
+                Text = text;
+                Frame = frame;
+            }
+        }
+
+        /// <summary>Whether <paramref name="written" /> holds exactly <paramref name="text" />.</summary>
+        static bool Says(StringBuilder written, string text)
+        {
+            if (written.Length != text.Length)
+                return false;
+
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (written[i] != text[i])
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>Replaces the images a screen shows with the one a step chose, and has it show text and images.</summary>
@@ -406,7 +506,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             /// <summary>The screen its slot holds, first among <paramref name="arguments" />, counted from 1; the first where none is.</summary>
             public static Picked Read(IList<Literal> arguments)
             {
-                var given = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Integer ? arguments[0].Whole : 1;
+                var given = arguments != null && arguments.Count > 0 && arguments[0].Kind == ValueKind.Integer ? arguments[0].Integer : 1;
                 return new Picked { Screen = given < 1 || given > int.MaxValue ? 0 : (int)given - 1 };
             }
         }

@@ -1,7 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel;
 using Lumel.Images;
-using Lumel.Layout;
 using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
@@ -23,7 +22,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
                 Symbol = Symbols.Pencil,
                 Style = Styles.Pen,
                 IsVisible = false,
-                Placement = _title ? FixedSize.Size(32f, 32f) : FixedSize.Size(24f, 24f),
                 Base = { Padding = _title ? EditorWindow.LevelWithCapitals : new Thickness(0f) }
             }.As(out _pen));
 

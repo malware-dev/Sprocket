@@ -5,16 +5,13 @@ using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 {
-    /// <summary>A cockpit or a seat, which reports who sits down or gets up, holds the flight switches and reads the ship's gravity and mass.</summary>
+    /// <summary>A cockpit or a seat, which reports who sits down or gets up and holds the flight switches.</summary>
     public sealed partial class Cockpit : Capability
     {
         /// <summary>Whether somebody sits in it, which is Sprocket's own.</summary>
         public const string Occupied = "occupied";
 
         const string Unheard = "The game raises no event when this changes.";
-
-        // One g in meters per second squared, as the game's gravity system counts it.
-        const double G = 9.81;
 
         static readonly Reading Sat = Reading.Of<IMyCockpit>(cockpit => cockpit.IsOccupied);
 
@@ -24,13 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
         static readonly OwnValue Controlled = OwnValue.Flag(Reading.Of<IMyCockpit>(cockpit => cockpit.IsUnderControl));
 
-        static readonly OwnValue Air = OwnValue.Number<IMyCockpit>(cockpit => cockpit.OxygenFilledRatio * 100.0);
-
-        static readonly OwnValue Natural = OwnValue.Number<IMyCockpit>(cockpit => cockpit.GetNaturalGravity().Length() / G);
-
-        static readonly OwnValue Artificial = OwnValue.Number<IMyCockpit>(cockpit => cockpit.GetArtificialGravity().Length() / G);
-
-        static readonly OwnValue Mass = OwnValue.Number<IMyCockpit>(cockpit => cockpit.CalculateShipMass().TotalMass);
+        static readonly OwnValue Air = OwnValue.Real<IMyCockpit>(cockpit => cockpit.OxygenFilledRatio * 100.0);
 
         /// <inheritdoc />
         public override bool Claims(IMyTerminalBlock block)
@@ -53,10 +44,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             if (cockpit != null && cockpit.OxygenCapacity > 0f)
                 kind.WithValue("oxygen_level", "oxygen level", Air).Percent().Looked(Unheard).In(Category.LifeSupport);
 
-            kind.WithValue("natural_gravity", "natural gravity", Natural).Measured(" g").Looked(Unheard).In(Category.Detection)
-                .WithValue("artificial_gravity", "artificial gravity", Artificial).Measured(" g").Looked(Unheard).In(Category.Detection)
-                .WithValue("ship_mass", "ship mass", Mass).Measured(" kg").Looked(Unheard).In(Category.State)
-                .Renaming("HandBrake", true, "handbrake")
+            kind.Renaming("HandBrake", true, "handbrake")
                 .Renaming("HandBrake", false, "toggle handbrake")
                 .Renaming("Park", true, "parking brake")
                 .Renaming("Park", false, "toggle parking brake")

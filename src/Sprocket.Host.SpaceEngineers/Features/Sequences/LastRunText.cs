@@ -1,8 +1,8 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Globalization;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 {
@@ -49,7 +49,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>
-        /// What was asked for and did not happen, and why not, in one line when both happened, naming <paramref name="held" />
+        /// What was asked for and did not happen, and why not, as Markdown in one line when both happened, naming <paramref name="held" />
         /// where the last start missed was held by it.
         /// </summary>
         /// <remarks>Called every tick; makes a new line only when a count or the holder changes.</remarks>
@@ -67,16 +67,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (busy == 0 && off == 0)
                 _skips = "";
             else if (busy == 0)
-                _skips = off == 1 ? texts.SequenceSkippedOffOne : Template.Fill(texts.SequenceSkippedOff, "off", refused);
+                _skips = off == 1 ? NamedText.Words(texts.SequenceSkippedOffOne) : NamedText.Fill(texts.SequenceSkippedOff, NamedText.Value("off", refused));
             else if (off == 0)
-                _skips = busy == 1 ? texts.SequenceSkippedBusyOne : Template.Fill(texts.SequenceSkippedBusy, "busy", missed);
+                _skips = busy == 1 ? NamedText.Words(texts.SequenceSkippedBusyOne) : NamedText.Fill(texts.SequenceSkippedBusy, NamedText.Value("busy", missed));
             else
                 _skips = busy == 1
-                    ? Template.Fill(texts.SequenceSkippedBothOne, "off", refused)
-                    : Template.Fill(Template.Fill(texts.SequenceSkippedBoth, "busy", missed), "off", refused);
+                    ? NamedText.Fill(texts.SequenceSkippedBothOne, NamedText.Value("off", refused))
+                    : NamedText.Fill(texts.SequenceSkippedBoth, NamedText.Value("busy", missed), NamedText.Value("off", refused));
 
             if (held != null && busy > 0)
-                _skips += ", " + Template.Fill(texts.SequenceHeldBy, "name", SequenceText.Called(texts, held));
+                _skips += ", " + NamedText.Fill(texts.SequenceHeldBy, NamedText.Name("name", MarkImages.Sequence, SequenceText.Called(texts, held)));
 
             return _skips;
         }

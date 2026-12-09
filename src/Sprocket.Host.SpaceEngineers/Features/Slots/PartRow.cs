@@ -23,10 +23,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
     {
         readonly List<Mention> _pieces = new List<Mention>();
         readonly List<Mention> _signalPieces = new List<Mention>();
+        readonly List<Mention> _named = new List<Mention>();
         readonly HashSet<string> _said = new HashSet<string>();
         readonly Texts _texts;
         string _id = "";
         string _short = "";
+        string _mark = "";
 
         float _wide = PartList.Widest;
         bool _plain;
@@ -67,16 +69,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         }
 
         /// <summary>The button holding the slot's mark and name.</summary>
-        public Button NameButton => _name;
+        public Chip NameButton => _name;
 
         /// <summary>The part holding what fills the slot, or the value of a setting.</summary>
-        public SlotChip ValueChip => _blocks;
+        public Chip ValueChip => _blocks;
 
         /// <summary>The mark of what kind of slot it is: the block, or the signal.</summary>
         public string Mark
         {
-            get { return _mark.Symbol; }
-            set { _mark.Symbol = value; }
+            get { return _mark; }
+            set
+            {
+                _mark = value ?? "";
+                Label();
+            }
         }
 
         /// <summary>What the author wrote about the slot beyond its name, as markup read into rich text, or empty.</summary>
@@ -120,17 +126,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             set
             {
                 _opensAbout = value;
-                _name.Tip = CodexTip.For(_name.Tip, value);
+                _name.Tip = CodexTip.For(_name.Tip, value, true);
             }
         }
 
         /// <summary>What is wrong with the slot's block, or worth a word, said beside it, or null where nothing is.</summary>
         public string Problem
         {
-            get { return _problem.Text.Length != 0 ? _problem.Text : null; }
+            get { return string.IsNullOrEmpty(_problem.Markdown) ? null : _problem.Markdown; }
             set
             {
-                _problem.Text = value ?? "";
+                _problem.Markdown = value ?? "";
                 _problem.IsVisible = value != null;
             }
         }
@@ -144,7 +150,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 return;
 
             _accept.Text = _texts.SlotUseBlock;
-            _accept.Tip = CodexTip.For(_accept.Tip, _texts.Codex.SlotUseBlockAbout);
+            _accept.Tip = CodexTip.For(_accept.Tip, _texts.Codex.SlotUseBlockAbout, true);
         }
 
         /// <summary>How much <see cref="Problem" /> matters: a problem, a warning or a note.</summary>
@@ -154,7 +160,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
             set
             {
                 _level = value;
-                _problem.Style = RemarkLook.Line(value, Styles.Detail);
+                _problem.Style = RemarkLook.Line(value, Styles.Remark);
             }
         }
 
@@ -179,16 +185,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         /// <summary>What pressing the bin does, or why it cannot be pressed, said where the pointer rests on it.</summary>
         public string RemovesAbout
         {
-            set { _remove.Tip = KeptTip.For(_remove.Tip, value); }
+            set { _remove.Tip = EssentialTip.For(_remove.Tip, value); }
         }
 
-        /// <summary>What other installations still have to do about the slot, said under its blocks, or null where nothing.</summary>
+        /// <summary>What other installations still have to do about the slot, as Markdown, said under its blocks, or null where nothing.</summary>
         public string Marks
         {
-            get { return _marks.Text.Length != 0 ? _marks.Text : null; }
+            get { return string.IsNullOrEmpty(_marks.Markdown) ? null : _marks.Markdown; }
             set
             {
-                _marks.Text = value ?? "";
+                _marks.Markdown = value ?? "";
                 _marks.IsVisible = value != null;
             }
         }
@@ -241,7 +247,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         {
             _grip.CanDrag = can;
             _grip.Base.Color = can ? Palette.Faint : Palette.Dim;
-            _grip.Tip = KeptTip.For(_grip.Tip, about);
+            _grip.Tip = EssentialTip.For(_grip.Tip, about);
         }
 
         /// <inheritdoc />
@@ -289,8 +295,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
                 _blocks.Command = value;
                 _signals.Command = value;
                 var about = value != null ? _fillsAbout ?? _texts.Codex.PartFillsAbout : FillsLocked;
-                _blocks.Tip = CodexTip.For(_blocks.Tip, about);
-                _signals.Tip = CodexTip.For(_signals.Tip, about);
+                _blocks.Tip = CodexTip.For(_blocks.Tip, about, true);
+                _signals.Tip = CodexTip.For(_signals.Tip, about, true);
             }
         }
 
@@ -304,8 +310,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Slots
         /// <summary>Says the slot's name, and its short name after it in brackets where it has one.</summary>
         void Label()
         {
-            _words.Text = _short.Length == 0 ? _id : $"{_id} ({_short})";
-            _name.AutomationId = _words.Text;
+            var words = _short.Length == 0 ? _id : $"{_id} ({_short})";
+            _named.Clear();
+            _named.Add(Mention.Name(words, _mark));
+            _name.Say(_named);
+            _name.AutomationId = words;
         }
 
         /// <summary>How wide the slot's name and description would stand in <paramref name="available" />.</summary>

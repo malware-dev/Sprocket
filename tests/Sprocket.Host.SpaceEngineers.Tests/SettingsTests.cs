@@ -48,6 +48,46 @@ public class SettingsTests
         Assert.True(Settings.From(file.ToString(), null).DeveloperMode);
     }
 
+    /// <summary>A player's callouts are offered unless their own section says <c>callouts=false</c>, a line only a player writes: saving never adds it, and leaves one written by hand in place.</summary>
+    [Fact]
+    public void ACalloutsLineIsOnlyEverWrittenByThePlayer()
+    {
+        Assert.True(PlayerSettings.From(null).Callouts);
+        Assert.True(PlayerSettings.From(Ini("[Player]\ntips=false\n")).Callouts);
+        Assert.False(PlayerSettings.From(Ini("[Player]\ncallouts=false\n")).Callouts);
+
+        var untouched = Ini("[Sprocket]\ndeveloperMode=true\n");
+        new PlayerSettings(true).WithTips(false).WithDismissed("share").Write(untouched);
+        Assert.DoesNotContain("callouts", untouched.ToString());
+
+        var byHand = Ini("[Player]\ncallouts=false\n");
+        PlayerSettings.From(byHand).WithTips(false).WithSeen(new ModRelease(1, 1)).WithDismissed("share").Write(byHand);
+        Assert.False(PlayerSettings.From(Ini(byHand.ToString())).Callouts);
+    }
+
+    /// <summary>The news shown to a player is kept as <c>newsshown</c> in their own section, and the window's opening by itself is written only while the player has turned it off.</summary>
+    [Fact]
+    public void APlayerKeepsTheNewsShownAndWhetherItOpensByItself()
+    {
+        var none = PlayerSettings.From(Ini("[Player]\ntips=false\n"));
+        Assert.Null(none.NewsShown);
+        Assert.True(none.News);
+
+        var file = Ini("[Sprocket]\ndeveloperMode=true\n");
+        new PlayerSettings(true).WithNewsShown(new ModRelease(1, 2)).Write(file);
+        Assert.Contains("newsshown=1.2", file.ToString());
+        Assert.DoesNotContain("news=", file.ToString());
+
+        PlayerSettings.From(file).WithNews(false).Write(file);
+        var read = PlayerSettings.From(Ini(file.ToString()));
+        Assert.Equal(new ModRelease(1, 2), read.NewsShown);
+        Assert.False(read.News);
+        Assert.False(read.WithTips(false).WithSeen(new ModRelease(1, 2)).WithDismissed("share").News);
+
+        read.WithNews(true).Write(file);
+        Assert.DoesNotContain("news=", file.ToString());
+    }
+
     /// <summary>The callouts a player was offered and dismissed live in their own section of the global file beside their tips, leaving every world's settings as they were.</summary>
     [Fact]
     public void APlayerKeepsWhatWasOfferedAndDismissed()
@@ -73,11 +113,11 @@ public class SettingsTests
     }
 
     /// <summary>
-    /// A file of release 1 says its release as a whole number, which reads as that release of major version 1 and is
+    /// A file of release 1 says its release as an integer, which reads as that release of major version 1 and is
     /// written back as a version; a release newer than it is still offered.
     /// </summary>
     [Fact]
-    public void AReleaseOneFilesWholeNumberReadsAsAVersion()
+    public void AReleaseOneFilesIntegerReadsAsAVersion()
     {
         var read = PlayerSettings.From(Ini("[Player]\nseen=1\n"));
         Assert.Equal(new ModRelease(1, 1), read.Seen);

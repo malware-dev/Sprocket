@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Mods;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Sequences.Edits;
@@ -6,8 +7,9 @@ using Sprocket.Host.SpaceEngineers.Framework.Editing;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
-using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using System;
 using System.Collections.Generic;
@@ -173,7 +175,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                     _editor.Do(_sequence,
                         new ChangeStep(index, step, named, answer.Key, answer.Form, answer.Arguments, Awaited(index, step, lasts)));
                     _editor.Pop();
-                }), arguments: step.Arguments, opens: opens, facet: _editor.Picks.Facet(_sequence.System, step.Targets)), step.Targets);
+                }), arguments: step.Arguments, opens: opens, facet: _editor.Picks.Facet(_sequence.System, step.Targets)) { TakesUnfinished = true }, step.Targets,
+                Sourcing(opens, PickSource.Blocks), PickSource.Blocks);
+        }
+
+        /// <summary>
+        /// The source a selector changing something opens on at once: <paramref name="current" />, where the part pressed,
+        /// opening <paramref name="opens" />, is not the one naming what it is about; null, to ask which, where it is.
+        /// </summary>
+        static PickSource? Sourcing(OpeningColumn opens, PickSource? current)
+        {
+            return opens == OpeningColumn.Blocks ? null : current;
         }
 
         /// <summary>
@@ -181,19 +193,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// logic system already has; <paramref name="make" /> is told which of the two to list. The pick goes in place of the
         /// list <paramref name="replacing" />, or null for a new one.
         /// </summary>
-        void Open(Func<bool, PickPage> make, IList<string> replacing)
+        void Open(Func<bool, PickPage> make, IList<string> replacing, PickSource? from = null, PickSource? current = null)
         {
-            var source = new SourceSwitch(_editor, (choice, slots) => Sourced(make(slots), choice, slots, replacing), null);
-            _editor.Push(source.Open(source.Usual));
+            new SourceSwitch(_editor, slots => Sourced(make(slots), slots, replacing), null).Open(from, current);
         }
 
         /// <summary>
-        /// <paramref name="page" />, headed by <paramref name="choice" />, naming the slots of the sequence's logic system, which it
-        /// lists where <paramref name="slots" /> says so, in place of the list <paramref name="replacing" /> or null for a new one.
+        /// <paramref name="page" />, naming the slots of the sequence's logic system, which it lists where <paramref name="slots" />
+        /// says so, in place of the list <paramref name="replacing" /> or null for a new one.
         /// </summary>
-        PickPage Sourced(PickPage page, SourceSwitch choice, bool slots, IList<string> replacing)
+        PickPage Sourced(PickPage page, bool slots, IList<string> replacing)
         {
-            page.Source = choice;
             page.Slotted = _sequence.System;
             page.ListsSlots = slots;
             page.Replacing = replacing;
@@ -218,8 +228,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             return Waited(index) || lasts && !Lasting(step);
         }
 
-        /// <summary>Asks what to affect, then what to do to it, and adds the step once both are answered, with a wait after it where it takes time.</summary>
-        public void AddAction(int at)
+        /// <summary>
+        /// Asks what to affect, from the source <paramref name="from" /> where it was chosen already, then what to do to it, and
+        /// adds the step once both are answered, with a wait after it where it takes time.
+        /// </summary>
+        public void AddAction(int at, PickSource? from = null)
         {
             var origin = _editor.Depth;
 
@@ -239,25 +252,29 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                         ? new AddStep(ChangeKind.AddStep, at, step, new Await())
                         : new AddStep(ChangeKind.AddStep, at, step));
                     _editor.UnwindTo(origin);
-                })), null);
+                })) { TakesUnfinished = true }, null, from);
         }
 
-        /// <summary>Asks what to check, and adds an if that checks it, with nothing in it yet, at the line <paramref name="at" />.</summary>
-        public void AddIf(int at)
+        /// <summary>
+        /// Asks what to check, from the source <paramref name="from" /> where it was chosen already, and adds an if that checks
+        /// it, with nothing in it yet, at the line <paramref name="at" />.
+        /// </summary>
+        public void AddIf(int at, PickSource? from = null)
         {
             var origin = _editor.Depth;
             Ask(SentenceText.IfWord, null, OpeningColumn.Blocks, (test, made) =>
             {
                 Do(made, new AddStep(ChangeKind.AddIf, at, new If(test), new EndIf()));
                 _editor.UnwindTo(origin);
-            });
+            }, from);
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, the one <paramref name="test" /> makes marked, and changes the test to the one chosen as one edit.</summary>
+        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a length, the one <paramref name="test" /> makes marked, and changes the test to the one chosen as one edit.</summary>
         public void RelateState(Step step, StateTest test)
         {
             _editor.AskHere("");
-            foreach (var related in new[] { Relation.Is, Relation.IsNot })
+            var state = _sequence.System.FindState(test.State);
+            foreach (var related in ComparisonQuestion.StateRelations(state != null && state.IsOrdered))
             {
                 var relation = related;
                 _editor.Answer(ComparisonQuestion.Said(relation), delegate
@@ -284,30 +301,45 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
         /// <summary>
         /// Offers the values the state <paramref name="test" /> checks can hold in a menu under the part pressed, and changes the
-        /// test to the one chosen as one edit; the value of another state opens the selector. A new setting is asked in a panel hung
-        /// from what <paramref name="part" /> finds.
+        /// test to the one chosen as one edit, the value of another state as that state's name. A new setting is asked in a panel hung
+        /// from what <paramref name="part" /> finds; a number, text or length is given in a panel handed to <paramref name="asking" />.
         /// </summary>
-        public void CompareState(Step step, StateTest test, Func<Element> part)
+        public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking)
         {
             StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, value =>
             {
                 var now = test.Copy();
-                now.Value = value;
-                now.Other = "";
-                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, now));
-            }, () => EditTest(step, test, OpeningColumn.Arguments));
+                var other = SettingSources.Taken(value);
+                now.Value = other.Length == 0 ? value : default(Literal);
+                now.Other = other;
+                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, ConditionShapes.TestOf(_sequence.System, now)));
+            }, () => EditTest(step, test, OpeningColumn.Arguments), asking);
         }
 
         /// <summary>
         /// Offers the values the state <paramref name="step" /> sets can hold in a menu under the part pressed, and sets it to the
-        /// one chosen as one edit; the value of another state opens the selector. A new setting is asked in a panel hung from what
-        /// <paramref name="part" /> finds.
+        /// one chosen as one edit, the value of another state as that state's name; an expression opens the page it is built on. A new
+        /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or length is given in a panel
+        /// handed to <paramref name="asking" />.
         /// </summary>
-        public void SetStateTo(SetState step, Func<Element> part)
+        public void SetStateTo(SetState step, Func<Element> part, Action<ValuesQuestion> asking)
         {
-            StateValueQuestion.Offer(_editor, _sequence.System, step.State, step.Value, step.From, part, value =>
-                _editor.Do(_sequence, new ChangeSetState(_sequence.Steps.IndexOf(step), step, new SetState { State = step.State, Value = value })),
-                () => ChangeSetState(step));
+            var value = step.Expression != null ? Literal.Worked(step.Expression) : step.Value;
+            StateValueQuestion.Offer(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
+                () => ChangeSetState(step), asking);
+        }
+
+        /// <summary>Has <paramref name="step" /> set its state to <paramref name="value" />, an expression, a setting or a value of its own, as one edit; an expression reading another state alone takes that state's value.</summary>
+        void SetStateTo(SetState step, Literal value)
+        {
+            var index = _sequence.Steps.IndexOf(step);
+            if (index < 0)
+                return;
+
+            var other = SettingSources.Taken(value);
+            var now = other.Length != 0 ? new SetState { State = step.State, From = other }
+                : value.IsExpression ? new SetState { State = step.State, Expression = value.Tree } : new SetState { State = step.State, Value = value };
+            _editor.Do(_sequence, new ChangeSetState(index, step, now));
         }
 
         /// <summary>The picker a test of a state is made and changed with, its sentence led by <paramref name="lead" />, opened on <paramref name="test" /> where there is one.</summary>
@@ -330,20 +362,71 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Asks again which state <paramref name="step" /> sets and to what, on the picker that made it.</summary>
         public void ChangeSetState(SetState step)
         {
+            ChangeSetState(step, Started(step), false);
+        }
+
+        /// <summary>Asks again which state <paramref name="step" /> sets and to what, on the picker that made it, opened on <paramref name="start" />, or on a new state where <paramref name="making" /> says so.</summary>
+        void ChangeSetState(SetState step, StateTest start, bool making)
+        {
             var origin = _editor.Depth;
-            _editor.Push(SetStatePage(step, (now, made) =>
+            var page = SetStatePage(start, (now, made) =>
             {
                 Do(made, new ChangeSetState(_sequence.Steps.IndexOf(step), step, now));
                 _editor.UnwindTo(origin);
-            }));
+            });
+            if (making)
+                page.OpensNew();
+
+            _editor.Push(page);
         }
 
-        /// <summary>The picker a step setting a state is made and changed with, opened on <paramref name="step" /> where there is one.</summary>
-        StatePage SetStatePage(SetState step, Action<SetState, NewState> chosen)
+        /// <summary>
+        /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="step" /> sets marked, and a
+        /// new state last. Another state of the same type is set to the same value; one of another type, or a new state, is
+        /// asked on the picker that made the step.
+        /// </summary>
+        public void Restate(SetState step)
         {
-            var start = step == null ? null : new StateTest { State = step.State, Value = step.Value, Other = step.From };
+            var system = _sequence.System;
+            var held = system.FindState(step.State);
+            _editor.AskHere("");
+            foreach (var state in system.States)
+            {
+                var name = state.Name;
+                var type = state.Type ?? "";
+                _editor.AnswerName(name, Symbols.State, delegate
+                {
+                    if (name == step.State)
+                        return;
+
+                    if (held != null && type == (held.Type ?? ""))
+                    {
+                        var now = new SetState { State = name, Value = step.Value, From = step.From, Expression = step.Expression };
+                        _editor.Do(_sequence, new ChangeSetState(_sequence.Steps.IndexOf(step), step, now));
+                        return;
+                    }
+
+                    ChangeSetState(step, new StateTest { State = name }, false);
+                }, name == step.State);
+            }
+
+            if (system.States.Count > 0)
+                _editor.AnswerRule();
+
+            _editor.Answer(_editor.Texts.PickNewState, () => ChangeSetState(step, null, true));
+        }
+
+        /// <summary>The state and value <paramref name="step" /> sets, as the test the picker it is changed on opens on.</summary>
+        static StateTest Started(SetState step)
+        {
+            return new StateTest { State = step.State, Value = step.Expression != null ? Literal.Worked(step.Expression) : step.Value, Other = step.From };
+        }
+
+        /// <summary>The picker a step setting a state is made and changed with, opened on <paramref name="start" /> where there is one.</summary>
+        StatePage SetStatePage(StateTest start, Action<SetState, NewState> chosen)
+        {
             return new StatePage(_editor, _sequence.System, SentenceText.SetWord, true, start, null,
-                (set, made) => chosen(new SetState { State = set.State, Value = set.Value, From = set.Other }, made));
+                (set, made) => chosen(set.Value.IsExpression ? new SetState { State = set.State, Expression = set.Value.Tree } : new SetState { State = set.State, Value = set.Value, From = set.Other }, made));
         }
 
         /// <summary>Makes <paramref name="edit" />, with <paramref name="made" /> added to the logic system in the same step where a state was made for it, and its type where one was made too.</summary>
@@ -359,8 +442,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             _editor.Do(system, WithMade.State(system, made.State, made.Type, new OnSequence(_sequence, edit)));
         }
 
-        /// <summary>Asks what to check, and adds an otherwise if checking it to the if closed at <paramref name="end" />: last, or above its otherwise, which comes last.</summary>
-        public void AddBranch(int end)
+        /// <summary>
+        /// Asks what to check, from the source <paramref name="from" /> where it was chosen already, and adds an otherwise if
+        /// checking it to the if closed at <paramref name="end" />: last, or above its otherwise, which comes last.
+        /// </summary>
+        public void AddBranch(int end, PickSource? from = null)
         {
             var origin = _editor.Depth;
             Ask(SentenceText.OtherwiseIfWords, null, OpeningColumn.Blocks, (test, made) =>
@@ -368,19 +454,25 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 var last = _sequence.Otherwise(_sequence.OpenOf(end));
                 Do(made, new AddStep(ChangeKind.AddBranch, last < 0 ? end : last, new Else(test)));
                 _editor.UnwindTo(origin);
-            });
+            }, from);
         }
 
-        /// <summary>Asks what to check, and makes the otherwise <paramref name="step" /> an otherwise if checking it, where it stands.</summary>
-        public void GiveTest(Step step)
+        /// <summary>
+        /// Asks what to check, from the source <paramref name="from" /> where it was chosen already, and makes the otherwise
+        /// <paramref name="step" /> an otherwise if checking it, where it stands.
+        /// </summary>
+        public void GiveTest(Step step, PickSource? from = null)
         {
             var origin = _editor.Depth;
             Ask(SentenceText.OtherwiseIfWords, null, OpeningColumn.Blocks, (test, made) =>
             {
                 Do(made, new SetTest(_sequence.Steps.IndexOf(step), null, test));
                 _editor.UnwindTo(origin);
-            });
+            }, from);
         }
+
+        /// <summary>Whether a test may check a mod: checking for one is unfinished, so it is offered in developer mode, and only where a mod has a namespace to check for.</summary>
+        public bool ChecksMods => _editor.DeveloperMode && HostNamespaces.HasMods;
 
         /// <summary>Adds an otherwise to the if closed at <paramref name="end" />, as its last branch.</summary>
         public void AddLast(int end)
@@ -391,10 +483,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Opens the test of <paramref name="step" /> on the column <paramref name="opens" /> says, to be changed: on blocks or on a state, as it is now.</summary>
         public void EditTest(Step step, BranchTest test, OpeningColumn opens)
         {
+            var origin = _editor.Depth;
             Ask(step is If ? SentenceText.IfWord : SentenceText.OtherwiseIfWords, test, opens, (now, made) =>
             {
                 Do(made, new SetTest(_sequence.Steps.IndexOf(step), test, now));
-                _editor.Pop();
+                _editor.UnwindTo(origin);
             });
         }
 
@@ -403,22 +496,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// logic system's states where <paramref name="was" /> tests a state, or on the host's mods where it tests one, its first
         /// column's heading switching between them. <paramref name="chosen" /> is given the test made, and the state made for it where one was.
         /// </summary>
-        void Ask(string lead, BranchTest was, OpeningColumn opens, Action<BranchTest, NewState> chosen)
+        void Ask(string lead, BranchTest was, OpeningColumn opens, Action<BranchTest, NewState> chosen, PickSource? from = null)
         {
             var source = new SourceSwitch(_editor,
-                (choice, slots) => Sourced(TestPage(was as Comparison, opens, test => chosen(test, null), slots), choice, slots, (was as Comparison)?.Targets),
-                choice =>
-                {
-                    var page = StateTestPage(lead, was as StateTest, (test, made) => chosen(test, made));
-                    page.Source = choice;
-                    return page;
-                },
-                // Checking for a mod is unfinished, so it is offered in developer mode, and to a test already checking one.
-                _editor.DeveloperMode || was is HostTest
-                    ? choice => new ModsPage(_editor, lead, was as HostTest, choice, test => chosen(test, null))
-                    : (Func<SourceSwitch, Framework.Ui.Shell.EditorPage>)null);
+                slots => Sourced(TestPage(was as Comparison, opens, test => chosen(test, null), slots), slots, (was as Comparison)?.Targets),
+                () => StateTestPage(lead, was as StateTest, (test, made) => chosen(ConditionShapes.TestOf(_sequence.System, test), made)),
+                // Checking for a mod is unfinished, so it is offered in developer mode where a mod has a namespace to check for, and to a test already checking one.
+                ChecksMods || was is HostTest
+                    ? () => new ModsPage(_editor, lead, was as HostTest, test => chosen(test, null))
+                    : (Func<Framework.Ui.Shell.EditorPage>)null,
+                () => new ExpressionPage(_editor, _sequence.System, "flag", null, was is ExpressionTest ? Literal.Worked(((ExpressionTest)was).Condition) : (Literal?)null,
+                    built => chosen(ConditionShapes.TestOf(_sequence.System, built.IsExpression ? built.Tree : new Operand(built)), null), true));
 
-            _editor.Push(source.Open(was is StateTest ? PickSource.States : was is HostTest ? PickSource.Mods : was != null ? PickSource.Blocks : source.Usual));
+            var current = was is StateTest ? PickSource.States : was is HostTest ? PickSource.Mods : was is ExpressionTest ? PickSource.Expression
+                : was != null ? PickSource.Blocks : (PickSource?)null;
+            source.Open(from ?? Sourcing(opens, current), current);
         }
 
         /// <summary>
@@ -516,29 +608,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// </summary>
         void Offer(bool stops, int current, Action<int> chosen, Func<Sequence, SequenceEdit> fresh)
         {
-            var texts = _editor.Texts;
-            var sequences = _sequence.System.Sequences;
-            _editor.AskHere(stops && sequences.Count < 2 ? texts.SequenceStopNone : "");
-            if (!stops)
-            {
-                _editor.Answer(texts.PickNewSequence, () => RunNew(fresh));
-                if (sequences.Count > 1)
-                    _editor.AnswerRule();
-            }
-
-            for (var i = 0; i < sequences.Count; i++)
-            {
-                var other = sequences[i];
-                if (other == _sequence)
-                    continue;
-
-                var number = other.Number;
-                _editor.Answer(SequenceText.Called(texts, other), delegate
-                {
-                    if (number != current)
-                        chosen(number);
-                }, number == current);
-            }
+            SequenceMenu.Offer(_editor, _sequence.System, _sequence, stops, current, chosen, () => RunNew(fresh));
         }
 
         /// <summary>Makes a new sequence in the system, and with it the edit <paramref name="uses" /> makes of it, as one edit; then opens it.</summary>
@@ -571,23 +641,49 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
 
             var now = setting.Length > 0 || !length.HasValue ? wait.Length : length.Value;
-            if (now == wait.Length && setting == wait.Setting)
+            if (now == wait.Length && setting == wait.Setting && wait.Expression == null)
                 return;
 
             if (added && _editor.Withdraw(_sequence))
                 _editor.Do(_sequence, new AddStep(ChangeKind.AddWait, index, new Wait(now) { Setting = setting }));
             else
-                _editor.Do(_sequence, new SetWait(index, wait.Length, wait.Setting, now, setting));
+                _editor.Do(_sequence, new SetWait(index, wait.Length, wait.Setting, now, setting, wait.Expression));
         }
 
-        /// <summary>Gives <paramref name="abort" /> the <paramref name="message" />, or the setting <paramref name="setting" /> where it is not empty, and <paramref name="level" /> its panel closed on, or leaves it as it was where it was <paramref name="cancelled" />.</summary>
-        public void Closed(Abort abort, string message, string setting, AbortLevel level, bool cancelled)
+        /// <summary>Opens the page the length of the wait at <paramref name="index" /> is built on as an expression, which changes it as one edit when done.</summary>
+        public void BuildLength(int index)
+        {
+            var wait = _sequence.Steps[index] as Wait;
+            if (wait == null)
+                return;
+
+            var start = wait.Expression != null ? Literal.Worked(wait.Expression)
+                : wait.Setting.Length > 0 ? Literal.Setting(wait.Setting)
+                : Literal.Of(wait.Length);
+            _editor.Push(new ExpressionPage(_editor, _sequence.System, "duration", SentenceText.WaitWord, start, built => Lasting(index, built)));
+        }
+
+        /// <summary>Has the wait at <paramref name="index" /> last as <paramref name="built" /> says: an expression, a setting or a length of its own.</summary>
+        public void Lasting(int index, Literal built)
+        {
+            var wait = index < _sequence.Steps.Count ? _sequence.Steps[index] as Wait : null;
+            if (wait == null)
+                return;
+
+            var edit = built.IsExpression ? new SetWait(index, wait.Length, wait.Setting, wait.Length, "", wait.Expression, built.Tree)
+                : built.IsSetting ? new SetWait(index, wait.Length, wait.Setting, wait.Length, built.Text, wait.Expression)
+                : new SetWait(index, wait.Length, wait.Setting, built.Length, "", wait.Expression);
+            _editor.Do(_sequence, edit);
+        }
+
+        /// <summary>Gives <paramref name="abort" /> the <paramref name="message" />, or the setting <paramref name="setting" /> where it is not empty, or <paramref name="expression" /> where it is given, and <paramref name="level" /> its panel closed on, or leaves it as it was where it was <paramref name="cancelled" />.</summary>
+        public void Closed(Abort abort, string message, string setting, Expression expression, AbortLevel level, bool cancelled)
         {
             var index = _sequence.Steps.IndexOf(abort);
             if (index < 0 || cancelled)
                 return;
 
-            _editor.Do(_sequence, new SetAbort(index, abort, message, setting, level));
+            _editor.Do(_sequence, new SetAbort(index, abort, message, setting, expression, level));
         }
 
         /// <summary>Deletes the step at <paramref name="index" />; an if, or a branch of one, asks first whether the steps in it go too.</summary>

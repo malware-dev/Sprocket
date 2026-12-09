@@ -15,7 +15,7 @@ public class AnsweringTests
 {
     /// <summary>A new system's sequence given a step, and back pressed on it, which asks whether to keep the step.</summary>
     const string LeavingASequence =
-        "60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 press step press task "
+        "60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 press step press task press Blocks… "
         + "150 203 type Tug 200 360 press \"Terminal ›\" press \"Forward Direction\" 1316 209 1316 327 1394 72 25 62";
 
     /// <summary>Enter takes the answer the page named, which for keeping changes is keeping them.</summary>
@@ -24,7 +24,7 @@ public class AnsweringTests
     {
         var screen = Screen.Fresh(LeavingASequence.Split(' '));
 
-        Assert.Equal(screen.Editor.Texts.PickKeepQuestion, screen.Editor.Question());
+        Assert.Equal(screen.Editor.Texts.PickSaveQuestion, screen.Editor.Question());
         Assert.True(screen.Scene.IsQuestioning, "the question is not the thing owning the screen");
 
         Assert.True(screen.Scene.TakeDefault(), "Enter took no answer");

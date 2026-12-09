@@ -16,7 +16,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs
     /// </remarks>
     public abstract class Repair
     {
-        /// <summary>The problem a step needing it is marked with, whose number saves keep.</summary>
+        /// <summary>The problem a step needing it is marked with, whose number is stored in saves.</summary>
         public abstract SequenceProblem Problem { get; }
 
         /// <summary>Whether the form is in the logic system itself, the same in every installation, rather than in what one installation holds.</summary>
@@ -26,7 +26,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs
         /// <remarks>Asked with the program's check, after every ordinary one, and on no tick.</remarks>
         public abstract SequenceFault Find(Bindings bindings, Sequence sequence, SystemInstance through);
 
-        /// <summary>What a step in the form is warned with, in <paramref name="texts" />.</summary>
+        /// <summary>What a step in the form is warned with, in <paramref name="texts" />, as Markdown.</summary>
         public abstract string Warning(Texts texts, SequenceFault fault);
 
         /// <summary>
@@ -65,7 +65,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format.Repairs
         /// <summary>
         /// What opening the picker on <paramref name="step" /> of <paramref name="system" /> will do to mend it, asked before it
         /// opens, as <paramref name="shown" /> fills the slots and their blocks are found through <paramref name="bindings" />; or
-        /// empty where the step is not in this repair's form.
+        /// empty where the step is not in this repair's form; written as Markdown.
         /// </summary>
         /// <remarks>Asked as the step is pressed, never on a tick.</remarks>
         public virtual string Ahead(Texts texts, Bindings bindings, AutomationSystem system, SystemInstance shown, Act step)

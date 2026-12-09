@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using System;
 using System.Collections.Generic;
 
@@ -90,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary><c>let where = inside</c>: a state of <paramref name="system" />, its type that of its starting value.</summary>
-        /// <remarks>A starting value that is neither a flag nor one of the system's choices, or a name already taken, is trouble.</remarks>
+        /// <remarks>A starting value that is no flag, number, text, length of time or choice of the system, or a name already taken, is trouble.</remarks>
         public static void ReadState(Statement statement, AutomationSystem system, Automation program, ScriptTrouble trouble)
         {
             var name = statement.ValueAt(0);
@@ -118,18 +119,48 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return;
             }
 
+            var missing = ExpressionReader.Missing(statement, statement.ValueAt(2));
+            if (!missing && ExpressionReader.Is(statement, statement.ValueAt(2)))
+            {
+                trouble.Constant(statement);
+                return;
+            }
+
             if (!ScriptQuotes.Ends(statement, 3, trouble))
                 return;
 
             string type;
             Literal start;
-            if (!Starting(statement, 2, system, trouble, out type, out start))
+            if (missing ? !Unstarted(statement, statement.ValueAt(2), system, trouble, out type, out start)
+                : !Starting(statement, 2, system, trouble, out type, out start))
                 return;
 
             var state = new State(name.Word, type, start);
             state.Annotation = statement.Annotation;
             state.Attributes = ScriptAttributes.Unused(statement);
             system.States.Add(state);
+        }
+
+        /// <summary>
+        /// A starting value not given yet, <paramref name="written" />, which says the state's type as a kind,
+        /// <c>integer(missing)</c>; false, and trouble, where it says no type a state can hold.
+        /// </summary>
+        static bool Unstarted(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out string type,
+            out Literal start)
+        {
+            type = "";
+            start = default(Literal);
+            var kind = written.Form == ValueForm.Kinded ? statement.KindOf(written) : Value.None;
+            var word = kind.IsWord ? kind.Word : "";
+            if (word != SettingReader.Flag && !State.IsBuiltInType(word) && system.FindType(word) == null)
+            {
+                trouble.Say(statement, "expected the state's type with missing, like integer(missing), since a starting value not given yet says no type.");
+                return false;
+            }
+
+            type = word == SettingReader.Flag ? "" : word;
+            start = Literal.Worked(new MissingOperand(word));
+            return true;
         }
 
         /// <summary>
@@ -153,6 +184,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return true;
             }
 
+            var builtIn = StartsBuiltIn(statement, value);
+            if (builtIn != null)
+            {
+                bool said;
+                if (SettingReader.Typed(statement, value, builtIn, system, trouble, out said, out start))
+                {
+                    type = builtIn;
+                    return true;
+                }
+
+                if (!said)
+                    trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}, which is not written as a value of {builtIn}.");
+
+                return false;
+            }
+
             if (value.Form == ValueForm.Kinded)
             {
                 var setting = Kinds.Named(statement, value, Kinds.Setting);
@@ -161,7 +208,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
                 if (Kinds.Named(statement, value, Kinds.State) != null)
                 {
-                    trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, at)} is a state; a state starts as on, off or one of the system's choices.");
+                    trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, at)} is a state; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
                     return false;
                 }
 
@@ -177,7 +224,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (!ScriptQuotes.Named(value))
             {
-                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}; a state starts as on, off or one of the system's choices.");
+                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
                 return false;
             }
 
@@ -208,7 +255,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (system.FindState(name) != null)
             {
-                trouble.Say(statement, $"'{name}' is a state; a state starts as on, off or one of the system's choices.");
+                trouble.Say(statement, $"'{name}' is a state; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
                 return false;
             }
 
@@ -221,6 +268,36 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             type = having[0];
             start = Literal.Name(name);
             return true;
+        }
+
+        /// <summary>
+        /// The built-in type other than a flag that <paramref name="written" />, a state's starting value, starts a state of: its
+        /// kind where it is written with one, <c>real(0)</c>, or else what it is written as, a whole number starting an integer
+        /// state; null where it is none of them.
+        /// </summary>
+        static string StartsBuiltIn(Statement statement, Value written)
+        {
+            if (written.Form == ValueForm.Kinded)
+            {
+                var kind = statement.KindOf(written);
+                return kind.IsWord && State.IsBuiltInType(kind.Word) ? kind.Word : null;
+            }
+
+            switch (written.Form)
+            {
+                case ValueForm.Integer: return SettingReader.Integer;
+                case ValueForm.Real: return SettingReader.Real;
+                case ValueForm.Text: return SettingReader.Text;
+                case ValueForm.Duration: return SettingReader.Duration;
+            }
+
+            return null;
+        }
+
+        /// <summary>What <paramref name="state" /> holds, in words for trouble: <c>a flag</c>, <c>an integer</c>, <c>a choice of side</c>.</summary>
+        static string Holding(State state)
+        {
+            return SettingReader.Holding(state.IsFlag ? SettingReader.Flag : state.Type);
         }
 
         /// <summary>
@@ -245,15 +322,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// A state starting at the setting <paramref name="setting" />, which each installation gives a flag or a choice: its
-        /// type into <paramref name="type" />; or false and trouble where the setting holds neither.
+        /// A state starting at the setting <paramref name="setting" />, which each installation gives a value a state holds: its
+        /// type into <paramref name="type" />; or false and trouble where the setting holds none, such as a color.
         /// </summary>
         static bool StartingAt(Statement statement, string setting, AutomationSystem system, ScriptTrouble trouble, out string type, out Literal start)
         {
             type = "";
             start = Literal.Setting(setting);
-            if (!SettingReader.Owe(statement, setting, system, held => held == SettingReader.Flag || system.FindType(held) != null,
-                    "a flag or a choice", trouble))
+            if (!SettingReader.Owe(statement, setting, system, held => held == SettingReader.Flag || State.IsBuiltInType(held) || system.FindType(held) != null,
+                    "a flag, a number, a text, a length of time or a choice", trouble))
                 return false;
 
             var kind = system.FindPart(setting).Setting;
@@ -276,7 +353,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var typed = Kinds.Named(statement, kind, Keywords.Name(Keyword.Type));
             var bare = typed == null && ScriptQuotes.Named(kind) ? kind.Word : null;
             var name = typed ?? bare;
-            if (name == null || !ScriptQuotes.Named(thing))
+            var position = thing.Form == ValueForm.Integer;
+            if (name == null || (!position && !ScriptQuotes.Named(thing)))
             {
                 trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, written)}; expected a choice with its type, like side(inside).");
                 return false;
@@ -299,6 +377,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     Kinds.Ambiguous(statement, name, meanings, spellings, trouble);
                     return false;
                 }
+            }
+
+            if (position)
+            {
+                choice = ChoicePositions.At(type.Choices, thing.Integer);
+                if (choice != null)
+                    return true;
+
+                trouble.Say(statement, ChoicePositions.Missing(thing.Integer, type.Name));
+                return false;
             }
 
             choice = thing.Word;
@@ -339,6 +427,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             value = default(Literal);
             other = "";
             var written = statement.ValueAt(at);
+            if (State.IsBuiltInType(type))
+                return BuiltInValued(statement, written, type, about, system, trouble, out value, out other);
+
             var flag = type == SettingReader.Flag;
             var expected = flag ? "on or off" : $"a choice of {type}";
             // A bare on or off is looked for among the type's choices where the type is not a flag, as any bare choice is.
@@ -361,6 +452,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (written.Form == ValueForm.Kinded)
                 return Kinded(statement, written, type, about, system, trouble, out value, out other);
+
+            if (written.Form == ValueForm.Integer)
+                return Positioned(statement, written.Integer, type, system, trouble, out value);
 
             if (!ScriptQuotes.Named(written))
             {
@@ -404,6 +498,37 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             trouble.Say(statement, flagged ? $"{about} holds {expected}, not a flag." : $"no state or choice '{name}'; {about} holds {expected}.");
+            return false;
+        }
+
+        /// <summary>
+        /// The choice at <paramref name="position" /> in <paramref name="type" />, a flag or a declared type of
+        /// <paramref name="system" />, into <paramref name="value" />; or false and trouble where none is there.
+        /// </summary>
+        static bool Positioned(Statement statement, long position, string type, AutomationSystem system, ScriptTrouble trouble, out Literal value)
+        {
+            value = default(Literal);
+            if (type == SettingReader.Flag)
+            {
+                bool on;
+                if (ChoicePositions.Flag(position, out on))
+                {
+                    value = Literal.Of(on);
+                    return true;
+                }
+            }
+            else
+            {
+                var declared = system.FindType(type);
+                var choice = declared == null ? null : ChoicePositions.At(declared.Choices, position);
+                if (choice != null)
+                {
+                    value = Literal.Name(choice);
+                    return true;
+                }
+            }
+
+            trouble.Say(statement, ChoicePositions.Missing(position, type));
             return false;
         }
 
@@ -455,13 +580,89 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return true;
         }
 
-        /// <summary>The state <paramref name="named" /> into <paramref name="other" />, where it holds <paramref name="type" />; or false and trouble where it holds another type than <paramref name="about" />.</summary>
-        static bool Other(Statement statement, State named, string type, string about, ScriptTrouble trouble, out string other)
+        /// <summary>
+        /// What <paramref name="about" />, holding the built-in <paramref name="type" />, an integer, a real, a text or a length of
+        /// time, is set to or compared with: a value of the type, an integer for a real, or a setting holding one, into
+        /// <paramref name="value" />, or a state of the type into <paramref name="other" />; or false and trouble where it is
+        /// none of those.
+        /// </summary>
+        static bool BuiltInValued(Statement statement, Value written, string type, string about, AutomationSystem system,
+            ScriptTrouble trouble, out Literal value, out string other)
+        {
+            value = default(Literal);
+            other = "";
+            Func<string, bool> suits = held => State.Suits(type, held);
+            if (written.Form == ValueForm.Kinded)
+            {
+                var stateName = Kinds.Named(statement, written, Kinds.State);
+                if (stateName != null)
+                {
+                    var named = system.FindState(stateName);
+                    if (named != null)
+                        return Other(statement, named, type, about, trouble, out other, suits);
+
+                    trouble.Say(statement, $"no state called '{stateName}'.");
+                    return false;
+                }
+
+                var settingName = Kinds.Named(statement, written, Kinds.Setting);
+                if (settingName != null)
+                {
+                    value = Literal.Setting(settingName, true);
+                    return SettingReader.Owe(statement, settingName, system, suits, SettingReader.Holding(type), trouble);
+                }
+            }
+            else if (ScriptQuotes.Named(written) && written.Form != ValueForm.Text)
+            {
+                var name = written.Word;
+                var meanings = new List<string>();
+                var spellings = new List<string>();
+                Kinds.Meanings(system, name, meanings, spellings);
+                if (meanings.Count > 1)
+                {
+                    Kinds.Ambiguous(statement, name, meanings, spellings, trouble);
+                    return false;
+                }
+
+                var named = system.FindState(name);
+                if (named != null)
+                    return Other(statement, named, type, about, trouble, out other, suits);
+
+                var part = system.FindPart(name);
+                if (part != null && part.IsSetting)
+                {
+                    value = Literal.Setting(name);
+                    return SettingReader.Owe(statement, name, system, suits, SettingReader.Holding(type), trouble);
+                }
+
+                trouble.Say(statement, $"no state or setting '{name}'; {about} holds {SettingReader.Holding(type)}.");
+                return false;
+            }
+
+            bool said;
+            if (SettingReader.Typed(statement, written, type, system, trouble, out said, out value))
+                return true;
+
+            if (!said)
+                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, written)}; {about} holds {SettingReader.Holding(type)}.");
+
+            return false;
+        }
+
+        /// <summary>
+        /// The state <paramref name="named" /> into <paramref name="other" />, where it holds <paramref name="type" /> or a type
+        /// <paramref name="suits" /> takes; or false and trouble where it holds another type than <paramref name="about" />.
+        /// </summary>
+        static bool Other(Statement statement, State named, string type, string about, ScriptTrouble trouble, out string other,
+            Func<string, bool> suits = null)
         {
             other = "";
-            if ((named.IsFlag ? SettingReader.Flag : named.Type) != type)
+            var held = named.IsFlag ? SettingReader.Flag : named.Type;
+            if (!State.Suits(type, held) && (suits == null || !suits(held)))
             {
-                trouble.Say(statement, $"state '{named.Name}' is of another type than {about}.");
+                trouble.Say(statement, held == SettingReader.Real && type == SettingReader.Integer
+                    ? $"state '{named.Name}' holds a real and {about} an integer, which cannot hold a fraction; use an expression such as floor({named.Name}), ceil({named.Name}) or round({named.Name}, 0) to say how to round it."
+                    : $"state '{named.Name}' is of another type than {about}.");
                 return false;
             }
 
@@ -532,10 +733,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (state == null)
                 return null;
 
-            var relation = statement.ValueAt(at + 1);
-            if (!relation.Says(Keyword.EqualTo) && !relation.Says(Keyword.NotEqualTo))
+            Relation relation;
+            var related = StepReader.Related(statement.ValueAt(at + 1), out relation);
+            var ordering = relation != Relation.Is && relation != Relation.IsNot;
+            if (!related || ordering && !state.IsOrdered)
             {
-                trouble.Say(statement, "expected == or != after the state.");
+                trouble.Say(statement, state.IsOrdered
+                    ? "expected ==, !=, <, <=, > or >= after the state."
+                    : $"expected == or != after the state; state '{state.Name}' holds {Holding(state)}, which has no order.");
                 return null;
             }
 
@@ -553,7 +758,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             return new StateTest
             {
                 State = state.Name,
-                Relation = relation.Says(Keyword.EqualTo) ? Relation.Is : Relation.IsNot,
+                Relation = relation,
                 Value = value,
                 Other = other
             };
@@ -562,6 +767,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary><c>set where to outside</c>: a state given a value, or another state's; or null and trouble where it is not that.</summary>
         public static SetState Set(Statement statement, AutomationSystem system, ScriptTrouble trouble)
         {
+            if (statement.ValueAt(0).Says(Keyword.Missing))
+                return Unnamed(statement, system, trouble);
+
             var state = Named(statement, 0, system, trouble);
             if (state == null)
                 return null;
@@ -575,12 +783,39 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             if (!ScriptQuotes.Ends(statement, 3, trouble))
                 return null;
 
+            if (ExpressionReader.Is(statement, statement.ValueAt(2)))
+            {
+                Literal worked;
+                return ExpressionReader.Read(statement, statement.ValueAt(2), system, trouble, out worked)
+                    ? new SetState { State = state.Name, Expression = worked.Tree }
+                    : null;
+            }
+
             Literal value;
             string other;
             if (!Valued(statement, 2, state, system, trouble, out value, out other))
                 return null;
 
             return new SetState { State = state.Name, Value = value, From = other };
+        }
+
+        /// <summary>
+        /// <c>set missing to 3</c>: a set step whose state is not given yet, its value read as any value or expression since no
+        /// state says its type; null, and trouble, where it is not one.
+        /// </summary>
+        static SetState Unnamed(Statement statement, AutomationSystem system, ScriptTrouble trouble)
+        {
+            if (!statement.Says(1, Keyword.To) || statement.Count < 3)
+            {
+                trouble.Say(statement, "expected set <state> to <value>.");
+                return null;
+            }
+
+            Literal value;
+            if (!ScriptQuotes.Ends(statement, 3, trouble) || !ExpressionReader.Read(statement, statement.ValueAt(2), system, trouble, out value))
+                return null;
+
+            return value.IsExpression ? new SetState { State = "", Expression = value.Tree } : new SetState { State = "", Value = value, From = "" };
         }
     }
 }

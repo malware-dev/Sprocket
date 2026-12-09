@@ -1,5 +1,8 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Lumel.Text;
+using VRage;
+using VRage.Utils;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Text
 {
@@ -46,15 +49,45 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 case Cause.DoorToldToOpen: return texts.TroubleDoorToldToOpen;
                 case Cause.DoorToldToClose: return texts.TroubleDoorToldToClose;
                 case Cause.WheelNoWheel: return texts.TroubleWheelNoWheel;
+                case Cause.ModStuck:
+                case Cause.ModConflicted:
+                case Cause.ModFailed: return trouble.About ?? "";
+                case Cause.ModStuckText:
+                case Cause.ModConflictedText:
+                case Cause.ModFailedText: return ModText(trouble.About);
                 default: return "";
             }
         }
 
-        /// <summary>The words for <paramref name="trouble" /> as a sentence about <paramref name="block" />, by its name, or the words alone where no block is named.</summary>
+        /// <summary>
+        /// The words for <paramref name="trouble" /> as a sentence about <paramref name="block" />, named as <see cref="NamedText" />
+        /// names a block, or the words alone where no block is named; written as Markdown.
+        /// </summary>
+        /// <remarks>A mod's words are its own whole sentence, shown as written after the block's name.</remarks>
         public static string Of(Texts texts, BlockTrouble trouble, string block)
         {
-            var words = Of(texts, trouble);
-            return string.IsNullOrEmpty(block) || words.Length == 0 ? words : Template.Fill(Template.Fill(texts.ProblemBlockTrouble, "block", block), "trouble", words);
+            var words = NamedText.Words(Of(texts, trouble));
+            if (string.IsNullOrEmpty(block) || words.Length == 0)
+                return words;
+
+            var named = NamedText.Name("block", MarkImages.Block, block);
+            if (IsMods(trouble.Cause))
+                return NamedText.Fill(IsFailure(trouble.Cause) ? texts.ProblemModFailed : texts.ProblemModSaid, named, NamedText.Inner("said", words));
+
+            return NamedText.Fill(texts.ProblemBlockTrouble, named, NamedText.Inner("trouble", words));
+        }
+
+        /// <summary>Whether <paramref name="cause" /> is a mod's, whose words are its own whole sentence.</summary>
+        static bool IsMods(Cause cause)
+        {
+            return cause == Cause.ModFailed || cause == Cause.ModStuck || cause == Cause.ModConflicted
+                || cause == Cause.ModFailedText || cause == Cause.ModStuckText || cause == Cause.ModConflictedText;
+        }
+
+        /// <summary>Whether <paramref name="cause" /> is a mod's action failing.</summary>
+        static bool IsFailure(Cause cause)
+        {
+            return cause == Cause.ModFailed || cause == Cause.ModFailedText;
         }
 
         /// <summary>The words for <paramref name="status" /> in <paramref name="texts" />, or empty where there is nothing to say.</summary>
@@ -86,6 +119,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 case Condition.NotWired: return texts.StatusNotWired;
                 default: return "";
             }
+        }
+
+        // The words of the mod's text name, in the language the game shows this player; the name itself where the mod has none.
+        static string ModText(string name)
+        {
+            return string.IsNullOrEmpty(name) ? "" : MyTexts.GetString(MyStringId.GetOrCompute(name));
         }
     }
 }

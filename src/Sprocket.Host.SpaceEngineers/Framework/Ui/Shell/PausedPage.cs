@@ -1,5 +1,5 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using System.Collections.Generic;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 {
@@ -30,9 +30,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         {
             var texts = Editor.Texts;
             var program = Editor.Program;
-            var why = Template.Fill(texts.PausedWhy, "construct", Editor.World.Name);
-            why = Template.Fill(why, "before", Names(program.PausedFrom));
-            why = Template.Fill(why, "now", Names(program.Owners));
+            var why = NamedText.Fill(texts.PausedWhy, NamedText.Name("construct", null, Editor.World.Name),
+                NamedText.Inner("before", Names(program.PausedFrom)), NamedText.Inner("now", Names(program.Owners)));
 
             var size = Counted(program.Systems.Count, texts.PausedSizeOne, texts.PausedSize);
             var lost = Editor.World.Unshared.Count;
@@ -43,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             if (returned > 0)
                 size += $" {Counted(returned, texts.PausedReturnedOne, texts.PausedReturned)}";
 
-            _body.Markdown = $"::: center\n![](Sprocket_Sleepy =160)\n\n# {texts.PausedHeading}\n\n{why} {size}\n:::";
+            _body.Markdown = $"::: center\n![](Sprocket_Sleepy =160)\n\n# {NamedText.Words(texts.PausedHeading)}\n\n{why} {size}\n:::";
 
             _resume.Text = texts.PausedResume;
             _resume.Command = Editor.Act(CommandKind.Resume, Editor.Resume);
@@ -53,23 +52,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             _remove.Command = Editor.Act(CommandKind.RemoveAll, Editor.RemoveAll);
         }
 
-        /// <summary><paramref name="one" /> where <paramref name="count" /> is one, and <paramref name="many" /> filled with it otherwise.</summary>
+        /// <summary><paramref name="one" /> where <paramref name="count" /> is one, and <paramref name="many" /> filled with it otherwise, as Markdown.</summary>
         static string Counted(int count, string one, string many)
         {
-            return count == 1 ? one : Template.Fill(many, "count", count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return count == 1 ? NamedText.Words(one) : NamedText.Fill(many, NamedText.Value("count", count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
-        /// <summary>The players <paramref name="identities" /> name, by the names the game knows them by.</summary>
+        /// <summary>The players <paramref name="identities" /> name, by the names the game knows them by, each in bold, as Markdown.</summary>
         string Names(List<long> identities)
         {
             var names = new List<string>();
             foreach (var identity in identities)
             {
                 var name = Editor.PlayerName == null ? "" : Editor.PlayerName(identity);
-                names.Add(string.IsNullOrEmpty(name) ? Editor.Texts.PausedSomeone : name);
+                names.Add(string.IsNullOrEmpty(name) ? NamedText.Words(Editor.Texts.PausedSomeone) : NamedText.Name("name", null, name).Markdown);
             }
 
-            return names.Count == 0 ? Editor.Texts.PausedSomeone : string.Join(", ", names);
+            return names.Count == 0 ? NamedText.Words(Editor.Texts.PausedSomeone) : string.Join(", ", names);
         }
     }
 }

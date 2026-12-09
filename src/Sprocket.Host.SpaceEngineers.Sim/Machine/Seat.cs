@@ -57,6 +57,7 @@ public sealed class Seat : Fitting
             .Does("GetNaturalGravity", () => Natural)
             .Does("GetArtificialGravity", () => Artificial)
             .Does("CalculateShipMass", () => new MyShipMass(Mass, Mass, Mass))
+            .Does("TryGetPlanetElevation", arguments => Elevation((MyPlanetElevation)arguments[0], arguments))
             .Answers("add_IsOccupiedChanged", invocation =>
             {
                 _changed = (Action<IMyCockpit>?)Delegate.Combine(_changed, (Delegate)invocation.Arguments[0]);
@@ -67,6 +68,14 @@ public sealed class Seat : Fitting
                 _changed = (Action<IMyCockpit>?)Delegate.Remove(_changed, (Delegate)invocation.Arguments[0]);
                 return null!;
             }));
+    }
+
+    /// <inheritdoc />
+    public override void Tick()
+    {
+        base.Tick();
+        foreach (var face in Faces)
+            face.Settle();
     }
 
     /// <summary>Its screens, in the order the game numbers them.</summary>
@@ -86,6 +95,20 @@ public sealed class Seat : Fitting
 
     /// <summary>What the ship weighs, cargo included, in kilograms.</summary>
     public float Mass { get; set; }
+
+    /// <summary>How high the ship is above the ground below it, in meters, or null where it is near no planet.</summary>
+    public double? Altitude { get; set; }
+
+    /// <summary>How high the ship is above the sea level of the planet it is near, in meters, or null where it is near no planet.</summary>
+    public double? SeaLevel { get; set; }
+
+    /// <summary>The height <paramref name="from" /> says into the second of <paramref name="arguments" />, as the game gives it; false where the ship is near no planet.</summary>
+    object Elevation(MyPlanetElevation from, object[] arguments)
+    {
+        var height = from == MyPlanetElevation.Surface ? Altitude : SeaLevel;
+        arguments[1] = height ?? double.PositiveInfinity;
+        return height.HasValue;
+    }
 
     /// <summary>Somebody called <paramref name="who" /> sitting down.</summary>
     public void Sit(string who)

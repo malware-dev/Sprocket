@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.Installations;
 using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -28,8 +29,8 @@ public class UnusedSlotTests
         Assert.Null(screen.Editor.SystemSlots().Single(r => r.Name == Assert.Single(Targets(system))).Problem);
 
         Assert.True(row.Removable);
-        var warning = row.Within().OfType<Lumel.Text.Label>().Single(label => label.Text == screen.Editor.Texts.SlotUnused);
-        Assert.Equal(Framework.Ui.Look.Palette.Notice, warning.Color);
+        var warning = row.Within().OfType<Lumel.Text.RichText>().Single(text => text.Markdown == screen.Editor.Texts.SlotUnused);
+        Assert.Equal(Framework.Ui.Look.Palette.Notice, ((Lumel.Text.RichTextStyle)warning.Style).Base.Color);
         row.Removes!.Execute();
         screen.Run(2);
         Assert.Null(system.FindPart(slot));
@@ -49,7 +50,7 @@ public class UnusedSlotTests
         Assert.Null(system.FindPart(slot));
         Assert.Null(port.FilledWith(slot));
         Assert.DoesNotContain(screen.Editor.SystemSlots(), r => r.Name == slot);
-        Assert.EndsWith(Filled.With(screen.Editor.Texts.ChangeRemoveSlot, "thing", slot), screen.Editor.Screen.UndoText);
+        Assert.EndsWith(Filled.With(screen.Editor.Texts.ChangeRemoveSlot, "thing", $"\"{slot}\""), NamedText.Plain(screen.Editor.Screen.UndoText));
 
         screen.Editor.Screen.Undo!.Execute();
         screen.Run(2);
@@ -112,7 +113,7 @@ public class UnusedSlotTests
         screen.Editor.StepRows()[1].Deletes!.Execute();
         screen.Run(2);
 
-        screen.Editor.BackKeeping();
+        screen.Editor.BackSaving();
         screen.Run(2);
         screen.Editor.Push(new LogicSystemPage(screen.Editor, system));
         screen.Run(2);

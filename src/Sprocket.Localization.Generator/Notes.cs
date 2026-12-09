@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
@@ -40,12 +41,13 @@ namespace Sprocket.Localization.Generator
         /// <remarks>
         /// A single line is left alone: whether it is a sentence or a fragment, a label or a short command, is read, not
         /// counted. A last sentence may end in a question mark, an exclamation mark, a colon or an ellipsis, and closing
-        /// marks after it are looked past.
+        /// marks after it are looked past. A text that ends in a placeholder is left alone: what fills it may be a whole
+        /// sentence with its own ending.
         /// </remarks>
         public static bool Unfinished(string text)
         {
             var trimmed = text.Trim();
-            if (!Ending.IsMatch(trimmed))
+            if (!Ending.IsMatch(trimmed) || EndsInPlaceholder(trimmed))
                 return false;
 
             var end = trimmed.TrimEnd('*', ')', ']', '"', '\'', ' ');
@@ -54,6 +56,12 @@ namespace Sprocket.Localization.Generator
 
             var last = end[end.Length - 1];
             return last != '.' && last != '?' && last != '!' && last != ':' && last != '…';
+        }
+
+        static bool EndsInPlaceholder(string text)
+        {
+            var last = Placeholder.Match(text, Math.Max(0, text.LastIndexOf('{')));
+            return last.Success && last.Index + last.Length == text.Length;
         }
     }
 }

@@ -6,7 +6,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Format
     public static class ScriptFormat
     {
         /// <summary>The version of the format this build writes, the number after <c>sprocket</c> on a script's first line.</summary>
-        public const int Version = 2;
+        public const int Version = 3;
 
         /// <summary>
         /// The draft of the format's version this build writes, the number after <c>alpha</c> on a script's first line, or

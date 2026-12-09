@@ -73,6 +73,13 @@ namespace Sprocket.Sim.Simulation
                     continue;
                 }
 
+                // A player last shown the news of release 1.0, for whom the news window opens by itself.
+                if (word == "news")
+                {
+                    script.Add(Step.News);
+                    continue;
+                }
+
                 if (word == "enter" || word == "escape" || word == "clear")
                 {
                     script.Add(word == "enter" ? Step.Enter : word == "escape" ? Step.Escape : Step.Clear);
@@ -271,6 +278,13 @@ namespace Sprocket.Sim.Simulation
             if (step.Kind == Step.Callouts)
             {
                 scene.MeetCallouts();
+                drawn();
+                return;
+            }
+
+            if (step.Kind == Step.News)
+            {
+                scene.MeetNews();
                 drawn();
                 return;
             }

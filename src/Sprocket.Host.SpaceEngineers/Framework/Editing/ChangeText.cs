@@ -1,10 +1,12 @@
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Editing
 {
@@ -12,15 +14,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
     public static class ChangeText
     {
         /// <summary>
-        /// <paramref name="edit" /> in words, naming what it changed as <paramref name="subject" /> stands now, with the change
+        /// <paramref name="edit" /> in words as Markdown, naming what it changed as <paramref name="subject" /> stands now, with the change
         /// made where <paramref name="done" /> and taken back where not; empty for no edit.
         /// </summary>
         /// <remarks>
         /// Blocks are named through <paramref name="bindings" /> as <paramref name="through" /> fills the slots, or as written where
-        /// it is null, and a trigger's words are looked up in <paramref name="program" />.
+        /// it is null, a trigger's words are looked up in <paramref name="program" />, and an expression of a logic system is said
+        /// as <paramref name="shows" /> shows it.
         /// </remarks>
         public static string Of<T>(Texts texts, Edit<T> edit, T subject, bool done, Automation program, Bindings bindings,
-            SystemInstance through)
+            SystemInstance through, Func<AutomationSystem, Expression, string> shows)
         {
             if (edit == null)
                 return "";
@@ -30,18 +33,78 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
 
             var change = edit.Change;
             var system = subject as AutomationSystem ?? name.Place as AutomationSystem;
-            var said = Wording(texts, change);
-            said = Template.Fill(said, "thing", Words(texts, change, name.Thing, name, program, bindings, system, through));
-            said = Template.Fill(said, "place", Words(texts, change, name.Place, name, program, bindings, system, through));
-            said = Template.Fill(said, "was", Words(texts, change, name.Was, name, program, bindings, system, through));
-            said = Template.Fill(said, "now", Words(texts, change, name.Now, name, program, bindings, system, through));
-            said = Template.Fill(said, "number", name.Number.ToString(CultureInfo.InvariantCulture));
-            return Template.Fill(said, "count", name.Count.ToString(CultureInfo.InvariantCulture));
+            return NamedText.Fill(Wording(texts, change),
+                Named("thing", texts, change, name.Thing, name, program, bindings, system, through, shows),
+                Named("place", texts, change, name.Place, name, program, bindings, system, through, shows),
+                Named("was", texts, change, name.Was, name, program, bindings, system, through, shows),
+                Named("now", texts, change, name.Now, name, program, bindings, system, through, shows),
+                NamedText.Value("number", name.Number.ToString(CultureInfo.InvariantCulture)),
+                NamedText.Value("count", name.Count.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>The place <paramref name="key" /> filled with <paramref name="thing" />, one of the things a change names: each name on a pill with the mark of its kind inside, anything else as it is written.</summary>
+        static NamedPart Named(string key, Texts texts, ChangeKind change, object thing, ChangeName name, Automation program, Bindings bindings,
+            AutomationSystem system, SystemInstance through, Func<AutomationSystem, Expression, string> shows)
+        {
+            var words = Words(texts, change, thing, name, program, bindings, system, through, shows);
+            if (thing is string)
+            {
+                // A sequence nobody named is called by its number, which is its name.
+                var unnamed = ((string)thing).Length == 0 && name.Thing is Sequence;
+                return NamedText.Name(key, unnamed ? MarkImages.Sequence : StringMark(change, system, words), words);
+            }
+
+            if (thing is Sequence)
+                return NamedText.Name(key, MarkImages.Sequence, words);
+
+            var part = thing as Part;
+            if (part != null)
+                return NamedText.Name(key, part.IsSetting ? MarkImages.Setting : MarkImages.Block, words);
+
+            if (thing is State)
+                return NamedText.Name(key, MarkImages.State, words);
+
+            if (thing is DeclaredType)
+                return NamedText.Name(key, null, words);
+
+            if (thing is SystemInstance)
+                return NamedText.Name(key, MarkImages.Installation, words);
+
+            if (thing is AutomationSystem)
+                return NamedText.Name(key, MarkImages.LogicSystem, words);
+
+            if (thing is IList<string>)
+                return NamedText.Name(key, MarkImages.Block, words);
+
+            return NamedText.Value(key, words);
+        }
+
+        /// <summary>The mark of what a name written as a string is in <paramref name="change" />: none where it is not a name the program has a mark for.</summary>
+        static string StringMark(ChangeKind change, AutomationSystem system, string words)
+        {
+            switch (change)
+            {
+                case ChangeKind.RenameSystem: return MarkImages.LogicSystem;
+                case ChangeKind.RenameInstallation: return MarkImages.Installation;
+                case ChangeKind.Rename: return MarkImages.Sequence;
+                case ChangeKind.RenameState: return MarkImages.State;
+                case ChangeKind.RenameSlot: return SequenceText.SlotMark(system, words);
+                default: return null;
+            }
+        }
+
+        /// <summary>How <paramref name="shows" /> shows an expression of <paramref name="system" />, or null where there is no system.</summary>
+        static Func<Expression, string> Shown(AutomationSystem system, Func<AutomationSystem, Expression, string> shows)
+        {
+            if (system == null)
+                return null;
+
+            return expression => shows(system, expression);
         }
 
         /// <summary>What <paramref name="thing" />, one of the things a change names, is called on the screens.</summary>
         static string Words(Texts texts, ChangeKind change, object thing, ChangeName name, Automation program, Bindings bindings,
-            AutomationSystem system, SystemInstance through)
+            AutomationSystem system, SystemInstance through, Func<AutomationSystem, Expression, string> shows)
         {
             if (thing == null)
                 return "";
@@ -62,7 +125,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
             if (step != null)
             {
                 var steps = name.Place as Sequence;
-                return steps == null ? "" : SentenceText.Short(SequenceText.Step(bindings, steps, step, through, Slotted(system)));
+                return steps == null ? "" : SentenceText.Short(SequenceText.Step(bindings, steps, step, through, Slotted(system), Shown(system, shows)));
             }
 
             var sequence = thing as Sequence;
@@ -71,7 +134,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
 
             var trigger = thing as Trigger;
             if (trigger != null)
-                return SentenceText.Short(SequenceText.Trigger(program, bindings, system, trigger, through, Slotted(system)));
+                return SentenceText.Short(SequenceText.Trigger(program, bindings, system, trigger, through, Slotted(system), Shown(system, shows)));
 
             var part = thing as Part;
             if (part != null)
@@ -96,6 +159,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
             var blocks = thing as IList<string>;
             if (blocks != null)
                 return SentenceText.Named(bindings, blocks, false);
+
+            var expression = thing as Expression;
+            if (expression != null)
+                return system == null ? expression.Written : shows(system, expression);
 
             if (thing is Duration)
                 return TimeText.Duration((Duration)thing);
@@ -170,7 +237,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
                 case ChangeKind.AddCategory: return texts.ChangeAddCategory;
                 case ChangeKind.RenameCategory: return texts.ChangeRenameCategory;
                 case ChangeKind.RemoveCategory: return texts.ChangeRemoveCategory;
-                case ChangeKind.CategoryOneAtATime: return texts.ChangeCategoryOneAtATime;
+                case ChangeKind.CategoryRuns: return texts.ChangeCategoryRuns;
                 case ChangeKind.AddSlot: return texts.ChangeAddSlot;
                 case ChangeKind.AddType: return texts.ChangeAddType;
                 case ChangeKind.AnswerSetting: return texts.ChangeAnswerSetting;

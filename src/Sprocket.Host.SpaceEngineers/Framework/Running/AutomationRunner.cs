@@ -30,6 +30,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         bool _reshaped = true;
         int _told = int.MinValue;
         int _setting;
+
+        // Each when on the state a set writes, and whether it held before the set: a pair of lists for each depth of sets
+        // that start one another, made once and cleared, so a set allocates nothing.
+        readonly List<StateTrigger>[] _watching = new List<StateTrigger>[DeepestSets + 1];
+        readonly List<bool>[] _held = new List<bool>[DeepestSets + 1];
         int _checkedEdits = -1;
         int _checkedWiring = -1;
         int _checkedUnstarted = -1;
@@ -224,6 +229,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </remarks>
         public void Set(AutomationSystem system, SystemInstance instance, SetState set)
         {
+            Set(system, instance, set, null);
+        }
+
+        /// <summary>Does what <paramref name="set" /> says, taking <paramref name="worked" /> as the value where it is not null: what an expression of the step came to, or the value it copies converted to text.</summary>
+        public void Set(AutomationSystem system, SystemInstance instance, SetState set, Literal? worked)
+        {
             var state = system.FindState(set.State);
             if (state == null)
                 return;
@@ -233,30 +244,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return;
 
             // A setting with no value in the installation sets nothing; the sequence's check says so before it runs.
-            var value = from == null ? set.Value : _states.Read(system, instance, from);
+            var value = worked ?? (from == null ? set.Value : _states.Read(system, instance, from));
             if (value.IsSetting && (instance == null || !instance.Gives(value.Text, out value)))
                 return;
 
             // What held before the set, of each when on the state, so only what came to hold is started.
-            List<StateTrigger> watching = null;
-            List<bool> held = null;
-            foreach (var trigger in system.Triggers)
+            var watching = _watching[_setting] ?? (_watching[_setting] = new List<StateTrigger>());
+            var held = _held[_setting] ?? (_held[_setting] = new List<bool>());
+            watching.Clear();
+            held.Clear();
+            var triggers = system.Triggers;
+            for (var i = 0; i < triggers.Count; i++)
             {
-                var watched = trigger as StateTrigger;
+                var watched = triggers[i] as StateTrigger;
                 if (watched == null || watched.Test.State != state.Name && watched.Test.Other != state.Name)
                     continue;
-
-                if (watching == null)
-                {
-                    watching = new List<StateTrigger>();
-                    held = new List<bool>();
-                }
 
                 watching.Add(watched);
                 held.Add(_states.Holds(system, instance, watched.Test));
             }
 
-            if (!_states.Write(system, instance, state, value) || watching == null || _setting >= DeepestSets)
+            if (!_states.Write(system, instance, state, value) || _setting >= DeepestSets)
                 return;
 
             _setting++;
@@ -264,6 +272,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             {
                 if (!held[i] && _states.Holds(system, instance, watching[i].Test))
                     Fire(system, watching[i], instance);
+            }
+
+            // A when whose expression reads the state looks again now, as a when on the state alone is started now.
+            for (var i = 0; i < triggers.Count; i++)
+            {
+                if (triggers[i] is ExpressionTrigger)
+                    _watches.Poller(triggers[i], instance)?.Set(state.Name);
             }
 
             _setting--;
@@ -325,6 +340,82 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var runner = Get(sequence, instance);
             if (runner != null)
                 runner.Call(_bindings, CurrentTick, Live, byHand);
+        }
+
+        /// <summary>
+        /// Runs or stops what waits on the moment <paramref name="key" /> a mod raised on the block <paramref name="entityId" />,
+        /// once for this raise, as a press of a button wired to it would.
+        /// </summary>
+        /// <remarks>Asked only as a mod raises, never on a tick; walks the systems' signal triggers.</remarks>
+        public void Raised(long entityId, MemberKey key)
+        {
+            RaisesWalked++;
+            var systems = _automation.Systems;
+            for (var s = 0; s < systems.Count; s++)
+            {
+                var system = systems[s];
+                if (!system.Enabled)
+                    continue;
+
+                var triggers = system.Triggers;
+                for (var t = 0; t < triggers.Count; t++)
+                {
+                    var signal = triggers[t] as SignalTrigger;
+                    // A bare signal names the one member of its id in any namespace; more than one is the summary's fault, below.
+                    if (signal == null || !signal.IsWatched || !signal.Key.Names(key))
+                        continue;
+
+                    var sequence = system.FindSequence(signal.Runs);
+                    if (sequence == null)
+                        continue;
+
+                    var instances = system.Uses;
+                    for (var n = 0; n < instances.Count; n++)
+                    {
+                        // A faulted or waiting trigger starts nothing, as on the watched path.
+                        if (instances[n].Enabled && !SequenceSummary.Waits(system, signal, instances[n]) && From(signal, instances[n], entityId))
+                        {
+                            if (signal.Stops)
+                                Halt(sequence, instances[n], StopCause.Trigger, 0);
+                            else
+                                Call(sequence, instances[n]);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>How many raises have walked the triggers, which a test counts.</summary>
+        public int RaisesWalked { get; private set; }
+
+        /// <summary>Whether <paramref name="signal" />, on <paramref name="instance" />, waits on a moment a mod raises rather than a change watched for.</summary>
+        bool Raises(SignalTrigger signal, SystemInstance instance)
+        {
+            if (signal == null)
+                return false;
+
+            foreach (var source in SystemInstance.Through(instance, signal.Sources))
+            {
+                var block = _bindings.Entity(source);
+                var raised = block?.Kind.FindEvent(signal.Key);
+                if (raised != null && raised.IsRaised)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether <paramref name="signal" />, on <paramref name="instance" />, listens to the block <paramref name="entityId" />.</summary>
+        bool From(SignalTrigger signal, SystemInstance instance, long entityId)
+        {
+            foreach (var source in SystemInstance.Through(instance, signal.Sources))
+            {
+                var block = _bindings.Entity(source);
+                if (block != null && block.Block.EntityId == entityId)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -489,12 +580,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 {
                     var trigger = triggers[t];
                     var signal = trigger as SignalTrigger;
-                    var watched = trigger is WhenTrigger || trigger is EveryTrigger || (signal != null && signal.IsWatched);
+                    var watched = trigger is WhenTrigger || trigger is EveryTrigger || trigger is ExpressionTrigger || (signal != null && signal.IsWatched);
 
                     for (var n = 0; n < instances.Count; n++)
                     {
                         // Switched off, or waiting to be filled in, it has nothing watched, so it costs no look until it may run.
-                        if (watched && system.Enabled && instances[n].Enabled && !SequenceSummary.Waits(system, trigger, instances[n]))
+                        // A moment a mod raises starts its sequence as it is raised, so it is never watched.
+                        if (watched && system.Enabled && instances[n].Enabled && !SequenceSummary.Waits(system, trigger, instances[n])
+                            && !Raises(signal, instances[n]))
                             _watches.Keep(system, t, trigger, instances[n]);
                     }
                 }
@@ -519,7 +612,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             // A slot or an option is named as it is; a block by the name it goes by.
             var block = fault.Which == null || fault.Problem == SequenceProblem.EmptySlot
-                || fault.Problem == SequenceProblem.Unfilled || fault.Problem == SequenceProblem.Mistyped || fault.Problem == SequenceProblem.Ambiguous
+                || fault.Problem == SequenceProblem.Unfilled || fault.Problem == SequenceProblem.Unstarted || fault.Problem == SequenceProblem.Mistyped || fault.Problem == SequenceProblem.Ambiguous
                 || fault.Problem == SequenceProblem.AbortedProblem
                 ? fault.Which
                 : _automation.Called(fault.Which, _world.Values);

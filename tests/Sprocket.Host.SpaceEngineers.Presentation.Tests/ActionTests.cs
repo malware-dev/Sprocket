@@ -232,8 +232,8 @@ public class ActionTests
 
         var rows = screen.Editor.StepRows();
         // The first marked name is the member; the slot after it carries its own mark.
-        var opens = rows[0].Within().OfType<MemberName>().First();
-        var switches = rows[2].Within().OfType<MemberName>().First();
+        var opens = rows[0].Within().OfType<MarkedName>().First();
+        var switches = rows[2].Within().OfType<MarkedName>().First();
 
         Assert.Equal(Symbols.Lasting, opens.Mark);
         Assert.Equal(Symbols.Action, switches.Mark);
@@ -246,8 +246,8 @@ public class ActionTests
     [Fact]
     public void TheTerminalLinkIsPressedWhereItIsDrawn()
     {
-        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-            + "press step press task 200 509").Split(' '));
+        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+            + "press step press task press Blocks… 200 509").Split(' '));
 
         StageColumn what = screen.Editor.Pick().Stages.Last();
         Assert.NotNull(what.Views[1].Command);
@@ -353,9 +353,9 @@ public class ActionTests
         var act = Assert.IsType<Act>(screen.Editor.Program.Sequences[0].Steps[0]);
         Assert.Equal("SetColor", act.ActionId);
         Assert.Equal(3, act.Arguments.Count);
-        Assert.Equal(255, act.Arguments[0].Whole);
-        Assert.Equal(136, act.Arguments[1].Whole);
-        Assert.Equal(0, act.Arguments[2].Whole);
+        Assert.Equal(255, act.Arguments[0].Integer);
+        Assert.Equal(136, act.Arguments[1].Integer);
+        Assert.Equal(0, act.Arguments[2].Integer);
     }
 
     /// <summary>
@@ -461,8 +461,8 @@ public class ActionTests
     [Fact]
     public void AValueOfTwoWordsIsSwitchedRatherThanTyped()
     {
-        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-            + "press step press task 150 203 type Approach 200 360 press \"Terminal ›\" press \"Chime On Approach\"").Split(' '));
+        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+            + "press step press task press Blocks… 150 203 type Approach 200 360 press \"Terminal ›\" press \"Chime On Approach\"").Split(' '));
 
         Assert.True(screen.Shows("Chime On Approach"), "the sensor's chime does not ask for anything");
         Assert.Equal(FieldEditor.Chosen, screen.Editor.Picking().Fields.Single().Edits);
@@ -530,8 +530,8 @@ public class ActionTests
     [Fact]
     public void AValueOfSeveralChoicesIsPickedFromThem()
     {
-        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-            + "press step press task 150 203 type Standby 200 360 press \"Terminal ›\" press \"Charge Mode\"").Split(' '));
+        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+            + "press step press task press Blocks… 150 203 type Standby 200 360 press \"Terminal ›\" press \"Charge Mode\"").Split(' '));
 
         Assert.True(screen.Shows("Auto") && screen.Shows("Recharge") && screen.Shows("Discharge"),
             "the column does not show what the value may be");
@@ -544,7 +544,7 @@ public class ActionTests
         // What the block is told, which is the number the game keeps its charge modes as.
         var act = Assert.IsType<Act>(screen.Editor.Program.Sequences[0].Steps[0]);
         Literal held = Assert.Single(act.Arguments);
-        Assert.Equal(1, held.Whole);
+        Assert.Equal(1, held.Integer);
 
         // And what a person reads, which is neither the number nor anywhere in the program.
         Assert.True(screen.Shows("Recharge"), "the step does not say what was chosen");
@@ -555,8 +555,8 @@ public class ActionTests
     [Fact]
     public void AStepMadeInTheTerminalViewIsEditedThere()
     {
-        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-            + "press step press task 150 203 type Standby 200 360 press \"Terminal ›\" press \"Charge Mode\" press Recharge 1394 72").Split(' '));
+        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+            + "press step press task press Blocks… 150 203 type Standby 200 360 press \"Terminal ›\" press \"Charge Mode\" press Recharge 1394 72").Split(' '));
         var editor = screen.Editor;
         Assert.IsType<Act>(editor.Program.Sequences[0].Steps[0]);
 
@@ -579,8 +579,8 @@ public class ActionTests
     [Fact]
     public void MoreChoicesThanFitFoldIntoAList()
     {
-        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when 200 384 560 340 1394 72 "
-            + "press step press task 150 203 type Tug 200 360 press \"Terminal ›\" press \"Forward Direction\"").Split(' '));
+        var screen = Screen.Fresh(("60 196 type Airlock enter press trigger press when press Blocks… 200 384 560 340 1394 72 "
+            + "press step press task press Blocks… 150 203 type Tug 200 360 press \"Terminal ›\" press \"Forward Direction\"").Split(' '));
 
         Assert.True(screen.Shows("Forward Direction"), "the forward direction does not ask for anything");
 
@@ -598,7 +598,7 @@ public class ActionTests
         screen.Do("1394", "72");
 
         var act = Assert.IsType<Act>(screen.Editor.Program.Sequences[0].Steps[0]);
-        Assert.Equal(2, Assert.Single(act.Arguments).Whole);
+        Assert.Equal(2, Assert.Single(act.Arguments).Integer);
         Assert.True(screen.Shows("Left"), "the step does not say what was chosen");
     }
 
@@ -618,7 +618,7 @@ public class ActionTests
 
         var act = screen.Editor.Program.Sequences.SelectMany(sequence => sequence.Steps).OfType<Act>()
             .Single(step => step.ActionId == Framework.Game.Blocks.Vent.Depressurize);
-        Assert.Equal(Framework.Game.Blocks.Vent.Hold, Assert.Single(act.Arguments).Whole);
+        Assert.Equal(Framework.Game.Blocks.Vent.Hold, Assert.Single(act.Arguments).Text);
     }
 
     /// <summary>The fields of a form end together against the right, whatever their widths: a dial with its box, a number, a list.</summary>

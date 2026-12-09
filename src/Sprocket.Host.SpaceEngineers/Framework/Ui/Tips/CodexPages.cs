@@ -8,7 +8,7 @@ using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Tips
 {
-    /// <summary>The codex's pages as tips, found by the names links give them, each read once and kept until the language changes.</summary>
+    /// <summary>The codex's pages as tips, found by the names links give them, each read once and stored until the language changes.</summary>
     public sealed class CodexPages
     {
         /// <summary>What every key of the codex starts with, and a link to a page leaves out, as in <c>[slot](Term.Slot)</c>.</summary>
@@ -91,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Tips
             if (text == null)
                 return null;
 
-            page = new CodexTip(text);
+            page = new CodexTip(text, true);
             _read[id] = page;
             return page;
         }

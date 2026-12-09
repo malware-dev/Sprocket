@@ -6,6 +6,7 @@ using Lumel.Input;
 using Lumel.Images;
 using Sprocket.Sim.Machine;
 using VRageMath;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -255,7 +256,7 @@ public class WaitRowTests
         Assert.False(rows[1].HasProblem);
         Assert.True(rows[3].HasProblem);
         Assert.Equal(NoticeLevel.Warning, rows[3].Level);
-        Assert.Equal(rig.Texts.ProblemNothingToAwait, rows[3].Problem);
+        Assert.Equal(rig.Texts.ProblemNothingToAwait, NamedText.Plain(rows[3].Problem));
         Assert.Empty(rig.Editor.Sentence().Bar.Problem);
     }
 

@@ -13,7 +13,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         CheckBox _mark;
         HStack _content;
         Image _picture;
-        MemberName _name;
+        MarkedName _name;
         Label _detail;
         RichText _onGrid;
 
@@ -50,7 +50,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                         Placement = Flex.Grow,
                         Children =
                         {
-                            new MemberName { Style = Styles.PickName, Wraps = true }.As(out _name),
+                            new MarkedName { Style = Styles.PickName, Wraps = true }.As(out _name),
                             new Label { Style = Styles.ColumnNote, IsVisible = false }.As(out _detail),
                             new RichText { Style = Styles.ColumnNoteOnGrid, Align = Align.Left, IsVisible = false }.As(out _onGrid)
                         }

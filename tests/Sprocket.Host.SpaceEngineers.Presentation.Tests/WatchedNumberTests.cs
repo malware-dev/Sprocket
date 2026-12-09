@@ -97,12 +97,19 @@ public class WatchedNumberTests
 
         rig.Editor.Triggers()[0].Starts[0].Opens!.Execute();
         rig.Tick();
-        Assert.Equal(new[] { "any", "all / each", "the sum of", "the average of" }, rig.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "any", "all / each", "the sum of", "the average of", "the lowest of", "the highest of" }, rig.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
 
         rig.Editor.PressAnswer("the sum of");
         rig.Tick();
         Assert.Equal(Quantifier.Sum, ((WhenTrigger)system.Triggers[0]).Quantifier);
         Assert.Equal("the sum of the", Said(rig.Editor.Triggers()[0])[1]);
+
+        rig.Editor.Triggers()[0].Starts[0].Opens!.Execute();
+        rig.Tick();
+        rig.Editor.PressAnswer("the lowest of");
+        rig.Tick();
+        Assert.Equal(Quantifier.Min, ((WhenTrigger)system.Triggers[0]).Quantifier);
+        Assert.Equal("the lowest of the", Said(rig.Editor.Triggers()[0])[1]);
     }
 
     /// <summary>
@@ -114,9 +121,9 @@ public class WatchedNumberTests
     {
         var rig = Simulation.Fresh();
         var by = Field.Called("by");
-        by.Entry = FieldInput.Decimal;
+        by.Entry = FieldInput.Real;
         rig.Editor.World.Entities.First(entity => entity.Name == "Airlock Light").Kind.WithValue("brighter", "brighter",
-            OwnValue.Number<Sandbox.ModAPI.IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by))
+            OwnValue.Real<Sandbox.ModAPI.IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by))
             .Looked("A test value.");
         rig.Editor.NewSystem("Airlock");
         rig.Editor.PressStart(SentenceText.WhenWord);
@@ -188,9 +195,9 @@ public class WatchedNumberTests
     {
         var rig = Simulation.Fresh();
         var by = Field.Called("by");
-        by.Entry = FieldInput.Whole;
+        by.Entry = FieldInput.Integer;
         rig.Editor.World.Entities.First(entity => entity.Name == "Airlock Light").Kind.WithValue("brighter", "brighter",
-                OwnValue.Number<Sandbox.ModAPI.IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by))
+                OwnValue.Real<Sandbox.ModAPI.IMyTerminalBlock, double>(arguments => arguments[0].Real, (_, more) => more).Taking(by))
             .Looked("A test value.");
         rig.Editor.NewSystem("Airlock");
         rig.Editor.PressStart(SentenceText.WhenWord);
@@ -214,12 +221,12 @@ public class WatchedNumberTests
         var missing = SequenceSummary.Checked(rig.Editor.World, rig.Editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Unfilled, missing.Problem);
         Assert.Equal(SequenceFault.Trigger, missing.Step);
-        Assert.Equal("This trigger is missing its by.", SequenceText.Problem(rig.Editor.Texts, missing, sequence));
+        Assert.Equal("This trigger is missing its by.", NamedText.Plain(SequenceText.Problem(rig.Editor.Texts, missing, sequence)));
 
         when.Arguments.Add(Literal.Of("three"));
         var wrong = SequenceSummary.Checked(rig.Editor.World, rig.Editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Mistyped, wrong.Problem);
-        Assert.Equal("This trigger's by doesn't fit.", SequenceText.Problem(rig.Editor.Texts, wrong, sequence));
+        Assert.Equal("This trigger's by doesn't fit.", NamedText.Plain(SequenceText.Problem(rig.Editor.Texts, wrong, sequence)));
     }
 
     /// <summary>A new logic system's trigger picker, with both of the airlock's lights picked and read as <paramref name="reading" /> says.</summary>
@@ -262,6 +269,6 @@ public class WatchedNumberTests
     static string[] Said(TriggerRow row) =>
         row.Within().OfType<Flow>().Single().Children
             .Where(part => part.IsVisible)
-            .Select(part => part is SlotChip chip ? chip.Text : ((Label)part).Text)
+            .Select(part => part is Chip chip ? chip.Text : ((Label)part).Text)
             .ToArray();
 }

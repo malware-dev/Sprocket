@@ -12,7 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         DragHandle _grip;
         Label _number;
         Flow _sentence;
-        Label _problem;
+        RichText _problem;
         Glyph _leadWaits;
         RichText _lead;
         Glyph _duplicate;
@@ -51,7 +51,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                         }
                     }.As(out _sentence),
 
-                    new Label { Style = Styles.Problem, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _problem)
+                    new RichText { Style = Styles.Remark, IsVisible = false }.As(out _problem)
                 }
             });
 

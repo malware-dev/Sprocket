@@ -168,15 +168,15 @@ public class SlotHeadingTests
         var inner = Assert.Single(Act(screen, 0).Targets);
         var parts = editor.Program.Systems[0].Parts.Count;
 
-        editor.PressAdd("task");
+        editor.PressAdd("task", editor.Texts.PickSourceSlots);
         screen.Run(2);
-        ToSlots(screen);
+        Assert.True(((PickPage)editor.Current!).ListsSlots);
         editor.PressBlock(inner);
         screen.Run(2);
         Assert.True(editor.Screen.Heading[0].Emphasized);
         Assert.Equal(inner, editor.Screen.Heading[0].Text);
         var held = Assert.Single(Target.Within(editor.Pick().Stages[0]).OfType<SlotHeldRow>());
-        Assert.Contains(Target.Within(held).OfType<SlotChip>(), chip => chip.Text == Inner);
+        Assert.Contains(Target.Within(held).OfType<Chip>(), chip => chip.Text == Inner);
 
         editor.PressChoice("close");
         editor.PressPrimary();
@@ -240,9 +240,9 @@ public class SlotHeadingTests
         editor.Program.Edited();
         screen.Run(2);
 
-        editor.PressAdd("task");
+        editor.PressAdd("task", editor.Texts.PickSourceSlots);
         screen.Run(2);
-        ToSlots(screen);
+        Assert.True(((PickPage)editor.Current!).ListsSlots);
         editor.PressBlock("lonely");
         screen.Run(2);
 
@@ -283,12 +283,12 @@ public class SlotHeadingTests
         var editor = screen.Editor;
         var system = editor.Program.Systems[0];
         var slot = ((SignalTrigger)system.Triggers[0]).Part;
-        editor.BackKeeping();
+        editor.BackSaving();
         screen.Run(2);
 
-        editor.PressStart(SentenceText.WhenWord);
+        editor.PressStart(SentenceText.WhenWord, editor.Texts.PickSourceSlots);
         screen.Run(2);
-        ToSlots(screen);
+        Assert.True(((PickPage)editor.Current!).ListsSlots);
         editor.PressBlock(slot);
         screen.Run(2);
 
@@ -301,11 +301,4 @@ public class SlotHeadingTests
         Assert.Equal(slot, ((SignalTrigger)system.Triggers[1]).Part);
     }
 
-    /// <summary>Switches the selector showing, on blocks, to the slots already made, through its Source box.</summary>
-    static void ToSlots(Screen screen)
-    {
-        screen.Editor.ChooseSource(screen.Editor.Texts.PickSourceSlots);
-        screen.Run(1);
-        Assert.True(((PickPage)screen.Editor.Current!).ListsSlots);
-    }
 }

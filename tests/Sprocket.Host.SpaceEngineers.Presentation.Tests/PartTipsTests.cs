@@ -31,7 +31,8 @@ public class PartTipsTests
         Assert.Contains("- Lamp 01\n", tip);
         Assert.Contains($"- Lamp {HeldBlocks.Most - 1:00}\n", tip);
         Assert.DoesNotContain($"Lamp {HeldBlocks.Most:00}", tip);
-        Assert.StartsWith("From the [slot](Term.Slot class=term) **", tip);
+        Assert.StartsWith("From the [slot](Term.Slot class=term) [", tip);
+        Assert.Contains("]{.block}", tip);
         Assert.Contains("\n" + screen.Editor.Texts.Codex.PartStepBlocks + "\n- Lamp 01\n", tip);
         Assert.EndsWith("- and 3 more\n", tip);
         Assert.DoesNotContain(screen.Editor.Texts.Codex.SequenceBlocksAbout, tip);
@@ -50,7 +51,7 @@ public class PartTipsTests
         screen.Run(2);
 
         var row = screen.Editor.Current!.View.Within().OfType<Features.Slots.PartRow>().First();
-        var chips = row.Within().OfType<SlotChip>().Where(chip => chip.IsVisible).ToArray();
+        var chips = row.Within().OfType<Chip>().Where(chip => chip.IsVisible && chip != row.NameButton).ToArray();
         Assert.NotEmpty(chips);
         Assert.All(chips, chip => Assert.Equal(screen.Editor.Texts.Codex.PartFillsAbout, chip.Tip?.Text));
     }

@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 {
@@ -38,10 +39,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             if (entities.Count == 0)
                 return result;
 
+            var kinds = KindsOf(entities, null);
             var candidates = entities[0].Kind.Events;
             for (var i = 0; i < candidates.Count; i++)
             {
-                if (AllHaveEvent(entities, candidates[i].Key))
+                if (AllHaveEvent(kinds, candidates[i].Key))
                     result.Add(candidates[i]);
             }
             return result;
@@ -193,7 +195,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public static List<Field> Fields(GridWorld world, IList<long> entityIds, MemberKey key, ReachKind form)
         {
             var said = new List<Field>();
-            EntityAction.Find(ActionsOf(world, entityIds), key, form == ReachKind.Value)?.Fields(said);
+            var entities = Blocks(world, entityIds);
+            EntityAction.Find(ActionsOf(entities, false), key, form == ReachKind.Value)?.Fields(said, Terminals(entities));
             return said;
         }
 
@@ -208,13 +211,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public static bool Narrowed(GridWorld world, IList<long> entityIds, bool terminal)
         {
             var entities = Blocks(world, entityIds);
-            foreach (var entity in entities)
+            if (entities.Count < 2)
+                return false;
+
+            var shared = ActionsOf(entities);
+            var kindOf = new List<int>(entities.Count);
+            var kinds = KindsOf(entities, kindOf);
+            for (var k = 0; k < kinds.Count; k++)
             {
-                var actions = entity.Kind.Actions;
+                var actions = kinds[k].Actions;
                 for (var j = 0; j < actions.Count; j++)
                 {
                     var listed = terminal ? actions[j].Unaltered : !actions[j].Hidden;
-                    if (listed && !AllHaveAction(entities, actions[j], 0))
+                    if (listed && !Among(shared, actions[j]) && ShownOnAny(entities, kindOf, k, actions[j]))
                         return true;
                 }
             }
@@ -222,23 +231,105 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return false;
         }
 
-        static List<EntityAction> ActionsOf(List<GridEntity> entities)
+        static bool Among(List<EntityAction> actions, EntityAction action)
+        {
+            for (var i = 0; i < actions.Count; i++)
+            {
+                if (actions[i].Form == action.Form && actions[i].Key == action.Key)
+                    return true;
+            }
+
+            return false;
+        }
+
+        static bool ShownOnAny(List<GridEntity> entities, List<int> kindOf, int kind, EntityAction action)
+        {
+            for (var i = 0; i < entities.Count; i++)
+            {
+                if (kindOf[i] == kind && entities[i].Shows(action))
+                    return true;
+            }
+
+            return false;
+        }
+
+        static List<EntityAction> ActionsOf(List<GridEntity> entities, bool bounded = true)
         {
             var result = new List<EntityAction>();
             if (entities.Count == 0)
                 return result;
 
+            // Blocks of one kind share their members, so each member is looked up once per kind; only whether the game shows
+            // it is asked of every block. A thousand picked blocks are then a thousand of those questions, not a million lookups.
+            var kindOf = new List<int>(entities.Count);
+            var kinds = KindsOf(entities, kindOf);
+            var theirs = new EntityAction[kinds.Count];
+            List<IMyTerminalBlock> terminals = null;
             var candidates = entities[0].Kind.Actions;
             for (var i = 0; i < candidates.Count; i++)
             {
-                if (AllHaveAction(entities, candidates[i], 1))
-                    result.Add(Agreed(entities, candidates[i]));
+                if (AllHaveAction(entities, kinds, kindOf, candidates[i], theirs) && (!bounded || Fits(candidates[i], entities, ref terminals)))
+                    result.Add(Agreed(kinds, candidates[i]));
             }
             return result;
         }
 
-        /// <summary><paramref name="action" /> as <paramref name="entities" /> can all say it: by number for a part they name differently, as a cargo container and a refinery do.</summary>
-        static EntityAction Agreed(List<GridEntity> entities, EntityAction action)
+        /// <summary>
+        /// The kinds of <paramref name="entities" />, each once, in the order first met; where <paramref name="kindOf" /> is
+        /// given, it gets the place of each entity's kind among them.
+        /// </summary>
+        static List<EntityKind> KindsOf(List<GridEntity> entities, List<int> kindOf)
+        {
+            var kinds = new List<EntityKind>();
+            for (var i = 0; i < entities.Count; i++)
+            {
+                var kind = entities[i].Kind;
+                var at = kinds.IndexOf(kind);
+                if (at < 0)
+                {
+                    at = kinds.Count;
+                    kinds.Add(kind);
+                }
+
+                kindOf?.Add(at);
+            }
+
+            return kinds;
+        }
+
+        /// <summary>Returns true if every number <paramref name="action" /> asks for has a value every one of <paramref name="entities" /> accepts.</summary>
+        /// <remarks>Made once for each listing, the first time a member with bounds of its own is met.</remarks>
+        static bool Fits(EntityAction action, List<GridEntity> entities, ref List<IMyTerminalBlock> terminals)
+        {
+            if (!action.Ranges)
+                return true;
+
+            if (terminals == null)
+                terminals = Terminals(entities);
+            return action.Fits(terminals);
+        }
+
+        /// <summary>The blocks <paramref name="entityIds" /> name in <paramref name="world" />, as the game has them, leaving out any it lacks.</summary>
+        public static List<IMyTerminalBlock> Terminals(GridWorld world, IList<long> entityIds)
+        {
+            return Terminals(Blocks(world, entityIds));
+        }
+
+        /// <summary>The blocks of <paramref name="entities" />, as the game has them.</summary>
+        static List<IMyTerminalBlock> Terminals(List<GridEntity> entities)
+        {
+            var blocks = new List<IMyTerminalBlock>(entities.Count);
+            foreach (var entity in entities)
+            {
+                if (entity.Block != null)
+                    blocks.Add(entity.Block);
+            }
+
+            return blocks;
+        }
+
+        /// <summary><paramref name="action" /> as blocks of every one of <paramref name="kinds" /> can say it: by number for a part they name differently, as a cargo container and a refinery do.</summary>
+        static EntityAction Agreed(List<EntityKind> kinds, EntityAction action)
         {
             if (action.OwnValue == null)
                 return action;
@@ -249,9 +340,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 if (!parameters[i].IsPart)
                     continue;
 
-                for (var other = 1; other < entities.Count; other++)
+                for (var other = 1; other < kinds.Count; other++)
                 {
-                    var theirs = EntityAction.Value(entities[other].Kind.Actions, action.Key)?.OwnValue;
+                    var theirs = EntityAction.Value(kinds[other].Actions, action.Key)?.OwnValue;
                     if (theirs != null && !parameters[i].Agrees(theirs.Parameters[i]))
                         return action.WithPartsNumbered();
                 }
@@ -442,7 +533,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// <summary>The name <paramref name="read" /> stands for among <paramref name="own" />'s, which it holds as a position, or null where it stands for none.</summary>
         static Literal? Named(OwnValue own, Literal read)
         {
-            var at = read.Kind == ValueKind.Integer ? read.Whole : -1;
+            var at = read.Kind == ValueKind.Integer ? read.Integer : -1;
             return at >= 0 && at < own.Names.Count ? Literal.Name(own.Names[(int)at]) : (Literal?)null;
         }
 
@@ -470,23 +561,32 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return result;
         }
 
-        static bool AllHaveEvent(List<GridEntity> entities, MemberKey key)
+        static bool AllHaveEvent(List<EntityKind> kinds, MemberKey key)
         {
-            for (var i = 1; i < entities.Count; i++)
+            for (var i = 1; i < kinds.Count; i++)
             {
-                if (entities[i].Kind.FindEvent(key) == null)
+                if (kinds[i].FindEvent(key) == null)
                     return false;
             }
             return true;
         }
 
-        static bool AllHaveAction(List<GridEntity> entities, EntityAction action, int from)
+        static bool AllHaveAction(List<GridEntity> entities, List<EntityKind> kinds, List<int> kindOf, EntityAction action, EntityAction[] theirs)
         {
-            for (var i = from; i < entities.Count; i++)
+            theirs[0] = action;
+            for (var k = 1; k < kinds.Count; k++)
             {
-                if (entities[i].Kind.FindAction(action.Key, action.Form) == null)
+                theirs[k] = kinds[k].FindAction(action.Key, action.Form);
+                if (theirs[k] == null)
                     return false;
             }
+
+            for (var i = 0; i < entities.Count; i++)
+            {
+                if (!entities[i].Shows(theirs[kindOf[i]]))
+                    return false;
+            }
+
             return true;
         }
     }

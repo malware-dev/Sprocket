@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
@@ -105,7 +106,7 @@ public class HandlerEditorTests
 
         Assert.True(screen.Editor.Runner.Get(sequence)!.Cleaning);
         Assert.False(Page(screen).Editable);
-        Assert.Equal(screen.Editor.Texts.SequenceCleaning, Page(screen).LockedText);
+        Assert.Equal(screen.Editor.Texts.SequenceCleaning, NamedText.Plain(Page(screen).LockedText));
 
         screen.Run(200);
         Assert.False(screen.Editor.Runner.Get(sequence)!.IsRunning);

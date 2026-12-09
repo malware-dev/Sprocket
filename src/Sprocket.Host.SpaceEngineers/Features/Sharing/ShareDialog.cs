@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Features.Selector.Blocks;
 using Sprocket.Host.SpaceEngineers.Features.Sharing.Messages;
 using Sprocket.Host.SpaceEngineers.Framework.Storage.Memory;
+using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
         readonly string _blueprint;
         readonly string[] _words;
         readonly ListField _who;
-        readonly TextBox _search;
+        readonly SearchBox _search;
         readonly List<KeyValuePair<long, CheckBox>> _ticks = new List<KeyValuePair<long, CheckBox>>();
 
         /// <summary>
@@ -67,7 +68,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
                 players.Children.Add(tick);
             }
 
-            _search = new TextBox { Style = Styles.Search, Focusable = true, Hint = texts.PickSearch };
+            _search = new SearchBox { Style = Styles.Search, Hint = texts.PickSearch };
             _search.Edited += Narrow;
             var picking = new VStack
             {
@@ -84,7 +85,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
                 Base = { Spacing = Gaps.Items },
                 Children =
                 {
-                    new Label { Style = Styles.Phrase, Text = Template.Fill(texts.ShareTitle, "name", name) }
+                    new RichText { Style = Styles.PhraseRemark, Markdown = NamedText.Fill(texts.ShareTitle, NamedText.Name("name", MarkImages.Blueprint, name)) }
                 }
             };
             content.Children.Add(new VStack

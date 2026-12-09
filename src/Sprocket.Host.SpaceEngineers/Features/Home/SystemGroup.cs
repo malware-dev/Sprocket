@@ -91,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
         {
             _named.Set("name", _system.Name);
             _heading.Summary = _system.Name;
-            _heading.About = texts.Codex.SystemsEditBlueprint;
+            _heading.About = NamedText.Placed(texts.Codex.SystemsEditBlueprint, "name", MarkImages.LogicSystem);
 
             var stored = _editor.Holdings.Stored(_system);
             _heading.BinMark = stored ? Symbols.Minus : null;
@@ -114,7 +114,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
             {
                 _heading.Offers = _chooses;
                 _heading.ButtonText = texts.SystemsChooseVersion;
-                _heading.ButtonAbout = Template.Fill(texts.Codex.SystemsChooseVersionAbout, "name", _system.Name);
+                _heading.ButtonAbout = NamedText.Into(texts.Codex.SystemsChooseVersionAbout, NamedText.Name("name", MarkImages.LogicSystem, _system.Name));
             }
 
             _keys.Clear();
@@ -131,7 +131,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
                 var instance = instances[n];
                 var row = _rows[instance];
                 row.Summary = SystemSummary.DescribeInstance(texts, _editor.Runner.Bindings, _system, instance);
-                row.About = texts.Codex.SystemsOpenInstanceAbout;
+                row.About = NamedText.Placed(texts.Codex.SystemsOpenInstanceAbout, "name", MarkImages.Installation);
                 row.AboutArguments.Set("name", row.Summary);
                 row.Deletes = only ? null : _editor.Act(CommandKind.DeleteInstance, () => _editor.DeleteInstance(_system, instance));
                 row.DeleteText = texts.Codex.SystemDeleteInstallation;
@@ -141,7 +141,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
             _installationsWord = texts.SystemsInstallations.ToUpperInvariant();
             HeadInstallations();
             _another.Text = StatusRow.Plus + texts.SystemsAddAnother;
-            _another.Tip = CodexTip.For(_another.Tip, texts.Codex.SystemsAddAnotherAbout, _named);
+            _another.Tip = CodexTip.For(_another.Tip, NamedText.Placed(texts.Codex.SystemsAddAnotherAbout, "name", MarkImages.LogicSystem), _named, true);
         }
 
         /// <summary>Whether the heading over the installations is the term, explained by the codex's page on it: only the first shown on the screen is, as a page explains a term once.</summary>
@@ -235,7 +235,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Home
             _heading.Remarks = remarks;
             _heading.Parked = parked;
             _heading.Running = running;
-            _heading.Status = SystemSummary.RunningText(texts, running);
+            _heading.Status = NamedText.Words(SystemSummary.RunningText(texts, running));
             _heading.Show(texts);
         }
 

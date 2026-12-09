@@ -151,7 +151,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
         /// </summary>
         Arrangement Arranged(List<object> final, ICategorized one, string category)
         {
-            var now = new Arrangement();
+            var now = Arrangement.Blank(_list(_system));
             for (var i = 0; i < final.Count; i++)
             {
                 var item = final[i] as ICategorized;
@@ -171,7 +171,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
                 var next = i + 1 < final.Count ? final[i + 1] as ICategorized : null;
                 var filled = next != null && (next == one ? category : next.Category) == heading.Name;
                 if (!filled)
-                    now.Empty.Add(heading.Empty != null && heading.Empty.Above == Below(final, i) ? heading.Empty : new EmptyCategory(heading.Name, Below(final, i), OneAtATime(heading.Name)));
+                    now.Empty.Add(heading.Empty != null && heading.Empty.Above == Below(final, i) ? heading.Empty : new EmptyCategory(heading.Name, Below(final, i), RunsOf(heading.Name)));
             }
 
             // Those the screen does not list stay as they were, after the ones it does.
@@ -185,6 +185,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
                 now.Placed.Add(items[i].Category);
                 now.Held.Add(Arrangement.HeldOf(items[i]));
             }
+
+            // One moved into a category with a group joins it, which an empty category only remembered.
+            var mode = one != null ? RunsOf(category) : GroupMode.None;
+            if (mode != GroupMode.None)
+                now.Declare(category, mode);
 
             return now;
         }
@@ -213,18 +218,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
         /// <summary>Calls the category <paramref name="heading" /> heads <paramref name="name" />, trimmed, where it may be called that, and what is under it stays under it.</summary>
         public void Rename(CategoryHeading heading, string name)
         {
-            Settle(heading, name, OneAtATime(heading.Name));
+            Settle(heading, name, RunsOf(heading.Name));
         }
 
         /// <summary>
         /// Calls the category <paramref name="heading" /> heads <paramref name="name" />, trimmed, where it may be called that, and
-        /// has what is under it run one at a time where <paramref name="oneAtATime" />, as one change.
+        /// has what is under it run together as <paramref name="runs" /> says, as one change.
         /// </summary>
-        public void Settle(CategoryHeading heading, string name, bool oneAtATime)
+        public void Settle(CategoryHeading heading, string name, GroupMode runs)
         {
             var wanted = name.Trim();
             var renames = wanted != heading.Name && Accepts(wanted);
-            var holds = OneAtATime(heading.Name) != oneAtATime;
+            var holds = RunsOf(heading.Name) != runs;
             if (!renames && !holds)
                 return;
 
@@ -236,24 +241,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
                 if (at < 0)
                     return;
 
-                now.Empty[at] = new EmptyCategory(called, heading.Empty.Above, oneAtATime);
+                now.Empty[at] = new EmptyCategory(called, heading.Empty.Above, runs);
             }
             else
             {
                 for (var i = Run(now, heading); i >= 0 && i < now.Order.Count && now.Placed[i] == heading.Name; i++)
                 {
                     now.Placed[i] = called;
-                    if (holds && now.Order[i] is IExclusive)
-                        now.Held[i] = oneAtATime ? called : "";
+                    if (holds && now.Order[i] is IGrouped)
+                        now.Held[i] = runs != GroupMode.None ? called : "";
                     else if (now.Held[i] == heading.Name)
                         now.Held[i] = called;
                 }
+
+                now.Declare(heading.Name, GroupMode.None);
+                now.Declare(called, runs);
             }
 
             if (renames)
                 Make(ChangeKind.RenameCategory, now, called, heading.Name);
             else
-                Make(ChangeKind.CategoryOneAtATime, now, called, null);
+                Make(ChangeKind.CategoryRuns, now, called, null);
         }
 
         /// <summary>Removes the category <paramref name="heading" /> heads, leaving what was under it under none.</summary>
@@ -279,13 +287,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
         }
 
         /// <summary>
-        /// Whether what is under the category called <paramref name="category" /> runs one at a time: everything under it names
-        /// the category as its id, or, under an empty one, will.
+        /// How what is under the category called <paramref name="category" /> runs together: as the group named for the
+        /// category, where everything under it is in that group, or, under an empty one, will be; otherwise
+        /// <see cref="GroupMode.None" />.
         /// </summary>
-        public bool OneAtATime(string category)
+        public GroupMode RunsOf(string category)
         {
             if (category.Length == 0)
-                return false;
+                return GroupMode.None;
 
             var list = _list(_system);
             var any = false;
@@ -295,27 +304,38 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Arranging
                     continue;
 
                 if (Arrangement.HeldOf(item) != category)
-                    return false;
+                    return GroupMode.None;
 
                 any = true;
             }
 
             if (any)
-                return true;
+            {
+                if (list.Groups != null)
+                {
+                    foreach (var group in list.Groups)
+                    {
+                        if (group.Name == category)
+                            return group.Mode;
+                    }
+                }
+
+                return GroupMode.None;
+            }
 
             foreach (var empty in list.Empty)
             {
                 if (empty.Name == category)
-                    return empty.OneAtATime;
+                    return empty.Runs;
             }
 
-            return false;
+            return GroupMode.None;
         }
 
-        /// <summary>The id something put under <paramref name="category" /> runs one at a time with: the category where it runs one at a time, empty where not.</summary>
+        /// <summary>The group something put under <paramref name="category" /> joins: the one named for the category where it has one, empty where its sequences run side by side.</summary>
         string Held(string category)
         {
-            return OneAtATime(category) ? category : "";
+            return RunsOf(category) != GroupMode.None ? category : "";
         }
 
         /// <summary>The rows of <paramref name="rows" /> other than the one at <paramref name="index" /> and what it carries.</summary>
