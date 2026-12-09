@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using System;
@@ -122,7 +123,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         }
 
         /// <summary>
-        /// Every action the block declares, as the terminal would list them.
+        /// Every action the block declares, each with the test the terminal asks before it shows it on a block.
         /// </summary>
         /// <remarks>
         /// The game registers an action on a type and the terminal asks each block <c>IsEnabled</c>: an advanced rotor and
@@ -138,11 +139,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
 
             foreach (ITerminalAction action in _actions)
             {
-                if (!action.IsEnabled(block))
-                    continue;
-
                 into.Add(new Offer(action.Id, action.Name == null ? "" : action.Name.ToString(),
-                    Wants(action)).Declaring(Declared(action)));
+                    Wants(action)).Declaring(Declared(action)).Shown(action.IsEnabled));
             }
         }
 
@@ -165,8 +163,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 if (!Holds(property, out kind) || !Has(property, block))
                     continue;
 
+                // The terminal asks a control nothing more of a block it hides it on, and another mod's control may throw if asked.
+                var shownOn = ShownOn(property);
+                var shown = TerminalVisibility.Shows(shownOn, block);
                 var made = new Offer(property.Id, Called(property), kind,
-                    Least(block, property, kind), Most(block, property, kind));
+                    shown ? Least(block, property, kind) : "", shown ? Most(block, property, kind) : "").Shown(shownOn);
 
                 into.Add(Listed(property, made));
             }
@@ -221,8 +222,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             if (kind != ValueKind.Real)
                 return "";
 
-            float least = property.AsFloat().GetMinimum(block);
-            return Bounded(least) ? Said(least) : "";
+            return Edge(block, property, true);
         }
 
         static string Most(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
@@ -230,9 +230,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             if (kind != ValueKind.Real)
                 return "";
 
-            float most = property.AsFloat().GetMaximum(block);
-            return Bounded(most) ? Said(most) : "";
+            return Edge(block, property, false);
         }
+
+        /// <summary>The least or the most a numeric value will accept, or empty where the block says nothing useful or its limit cannot be read.</summary>
+        /// <remarks>The limit may be another mod's code, so a throw is caught and logged rather than let through.</remarks>
+        static string Edge(IMyTerminalBlock block, ITerminalProperty property, bool least)
+        {
+            float edge;
+            try
+            {
+                edge = least ? property.AsFloat().GetMinimum(block) : property.AsFloat().GetMaximum(block);
+            }
+            catch (Exception trouble)
+            {
+                GameLog.Say($"The limits of {property.Id} on {block.CustomName} could not be read, so any number is offered: {trouble.Message}");
+                return "";
+            }
+
+            return Bounded(edge) ? Said(edge) : "";
+        }
+
+        /// <summary>The test the terminal asks before it shows <paramref name="property" /> on a block, or null where it always shows it.</summary>
+        static Func<IMyTerminalBlock, bool> ShownOn(ITerminalProperty property) => (property as IMyTerminalControl)?.Visible;
 
         static bool Bounded(float edge)
         {
@@ -402,7 +422,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         {
             ITerminalProperty property = block?.GetProperty(propertyId);
             ValueKind kind;
-            return property != null && Holds(property, out kind) ? new GameProperty(block, property, kind) : null;
+            return property != null && Holds(property, out kind) && TerminalVisibility.Shows(ShownOn(property), block)
+                ? new GameProperty(block, property, kind)
+                : null;
         }
 
         /// <inheritdoc />
@@ -416,7 +438,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 return arguments == null || arguments.Count == 0 ? null : Written(block, id, arguments[0]);
 
             ITerminalAction action = block.GetActionWithName(id);
-            if (action == null)
+            if (action == null || !TerminalVisibility.Shows(action.IsEnabled, block))
                 return null;
 
             if (arguments == null || arguments.Count == 0)
@@ -427,11 +449,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return new GameActionOrder(block, action, given);
         }
 
-        /// <summary>A value made ready to be written as the type the property holds, or null where it is not that kind.</summary>
+        /// <summary>A value made ready to be written as the type the property holds, or null where it is not that kind or the game hides it on the block.</summary>
         static BlockOrder Written(IMyTerminalBlock block, string propertyId, Literal value)
         {
             ITerminalProperty property = block.GetProperty(propertyId);
-            if (property == null)
+            if (property == null || !TerminalVisibility.Shows(ShownOn(property), block))
                 return null;
 
             switch (property.TypeName)

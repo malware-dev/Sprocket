@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using System;
 using System.Collections.Generic;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
@@ -125,7 +126,11 @@ public sealed class RigSlots : ISlots
             if (fitting.Block != block)
                 continue;
 
+            var from = into.Count;
             fitting.Offered(into);
+            for (var i = from; i < into.Count; i++)
+                into[i] = into[i].Shown(Shows(into[i].Id));
+
             return;
         }
     }
@@ -138,9 +143,28 @@ public sealed class RigSlots : ISlots
             if (fitting.Block != block)
                 continue;
 
+            var from = into.Count;
             fitting.Carried(into);
+            for (var i = from; i < into.Count; i++)
+                into[i] = into[i].Shown(Shows(into[i].Id));
+
             return;
         }
+    }
+
+    /// <summary>The test that tells whether a made-up block shows its value or action <paramref name="id" />, as the terminal asks a control.</summary>
+    Func<IMyTerminalBlock, bool> Shows(string id)
+    {
+        return block =>
+        {
+            foreach (Fitting fitting in _rig.InWorld)
+            {
+                if (fitting.Block == block)
+                    return !fitting.Hides(id);
+            }
+
+            return true;
+        };
     }
 
     /// <inheritdoc />
@@ -180,9 +204,9 @@ public sealed class RigSlots : ISlots
                 continue;
 
             if (form == ReachKind.Value)
-                return arguments == null || arguments.Count == 0 ? null : new Told(fitting, id, arguments, null, true);
+                return arguments == null || arguments.Count == 0 || fitting.Hides(id) ? null : new Told(fitting, id, arguments, null, true);
 
-            if (!fitting.Offers(id))
+            if (!fitting.Offers(id) || fitting.Hides(id))
                 return null;
 
             var handed = new List<object>();

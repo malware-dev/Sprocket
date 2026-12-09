@@ -442,6 +442,18 @@ public abstract class Fitting
         return this;
     }
 
+    /// <summary>Hides one of the values or actions this block has, on this block alone, as another mod's control does on a block it does not serve.</summary>
+    public Fitting Hiding(string id)
+    {
+        _hidden.Add(id);
+        return this;
+    }
+
+    /// <summary>Returns true if this block hides its value or action <paramref name="id" />.</summary>
+    public bool Hides(string id) => _hidden.Contains(id);
+
+    readonly HashSet<string> _hidden = new HashSet<string>();
+
     /// <summary>
     /// Gives this block a value that is one of a listed few, where the game will not hand over the list.
     /// </summary>
@@ -464,7 +476,7 @@ public abstract class Fitting
     /// </remarks>
     public virtual bool Set(string propertyId, Literal value)
     {
-        if (!Carries(propertyId))
+        if (!Carries(propertyId) || Hides(propertyId))
             return false;
 
         if (propertyId == "OnOff" && value.Kind == ValueKind.Flag)
@@ -491,7 +503,7 @@ public abstract class Fitting
     /// <summary>One of its values made ready to be read, or null where it carries none by that name.</summary>
     public Gauge Gauge(string propertyId)
     {
-        return propertyId == "OnOff" || Carries(propertyId) ? new Reading(this, propertyId) : null;
+        return propertyId == "OnOff" || (Carries(propertyId) && !Hides(propertyId)) ? new Reading(this, propertyId) : null;
     }
 
     Literal Zero(string propertyId)

@@ -1,5 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
+using System;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 {
@@ -25,6 +27,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             Choices = null;
             Unreadable = false;
             Declares = null;
+            ShownOn = null;
         }
 
         /// <summary>
@@ -47,6 +50,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             Choices = null;
             Unreadable = false;
             Declares = null;
+            ShownOn = null;
         }
 
         /// <summary>The least it will accept, or empty where it says nothing.</summary>
@@ -71,6 +75,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             Offer declaring = this;
             declaring.Declares = types;
             return declaring;
+        }
+
+        /// <summary>Whether the game shows it on a given block, as its terminal does, or null where it shows it on every block.</summary>
+        public Func<IMyTerminalBlock, bool> ShownOn { get; private set; }
+
+        /// <summary>This offer, shown on a block only where <paramref name="shownOn" /> says so.</summary>
+        public Offer Shown(Func<IMyTerminalBlock, bool> shownOn)
+        {
+            Offer shown = this;
+            shown.ShownOn = shownOn;
+            return shown;
         }
 
         /// <summary>This offer, for a value whose list the game would not hand over.</summary>

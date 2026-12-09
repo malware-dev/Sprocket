@@ -214,7 +214,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 for (var j = 0; j < actions.Count; j++)
                 {
                     var listed = terminal ? actions[j].Unaltered : !actions[j].Hidden;
-                    if (listed && !AllHaveAction(entities, actions[j], 0))
+                    if (listed && entity.Shows(actions[j]) && !AllHaveAction(entities, actions[j], 0))
                         return true;
                 }
             }
@@ -231,7 +231,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             var candidates = entities[0].Kind.Actions;
             for (var i = 0; i < candidates.Count; i++)
             {
-                if (AllHaveAction(entities, candidates[i], 1))
+                if (entities[0].Shows(candidates[i]) && AllHaveAction(entities, candidates[i], 1))
                     result.Add(Agreed(entities, candidates[i]));
             }
             return result;
@@ -484,7 +484,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         {
             for (var i = from; i < entities.Count; i++)
             {
-                if (entities[i].Kind.FindAction(action.Key, action.Form) == null)
+                var theirs = entities[i].Kind.FindAction(action.Key, action.Form);
+                if (theirs == null || !entities[i].Shows(theirs))
                     return false;
             }
             return true;

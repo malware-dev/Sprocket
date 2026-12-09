@@ -109,6 +109,68 @@ public class EditorTests
     }
 
     /// <summary>
+    /// A value the game hides on a block, as another mod's control hides itself on a block it does not serve, is not offered
+    /// on that block, and is still offered on another block of the same kind that shows it, whichever was met first.
+    /// </summary>
+    [Fact]
+    public void AValueHiddenOnABlockIsOfferedOnlyWhereItIsShown()
+    {
+        static bool Offered(string block)
+        {
+            var ship = new Ship();
+            ship.Rig.Panel(3, "Airlock Button");
+            ship.Rig.Light(4, "Plain Light").Carrying("Floor", "Floor offset", ValueKind.Real).Hiding("Floor");
+            ship.Rig.Light(5, "Elevator Light").Carrying("Floor", "Floor offset", ValueKind.Real);
+            ship.Runner = new AutomationRunner(ship.Automation, ship.World);
+            ship.Editor = new SprocketEditor(ship.World, ship.Automation, ship.Runner, new Texts());
+            var editor = ship.Editor;
+
+            // The plain light is met first, so the kind both share is described from the block that hides the value.
+            Assert.Same(ship.Rig.Entity(4).Kind, ship.Rig.Entity(5).Kind);
+
+            StartOnTheButton(editor);
+            editor.PressAdd("task");
+            editor.PressBlock(block);
+            editor.Pick().Stages.Last().Views[1].Command!.Execute();
+            return editor.Pick().Stages.SelectMany(s => s.Entries()).Any(e => e.Text == "Floor offset");
+        }
+
+        Assert.False(Offered("Plain Light"));
+        Assert.True(Offered("Elevator Light"));
+    }
+
+    /// <summary>
+    /// An action another mod hides on some blocks of a kind is offered on the blocks that show it, whichever block the kind
+    /// was described from.
+    /// </summary>
+    [Fact]
+    public void AnActionHiddenOnABlockIsOfferedOnlyWhereItIsShown()
+    {
+        static bool Offered(string block)
+        {
+            var ship = new Ship();
+            ship.Rig.Panel(3, "Airlock Button");
+            ship.Rig.Light(4, "Plain Light").Offering("VCZ_Stop", "Stop elevator").Hiding("VCZ_Stop");
+            ship.Rig.Light(5, "Elevator Light").Offering("VCZ_Stop", "Stop elevator");
+            ship.Runner = new AutomationRunner(ship.Automation, ship.World);
+            ship.Editor = new SprocketEditor(ship.World, ship.Automation, ship.Runner, new Texts());
+            var editor = ship.Editor;
+
+            // The plain light is met first, so the kind both share is described from the block that hides the action.
+            Assert.Same(ship.Rig.Entity(4).Kind, ship.Rig.Entity(5).Kind);
+
+            StartOnTheButton(editor);
+            editor.PressAdd("task");
+            editor.PressBlock(block);
+            editor.Pick().Stages.Last().Views[1].Command!.Execute();
+            return editor.Pick().Stages.SelectMany(s => s.Entries()).Any(e => e.Text == "Stop elevator");
+        }
+
+        Assert.False(Offered("Plain Light"));
+        Assert.True(Offered("Elevator Light"));
+    }
+
+    /// <summary>
     /// A switch's value and the act that flips it share an id, and choosing one is not choosing both.
     /// </summary>
     /// <remarks>

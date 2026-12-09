@@ -1,7 +1,9 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using System;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 {
@@ -52,6 +54,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         {
             Readiness = readiness;
             Why = why;
+        }
+
+        /// <summary>Whether the game shows this on a given block, as its terminal does, or null where it shows it on every block.</summary>
+        public Func<IMyTerminalBlock, bool> ShownOn { get; private set; }
+
+        /// <summary>Shows this on a block only where <paramref name="shownOn" /> says so.</summary>
+        public void ShownBy(Func<IMyTerminalBlock, bool> shownOn)
+        {
+            ShownOn = shownOn;
         }
 
         /// <summary>Says that reaching this action's state takes time.</summary>
