@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using System;
@@ -122,7 +123,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         }
 
         /// <summary>
-        /// Every action the block declares, as the terminal would list them.
+        /// Every action the block declares, each with the test the terminal asks before it shows it on a block.
         /// </summary>
         /// <remarks>
         /// The game registers an action on a type and the terminal asks each block <c>IsEnabled</c>: an advanced rotor and
@@ -138,11 +139,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
 
             foreach (ITerminalAction action in _actions)
             {
-                if (!action.IsEnabled(block))
-                    continue;
-
                 into.Add(new Offer(action.Id, action.Name == null ? "" : action.Name.ToString(),
-                    Wants(action)).Declaring(Declared(action)));
+                    Wants(action)).Declaring(Declared(action)).Shown(action.IsEnabled));
             }
         }
 
@@ -165,8 +163,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 if (!Holds(property, out kind) || !Has(property, block))
                     continue;
 
-                var made = new Offer(property.Id, Called(property), kind,
-                    Least(block, property, kind), Most(block, property, kind));
+                // A control's limits can differ from block to block, so they are read off the blocks a value is asked of, never this one.
+                var made = new Offer(property.Id, Called(property), kind, "", "").Shown(ShownOn(property)).Ranged(Range(property, kind));
 
                 into.Add(Listed(property, made));
             }
@@ -212,27 +210,33 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return made.Between(choices);
         }
 
-        /// <summary>
-        /// The least a numeric value will accept, or empty where the block says nothing useful.
-        /// </summary>
+        /// <summary>The bounds a numeric value reads off each block, or null for a value that is not a number.</summary>
         /// <remarks>The game answers the whole range of a float for a property with no limits, which counts as saying nothing.</remarks>
-        static string Least(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
+        static BlockRange Range(ITerminalProperty property, ValueKind kind)
         {
-            if (kind != ValueKind.Real)
-                return "";
-
-            float least = property.AsFloat().GetMinimum(block);
-            return Bounded(least) ? Said(least) : "";
+            return kind != ValueKind.Real ? null : new BlockRange(block => Edge(block, property, true), block => Edge(block, property, false));
         }
 
-        static string Most(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
+        /// <summary>The least or the most a numeric value will accept, or empty where the block says nothing useful or its limit cannot be read.</summary>
+        /// <remarks>The limit may be another mod's code, so a throw is caught and logged rather than let through.</remarks>
+        static string Edge(IMyTerminalBlock block, ITerminalProperty property, bool least)
         {
-            if (kind != ValueKind.Real)
+            float edge;
+            try
+            {
+                edge = least ? property.AsFloat().GetMinimum(block) : property.AsFloat().GetMaximum(block);
+            }
+            catch (Exception trouble)
+            {
+                GameLog.Say($"The limits of {property.Id} on {block.CustomName} could not be read, so any number is offered: {trouble.Message}");
                 return "";
+            }
 
-            float most = property.AsFloat().GetMaximum(block);
-            return Bounded(most) ? Said(most) : "";
+            return Bounded(edge) ? Said(edge) : "";
         }
+
+        /// <summary>The test the terminal asks before it shows <paramref name="property" /> on a block, or null where it always shows it.</summary>
+        static Func<IMyTerminalBlock, bool> ShownOn(ITerminalProperty property) => (property as IMyTerminalControl)?.Visible;
 
         static bool Bounded(float edge)
         {

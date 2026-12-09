@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Sandbox.ModAPI;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.ModSupport;
@@ -12,13 +14,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
     /// <summary>Makes a mod's options into the fields a step asks them by, and a step's values into what the mod's callbacks take.</summary>
     public static class ModFields
     {
-        /// <summary>The fields a step asks <paramref name="options" /> by on <paramref name="block" />, in order.</summary>
+        /// <summary>The fields a step asks <paramref name="options" /> by on <paramref name="block" />, in order, with no bounds of a block's where it is null.</summary>
         public static Field[] Asked(Dictionary<string, object>[] options, IMyTerminalBlock block, ModMembers members)
         {
             var fields = new Field[options.Length];
             for (var i = 0; i < options.Length; i++)
                 fields[i] = Asking(options[i], block, members);
             return fields;
+        }
+
+        /// <summary>Gives each of <paramref name="options" /> with bounds of its own, on the member added last to <paramref name="kind" />, the bounds it reads off each block.</summary>
+        public static void Ranged(EntityKind kind, Dictionary<string, object>[] options)
+        {
+            for (var i = 0; i < options.Length; i++)
+                kind.Ranged(i, Range(options[i]));
+        }
+
+        /// <summary>The bounds <paramref name="option" /> reads off each block, or null where it gives none.</summary>
+        public static BlockRange Range(Dictionary<string, object> option)
+        {
+            var least = ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Least);
+            var most = ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Most);
+            var percent = ModWire.Part<bool>(option, SprocketWire.Percent);
+            return least == null && most == null ? null : new BlockRange(on => Bound(least, on, percent), on => Bound(most, on, percent));
         }
 
         /// <summary>The values a step gave <paramref name="options" />, in the mod's types, each one missing from <paramref name="arguments" /> at its type's default.</summary>
@@ -105,8 +123,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                     break;
                 case SprocketWire.TypeReal:
                 case SprocketWire.TypeInteger:
-                    var least = Bound(ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Least), block, percent);
-                    var most = Bound(ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Most), block, percent);
+                    var least = block == null ? "" : Bound(ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Least), block, percent);
+                    var most = block == null ? "" : Bound(ModWire.Part<Func<IMyTerminalBlock, double>>(option, SprocketWire.Most), block, percent);
 
                     // A percentage with no range of its own is 0 to 100, as every percentage of Sprocket's own is.
                     field = percent

@@ -399,7 +399,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var slotted = _system.IsBlueprint;
             var shape = TestShape.Of(when.Quantifier, true, slotted || blocks.Count > 1, slotted, ComparisonQuestion.Join(value, when.Arguments));
             var reading = shape.IsRead ? Reading(when, shape, true) : null;
-            var parameters = ComparisonQuestion.Parameters(value);
+            var parameters = ComparisonQuestion.Parameters(value, Vocabulary.Terminals(_editor.World, blocks));
             var taking = !ComparisonQuestion.SaysAny(parameters, when.Arguments)
                 ? null
                 : new ArgumentsSlot(when.Arguments, parameters, _changes(CommandKind.OpenTrigger, () => Compare(when, parameters, ArgumentRole.ReadWith)),
@@ -409,7 +409,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (value == null)
                 return;
 
-            var fields = ComparisonQuestion.Fields(value, _editor.SlotBlocks.Events(_system, when.Sources), when.Arguments);
+            var fields = ComparisonQuestion.Fields(value, _editor.SlotBlocks.Events(_system, when.Sources), when.Arguments,
+                Vocabulary.Terminals(_editor.World, blocks));
             var plural = shape.IsPlural;
             row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(when.Relation) }, fields.GetRange(0, 1),
                 _changes(CommandKind.OpenTrigger, () => Relate(when, fields[0], plural)), ArgumentRole.Compared, plural));

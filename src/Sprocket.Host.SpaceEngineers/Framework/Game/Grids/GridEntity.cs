@@ -37,6 +37,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         /// <summary>What kind of block it is.</summary>
         public EntityKind Kind => _kind;
 
+        /// <summary>Returns true if the game shows <paramref name="action" />, one of this block's kind's, on this block.</summary>
+        public bool Shows(EntityAction action) => TerminalVisibility.Shows(action.ShownOn, _block);
+
         /// <summary>
         /// Live state, for the player's own words.
         /// </summary>

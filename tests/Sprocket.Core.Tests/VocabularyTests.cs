@@ -497,6 +497,27 @@ public class VocabularyTests
         Assert.Equal(problem, SequenceSummary.Checked(ship.Rig.World, ship.Runner.Bindings, cycle, cycle.System.First).Problem);
     }
 
+    /// <summary>
+    /// A step sets a value on a block the game hides it on, as a script can: what the game shows decides what the editor
+    /// offers, never what a program does.
+    /// </summary>
+    [Fact]
+    public void AStepSetsAValueOnABlockThatHidesIt()
+    {
+        var ship = new Ship();
+        ship.Left.Carrying("Floor", "Floor offset", ValueKind.Real).Hiding("Floor");
+
+        var cycle = ship.Program.AddSequence(new EveryTrigger(600));
+        var step = new Act("Floor") { Form = ReachKind.Value };
+        step.Targets.Add(ship.Name(ship.Left));
+        step.Arguments.Add(Literal.Of(3.0));
+        cycle.Steps.Add(step);
+
+        ship.Start();
+        ship.Tick(600);
+        Assert.Equal(3.0, ship.Left.Read("Floor").Number);
+    }
+
     /// <summary>A test compares with whatever it likes: a number outside a value's bounds still says something.</summary>
     [Fact]
     public void ATestIsNotHeldToAValuesBounds()
