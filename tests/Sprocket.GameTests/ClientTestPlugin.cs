@@ -255,7 +255,7 @@ namespace Sprocket.GameTests
                     yield return shot.Current;
             }
 
-            if (Wants("kept") || Wants("editor") || Wants("menus") || Wants("callouts") || Wants("settings") || Wants("share"))
+            if (Wants("kept") || Wants("editor") || Wants("menus") || Wants("callouts") || Wants("settings") || Wants("share") || Named("newplayer"))
             {
                 var kept = new KeptCountClientTest(_blueprints, _shots, _report).Run();
                 while (kept.MoveNext())
@@ -270,6 +270,14 @@ namespace Sprocket.GameTests
             }
 
             var tour = new EditorTour(_shots, _report, _input);
+
+            // Played only when named: it needs user data with no Sprocket settings file, which no other part's run has.
+            if (Named("newplayer"))
+            {
+                var newPlayer = new NewPlayerClientTest(tour, _report).Run();
+                while (newPlayer.MoveNext())
+                    yield return newPlayer.Current;
+            }
 
             // Before any other editor test, which would meet the what's-new bubbles first.
             if (Wants("callouts"))

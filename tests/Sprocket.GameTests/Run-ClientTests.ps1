@@ -24,6 +24,7 @@ param(
     # A whole run takes about 16 minutes (972 s, 2026-11-24).
     [int]$TimeoutSeconds = 1500,
     # The parts to play, of scene, kept, pages, callouts, editor, sharedtext, textcount, settings, share, menus, move, remote and banner; every part where none is named. A test in the Local folder plays only when its part is named, with its scenario among -Scenarios.
+    # newplayer plays only when named, with no part but kept, in user data left with no Sprocket settings file.
     # hailstone plays only when named, with -Template a copy of Mal's world holding Hailstone Station.
     [string[]]$Only = @(),
     # Other local mods the -Template world loads, by their folder names, copied in from -ModsFrom so the world loads whole.
@@ -33,6 +34,8 @@ param(
     [switch]$NoCallouts
 )
 $ErrorActionPreference = 'Stop'
+# Parts named as one comma-separated word, as powershell -File passes them, count as the parts they name.
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $repo = Resolve-Path "$PSScriptRoot\..\.."
 $work = Join-Path $AppData 'run'
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -86,6 +89,7 @@ Get-ChildItem (Join-Path $AppData 'Storage') -Filter 'sprocket*' -ErrorAction Si
 # A run for pictures has a player who turned callouts off, written after the clean-up above. A run of the callouts part has a
 # player who last saw release 1.0, so the callouts of every later release are due, whichever release this build is.
 New-Item -ItemType Directory -Force (Join-Path $AppData 'Storage') | Out-Null
+if ($Only -contains 'newplayer' -and $Only -contains 'callouts') { throw "newplayer needs user data with no Sprocket settings file, which the callouts part writes: run them apart." }
 if ($NoCallouts) { Set-Content (Join-Path $AppData 'Storage\Sprocket.ini') "[Player]`ncallouts=false" }
 elseif ($Only.Count -eq 0 -or $Only -contains 'callouts') { Set-Content (Join-Path $AppData 'Storage\Sprocket.ini') "[Player]`nseen=1.0" }
 
