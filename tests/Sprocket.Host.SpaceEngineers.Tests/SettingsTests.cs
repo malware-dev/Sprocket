@@ -65,6 +65,29 @@ public class SettingsTests
         Assert.False(PlayerSettings.From(Ini(byHand.ToString())).Callouts);
     }
 
+    /// <summary>The news shown to a player is kept as <c>newsshown</c> in their own section, and the window's opening by itself is written only while the player has turned it off.</summary>
+    [Fact]
+    public void APlayerKeepsTheNewsShownAndWhetherItOpensByItself()
+    {
+        var none = PlayerSettings.From(Ini("[Player]\ntips=false\n"));
+        Assert.Null(none.NewsShown);
+        Assert.True(none.News);
+
+        var file = Ini("[Sprocket]\ndeveloperMode=true\n");
+        new PlayerSettings(true).WithNewsShown(new ModRelease(1, 2)).Write(file);
+        Assert.Contains("newsshown=1.2", file.ToString());
+        Assert.DoesNotContain("news=", file.ToString());
+
+        PlayerSettings.From(file).WithNews(false).Write(file);
+        var read = PlayerSettings.From(Ini(file.ToString()));
+        Assert.Equal(new ModRelease(1, 2), read.NewsShown);
+        Assert.False(read.News);
+        Assert.False(read.WithTips(false).WithSeen(new ModRelease(1, 2)).WithDismissed("share").News);
+
+        read.WithNews(true).Write(file);
+        Assert.DoesNotContain("news=", file.ToString());
+    }
+
     /// <summary>The callouts a player was offered and dismissed live in their own section of the global file beside their tips, leaving every world's settings as they were.</summary>
     [Fact]
     public void APlayerKeepsWhatWasOfferedAndDismissed()

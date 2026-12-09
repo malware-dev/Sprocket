@@ -877,6 +877,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             Disabled = { Tint = Palette.Dim }
         };
 
+        /// <summary>The dot on the news mark while the news holds a release the player has not been shown.</summary>
+        public static readonly IStyle<Glyph> NewsDot = new GlyphStyle
+        {
+            Base = { Font = Symbols.Font, FontSize = 10f, Tint = Palette.Live }
+        };
+
         /// <summary>The mark choosing where a value comes from: an <see cref="Icon" />, lit in the link's color while a setting gives the value.</summary>
         public static readonly IStyle<Glyph> Source = new GlyphStyle(Icon)
         {

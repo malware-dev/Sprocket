@@ -144,6 +144,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>Two horizontal sliders: a setting, a value chosen for each installation.</summary>
         public const string Setting = "=";
 
+        /// <summary>The news: what each release of Sprocket brought.</summary>
+        public const string News = "*";
+
         /// <summary>The outline lit round <paramref name="mark" />, or null for a mark that is never lit.</summary>
         public static string OutlineOf(string mark)
         {

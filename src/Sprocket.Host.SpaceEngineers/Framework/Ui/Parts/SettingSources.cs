@@ -78,7 +78,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 States(editor, states, state, stated, freshState);
 
             if (expression != null)
-                editor.Answer(texts.ValueExpression, expression, expressed && state.Length == 0);
+                editor.Answer(texts.ValueExpression, texts.Codex.ValueExpressionAbout, expression,expressed && state.Length == 0);
         }
 
         /// <summary>The states of <paramref name="system" /> whose value may stand where a value of <paramref name="type" /> is asked for, in the order they are written.</summary>

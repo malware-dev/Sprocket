@@ -324,9 +324,9 @@ public class CalloutTests
     {
         var all = new[]
         {
-            new Callout("old", new ModRelease(ModVersion.Major, ModVersion.Minor - 1), _ => "", CalloutPlace.HeaderShare),
-            new Callout("now", ModVersion.Release, _ => "", CalloutPlace.HeaderShare),
-            new Callout("next", new ModRelease(ModVersion.Major, ModVersion.Minor + 1), _ => "", CalloutPlace.HeaderShare)
+            new Callout("old", new ModRelease(ModVersion.Major, ModVersion.Minor - 1), _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("now", ModVersion.Release, _ => "", _ => "", CalloutPlace.HeaderShare),
+            new Callout("next", new ModRelease(ModVersion.Major, ModVersion.Minor + 1), _ => "", _ => "", CalloutPlace.HeaderShare)
         };
 
         var notCaughtUp = Begun(all, new PlayerSettings(true));
