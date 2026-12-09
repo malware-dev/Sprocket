@@ -4,6 +4,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using System.Collections.Generic;
+using Sandbox.ModAPI;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
 {
@@ -193,7 +194,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public static List<Field> Fields(GridWorld world, IList<long> entityIds, MemberKey key, ReachKind form)
         {
             var said = new List<Field>();
-            EntityAction.Find(ActionsOf(world, entityIds), key, form == ReachKind.Value)?.Fields(said);
+            var entities = Blocks(world, entityIds);
+            EntityAction.Find(ActionsOf(entities, false), key, form == ReachKind.Value)?.Fields(said, Terminals(entities));
             return said;
         }
 
@@ -208,13 +210,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public static bool Narrowed(GridWorld world, IList<long> entityIds, bool terminal)
         {
             var entities = Blocks(world, entityIds);
-            foreach (var entity in entities)
+            List<IMyTerminalBlock> terminals = null;
+            for (var e = 0; e < entities.Count; e++)
             {
+                var entity = entities[e];
                 var actions = entity.Kind.Actions;
                 for (var j = 0; j < actions.Count; j++)
                 {
                     var listed = terminal ? actions[j].Unaltered : !actions[j].Hidden;
-                    if (listed && entity.Shows(actions[j]) && !AllHaveAction(entities, actions[j], 0))
+                    if (!listed || !entity.Shows(actions[j]))
+                        continue;
+
+                    if (!AllHaveAction(entities, actions[j], 0))
+                        return true;
+
+                    // A member every block has is asked about its bounds once, on the first block, since it is the same member on all.
+                    if (e == 0 && entities.Count > 1 && !Fits(actions[j], entities, ref terminals))
                         return true;
                 }
             }
@@ -222,19 +233,51 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return false;
         }
 
-        static List<EntityAction> ActionsOf(List<GridEntity> entities)
+        static List<EntityAction> ActionsOf(List<GridEntity> entities, bool bounded = true)
         {
             var result = new List<EntityAction>();
             if (entities.Count == 0)
                 return result;
 
+            List<IMyTerminalBlock> terminals = null;
             var candidates = entities[0].Kind.Actions;
             for (var i = 0; i < candidates.Count; i++)
             {
-                if (entities[0].Shows(candidates[i]) && AllHaveAction(entities, candidates[i], 1))
+                if (entities[0].Shows(candidates[i]) && AllHaveAction(entities, candidates[i], 1) && (!bounded || Fits(candidates[i], entities, ref terminals)))
                     result.Add(Agreed(entities, candidates[i]));
             }
             return result;
+        }
+
+        /// <summary>Returns true if every number <paramref name="action" /> asks for has a value every one of <paramref name="entities" /> accepts.</summary>
+        /// <remarks>Made once for each listing, the first time a member with bounds of its own is met.</remarks>
+        static bool Fits(EntityAction action, List<GridEntity> entities, ref List<IMyTerminalBlock> terminals)
+        {
+            if (!action.Ranges)
+                return true;
+
+            if (terminals == null)
+                terminals = Terminals(entities);
+            return action.Fits(terminals);
+        }
+
+        /// <summary>The blocks <paramref name="entityIds" /> name in <paramref name="world" />, as the game has them, leaving out any it lacks.</summary>
+        public static List<IMyTerminalBlock> Terminals(GridWorld world, IList<long> entityIds)
+        {
+            return Terminals(Blocks(world, entityIds));
+        }
+
+        /// <summary>The blocks of <paramref name="entities" />, as the game has them.</summary>
+        static List<IMyTerminalBlock> Terminals(List<GridEntity> entities)
+        {
+            var blocks = new List<IMyTerminalBlock>(entities.Count);
+            foreach (var entity in entities)
+            {
+                if (entity.Block != null)
+                    blocks.Add(entity.Block);
+            }
+
+            return blocks;
         }
 
         /// <summary><paramref name="action" /> as <paramref name="entities" /> can all say it: by number for a part they name differently, as a cargo container and a refinery do.</summary>

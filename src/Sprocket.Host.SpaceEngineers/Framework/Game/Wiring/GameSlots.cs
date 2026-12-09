@@ -163,11 +163,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 if (!Holds(property, out kind) || !Has(property, block))
                     continue;
 
-                // The terminal asks a control nothing more of a block it hides it on, and another mod's control may throw if asked.
-                var shownOn = ShownOn(property);
-                var shown = TerminalVisibility.Shows(shownOn, block);
-                var made = new Offer(property.Id, Called(property), kind,
-                    shown ? Least(block, property, kind) : "", shown ? Most(block, property, kind) : "").Shown(shownOn);
+                // A control's limits can differ from block to block, so they are read off the blocks a value is asked of, never this one.
+                var made = new Offer(property.Id, Called(property), kind, "", "").Shown(ShownOn(property)).Ranged(Range(property, kind));
 
                 into.Add(Listed(property, made));
             }
@@ -213,24 +210,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return made.Between(choices);
         }
 
-        /// <summary>
-        /// The least a numeric value will accept, or empty where the block says nothing useful.
-        /// </summary>
+        /// <summary>The bounds a numeric value reads off each block, or null for a value that is not a number.</summary>
         /// <remarks>The game answers the whole range of a float for a property with no limits, which counts as saying nothing.</remarks>
-        static string Least(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
+        static BlockRange Range(ITerminalProperty property, ValueKind kind)
         {
-            if (kind != ValueKind.Real)
-                return "";
-
-            return Edge(block, property, true);
-        }
-
-        static string Most(IMyTerminalBlock block, ITerminalProperty property, ValueKind kind)
-        {
-            if (kind != ValueKind.Real)
-                return "";
-
-            return Edge(block, property, false);
+            return kind != ValueKind.Real ? null : new BlockRange(block => Edge(block, property, true), block => Edge(block, property, false));
         }
 
         /// <summary>The least or the most a numeric value will accept, or empty where the block says nothing useful or its limit cannot be read.</summary>
@@ -422,9 +406,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         {
             ITerminalProperty property = block?.GetProperty(propertyId);
             ValueKind kind;
-            return property != null && Holds(property, out kind) && TerminalVisibility.Shows(ShownOn(property), block)
-                ? new GameProperty(block, property, kind)
-                : null;
+            return property != null && Holds(property, out kind) ? new GameProperty(block, property, kind) : null;
         }
 
         /// <inheritdoc />
@@ -438,7 +420,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
                 return arguments == null || arguments.Count == 0 ? null : Written(block, id, arguments[0]);
 
             ITerminalAction action = block.GetActionWithName(id);
-            if (action == null || !TerminalVisibility.Shows(action.IsEnabled, block))
+            if (action == null)
                 return null;
 
             if (arguments == null || arguments.Count == 0)
@@ -449,11 +431,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return new GameActionOrder(block, action, given);
         }
 
-        /// <summary>A value made ready to be written as the type the property holds, or null where it is not that kind or the game hides it on the block.</summary>
+        /// <summary>A value made ready to be written as the type the property holds, or null where it is not that kind.</summary>
         static BlockOrder Written(IMyTerminalBlock block, string propertyId, Literal value)
         {
             ITerminalProperty property = block.GetProperty(propertyId);
-            if (property == null || !TerminalVisibility.Shows(ShownOn(property), block))
+            if (property == null)
                 return null;
 
             switch (property.TypeName)

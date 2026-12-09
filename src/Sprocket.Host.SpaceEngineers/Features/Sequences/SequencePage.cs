@@ -712,7 +712,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             }
 
             var fields = new List<Field>();
-            chosen.Fields(fields);
+            chosen.Fields(fields, Vocabulary.Terminals(Editor.World, blocks));
             var holds = act.Sets ? ArgumentRole.NewValue : ArgumentRole.Options;
             ArgumentsSlot.Lay(row.Slots, entities, chosen.Join, act.Arguments, fields, Changes(CommandKind.StepSlot, () => Give(act, fields, holds)), holds,
                 names => new EntitiesSlot(Editor.Blocks(_sequence.System, names), names, true, MarkText.OfSlots(_sequence.System, names),
@@ -742,7 +742,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             {
                 Screens = Editor.SlotBlocks.Screens(_sequence.System, test.Targets, blocks)
             };
-            var parameters = ComparisonQuestion.Parameters(value);
+            var parameters = ComparisonQuestion.Parameters(value, Vocabulary.Terminals(Editor.World, Editor.Blocks(_sequence.System, test.Targets)));
             var taking = !ComparisonQuestion.SaysAny(parameters, test.Arguments) ? null : new ArgumentsSlot(test.Arguments, parameters,
                 Changes(CommandKind.StepSlot, () => Compare(step, test, parameters, ArgumentRole.ReadWith)), ArgumentRole.ReadWith);
             shape.Lay(row.Slots, reading, named, targets, taking);
@@ -750,7 +750,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (value == null)
                 return;
 
-            var fields = ComparisonQuestion.Fields(value, Editor.SlotBlocks.Events(_sequence.System, test.Targets), test.Arguments);
+            var fields = ComparisonQuestion.Fields(value, Editor.SlotBlocks.Events(_sequence.System, test.Targets), test.Arguments,
+                Vocabulary.Terminals(Editor.World, Editor.Blocks(_sequence.System, test.Targets)));
             var plural = shape.IsPlural;
             row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, fields.GetRange(0, 1),
                 Changes(CommandKind.StepSlot, () => _stepwork.Relate(step, test, fields[0], plural)), ArgumentRole.Compared, plural));

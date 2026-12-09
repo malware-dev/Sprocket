@@ -4,6 +4,7 @@ using VRage;
 using VRage.Utils;
 using VRage.Game.ModAPI;
 using VRageMath;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Mods;
@@ -666,14 +667,18 @@ public class ModSupportTests
         Assert.Equal(1, after);
     }
 
-    /// <summary>An option that is a percentage with no range of its own is asked from 0 to 100, as Sprocket's own percentages are; one with a range keeps it.</summary>
+    /// <summary>An option that is a percentage with no range of its own is asked from 0 to 100, as Sprocket's own percentages are; one with a range keeps it, as the block it is asked on gives it.</summary>
     [Fact]
     public void APercentOptionWithNoRangeIsAskedFrom0To100()
     {
         var plain = new Dictionary<string, object> { { SprocketWire.Type, SprocketWire.TypeReal }, { SprocketWire.Percent, true } };
         var ranged = new Dictionary<string, object>(plain) { { SprocketWire.Most, (Func<IMyTerminalBlock, double>)(_ => 0.5) } };
 
-        var fields = ModFields.Asked(new[] { plain, ranged }, null!, new ModMembers());
+        var options = new[] { plain, ranged };
+        var kind = new EntityKind("lights", "Lights").WithAction("dim", "dim", OwnAction.Of<IMyTerminalBlock>(), ModFields.Asked(options, null!, new ModMembers()));
+        ModFields.Ranged(kind, options);
+        var fields = new List<Field>();
+        kind.Actions.Last().Fields(fields, new[] { Rig.Demo().Light(40, "Glow Light").Block });
 
         Assert.Equal(("0", "100", " %"), (fields[0].Least, fields[0].Most, fields[0].Unit));
         Assert.Equal(("0", "50"), (fields[1].Least, fields[1].Most));
@@ -1257,6 +1262,42 @@ public class ModSupportTests
 
         Assert.Contains("pace at", sim.Editor.Members());
         Assert.Contains("time to", sim.Editor.Members());
+    }
+
+    /// <summary>
+    /// A reading's option whose range the mod works out for each block is asked for between the bounds every picked block
+    /// accepts, and a reading whose blocks share no value for it is not offered.
+    /// </summary>
+    [Fact]
+    public void AReadingsOptionIsHeldToTheRangeEveryPickedBlockGivesIt()
+    {
+        var rig = Rig.Demo();
+        var low = rig.Light(40, "Low Light");
+        var high = rig.Light(41, "High Light");
+        var far = rig.Light(42, "Far Light");
+        var sim = Simulation.On(rig);
+        Registered(sim.Kinds.Mods, true, api =>
+        {
+            api.Block(Type(low)).Duration("time_to",
+                    Option.Real("height").Unit("m").Range(block => block == far.Block ? 30 : 0, block => block == low.Block ? 10 : block == high.Block ? 20 : 40),
+                    (_, height) => TimeSpan.FromSeconds(height))
+                .Named("time to", "How long it takes to reach a height.");
+        });
+        sim.Tick();
+
+        var world = sim.Editor.World;
+        List<long> Ids(params Lamp[] lights) => lights.Select(light => light.Block.EntityId).ToList();
+        EntityAction? TimeTo(List<long> ids) => Vocabulary.ActionsOf(world, ids).FirstOrDefault(action => action.Key.Id == "time_to");
+        (string, string) Bounds(List<long> ids)
+        {
+            var height = ComparisonQuestion.Parameters(TimeTo(ids), Vocabulary.Terminals(world, ids)).Single();
+            return (height.Least, height.Most);
+        }
+
+        Assert.Equal(("0", "10"), Bounds(Ids(low)));
+        Assert.Equal(("0", "10"), Bounds(Ids(low, high)));
+        Assert.Equal(("30", "40"), Bounds(Ids(far)));
+        Assert.Null(TimeTo(Ids(low, far)));
     }
 
     /// <summary>A task made of others hears its own stop as its parts do, so a stop handler the mod puts on it runs.</summary>

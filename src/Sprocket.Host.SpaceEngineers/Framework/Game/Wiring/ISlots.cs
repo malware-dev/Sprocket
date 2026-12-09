@@ -50,16 +50,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
         /// <summary>Every value this block carries that can be told what to be, appended to <paramref name="into" />.</summary>
         void Settable(IMyTerminalBlock block, List<Offer> into);
 
-        /// <summary>Sets the block's value <paramref name="propertyId" /> to <paramref name="value" />, answering whether it was set; a value of the wrong kind is refused, as is one the game hides on the block.</summary>
+        /// <summary>Sets the block's value <paramref name="propertyId" /> to <paramref name="value" />, answering whether it was set; a value of the wrong kind is refused.</summary>
         bool Set(IMyTerminalBlock block, string propertyId, Literal value);
 
-        /// <summary>One of the block's own values made ready to be read, or null where it has no such value or the game hides it on the block.</summary>
+        /// <summary>One of the block's own values made ready to be read, or null where it has no such value.</summary>
         /// <remarks>Asked once, when a program is bound.</remarks>
         Gauge Gauge(IMyTerminalBlock block, string propertyId);
 
         /// <summary>
         /// One of the block's own actions or values made ready to be given, or null where it has no
-        /// such thing or the value is not the kind it holds, or the game hides it on the block.
+        /// such thing or the value is not the kind it holds.
         /// </summary>
         /// <remarks>Asked once, when a program is bound.</remarks>
         BlockOrder Prepare(IMyTerminalBlock block, string id, ReachKind form, IList<Literal> arguments,

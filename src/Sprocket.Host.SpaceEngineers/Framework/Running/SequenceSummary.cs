@@ -826,7 +826,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                         continue;
 
                     EntityAction doing = act.Names(entity.Kind.Actions);
-                    var refused = doing?.Refused(SystemInstance.Settled(through, act.Arguments));
+                    var refused = doing?.Refused(SystemInstance.Settled(through, act.Arguments), true, entity.Block);
                     if (refused != null)
                         return new SequenceFault(SequenceProblem.Mistyped, i, BlockTrouble.None, refused);
                 }
@@ -852,7 +852,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (value != null && !value.Takes(compared))
                     return "";
 
-                var refused = value?.OwnValue?.Refused(SystemInstance.Settled(through, test.Arguments));
+                var refused = value?.OwnValue?.Refused(SystemInstance.Settled(through, test.Arguments), entity.Block);
                 if (refused != null)
                     return refused;
 

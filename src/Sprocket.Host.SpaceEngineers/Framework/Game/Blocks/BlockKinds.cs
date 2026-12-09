@@ -302,6 +302,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 Last(kind).Unaltered = true;
                 Unread(Last(kind), offer);
                 Last(kind).ShownBy(offer.ShownOn);
+                if (offer.Range != null)
+                    Last(kind).Ranged(0, offer.Range);
 
                 if (renamed)
                     Last(kind).Rename(word);

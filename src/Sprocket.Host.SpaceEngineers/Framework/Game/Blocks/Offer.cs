@@ -28,6 +28,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             Unreadable = false;
             Declares = null;
             ShownOn = null;
+            Range = null;
         }
 
         /// <summary>
@@ -51,6 +52,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             Unreadable = false;
             Declares = null;
             ShownOn = null;
+            Range = null;
         }
 
         /// <summary>The least it will accept, or empty where it says nothing.</summary>
@@ -79,6 +81,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
         /// <summary>Whether the game shows it on a given block, as its terminal does, or null where it shows it on every block.</summary>
         public Func<IMyTerminalBlock, bool> ShownOn { get; private set; }
+
+        /// <summary>The bounds each block gives it, asked of the block when they are needed, or null where it has none of its own.</summary>
+        public BlockRange Range { get; private set; }
+
+        /// <summary>This offer, its bounds read off each block by <paramref name="range" />.</summary>
+        public Offer Ranged(BlockRange range)
+        {
+            Offer ranged = this;
+            ranged.Range = range;
+            return ranged;
+        }
 
         /// <summary>This offer, shown on a block only where <paramref name="shownOn" /> says so.</summary>
         public Offer Shown(Func<IMyTerminalBlock, bool> shownOn)

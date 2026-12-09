@@ -77,6 +77,56 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return this;
         }
 
+        /// <summary>Gives the parameter at <paramref name="at" /> the bounds <paramref name="range" /> reads off each block, where <paramref name="range" /> is given.</summary>
+        public OwnValue RangingParameter(int at, BlockRange range)
+        {
+            if (range == null)
+                return this;
+
+            if (_ranges == null)
+                _ranges = new List<BlockRange>();
+            while (_ranges.Count <= at)
+                _ranges.Add(null);
+            _ranges[at] = range;
+            return this;
+        }
+
+        /// <summary>Whether any parameter it is read with has bounds read off each block.</summary>
+        public bool RangesParameters => _ranges != null;
+
+        /// <summary>
+        /// Adds to <paramref name="into" /> the fields it is read with, each number held to what every one of
+        /// <paramref name="blocks" /> accepts, returning false where a number is left with nothing it may be.
+        /// </summary>
+        public bool ParametersOn(IList<Field> into, IList<IMyTerminalBlock> blocks)
+        {
+            var from = into.Count;
+            foreach (var parameter in _parameters)
+                into.Add(parameter);
+            if (_ranges == null || blocks == null || blocks.Count == 0)
+                return true;
+
+            for (var i = 0; i < _ranges.Count && from + i < into.Count; i++)
+            {
+                if (_ranges[i] == null)
+                    continue;
+
+                var field = into[from + i];
+                var least = field.Least;
+                var most = field.Most;
+                if (!_ranges[i].Narrow(blocks, ref least, ref most))
+                    return false;
+
+                field.Least = least;
+                field.Most = most;
+                into[from + i] = field;
+            }
+
+            return true;
+        }
+
+        List<BlockRange> _ranges;
+
         /// <summary>A copy of this value that asks for each part of its blocks by number.</summary>
         public OwnValue WithPartsNumbered()
         {
@@ -190,11 +240,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What the first of <paramref name="arguments" /> it cannot take is called; empty where nothing names it or it is one
         /// too many, and null where it takes them all.
         /// </summary>
-        /// <remarks>Asked when a test is checked or compiled, and never while it runs.</remarks>
-        public string Refused(IList<Literal> arguments)
+        /// <remarks>Asked when a test is checked or compiled, and never while it runs. A number is held to the bounds <paramref name="on" /> gives it where it is given.</remarks>
+        public string Refused(IList<Literal> arguments, IMyTerminalBlock on = null)
         {
+            IList<Field> fields = _parameters;
+            if (on != null && _ranges != null)
+            {
+                fields = new List<Field>(_parameters.Count);
+                ParametersOn(fields, new[] { on });
+            }
+
             var at = 0;
-            foreach (var field in _parameters)
+            foreach (var field in fields)
             {
                 if (field.Covers != 1)
                 {

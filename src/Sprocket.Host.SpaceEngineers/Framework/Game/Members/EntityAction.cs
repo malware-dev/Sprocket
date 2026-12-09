@@ -405,14 +405,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// What the first of <paramref name="given" /> that this cannot take is called; empty where nothing names it, and null
         /// where it takes them all.
         /// </summary>
-        /// <remarks>Asked when a program is bound, never while it runs. A number is held to the bounds the member gives it unless <paramref name="bounded" /> is false, for a value only its kind is known of.</remarks>
-        public string Refused(IList<Literal> given, bool bounded = true)
+        /// <remarks>Asked when a program is bound, never while it runs. A number is held to the bounds the member gives it unless <paramref name="bounded" /> is false, for a value only its kind is known of; the bounds are those <paramref name="on" /> gives it where it is given.</remarks>
+        public string Refused(IList<Literal> given, bool bounded = true, IMyTerminalBlock on = null)
         {
             var some = new List<Literal>(given.Count);
             for (var i = 0; i < given.Count; i++)
             {
                 some.Add(given[i]);
-                if (!(bounded ? Converts(some, null) : Takes(some)))
+                if (!(bounded ? ConvertsOn(some, on) : Takes(some)))
                     return Called(i);
             }
 
@@ -471,11 +471,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             return Convert(given, into) && Admits(into, from, true);
         }
 
-        /// <summary>Whether each of <paramref name="values" /> from <paramref name="from" /> on is one its field admits.</summary>
-        bool Admits(List<Literal> values, int from, bool bounded)
+        /// <summary>Whether <paramref name="given" /> converts to the kinds this takes, each number within the bounds <paramref name="on" /> gives it where it is given.</summary>
+        bool ConvertsOn(IList<Literal> given, IMyTerminalBlock on)
+        {
+            _converted.Clear();
+            return Convert(given, _converted) && Admits(_converted, 0, true, on);
+        }
+
+        /// <summary>Whether each of <paramref name="values" /> from <paramref name="from" /> on is one its field admits, within the bounds <paramref name="on" /> gives it where it is given.</summary>
+        bool Admits(List<Literal> values, int from, bool bounded, IMyTerminalBlock on = null)
         {
             _wanted.Clear();
-            Fields(_wanted);
+            if (on == null)
+                Fields(_wanted);
+            else
+                Fields(_wanted, new[] { on });
 
             var at = from;
             for (var f = 0; f < _wanted.Count && at < values.Count; f++)
@@ -671,6 +681,76 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             Listed(into);
             Entered(into, from);
         }
+
+        /// <summary>
+        /// Adds to <paramref name="into" /> the field each of its options is asked for by, each number held to what every one of
+        /// <paramref name="blocks" /> accepts, returning false where a number is left with nothing it may be.
+        /// </summary>
+        /// <remarks>Asks every block the game shows this on for its bounds, once for each call.</remarks>
+        public bool Fields(IList<Field> into, IList<IMyTerminalBlock> blocks)
+        {
+            var from = into.Count;
+            Fields(into);
+            if (_ranges == null || blocks == null || blocks.Count == 0)
+                return true;
+
+            var asked = Showing(blocks);
+            for (var i = 0; i < _ranges.Count && from + i < into.Count; i++)
+            {
+                if (_ranges[i] == null)
+                    continue;
+
+                var field = into[from + i];
+                var least = field.Least;
+                var most = field.Most;
+                if (!_ranges[i].Narrow(asked, ref least, ref most))
+                    return false;
+
+                field.Least = least;
+                field.Most = most;
+                into[from + i] = field;
+            }
+
+            return true;
+        }
+
+        /// <summary>Returns true if every number it asks for, or is read with, has a value every one of <paramref name="blocks" /> accepts.</summary>
+        public bool Fits(IList<IMyTerminalBlock> blocks)
+        {
+            return (_ranges == null || Fields(new List<Field>(), blocks))
+                   && (OwnValue == null || !OwnValue.RangesParameters || OwnValue.ParametersOn(new List<Field>(), blocks));
+        }
+
+        /// <summary>Whether any number it asks for, or is read with, has bounds read off each block.</summary>
+        public bool Ranges => _ranges != null || (OwnValue != null && OwnValue.RangesParameters);
+
+        /// <summary>Gives the number its field at <paramref name="place" /> asks for the bounds <paramref name="range" /> reads off each block.</summary>
+        public void Ranged(int place, BlockRange range)
+        {
+            if (_ranges == null)
+                _ranges = new List<BlockRange>();
+            while (_ranges.Count <= place)
+                _ranges.Add(null);
+            _ranges[place] = range;
+        }
+
+        /// <summary>The blocks of <paramref name="blocks" /> the game shows this on, which are the only ones asked anything of it.</summary>
+        IList<IMyTerminalBlock> Showing(IList<IMyTerminalBlock> blocks)
+        {
+            if (ShownOn == null)
+                return blocks;
+
+            var shown = new List<IMyTerminalBlock>(blocks.Count);
+            foreach (var block in blocks)
+            {
+                if (Wiring.TerminalVisibility.Shows(ShownOn, block))
+                    shown.Add(block);
+            }
+
+            return shown;
+        }
+
+        List<BlockRange> _ranges;
 
         /// <summary>Holds each box to the type its value is taken as, where the box says nothing of its own.</summary>
         void Entered(IList<Field> into, int from)

@@ -454,6 +454,35 @@ public abstract class Fitting
 
     readonly HashSet<string> _hidden = new HashSet<string>();
 
+    /// <summary>Gives this block alone the bounds <paramref name="least" /> to <paramref name="most" /> for its value <paramref name="id" />, as a control whose limits are worked out per block does.</summary>
+    public Fitting Ranging(string id, string least, string most)
+    {
+        _ranges[id] = new[] { least ?? "", most ?? "" };
+        return this;
+    }
+
+    /// <summary>The least, or the most where <paramref name="least" /> is false, this block accepts for its value <paramref name="id" />, empty where it sets none.</summary>
+    public string Bound(string id, bool least)
+    {
+        BoundsRead++;
+        string[] own;
+        if (_ranges.TryGetValue(id, out own))
+            return least ? own[0] : own[1];
+
+        foreach (var carry in _carries)
+        {
+            if (carry.Id == id)
+                return least ? carry.Least : carry.Most;
+        }
+
+        return "";
+    }
+
+    readonly Dictionary<string, string[]> _ranges = new Dictionary<string, string[]>();
+
+    /// <summary>How many times a bound of this block has been read.</summary>
+    public int BoundsRead { get; private set; }
+
     /// <summary>
     /// Gives this block a value that is one of a listed few, where the game will not hand over the list.
     /// </summary>
@@ -476,7 +505,7 @@ public abstract class Fitting
     /// </remarks>
     public virtual bool Set(string propertyId, Literal value)
     {
-        if (!Carries(propertyId) || Hides(propertyId))
+        if (!Carries(propertyId))
             return false;
 
         if (propertyId == "OnOff" && value.Kind == ValueKind.Flag)
@@ -503,7 +532,7 @@ public abstract class Fitting
     /// <summary>One of its values made ready to be read, or null where it carries none by that name.</summary>
     public Gauge Gauge(string propertyId)
     {
-        return propertyId == "OnOff" || (Carries(propertyId) && !Hides(propertyId)) ? new Reading(this, propertyId) : null;
+        return propertyId == "OnOff" || Carries(propertyId) ? new Reading(this, propertyId) : null;
     }
 
     Literal Zero(string propertyId)

@@ -146,10 +146,33 @@ public sealed class RigSlots : ISlots
             var from = into.Count;
             fitting.Carried(into);
             for (var i = from; i < into.Count; i++)
-                into[i] = into[i].Shown(Shows(into[i].Id));
+                into[i] = Ranged(into[i]).Shown(Shows(into[i].Id));
 
             return;
         }
+    }
+
+    /// <summary><paramref name="offer" /> with its bounds read off each made-up block, as the game reads a number's limits off each block.</summary>
+    Offer Ranged(Offer offer)
+    {
+        if (offer.Sets != ValueKind.Real)
+            return offer;
+
+        var id = offer.Id;
+        var ranged = new Offer(id, offer.Text, offer.Sets, "", "").Ranged(new BlockRange(block => Bound(block, id, true), block => Bound(block, id, false)));
+        return offer.Unreadable ? ranged.Unread() : ranged;
+    }
+
+    /// <summary>The least, or the most where <paramref name="least" /> is false, the made-up block <paramref name="block" /> accepts for its value <paramref name="id" />.</summary>
+    string Bound(IMyTerminalBlock block, string id, bool least)
+    {
+        foreach (Fitting fitting in _rig.InWorld)
+        {
+            if (fitting.Block == block)
+                return fitting.Bound(id, least);
+        }
+
+        return "";
     }
 
     /// <summary>The test that tells whether a made-up block shows its value or action <paramref name="id" />, as the terminal asks a control.</summary>
@@ -204,9 +227,9 @@ public sealed class RigSlots : ISlots
                 continue;
 
             if (form == ReachKind.Value)
-                return arguments == null || arguments.Count == 0 || fitting.Hides(id) ? null : new Told(fitting, id, arguments, null, true);
+                return arguments == null || arguments.Count == 0 ? null : new Told(fitting, id, arguments, null, true);
 
-            if (!fitting.Offers(id) || fitting.Hides(id))
+            if (!fitting.Offers(id))
                 return null;
 
             var handed = new List<object>();
