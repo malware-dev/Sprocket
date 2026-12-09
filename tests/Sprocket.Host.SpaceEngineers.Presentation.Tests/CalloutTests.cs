@@ -86,6 +86,20 @@ public class CalloutTests
         Assert.NotEqual("share", screen.Editor.Callouts.Shown?.Id);
     }
 
+    /// <summary>The cross in the bubble's corner dismisses it for good, as a press on its words does.</summary>
+    [Fact]
+    public void TheCrossInItsCornerDismissesIt()
+    {
+        var screen = Meeting(LogicSystem);
+        var texts = screen.Editor.Texts;
+        Assert.True(screen.Shows(texts.CalloutShare), screen.Dump);
+
+        screen.Do("press", "x").Run(3);
+
+        Assert.False(screen.Shows(texts.CalloutShare), screen.Dump);
+        Assert.True(screen.Player().HasDismissed("share"));
+    }
+
     /// <summary>Escape goes to the editor beneath the bubble and never dismisses it: it hangs again at the next anchor the player meets.</summary>
     [Fact]
     public void EscapeLeavesTheCalloutDue()
