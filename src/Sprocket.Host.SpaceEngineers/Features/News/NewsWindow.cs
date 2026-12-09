@@ -40,7 +40,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.News
             _title.Document = Markdown.Parse(texts.NewsTitle);
             _close.Tip = EssentialTip.For(_close.Tip, texts.Codex.ChromeClose);
             _quiet.Text = texts.NewsQuiet;
-            _closeButton.Text = texts.AdminClose;
             _quiet.IsChecked = !_book.Choices.News;
 
             var page = new StringBuilder();

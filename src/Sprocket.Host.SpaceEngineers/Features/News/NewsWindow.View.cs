@@ -16,7 +16,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.News
         Glyph _close;
         RichText _body;
         CheckBox _quiet;
-        Button _closeButton;
 
         /// <summary>The bar it is moved by, holding its title and the close cross, over the news, with the box that keeps it from opening by itself at its foot.</summary>
         void CreateView()
@@ -54,8 +53,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.News
                         Base = { Spacing = Gaps.Parts, Background = Palette.Chrome, FollowsUserBackgroundOpacity = true, Padding = new Thickness(12f, 8f) },
                         Children =
                         {
-                            new CheckBox { Style = Styles.NamedPickBox, Focusable = true, Placement = Flex.Grow, Align = Align.Center }.As(out _quiet),
-                            new Button { Style = Styles.Primary, Command = new RelayCommand(Close) }.As(out _closeButton)
+                            new CheckBox { Style = Styles.NamedPickBox, Focusable = true, Placement = Flex.Grow, Align = Align.Center }.As(out _quiet)
                         }
                     }
                 }

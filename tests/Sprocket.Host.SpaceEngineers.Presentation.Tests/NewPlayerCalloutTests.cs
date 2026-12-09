@@ -280,7 +280,7 @@ public class NewPlayerCalloutTests
         var screen = OpenedFor(PlayerSettings.From(Ini("[Player]\ntips=false\n")));
         Assert.NotNull(screen.Editor.News);
         Assert.Null(screen.Editor.Callouts.Shown);
-        screen.Do("press", screen.Editor.Texts.AdminClose).Run(3);
+        NewsTests.CloseNews(screen);
 
         var shown = screen.Editor.Callouts.Shown;
         Assert.NotNull(shown);

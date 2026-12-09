@@ -20,6 +20,14 @@ public class NewsTests
         return screen.Run(3);
     }
 
+    /// <summary>Presses the cross in the news window's corner, the one way it is closed.</summary>
+    internal static void CloseNews(Screen screen)
+    {
+        var cross = Target.Within(screen.Editor.News!).OfType<Lumel.Images.Glyph>().Single(glyph => glyph.Symbol == Symbols.Close);
+        var at = ExpressionBuilderTests.Middle(cross);
+        screen.Do(ExpressionBuilderTests.Say(at.X), ExpressionBuilderTests.Say(at.Y), "tick", "3");
+    }
+
     /// <summary>After an update the news opens by itself, before any callout, and records the current release as shown.</summary>
     [Fact]
     public void TheNewsOpensByItselfAfterAnUpdateBeforeTheCallouts()
@@ -38,7 +46,7 @@ public class NewsTests
     public void TheCalloutsFollowOnceTheNewsCloses()
     {
         var screen = AfterAnUpdate();
-        screen.Do("press", screen.Editor.Texts.AdminClose).Run(3);
+        NewsTests.CloseNews(screen);
 
         Assert.Null(screen.Editor.News);
         Assert.Equal("exit", screen.Editor.Callouts.Shown?.Id);
@@ -76,7 +84,7 @@ public class NewsTests
     public void TheNewsOpensByItselfOnce()
     {
         var screen = AfterAnUpdate();
-        screen.Do("press", screen.Editor.Texts.AdminClose).Run(3);
+        NewsTests.CloseNews(screen);
         screen.Scene.OpenFor(screen.Player());
         screen.Run(3);
 
@@ -89,7 +97,8 @@ public class NewsTests
     {
         var screen = AfterAnUpdate();
         var texts = screen.Editor.Texts;
-        screen.Do("press", texts.NewsQuiet, "press", texts.AdminClose).Run(3);
+        screen.Do("press", texts.NewsQuiet);
+        CloseNews(screen);
         Assert.False(screen.Player().News);
 
         screen.Scene.OpenFor(new PlayerSettings(true, Before, newsShown: Before, news: false));
