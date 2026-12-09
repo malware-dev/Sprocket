@@ -30,13 +30,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Players
         readonly string[] _dismissed;
 
         /// <summary>The player's choices: tips shown where <paramref name="tips" /> says, callouts dismissed up to release <paramref name="seen" /> where it has a value, those named by <paramref name="dismissed" /> dismissed, and callouts offered where <paramref name="callouts" /> says.</summary>
-        public PlayerSettings(bool tips, ModRelease? seen = null, IEnumerable<string> dismissed = null, bool callouts = true)
+        public PlayerSettings(bool tips, ModRelease? seen = null, IEnumerable<string> dismissed = null, bool callouts = true) : this(tips, seen, dismissed, callouts, false)
         {
+        }
+
+        PlayerSettings(bool tips, ModRelease? seen, IEnumerable<string> dismissed, bool callouts, bool isNewPlayer)
+        {
+            IsNewPlayer = isNewPlayer;
             Tips = tips;
             Callouts = callouts;
             Seen = seen;
             _dismissed = dismissed == null ? NoIds : new List<string>(dismissed).ToArray();
         }
+
+        /// <summary>The choices of a player this machine holds nothing of: tips shown and no callout dismissed.</summary>
+        public static PlayerSettings NewPlayer => new PlayerSettings(true, null, null, true, true);
+
+        /// <summary>Whether this machine holds nothing of the player, as on a fresh installation: no file, or no section of the player's in it.</summary>
+        public bool IsNewPlayer { get; }
 
         /// <summary>Whether the screens show tips, and terms look like terms; on until the player turns them off.</summary>
         public bool Tips { get; }
@@ -50,24 +61,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Players
         /// <summary>The ids of the callouts the player has dismissed.</summary>
         public IEnumerable<string> Dismissed => _dismissed;
 
-        /// <summary>What <paramref name="ini" /> says, or every default where it says nothing or is null.</summary>
+        /// <summary>What <paramref name="ini" /> says, or a new player's choices where it has no section of the player's or is null.</summary>
         public static PlayerSettings From(MyIni ini)
         {
+            if (ini == null || !ini.ContainsSection(Section))
+                return NewPlayer;
+
             bool tips;
-            if (ini == null || !ini.Get(Section, TipsKey).TryGetBoolean(out tips))
+            if (!ini.Get(Section, TipsKey).TryGetBoolean(out tips))
                 tips = true;
 
             ModRelease? seen = null;
             ModRelease release;
-            if (ini != null && ModRelease.TryRead(ini.Get(Section, SeenKey).ToString(""), out release))
+            if (ModRelease.TryRead(ini.Get(Section, SeenKey).ToString(""), out release))
                 seen = release;
 
-            var dismissed = NoIds;
-            if (ini != null)
-                dismissed = ini.Get(Section, DismissedKey).ToString("").Split(new[] { Separator }, StringSplitOptions.RemoveEmptyEntries);
+            var dismissed = ini.Get(Section, DismissedKey).ToString("").Split(new[] { Separator }, StringSplitOptions.RemoveEmptyEntries);
 
             bool callouts;
-            if (ini == null || !ini.Get(Section, CalloutsKey).TryGetBoolean(out callouts))
+            if (!ini.Get(Section, CalloutsKey).TryGetBoolean(out callouts))
                 callouts = true;
 
             return new PlayerSettings(tips, seen, dismissed, callouts);
@@ -124,10 +136,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Players
                 ini.Delete(Section, DismissedKey);
         }
 
-        /// <summary>Saves these choices in the global file on this machine, leaving the rest of the file as it was.</summary>
+        /// <summary>Saves these choices in the global file on this machine, leaving the rest of the file as it was, and writing nothing where the file is there but will not read.</summary>
         public void Save()
         {
-            var ini = Settings.GlobalFile() ?? new MyIni();
+            var ini = Settings.GlobalFileToChange();
+            if (ini == null)
+                return;
+
             Write(ini);
             Settings.SaveGlobal(ini);
         }
