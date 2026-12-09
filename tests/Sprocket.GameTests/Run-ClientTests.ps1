@@ -59,9 +59,12 @@ foreach ($file in (Join-Path $world 'Sandbox.sbc'), (Join-Path $world 'Sandbox_c
     [IO.File]::WriteAllText($file, $xml)
 }
 
-# An empty library and no player settings (the callouts seen and dismissed among them), as a player new to Sprocket has;
-# both are stored in the user data, beside the worlds.
+# An empty library, and player settings with no callout seen or dismissed, as a player has after the update that brings
+# the current release's callouts; both are stored in the user data, beside the worlds. A file with no player section at all
+# would be a new player's, who is offered no callouts.
 Get-ChildItem (Join-Path $AppData 'Storage') -Filter 'sprocket*' -ErrorAction SilentlyContinue | Remove-Item -Force
+New-Item -ItemType Directory -Force (Join-Path $AppData 'Storage') | Out-Null
+[IO.File]::WriteAllText((Join-Path $AppData 'Storage\sprocket.ini'), "[Player]`r`ntips=true`r`n")
 
 # The world's own mod storage, where Sprocket keeps its backups: for a world outside a player's folder the game keeps it in
 # Saves\<player id>\<session name>\Storage, which the fresh world above does not replace (seen 2026-11-12).

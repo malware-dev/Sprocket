@@ -4,7 +4,7 @@ using VRage.Input;
 namespace Sprocket.GameTests
 {
     /// <summary>
-    /// The what's-new bubbles of the current release, in the game client on Kept Automation, with the test's own fresh user data: the
+    /// The what's-new bubbles of the current release, in the game client on Kept Automation, with the test's own user data of a player offered no callout yet: the
     /// share bubble hangs at home, Escape and a press elsewhere leave it due, a press on it dismisses it for good, and the import
     /// and settings bubbles hang where they belong. The harness cannot show this: it is the real game window, with its own
     /// pointer, Escape and player file, drawing the bubble over the real editor.
@@ -43,7 +43,7 @@ namespace Sprocket.GameTests
 
             var due = string.Join(", ", editor.DueCallouts());
             _report.Check("callouts due", editor.DueCallouts().Contains("share") && editor.DueCallouts().Contains("import") && editor.DueCallouts().Contains("settings"),
-                $"with fresh user data the editor has due: {due}");
+                $"with no callout seen or dismissed the editor has due: {due}");
 
             // The share bubble at home.
             _report.Check("callout share at home", editor.ShownCallout() == "share" && _input.Shows(editor.ShownCalloutSaid() ?? "?"),

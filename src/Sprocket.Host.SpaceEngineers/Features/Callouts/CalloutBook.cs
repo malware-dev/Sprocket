@@ -65,13 +65,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.Callouts
         }
 
         /// <summary>Works out which callouts are due as the editor opens.</summary>
-        /// <remarks>A callout is due where its release is newer than the one recorded as seen, or, for a player with none recorded, is the current one; and it has not been dismissed. The current release is recorded as seen once none is due.</remarks>
+        /// <remarks>A callout is due where its release is newer than the one recorded as seen, or, for a player with none recorded, is the current one; and it has not been dismissed. The current release is recorded as seen once none is due. A new player has none due: the current release is recorded as seen at once.</remarks>
         public void Begin()
         {
             Close();
             _due.Clear();
 
             var choices = _read();
+            if (choices.IsNewPlayer)
+            {
+                RecordSeen();
+                return;
+            }
+
             for (var i = 0; i < _all.Count; i++)
             {
                 var callout = _all[i];

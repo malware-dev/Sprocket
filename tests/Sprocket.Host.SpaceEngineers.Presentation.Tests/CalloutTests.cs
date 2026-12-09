@@ -21,9 +21,9 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
 
     static string[] Library => new[] { "press", "+ logic system", "type", "Airlock", "enter", "escape", "press", "Make blueprint" };
 
-    /// <summary>A player with no release offered meets the current release's callout at the place it hangs from, here the header's Share mark.</summary>
+    /// <summary>A player of an earlier release, with no release offered, meets the current release's callout at the place it hangs from, here the header's Share mark.</summary>
     [Fact]
-    public void ANewPlayerMeetsTheCalloutAtItsAnchor()
+    public void APlayerNotCaughtUpMeetsTheCalloutAtItsAnchor()
     {
         var screen = Meeting(LogicSystem);
         var texts = screen.Editor.Texts;
@@ -223,9 +223,9 @@ static string[] LogicSystem => new[] { "press", "+ logic system", "type", "Airlo
             new Callout("next", new ModRelease(ModVersion.Major, ModVersion.Minor + 1), _ => "", CalloutPlace.HeaderShare)
         };
 
-        var fresh = Begun(all, new PlayerSettings(true));
-        Assert.Equal(new[] { "now" }, fresh.Due.Select(callout => callout.Id));
-        Assert.Null(fresh.Choices.Seen);
+        var notCaughtUp = Begun(all, new PlayerSettings(true));
+        Assert.Equal(new[] { "now" }, notCaughtUp.Due.Select(callout => callout.Id));
+        Assert.Null(notCaughtUp.Choices.Seen);
 
         Assert.Equal(new[] { "now", "next" }, Begun(all, new PlayerSettings(true, new ModRelease(ModVersion.Major, ModVersion.Minor - 1))).Due.Select(callout => callout.Id));
         Assert.Equal(new[] { "next" }, Begun(all, new PlayerSettings(true, ModVersion.Release)).Due.Select(callout => callout.Id));
