@@ -22,12 +22,14 @@ Run from the repository root.
 ```
 dotnet build src/Sprocket.Host.SpaceEngineers -p:MdkBuildConfiguration=none   # compile the mod
 dotnet build src/Sprocket.Host.SpaceEngineers                                 # compile it and deploy it into the game
-dotnet test -p:MdkBuildConfiguration=none                                     # every test project in Sprocket.slnx
-./tools/Test.ps1                                                              # the same, split into shards run side by side
+./tools/Test.ps1                                                              # every test project in Sprocket.slnx, in shards run side by side
 dotnet test tests/Sprocket.Core.Tests -p:MdkBuildConfiguration=none --filter "FullyQualifiedName~AbortTests"
 ```
 
 One test: `--filter "FullyQualifiedName~AbortTests.ABareAbortEndsTheRunSilently"`.
+
+`dotnet test` always takes a `--filter`: with none it runs every project one after another, for over ten minutes. While
+working, filter to the test classes the change touches. A full run is `./tools/Test.ps1`, in the background.
 
 The simulator is built once, then run without building:
 
@@ -44,12 +46,14 @@ means no screen moved.
 Inspection and cleanup, with `jb` from `dotnet tool install -g JetBrains.ReSharper.GlobalTools`:
 
 ```
-jb inspectcode Sprocket.slnx --swea --format=Sarif --output=<file> --severity=WARNING --properties:MdkBuildConfiguration=none
+jb inspectcode Sprocket.slnx --swea --format=Sarif --output=<file> --severity=WARNING --properties:MdkBuildConfiguration=none --toolset-path=<sdk>\MSBuild.dll
 jb cleanupcode Sprocket.slnx --profile=Narrow
 ```
 
-Sarif, because the Xml report drops some line numbers. Cleanup runs with the `Narrow` profile only: the default
-profile restyles every file.
+Sarif, because the Xml report drops some line numbers. `<sdk>` is the folder of the SDK `dotnet --version` names, such as
+`C:\Program Files\dotnet\sdk\11.0.101`: with an older MSBuild, such as Visual Studio's, the projects fail to load and the
+report comes back empty, as if clean. Cleanup runs with the `Narrow` profile only: the default profile restyles every
+file.
 
 ## Deploys and the game
 
@@ -162,7 +166,7 @@ profile restyles every file.
 
 ## Commits
 
-- Before every commit: `dotnet test` passes, and the inspection above runs over the files the change touches, with
+- Before every commit: `./tools/Test.ps1` passes, and the inspection above runs over the files the change touches, with
   every finding fixed or decided by the developer.
 - A sweep (a rename, a move, a reformat) is a commit of its own, with other work committed before it.
 - A commit message's first line is one sentence saying what is now true of the product, in the present tense, with no
