@@ -14,7 +14,7 @@ namespace Sprocket.Tests;
 /// </summary>
 public class SequenceGroupTests
 {
-    const string Version = "sprocket 3 alpha 7\n\n";
+    const string Version = "sprocket 3\n\n";
 
     const string Drills = Version
         + "system \"9b1d0e7a-4c2f-4a8e-b3d5-6f7a8c9e0d12\" as Drill\n{\n"

@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// <summary>States holding a number, a text or a length, made, started, set and compared from the editor.</summary>
 public class StateTypeEditingTests
 {
-    const string Head = "sprocket 3 alpha 7\n\n"
+    const string Head = "sprocket 3\n\n"
         + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Counter\n{\n"
         + "    let count = 0\n"
         + "    let most = 9\n"

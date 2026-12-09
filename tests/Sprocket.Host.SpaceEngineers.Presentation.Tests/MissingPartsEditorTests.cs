@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </summary>
 public class MissingPartsEditorTests
 {
-    const string Program = "sprocket 3 alpha 7\n\n"
+    const string Program = "sprocket 3\n\n"
         + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
         + "    let count = 0\n"
         + "    let label = text(missing)\n\n"
@@ -30,7 +30,7 @@ public class MissingPartsEditorTests
         + "        }\n"
         + "    }\n}\n";
 
-    const string Unstarted = "sprocket 3 alpha 7\n\n"
+    const string Unstarted = "sprocket 3\n\n"
         + "system \"5e7a9c1b-3d5f-4b7a-9c1e-3f5a7c9e1b37\" as Counter\n{\n"
         + "    let count = integer(missing)\n"
         + "    let lit = off\n\n"
@@ -147,7 +147,7 @@ public class MissingPartsEditorTests
     [Fact]
     public void TheBuilderStoresItsExpressionWithMissingInItsEmptyPlace()
     {
-        const string program = "sprocket 3 alpha 7\n\n"
+        const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let cycling = off\n"
             + "    let count = 0\n\n"
@@ -187,7 +187,7 @@ public class MissingPartsEditorTests
     [InlineData(false, "cycling or count > 2")]
     public void ShiftEscapeStoresTheBuildersWorkAndEscapeGoesBack(bool shift, string stored)
     {
-        const string program = "sprocket 3 alpha 7\n\n"
+        const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let cycling = off\n"
             + "    let count = 0\n\n"
@@ -300,7 +300,7 @@ public class MissingPartsEditorTests
         var sim = Simulation.Fresh();
         sim.Machine.Piston(50, "Arm Piston");
         sim.Tick();
-        const string program = "sprocket 3 alpha 7\n\n"
+        const string program = "sprocket 3\n\n"
             + "let 'Arm Piston' = block 'ExtendedPistonBase/LargePistonBase' [ 50, [ (50 0 0) ], \"Arm Piston\" ]\n\n"
             + "system \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Arm\n{\n"
             + "    sequence 1 {\n"
@@ -346,7 +346,7 @@ public class MissingPartsEditorTests
     [InlineData("whenever missing then run 1", 0L)]
     public void AnUnfinishedTriggerNeverFires(string trigger, long count)
     {
-        var program = "sprocket 3 alpha 7\n\n"
+        var program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let count = 0\n\n"
             + "    " + trigger + "\n\n"
@@ -372,7 +372,7 @@ public class MissingPartsEditorTests
     [InlineData("if missing then {\n        }")]
     public void ARunNeverCarriesOutAnUnfinishedStep(string step)
     {
-        var program = "sprocket 3 alpha 7\n\n"
+        var program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
             + "    let count = 0\n\n"
             + "    sequence 1 {\n        " + step + "\n        set count to 5\n    }\n}\n";

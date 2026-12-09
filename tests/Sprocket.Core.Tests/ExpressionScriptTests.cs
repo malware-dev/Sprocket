@@ -17,7 +17,7 @@ public class ExpressionScriptTests
 {
     const string Identity = "3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43";
 
-    const string Version = "sprocket 3 alpha 7\n\n";
+    const string Version = "sprocket 3\n\n";
 
     const string Head = "system blueprint \"" + Identity + "\" as MalTek.Airlock\n{\n"
         + "    required slot pad expects InteriorLight\n"
@@ -269,7 +269,7 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftBeforeExpressionsIsUpgradedToTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3 alpha 7", "sprocket 2 alpha 3");
+        var text = Program("set Radius on [ pad ] to 4").Replace("sprocket 3", "sprocket 2 alpha 3");
 
         Assert.Equal("", Load(text, program));
         Assert.StartsWith(ScriptFormat.Line + "\n", ProgramWriter.Save(program, _store));
@@ -280,7 +280,7 @@ public class ExpressionScriptTests
     public void AProgramOfTheDraftWithExpressionsIsReadAndWrittenInTheCurrentOne()
     {
         var program = new Automation();
-        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3 alpha 7", "sprocket 3 alpha 1");
+        var text = Program("set Radius on [ pad ] to 4 * 2").Replace("sprocket 3", "sprocket 3 alpha 1");
 
         Assert.Equal("", Load(text, program));
         var written = ProgramWriter.Save(program, _store);

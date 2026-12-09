@@ -10,7 +10,7 @@ public class ChoicePositionTests
 {
     readonly Values _store = new();
 
-    static string Program(string lets, string steps) => "sprocket 3 alpha 7\n\n"
+    static string Program(string lets, string steps) => "sprocket 3\n\n"
         + "system blueprint \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Positions\n{\n"
         + "    type side = inside | outside\n\n"
         + lets

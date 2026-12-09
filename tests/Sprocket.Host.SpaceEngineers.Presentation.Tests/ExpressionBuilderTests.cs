@@ -683,7 +683,7 @@ public class ExpressionBuilderTests
     [Fact]
     public void ANodeNamesWhatItHoldsUnderItsMark()
     {
-        var program = Program.Replace("sprocket 3 alpha 1", "sprocket 3 alpha 7").Replace("    sequence 1 {", "    let n = 0\n\n    sequence 1 {");
+        var program = Program.Replace("sprocket 3 alpha 1", "sprocket 3").Replace("    sequence 1 {", "    let n = 0\n\n    sequence 1 {");
         var screen = Builder(null, _ => { }, program: program);
         var panel = Panel(screen);
         var draft = panel.Draft;

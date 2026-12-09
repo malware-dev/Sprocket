@@ -120,7 +120,7 @@ public class TargetTests
     }
 
     /// <summary>An airlock with a state and one sequence, open on its page.</summary>
-    const string WithState = "sprocket 3 alpha 7\n\n"
+    const string WithState = "sprocket 3\n\n"
         + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
         + "    let cycling = off\n\n"
         + "    sequence 1 as Cycle {\n    }\n}\n";

@@ -17,7 +17,7 @@ public class UnansweredTriggerTests
         var sim = Simulation.Fresh();
         seat = sim.Machine.Cockpit(30, "Pilot Seat");
         sim.Tick();
-        var program = "sprocket 3 alpha 7\n\n"
+        var program = "sprocket 3\n\n"
             + "let 'Pilot Seat' = block 'Cockpit/LargeBlockCockpitSeat' [ 30, [ (30 0 0) ], \"Pilot Seat\" ]\n\n"
             + "system \"5d2a7c1e-9b3f-4e6a-8d10-2f4c6e8a0b13\" as Lander\n{\n"
             + "    " + trigger + "\n\n"
