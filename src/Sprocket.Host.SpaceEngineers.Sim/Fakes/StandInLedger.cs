@@ -87,6 +87,28 @@ namespace Sprocket.Sim.Fakes
             return entry;
         }
 
+        /// <summary>
+        /// Notes that a stand-in that is no proxy, such as the rig's for the game's terminal, starts answering; gives what
+        /// <see cref="Left" /> takes. Where nothing is measured it notes nothing.
+        /// </summary>
+        public static long Entering()
+        {
+            var ledger = Pretend.Ledger;
+            if (ledger == null)
+                return 0;
+
+            ledger._depth++;
+            return GC.GetAllocatedBytesForCurrentThread();
+        }
+
+        /// <summary>Notes that the stand-in <see cref="Entering" /> gave <paramref name="entry" /> for has answered.</summary>
+        public static void Left(long entry)
+        {
+            var ledger = Pretend.Ledger;
+            if (ledger != null)
+                ledger.Answered(entry);
+        }
+
         /// <summary>Notes that the question asked when <paramref name="entry" /> bytes had been allocated is answered.</summary>
         public void Answered(long entry)
         {

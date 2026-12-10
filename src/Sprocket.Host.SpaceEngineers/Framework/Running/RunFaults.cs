@@ -17,6 +17,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         SequenceFault _met;
         SequenceFault _stuck;
 
+        // What the reasons were last stored in, written again in place of a new one each time a run stores one.
+        FaultMemory _quitStored;
+        FaultMemory _foundStored;
+        FaultMemory _metStored;
+        TroubleMemory _quitTrouble;
+        TroubleMemory _foundTrouble;
+        TroubleMemory _metTrouble;
+
         // Whether the run was made from what the world remembered and has not been checked since, so the first check keeps what
         // its last run met.
         bool _restored;
@@ -54,7 +62,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     _owner.Revise();
 
                 _quit = value;
-                _memory.Quit = StoredReasons.Stored(value);
+                _quitStored = _memory.Quit ?? _quitStored;
+                _quitTrouble = _quitStored?.Because ?? _quitTrouble;
+                _memory.Quit = StoredReasons.Stored(value, ref _quitStored, ref _quitTrouble);
             }
         }
 
@@ -69,7 +79,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                     _owner.Revise();
 
                 _found = value;
-                _memory.Found = StoredReasons.Stored(value);
+                _foundStored = _memory.Found ?? _foundStored;
+                _foundTrouble = _foundStored?.Because ?? _foundTrouble;
+                _memory.Found = StoredReasons.Stored(value, ref _foundStored, ref _foundTrouble);
             }
         }
 
@@ -158,7 +170,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 _owner.Revise();
 
             _met = fault;
-            _memory.Met = StoredReasons.Stored(fault);
+            _metStored = _memory.Met ?? _metStored;
+            _metTrouble = _metStored?.Because ?? _metTrouble;
+            _memory.Met = StoredReasons.Stored(fault, ref _metStored, ref _metTrouble);
         }
     }
 }

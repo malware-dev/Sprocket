@@ -139,21 +139,67 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         {
             Fresh(bindings);
 
+            // A test given an expression works it out each time it is reached, and is built again only where it comes to something
+            // else, so a test reached again and again allocates only once a value it is given changes.
             var tested = _tests[step];
-            if (tested != null)
+            var worked = test.Value.IsExpression || Literal.HoldsExpression(test.Arguments);
+            if (tested != null && !worked)
                 return tested;
 
-            // A test given an expression is worked out each time it is reached, and never cached.
-            var worked = test.Value.IsExpression || Literal.HoldsExpression(test.Arguments);
-            tested = Tested(test, bindings, worked);
-            if (!worked)
-                _tests[step] = tested;
+            var known = tested == null ? null : Reworked(test, tested, bindings);
+            if (tested != null && known == null)
+                return tested;
 
+            tested = Tested(test, bindings, worked, known == _rework ? known : null);
+            _tests[step] = tested.Failure == ExpressionFailure.None ? tested : null;
             return tested;
         }
 
-        /// <summary>What <paramref name="test" /> comes to now, with the expressions it holds worked out where <paramref name="worked" /> says it holds some.</summary>
-        CompiledTest Tested(Comparison test, Bindings bindings, bool worked)
+        // What the expressions a test is given came to when last reached; lent to building the test again.
+        readonly List<Literal> _rework = new List<Literal>();
+
+        /// <summary>
+        /// Works out the expressions <paramref name="test" /> is given: null where each came to what <paramref name="tested" /> was
+        /// built with; otherwise what they came to, in the order <see cref="CompiledTest.Worked" /> keeps, or an empty list where
+        /// one has no value, so the test is built afresh and says why.
+        /// </summary>
+        List<Literal> Reworked(Comparison test, CompiledTest tested, Bindings bindings)
+        {
+            _rework.Clear();
+            var failure = ExpressionFailure.None;
+            if (test.Value.IsExpression)
+                _rework.Add(WorkedValue(test.Value, ref failure, bindings));
+
+            var given = test.Arguments;
+            for (var i = 0; i < given.Count; i++)
+            {
+                if (given[i].IsExpression)
+                    _rework.Add(WorkedValue(given[i], ref failure, bindings));
+            }
+
+            if (failure != ExpressionFailure.None)
+                return Failed;
+
+            if (_rework.Count != tested.Worked.Count)
+                return _rework;
+
+            for (var i = 0; i < _rework.Count; i++)
+            {
+                if (!StateMentions.Same(_rework[i], tested.Worked[i]))
+                    return _rework;
+            }
+
+            return null;
+        }
+
+        // Says a test is to be built afresh, working its expressions out again.
+        static readonly List<Literal> Failed = new List<Literal>();
+
+        /// <summary>
+        /// What <paramref name="test" /> comes to now, with the expressions it holds worked out where <paramref name="worked" /> says it
+        /// holds some, or taken from <paramref name="known" />, what they came to just now, where that is given.
+        /// </summary>
+        CompiledTest Tested(Comparison test, Bindings bindings, bool worked, List<Literal> known)
         {
             var tested = new CompiledTest();
             tested.Problem = Needed(test.Targets, SequenceProblem.MissingGate, out tested.Which, bindings);
@@ -172,7 +218,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 }
 
                 ReadsNeeded(expressions, SequenceProblem.MissingGate, ref tested.Problem, ref tested.Which, bindings);
-                if (tested.Problem == SequenceProblem.None)
+                if (tested.Problem == SequenceProblem.None && known != null)
+                {
+                    var at = 0;
+                    if (test.Value.IsExpression)
+                        value = known[at++];
+
+                    var list = new List<Literal>(given);
+                    for (var i = 0; i < list.Count; i++)
+                    {
+                        if (list[i].IsExpression)
+                            list[i] = known[at++];
+                    }
+
+                    given = list;
+                }
+                else if (tested.Problem == SequenceProblem.None)
                 {
                     value = WorkedValue(test.Value, ref tested.Failure, bindings);
                     given = WorkedList(given, ref tested.Failure, bindings);
@@ -180,6 +241,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 if (tested.Failure != ExpressionFailure.None)
                     return tested;
+
+                if (tested.Problem == SequenceProblem.None)
+                {
+                    if (test.Value.IsExpression)
+                        tested.Worked.Add(value);
+
+                    for (var i = 0; i < given.Count; i++)
+                    {
+                        if (test.Arguments[i].IsExpression)
+                            tested.Worked.Add(given[i]);
+                    }
+                }
             }
 
             tested.Value = Settled(value, ref tested.Problem, ref tested.Which);

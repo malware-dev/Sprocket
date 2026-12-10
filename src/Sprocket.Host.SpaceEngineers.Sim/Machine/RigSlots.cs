@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Wiring;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Sim.Fakes;
 using System;
 using System.Collections.Generic;
 using Sandbox.ModAPI;
@@ -193,25 +194,41 @@ public sealed class RigSlots : ISlots
     /// <inheritdoc />
     public bool Set(IMyTerminalBlock block, string propertyId, Literal value)
     {
-        foreach (Fitting fitting in _rig.InWorld)
+        var entry = StandInLedger.Entering();
+        try
         {
-            if (fitting.Block == block)
-                return fitting.Set(propertyId, value);
-        }
+            foreach (Fitting fitting in _rig.InWorld)
+            {
+                if (fitting.Block == block)
+                    return fitting.Set(propertyId, value);
+            }
 
-        return false;
+            return false;
+        }
+        finally
+        {
+            StandInLedger.Left(entry);
+        }
     }
 
     /// <inheritdoc />
     public Gauge Gauge(IMyTerminalBlock block, string propertyId)
     {
-        foreach (Fitting fitting in _rig.InWorld)
+        var entry = StandInLedger.Entering();
+        try
         {
-            if (fitting.Block == block)
-                return fitting.Gauge(propertyId);
-        }
+            foreach (Fitting fitting in _rig.InWorld)
+            {
+                if (fitting.Block == block)
+                    return fitting.Gauge(propertyId);
+            }
 
-        return null;
+            return null;
+        }
+        finally
+        {
+            StandInLedger.Left(entry);
+        }
     }
 
     /// <summary>
@@ -265,30 +282,46 @@ public sealed class RigSlots : ISlots
         /// <inheritdoc />
         public override void Give()
         {
-            if (_sets)
+            var entry = StandInLedger.Entering();
+            try
             {
-                _fitting.Set(_id, _values[0]);
-                return;
-            }
+                if (_sets)
+                {
+                    _fitting.Set(_id, _values[0]);
+                    return;
+                }
 
-            _fitting.Handed = _handed;
-            _fitting.Perform(_id, _values);
+                _fitting.Handed = _handed;
+                _fitting.Perform(_id, _values);
+            }
+            finally
+            {
+                StandInLedger.Left(entry);
+            }
         }
     }
 
     /// <inheritdoc />
     public bool Perform(IMyTerminalBlock block, string actionId, IList<Literal> arguments)
     {
-        foreach (Fitting fitting in _rig.InWorld)
+        var entry = StandInLedger.Entering();
+        try
         {
-            if (fitting.Block != block || !fitting.Offers(actionId))
-                continue;
+            foreach (Fitting fitting in _rig.InWorld)
+            {
+                if (fitting.Block != block || !fitting.Offers(actionId))
+                    continue;
 
-            fitting.Perform(actionId, arguments);
-            return true;
+                fitting.Perform(actionId, arguments);
+                return true;
+            }
+
+            return false;
         }
-
-        return false;
+        finally
+        {
+            StandInLedger.Left(entry);
+        }
     }
 
     /// <summary>

@@ -36,6 +36,25 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
             return trouble.Exists ? new TroubleMemory { Cause = (int)trouble.Cause, About = trouble.About ?? "", Ends = trouble.Ends } : null;
         }
 
+        /// <summary>
+        /// <paramref name="trouble" /> as it is stored, written into <paramref name="spare" />, or null for none;
+        /// <paramref name="spare" /> keeps what was stored before, for the next time.
+        /// </summary>
+        public static TroubleMemory Stored(BlockTrouble trouble, ref TroubleMemory spare)
+        {
+            if (!trouble.Exists)
+                return null;
+
+            if (spare == null)
+                spare = new TroubleMemory();
+
+            spare.Spelled = "";
+            spare.Cause = (int)trouble.Cause;
+            spare.About = trouble.About ?? "";
+            spare.Ends = trouble.Ends;
+            return spare;
+        }
+
         /// <summary>The trouble <paramref name="stored" /> holds, or none.</summary>
         public static BlockTrouble Trouble(TroubleMemory stored)
         {
@@ -45,6 +64,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
             var cause = CauseOf(stored.Cause, stored.Spelled);
             var about = stored.About.Length == 0 ? null : stored.About;
             return stored.Ends ? BlockTrouble.Stored(cause, about) : BlockTrouble.Waiting(cause, about);
+        }
+
+        /// <summary>
+        /// <paramref name="fault" /> as it is stored, written into <paramref name="spare" /> and its trouble into
+        /// <paramref name="spareTrouble" />, or null for none; each keeps what was stored before, for the next time.
+        /// </summary>
+        /// <remarks>A run that ends the same way every time it runs stores its reason in objects made once.</remarks>
+        public static FaultMemory Stored(SequenceFault fault, ref FaultMemory spare, ref TroubleMemory spareTrouble)
+        {
+            if (!fault.Exists)
+                return null;
+
+            if (spare == null)
+                spare = new FaultMemory();
+
+            spare.Spelled = "";
+            spare.Problem = (int)fault.Problem;
+            spare.Step = fault.Step;
+            spare.Which = fault.Which ?? "";
+            spare.Because = Stored(fault.Because, ref spareTrouble);
+            return spare;
         }
 
         /// <summary><paramref name="fault" /> as it is stored, or null for none.</summary>

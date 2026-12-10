@@ -23,5 +23,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>Why an expression the test is given has no value, or none.</summary>
         public ExpressionFailure Failure;
+
+        /// <summary>
+        /// What the expressions the test is given came to when it was built: the value it compares with first, where that is one,
+        /// then each argument that is one, in order.
+        /// </summary>
+        public readonly List<Literal> Worked = new List<Literal>();
     }
 }

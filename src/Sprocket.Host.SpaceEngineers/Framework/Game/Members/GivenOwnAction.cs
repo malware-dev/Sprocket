@@ -11,6 +11,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         readonly TypedOwnAction<T, TOptions> _doing;
         readonly TOptions _options;
 
+        // The blocks told as the step starts, as the action takes them; filled again each time it starts.
+        readonly List<T> _typed = new List<T>();
+
         /// <summary>The action <paramref name="doing" /> with <paramref name="options" />.</summary>
         public GivenOwnAction(TypedOwnAction<T, TOptions> doing, TOptions options)
         {
@@ -33,15 +36,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             if (_doing.Begun == null)
                 return;
 
-            var typed = new List<T>(blocks.Count);
-            foreach (var block in blocks)
+            _typed.Clear();
+            for (var i = 0; i < blocks.Count; i++)
             {
-                var one = block as T;
+                var one = blocks[i] as T;
                 if (one != null)
-                    typed.Add(one);
+                    _typed.Add(one);
             }
 
-            _doing.Begun(typed, _options);
+            _doing.Begun(_typed, _options);
         }
 
         /// <inheritdoc />

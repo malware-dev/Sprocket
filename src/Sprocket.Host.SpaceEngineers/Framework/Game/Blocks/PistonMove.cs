@@ -70,14 +70,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 return;
 
             var left = 0f;
-            foreach (var piston in pistons)
-                left += Left(piston);
+            for (var i = 0; i < pistons.Count; i++)
+                left += Left(pistons[i]);
 
             if (left <= Hair)
                 return;
 
-            foreach (var piston in pistons)
+            for (var i = 0; i < pistons.Count; i++)
             {
+                var piston = pistons[i];
                 var way = Left(piston);
                 if (way > Hair)
                     _shares[piston.EntityId] = Speed * way / left;

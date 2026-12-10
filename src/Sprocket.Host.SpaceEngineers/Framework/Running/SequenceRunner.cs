@@ -1620,8 +1620,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Tells each action of <paramref name="compiled" /> that asks for them every block it is done on, once, before it is done on any.</summary>
-        /// <remarks>Once as a step starts, never on a tick; a list made only for an action that asks, such as pistons sharing a speed.</remarks>
-        static void Begin(CompiledAct compiled)
+        /// <remarks>Once as a step starts, never on a tick, and only for an action that asks, such as pistons sharing a speed.</remarks>
+        void Begin(CompiledAct compiled)
         {
             var acts = compiled.Acts;
             for (var i = 0; i < acts.Count; i++)
@@ -1630,16 +1630,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (bound == null || !bound.Begins || Earlier(acts, i, bound))
                     continue;
 
-                var blocks = new List<IMyTerminalBlock>();
+                _begun.Clear();
                 for (var j = i; j < acts.Count; j++)
                 {
                     if (acts[j].Bound == bound)
-                        blocks.Add(acts[j].Entity.Block);
+                        _begun.Add(acts[j].Entity.Block);
                 }
 
-                bound.Begin(blocks);
+                bound.Begin(_begun);
             }
         }
+
+        // The blocks an action that begins is told as its step starts; lent to it, and filled again for the next.
+        readonly List<IMyTerminalBlock> _begun = new List<IMyTerminalBlock>();
 
         /// <summary>Whether an act before <paramref name="at" /> in <paramref name="acts" /> already shares <paramref name="bound" />.</summary>
         static bool Earlier(List<ActTarget> acts, int at, BoundAction bound)
