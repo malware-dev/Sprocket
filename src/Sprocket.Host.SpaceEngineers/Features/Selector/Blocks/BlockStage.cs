@@ -54,8 +54,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         bool _fits;
         int _worded;
         bool _icons;
-        string _shownKind;
-        Family _shownFamily;
 
         /// <summary>
         /// The blocks stage of a pick of <paramref name="picked" />, searched as <paramref name="screen" /> keeps its search, listing
@@ -307,13 +305,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit), true);
 
             _blocks.Kind = current;
-
-            // Another kind or family is a new narrowing, shown from the first block; the same one said in another language is not.
-            if (_shownKind != null && (_shownKind != _kinds.Kind || _shownFamily != _kinds.Family))
-                _blocks.ShowFromTop();
-
-            _shownKind = _kinds.Kind;
-            _shownFamily = _kinds.Family;
             _blocks.KindText = _kinds.Search;
             _blocks.ClearKind = _kinds.Kind.Length > 0 ? _clearKind : null;
             _blocks.ShowsHidden = ShowsHidden;
