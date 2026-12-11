@@ -19,6 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         readonly List<GridEntity> _candidates = new List<GridEntity>();
         readonly List<GridEntity> _filtered = new List<GridEntity>();
         readonly List<long> _filteredIds = new List<long>();
+        readonly Dictionary<long, GridEntity> _filteredById = new Dictionary<long, GridEntity>();
         readonly HashSet<long> _wasShown = new HashSet<long>();
         string _narrowedSearch;
         string _narrowedKind;
@@ -96,6 +97,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
 
             _filtered.Clear();
             _filteredIds.Clear();
+            _filteredById.Clear();
             foreach (var entity in _candidates)
             {
                 if (!_wasShown.Contains(entity.Id) && !Contains(selection, entity.Id)
@@ -104,6 +106,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
 
                 _filtered.Add(entity);
                 _filteredIds.Add(entity.Id);
+                _filteredById[entity.Id] = entity;
             }
         }
 
@@ -111,6 +114,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         static bool Listed(GridEntity entity, List<long> selection, bool showsHidden)
         {
             return showsHidden || entity.Block == null || entity.Block.ShowInToolbarConfig || Contains(selection, entity.Id);
+        }
+
+        /// <summary>The block <paramref name="entityId" /> among the blocks listed, or null where it is not listed.</summary>
+        /// <remarks>Found without walking the list, since it is asked for each row as it comes into view.</remarks>
+        public GridEntity Find(long entityId)
+        {
+            GridEntity found;
+            return _filteredById.TryGetValue(entityId, out found) ? found : null;
         }
 
         /// <summary>Where the block <paramref name="entityId" /> is among the blocks listed, or -1 where it is not listed.</summary>
