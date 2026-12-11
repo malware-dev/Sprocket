@@ -1094,11 +1094,12 @@ public class EditorTests
         Assert.Equal(4, rows.Count);
 
         // Each row takes its own block, and only that one.
-        for (var i = 0; i < rows.Count; i++)
+        foreach (var name in rows.Select(row => row.Text).ToList())
         {
-            rows[i].Pick(HeldModifier.Alone, 1);
-            Assert.True(rows[i].IsChosen, $"row {i} did not take its own block");
-            Assert.Single(rows, r => r.IsChosen);
+            ship.Editor.PressBlock(name);
+            var now = ship.Editor.Pick().Stages[0].Entries();
+            Assert.True(now.Single(row => row.Text == name).IsChosen, $"the row of {name} did not take its own block");
+            Assert.Single(now, r => r.IsChosen);
         }
     }
 
