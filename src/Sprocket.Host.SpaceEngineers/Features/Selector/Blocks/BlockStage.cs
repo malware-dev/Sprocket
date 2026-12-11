@@ -5,6 +5,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using System;
@@ -41,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         readonly bool _signalsOnly;
 
         StageColumn _blocks;
-        KeyedChildren<long, PickRow> _blockRows;
+        VirtualList<long, PickRow> _blockRows;
         KindRows _kindRows;
         SlotListing _slotListing;
         ListField _reads;
@@ -52,6 +53,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
         long _anchor;
         bool _fits;
         int _worded;
+        bool _icons;
+        string _shownKind;
+        Family _shownFamily;
 
         /// <summary>
         /// The blocks stage of a pick of <paramref name="picked" />, searched as <paramref name="screen" /> keeps its search, listing
@@ -106,7 +110,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             if (listsSlots)
                 _slotListing = new SlotListing(_editor, slotted, _forEvents, _picked.Blocks, moveOn);
             else
-                _blockRows = new KeyedChildren<long, PickRow>(_blocks.Rows, BlockRow);
+            {
+                // Holds rows only for the blocks in view, so a construct of thousands of blocks lays out and draws as few.
+                _blockRows = new VirtualList<long, PickRow> { Base = { Spacing = Gaps.Within }, FnMakeRow = BlockRow, FnShowRow = ShowRow };
+                _blocks.Rows.Add(_blockRows);
+            }
 
             _kindRows = new KindRows(_kinds, _blocks.Kinds, KindPress);
             _blocks.KindsOpened += delegate
@@ -173,9 +181,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             _blocks.NarrowText = _screen.Search;
 
             // Off the whole catalogue, so narrowing never takes the picture column away and shifts every row sideways.
-            var icons = false;
-            for (var i = 0; i < _listing.Candidates.Count && !icons; i++)
-                icons = !string.IsNullOrEmpty(_listing.Candidates[i].Kind.Icon);
+            _icons = false;
+            for (var i = 0; i < _listing.Candidates.Count && !_icons; i++)
+                _icons = !string.IsNullOrEmpty(_listing.Candidates[i].Kind.Icon);
 
             FillFilters(limit);
             FillOptions();
@@ -186,21 +194,24 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
                     "count", _listing.Candidates.Count.ToString(CultureInfo.InvariantCulture));
 
             _blockRows.Show(_listing.FilteredIds);
-            foreach (var entity in _listing.Filtered)
-            {
-                var row = _blockRows[entity.Id];
+            _blocks.ShowEmpty(_listing.Filtered.Count == 0);
+        }
 
-                row.Text = entity.Name;
-                row.Secondary = Kind(entity);
-                row.Grid = OtherGrid(entity);
-                row.Icon = entity.Kind.Icon;
-                row.HasPicture = icons;
-                row.Many = true;
-                row.IsChosen = BlockListing.Contains(selection, entity.Id);
-                row.Show();
-            }
+        /// <summary>Fills <paramref name="row" /> for the block <paramref name="id" />, as it comes into view or the list is shown again.</summary>
+        void ShowRow(PickRow row, long id)
+        {
+            var entity = _listing.Find(id);
+            if (entity == null)
+                return;
 
-            _blocks.ShowEmpty();
+            row.Text = entity.Name;
+            row.Secondary = Kind(entity);
+            row.Grid = OtherGrid(entity);
+            row.Icon = entity.Kind.Icon;
+            row.HasPicture = _icons;
+            row.Many = true;
+            row.IsChosen = BlockListing.Contains(_picked.Blocks, id);
+            row.Show();
         }
 
         /// <summary>Whether the blocks hidden from toolbars are listed: the eye open.</summary>
@@ -219,11 +230,22 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             }
         }
 
-        PickRow BlockRow(long id)
+        /// <summary>A row for whichever block the list gives it, which a press asks the list for, since the row shows other blocks as it scrolls.</summary>
+        PickRow BlockRow()
         {
             var row = new PickRow();
-            row.Picked += (held, presses) => Picked(id, held, presses);
-            row.Ticks = _editor.Act(CommandKind.PickEntity, () => Pick(id, HeldModifier.Also));
+            row.Picked += (held, presses) =>
+            {
+                long id;
+                if (_blockRows.TryGetKey(row, out id))
+                    Picked(id, held, presses);
+            };
+            row.Ticks = _editor.Act(CommandKind.PickEntity, () =>
+            {
+                long id;
+                if (_blockRows.TryGetKey(row, out id))
+                    Pick(id, HeldModifier.Also);
+            });
             return row;
         }
 
@@ -285,6 +307,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Blocks
             anything.Tip = CodexTip.For(anything.Tip, limit == null ? null : Template.Fill(texts.Codex.PickLimitAbout, "kind", limit), true);
 
             _blocks.Kind = current;
+
+            // Another kind or family is a new narrowing, shown from the first block; the same one said in another language is not.
+            if (_shownKind != null && (_shownKind != _kinds.Kind || _shownFamily != _kinds.Family))
+                _blocks.ShowFromTop();
+
+            _shownKind = _kinds.Kind;
+            _shownFamily = _kinds.Family;
             _blocks.KindText = _kinds.Search;
             _blocks.ClearKind = _kinds.Kind.Length > 0 ? _clearKind : null;
             _blocks.ShowsHidden = ShowsHidden;
