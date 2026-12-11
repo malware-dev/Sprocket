@@ -45,6 +45,11 @@ public class SubgridPickTests
         screen.Run(2);
 
         Assert.True(screen.HasGameFonts, "the game's font was not found, so nothing was measured as the game measures it");
+
+        // The turret's light stands low in the block list, which is drawn only as far as it is in view.
+        for (var i = 0; i < 20 && !screen.Shows("Turret Rotor Head"); i++)
+            screen.Do("scroll", "250", "600", "100");
+
         var before = screen.Text("Interior Light on ");
         var grid = screen.Text("Turret Rotor Head");
         Assert.Equal(before.At.Y, grid.At.Y);

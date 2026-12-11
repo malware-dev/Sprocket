@@ -283,7 +283,6 @@ public class CodexTests
         }
 
         screen.Run(3);
-        var heading = screen.Text("LOGIC SYSTEMS");
         var name = screen.Text("Airlock 0");
         var over = new Vector2(name.At.X, name.At.Y);
         var spot = Screen.Ui(over.X + 4f, over.Y + 6f);
@@ -293,11 +292,13 @@ public class CodexTests
         Assert.True(tip.IsOpen, "no tip opened over the first logic system");
         var onTip = new Vector2(tip.Bounds.X + tip.Bounds.Width / 2f, tip.Bounds.Y + tip.Bounds.Height / 2f);
 
-        var before = screen.Text("Airlock 0").At.Y;
+        var before = SystemRow(screen, "Airlock 0");
+        FirstLink(screen, out var heading, CodexPages.LogicSystem);
+        var above = heading.Bounds.Y;
         screen.Scene.ScrollBy(onTip, 200f);
         screen.Run(1);
-        Assert.True(screen.Text("Airlock 0").At.Y < before, "the page stayed put under the tip");
-        Assert.True(screen.Text("LOGIC SYSTEMS").At.Y < heading.At.Y, "the heading stayed put under the tip");
+        Assert.True(SystemRow(screen, "Airlock 0") < before, "the page stayed put under the tip");
+        Assert.True(heading.Bounds.Y < above, "the heading stayed put under the tip");
     }
 
     /// <summary>The Markup button opens the guide to rich text, which is read again in the language the editor comes to speak.</summary>
@@ -411,6 +412,9 @@ public class CodexTests
 
     /// <summary>The first point on the screen where a link to <paramref name="target" /> sits, and the text it sits in.</summary>
     static Vector2 FirstLink(Screen screen, out RichText text, string target) => Links.First(screen.Scene.Editor.Current!.View, target, out text);
+
+    /// <summary>Where the home screen's row for the logic system called <paramref name="name" /> stands, whether or not it is in view.</summary>
+    static float SystemRow(Screen screen, string name) => screen.Editor.RootHeadings().Single(heading => heading.Summary == name).Bounds.Y;
 
     /// <summary>Every class the callouts in <paramref name="blocks" /> name, inside quotes and other callouts too.</summary>
     static IEnumerable<string> Names(IReadOnlyList<Block> blocks) =>

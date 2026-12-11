@@ -43,6 +43,9 @@ sealed class Recording(RectangleF area) : IGraphics
 
     public void PushClip(RectangleF bounds) => Clips++;
 
+    public bool IsClippedAway(RectangleF bounds) => false;
+
+
     public void PopClip()
     {
     }

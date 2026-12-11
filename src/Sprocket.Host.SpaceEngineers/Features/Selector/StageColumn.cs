@@ -275,9 +275,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <summary>Says what the column says where there is nothing to choose, if there is nothing, and shows the choices about the picking where there are any.</summary>
         public void ShowEmpty()
         {
+            ShowEmpty(_rows.Children.Count == 0);
+        }
+
+        /// <summary>
+        /// Says what the column says where there is nothing to choose where <paramref name="empty" />, for rows held in a list of
+        /// their own, and shows the choices about the picking where there are any.
+        /// </summary>
+        public void ShowEmpty(bool empty)
+        {
             _options.IsVisible = _options.Children.Count != 0;
 
-            var empty = _rows.Children.Count == 0;
             _empty.IsVisible = empty;
             if (empty)
                 _empty.Text = EmptyText ?? "";
