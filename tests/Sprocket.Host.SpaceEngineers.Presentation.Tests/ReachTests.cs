@@ -37,11 +37,11 @@ public class ReachTests
         var picker = Screen.Fresh(OpenThePicker.Split(' '));
         picker.Do("scroll", "250", "600", "300");
 
-        var row = picker.Text("Airlock Inner Door");
-        Assert.False(picker.IsInsideItsClip(row),
+        var row = Blocks(picker).Place("Airlock Inner Door")!.Value;
+        Assert.False(picker.Shows("Airlock Inner Door"),
             "the row is still on show, so pressing it proves nothing");
 
-        picker.Do(At(Screen.Ui(row.At.X, row.At.Y)));
+        picker.Do(At(new Vector2(row.X + row.Width / 2f, row.Y + row.Height / 2f)));
 
         Assert.DoesNotContain(Blocks(picker).Entries(), e => e.IsChosen);
     }
@@ -137,16 +137,16 @@ public class ReachTests
         // The list hangs open, and the pointer rests on the line that opened it.
         picker.Do(At(Screen.Ui(line.At.X, line.At.Y)));
 
-        var was = picker.Text("Airlock Button").At.Y;
+        var was = Button(picker);
         picker.Do("scroll", "250", "600", "300");
 
-        Assert.Equal(was, picker.Text("Airlock Button").At.Y);
+        Assert.Equal(was, Button(picker));
 
         // And the wheel works again the moment the list is out of the way.
         picker.Do(At(Screen.Ui(line.At.X, line.At.Y)));
         picker.Do("scroll", "250", "600", "300");
 
-        Assert.NotEqual(was, picker.Text("Airlock Button").At.Y);
+        Assert.NotEqual(was, Button(picker));
     }
 
     /// <summary>
@@ -164,15 +164,21 @@ public class ReachTests
 
         // A program that will not read is what raises a banner with something to open.
         screen.Scene.Load(Older);
-        screen.Run(2);
 
+        // The part of the banner that is in view, which is what its own clip says it may draw into, from the first frame
+        // that shows any of it.
+        var washes = new List<Drawn>();
+        for (var i = 0; i < 30 && washes.Count == 0; i++)
+        {
+            screen.Run(1);
+            washes.AddRange(screen.Drawings.Where(d =>
+                !d.IsText && (d.Ink == Palette.ProblemWash || d.Ink == Palette.NoticeWash) && d.Clip.Height > 0f));
+        }
+
+        Assert.NotEmpty(washes);
         Assert.False(Notice(screen).Expanded);
 
-        // The part of the banner that is in view, which is what its own clip says it may draw into.
-        var wash = screen.Drawings.First(d =>
-            !d.IsText && (d.Ink == Palette.ProblemWash || d.Ink == Palette.NoticeWash));
-
-        var strip = wash.Clip;
+        var strip = washes[0].Clip;
         var at = At(Screen.Ui(strip.X + strip.Width / 2f, strip.Y + strip.Height / 2f));
 
         screen.Do(at);
@@ -330,6 +336,10 @@ public class ReachTests
 
     static StageColumn Blocks(Screen screen) =>
         screen.Editor.Pick().Stages[0];
+
+    /// <summary>Where the airlock button's row stands in the block list, which scrolling moves, whether or not it is in view.</summary>
+    static float Button(Screen screen) =>
+        Blocks(screen).Entries().First(entry => entry.Text == "Airlock Button").Bounds.Y;
 
     /// <summary>The one row on the root that both leads somewhere and carries a switch.</summary>
     static StatusRow Switchable(Screen screen) =>

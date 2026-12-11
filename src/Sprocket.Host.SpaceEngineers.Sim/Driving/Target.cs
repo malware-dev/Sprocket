@@ -190,7 +190,9 @@ namespace Sprocket.Sim.Driving
         }
 
         /// <summary>The things a column offers, in the order they stand.</summary>
-        public static List<PickRow> Entries(this StageColumn column) => column.Rows.OfType<PickRow>().ToList();
+        /// <remarks>A block out of view is a row filled as the list would fill it, for reading: it is pressed with <see cref="PressBlock" />.</remarks>
+        public static List<PickRow> Entries(this StageColumn column) =>
+            column.Rows.OfType<PickRow>().Concat(InView.Lists(column).SelectMany(InView.Rows)).ToList();
 
         /// <summary>The slots open under the chosen toolbar of a pick, or null where none are.</summary>
         public static SlotStrip? Slots(this SprocketEditor editor) =>
@@ -778,8 +780,21 @@ namespace Sprocket.Sim.Driving
         /// <summary>The row saying <paramref name="name" /> in a pick, or an exception naming the screen.</summary>
         static PickRow Row(SprocketEditor editor, string name)
         {
-            return editor.Stages().SelectMany(p => p.Entries()).FirstOrDefault(e => e.Text == name)
-                   ?? throw new InvalidOperationException($"No block '{name}' on '{editor.Screen.Title()}'.");
+            foreach (var stage in editor.Stages())
+            {
+                var row = stage.Rows.OfType<PickRow>().FirstOrDefault(e => e.Text == name);
+                if (row != null)
+                    return row;
+
+                foreach (var list in InView.Lists(stage))
+                {
+                    long key;
+                    if (InView.TryGetKey(list, name, out key))
+                        return InView.Brought(list, key) ?? throw new InvalidOperationException($"Block '{name}' cannot be scrolled into view on '{editor.Screen.Title()}'.");
+                }
+            }
+
+            throw new InvalidOperationException($"No block '{name}' on '{editor.Screen.Title()}'.");
         }
 
         /// <summary>Whether <paramref name="button" /> is named <paramref name="text" />, or says it with or without an adder's plus.</summary>
