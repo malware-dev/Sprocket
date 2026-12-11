@@ -30,7 +30,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         VStack _given;
         Label _note;
         VStack _rows;
-        ScrollView _scroll;
         Label _empty;
 
         Popup _kinds;
@@ -113,7 +112,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                         new Label { Style = Styles.Nothing, TextWrapping = TextWrapping.Wrap, IsVisible = false }.As(out _empty)
                     }
                 }
-            }.As(out _scroll));
+            });
 
             _kinds = new Popup
             {

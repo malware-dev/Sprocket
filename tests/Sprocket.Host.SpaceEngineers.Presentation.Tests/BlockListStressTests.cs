@@ -33,7 +33,7 @@ public class BlockListStressTests
         Assert.True(made.Count <= MostRows, $"{made.Count} rows were made for a list of {count} blocks");
     }
 
-    /// <summary>Narrowed while scrolled to the end, to a few blocks, to none and back to all, the list shows what is left from its first block.</summary>
+    /// <summary>Narrowed while scrolled to the end, to a few blocks, to none and back to all, the list shows what is left.</summary>
     [Fact]
     public void NarrowingWhileScrolledShowsWhatIsLeft()
     {
@@ -48,9 +48,9 @@ public class BlockListStressTests
         var narrowed = new[] { 499 }.Concat(Enumerable.Range(4990, 10)).Select(Light).ToList();
         Assert.Equal(narrowed, screen.Editor.Pick().Stages[0].Entries().Select(row => row.Text));
 
-        // A new search shows what it found from the first, wherever the list was scrolled.
+        // The list stays scrolled as far as the shorter list reaches, so it shows the last of what is left.
         Assert.NotEmpty(left);
-        Assert.Equal(narrowed.Take(left.Count), left);
+        Assert.Equal(narrowed.Skip(narrowed.Count - left.Count), left);
 
         screen.Do("type", "x").Run(2);
         Assert.Empty(CheckRows(screen, names, new HashSet<PickRow>()));
@@ -62,9 +62,9 @@ public class BlockListStressTests
         Assert.Equal(names[List(screen).KeyAt(0)], all[0]);
     }
 
-    /// <summary>Narrowed to another kind while scrolled far down, the list shows that kind's blocks from the first.</summary>
+    /// <summary>Narrowed to another kind while scrolled far down, the list stays where it was and shows that kind's blocks there.</summary>
     [Fact]
-    public void AnotherKindShowsItsBlocksFromTheFirst()
+    public void AnotherKindKeepsTheListWhereItWas()
     {
         var screen = Open(5000);
         var names = Names(screen);
@@ -76,7 +76,7 @@ public class BlockListStressTests
         var list = List(screen);
         var shown = CheckRows(screen, names, new HashSet<PickRow>());
         Assert.NotEmpty(shown);
-        Assert.Equal(names[list.KeyAt(0)], shown[0]);
+        Assert.NotEqual(names[list.KeyAt(0)], shown[0]);
     }
 
     /// <summary>A row pressed after the list has been scrolled far takes the block it shows, and a second press elsewhere takes only that one.</summary>

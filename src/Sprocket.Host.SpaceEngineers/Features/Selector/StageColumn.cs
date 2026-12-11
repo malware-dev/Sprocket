@@ -26,7 +26,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
 
         string _showHidden;
         string _hideHidden;
-        string _narrowedBy;
 
         /// <summary>
         /// A column <paramref name="width" /> across, narrowed by typing where <paramref name="canNarrow" /> says, looked at
@@ -156,19 +155,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         public TextBox Narrow => (TextBox)_narrow.Keyboard;
 
         /// <summary>What the column is narrowed to, put in its box only while nobody is typing there.</summary>
-        /// <remarks>A search other than the one the rows were last narrowed by shows the rows from the top.</remarks>
         public string NarrowText
         {
             get { return _narrow.Text; }
-            set
-            {
-                value = value ?? "";
-                if (_narrowedBy != null && value != _narrowedBy)
-                    ShowFromTop();
-
-                _narrowedBy = value;
-                Put(_narrow, value);
-            }
+            set { Put(_narrow, value); }
         }
 
         /// <summary>Whether the column can be narrowed to one kind of block.</summary>
@@ -183,12 +173,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         {
             get { return _kindWord.Text; }
             set { _kindWord.Text = value; }
-        }
-
-        /// <summary>Scrolls the rows back to the first, as a new narrowing of them shows them.</summary>
-        public void ShowFromTop()
-        {
-            _scroll.ScrollToVerticalOffset(0f);
         }
 
         /// <summary>What putting every kind back does, or null while there is nothing to put back.</summary>
