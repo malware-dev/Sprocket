@@ -310,7 +310,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             _bar.Status = status == SequenceStatus.Stopped ? _account.CalledOff(texts, state) : NamedText.Words(SequenceText.Status(texts, status));
             _bar.JustRan = state != null && state.LastFiredTick >= 0 && tick - state.LastFiredTick < JustRanTicks;
             _bar.LastRun = Editor.Ago.Said(SequenceSummary.TicksSinceRun(state, tick));
-            _bar.Skipped = _account.Skips(texts, state?.SkippedCount ?? 0, state?.RefusedCount ?? 0, state?.HeldBy);
+            _bar.Skipped = _account.Skips(texts, state?.SkippedCount ?? 0, state?.RefusedCount ?? 0, state?.LastRefusal ?? RunRefusal.Unknown, state?.HeldBy);
 
             if (recount)
                 Mark();

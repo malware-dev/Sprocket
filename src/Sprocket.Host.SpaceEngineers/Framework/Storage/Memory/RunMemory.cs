@@ -92,6 +92,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         [ProtoMember(22)]
         public int Refused { get; set; }
 
+        /// <summary>Why the last call it counted in <see cref="Refused" /> was refused, by the number set on its <c>RunRefusal</c> value.</summary>
+        [ProtoMember(33)]
+        public int RefusedFor { get; set; }
+
         /// <summary>The acts started since the last await that it waits on, by step.</summary>
         [ProtoMember(23)]
         public List<int> Outstanding { get; set; } = new List<int>();

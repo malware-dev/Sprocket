@@ -395,7 +395,7 @@ public class ReloadTwinTests
 
     static string Run(SequenceRunner run) =>
         (run.IsRunning ? "running" : "idle") + " step " + run.CurrentStep + " wait " + run.WaitTicks + (run.IsWaiting ? " waiting" : "")
-        + " fired " + run.FiredCount + " skipped " + run.SkippedCount + " refused " + run.RefusedCount + " stopped " + run.StoppedBy
+        + " fired " + run.FiredCount + " skipped " + run.SkippedCount + " refused " + run.RefusedCount + " for " + run.LastRefusal + " stopped " + run.StoppedBy
         + " at " + run.StoppedAt + " fault " + Fault(SequenceSummary.Fault(run));
 
     static string Fault(SequenceFault fault) =>
