@@ -414,6 +414,7 @@ public class InstanceTests
 
         ship.Start(port);
         Assert.Equal(1, ship.Runner.Get(cycle, port).RefusedCount);
+        Assert.Equal(RunRefusal.EmptySlot, ship.Runner.Get(cycle, port).LastRefusal);
         Assert.False(ship.Runner.Get(cycle, port).IsRunning);
 
         Fit(ship, port);

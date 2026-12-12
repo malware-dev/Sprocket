@@ -345,21 +345,57 @@
     <value>{busy} starts missed while running</value>
     <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when the sequence was started while it was already running and so did not run. {busy} is filled with how many times, always more than one.</comment>
   </data>
-  <data name="Sprocket.Sequence.SkippedOffOne" xml:space="preserve">
-    <value>1 start refused while switched off</value>
-    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when the sequence was started once while it was switched off and so did not run that time.</comment>
+  <data name="Sprocket.Sequence.RefusedOne" xml:space="preserve">
+    <value>1 start refused while {why}</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when something asked the sequence to start once and it could not start. {why} is filled with why the last was refused, one of the texts named Sprocket.Sequence.While...</comment>
   </data>
-  <data name="Sprocket.Sequence.SkippedOff" xml:space="preserve">
-    <value>{off} starts refused while switched off</value>
-    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when the sequence was started while it was switched off and so did not run. {off} is filled with how many times, always more than one.</comment>
+  <data name="Sprocket.Sequence.Refused" xml:space="preserve">
+    <value>{off} starts refused, the last while {why}</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when something asked the sequence to start several times and it could not start. {off} is filled with how many times, always more than one. {why} is filled with why the last was refused, one of the texts named Sprocket.Sequence.While...</comment>
   </data>
-  <data name="Sprocket.Sequence.SkippedBothOne" xml:space="preserve">
-    <value>1 start missed while running, {off} refused while switched off</value>
-    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when the sequence was started once while already running and also while switched off, and so did not run those times. {off} is filled with how many times it was started while switched off.</comment>
+  <data name="Sprocket.Sequence.RefusedOnePlain" xml:space="preserve">
+    <value>1 start refused</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when something asked the sequence to start once and it could not start, and why is no longer known.</comment>
   </data>
-  <data name="Sprocket.Sequence.SkippedBoth" xml:space="preserve">
-    <value>{busy} starts missed while running, {off} refused while switched off</value>
-    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when the sequence was started both while already running and while switched off, and so did not run. {busy} is filled with how many times it was started while running, always more than one, {off} with how many times while switched off.</comment>
+  <data name="Sprocket.Sequence.RefusedPlain" xml:space="preserve">
+    <value>{off} starts refused</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, when something asked the sequence to start several times and it could not start, and why is no longer known. {off} is filled with how many times, always more than one.</comment>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedOne" xml:space="preserve">
+    <value>1 refused while {why}</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, after the count of starts missed while it was running, and a comma: the sequence was also asked to start once when it could not start. {why} is filled with why the last was refused, one of the texts named Sprocket.Sequence.While...</comment>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefused" xml:space="preserve">
+    <value>{off} refused, the last while {why}</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, after the count of starts missed while it was running, and a comma: the sequence was also asked to start several times when it could not start. {off} is filled with how many times, always more than one. {why} is filled with why the last was refused, one of the texts named Sprocket.Sequence.While...</comment>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedOnePlain" xml:space="preserve">
+    <value>1 refused</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, after the count of starts missed while it was running, and a comma: the sequence was also asked to start once when it could not start, and why is no longer known.</comment>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedPlain" xml:space="preserve">
+    <value>{off} refused</value>
+    <comment>Shown in the line saying what a sequence is doing, on the sequence's screen, after the count of starts missed while it was running, and a comma: the sequence was also asked to start several times when it could not start, and why is no longer known. {off} is filled with how many times, always more than one.</comment>
+  </data>
+  <data name="Sprocket.Sequence.WhileSystemOff" xml:space="preserve">
+    <value>the logic system was switched off</value>
+    <comment>Why a sequence could not start, completing "1 start refused while ...": its logic system was switched off.</comment>
+  </data>
+  <data name="Sprocket.Sequence.WhileInstallationOff" xml:space="preserve">
+    <value>the installation was switched off</value>
+    <comment>Why a sequence could not start, completing "1 start refused while ...": the installation it was to run on was switched off.</comment>
+  </data>
+  <data name="Sprocket.Sequence.WhileUnpowered" xml:space="preserve">
+    <value>the programmable block had no power or was switched off</value>
+    <comment>Why a sequence could not start, completing "1 start refused while ...": the programmable block Sprocket runs on had no power or was switched off.</comment>
+  </data>
+  <data name="Sprocket.Sequence.WhileSlotEmpty" xml:space="preserve">
+    <value>a slot it needs was empty</value>
+    <comment>Why a sequence could not start, completing "1 start refused while ...": a slot its steps use was empty.</comment>
+  </data>
+  <data name="Sprocket.Sequence.WhileModMissing" xml:space="preserve">
+    <value>a mod it needs was missing</value>
+    <comment>Why a sequence could not start, completing "1 start refused while ...": one of its steps needs a mod that is not loaded in the world.</comment>
   </data>
   <data name="Sprocket.Sequence.HeldBy" xml:space="preserve">
     <value>the last while {name} was running</value>
@@ -2741,7 +2777,7 @@
     <comment>Problem when a step works out a value from a block's value with no sum, average, min or max to combine the blocks, and the slot it reads holds more than one block, so the run ended there. Shown under the step's line on a sequence's screen and on the sequence's row on a logic system's screen; on the home screen (under the logic system's row) and at the top of the installation panel it follows the step number, as in "Step 3: ...".</comment>
   </data>
   <data name="Sprocket.Stopped.ManyBlocks" xml:space="preserve">
-    <value>it read the value of one block from a slot holding several.</value>
+    <value>it needed one block's value, but the slot holds several, and the step doesn't say how to combine them.</value>
     <comment>Reason a run stopped: a step read the value of one block from a slot that holds several blocks, with nothing to combine them. It completes the sentence saying why Sprocket switched off a logic system (or one of its installations), such as "Stopped at step 3: ...", shown near the top of the logic system's screen, under its row on the home screen and at the top of the installation panel.</comment>
   </data>
   <data name="Sprocket.Problem.Overflowed" xml:space="preserve">

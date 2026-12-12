@@ -487,6 +487,7 @@ public class IfRunTests
             Assert.True(a.Cycle.System.Enabled);
             Assert.DoesNotContain("Outer Door:open", a.Log);
             Assert.True(a.State.RefusedCount > 0);
+            Assert.Equal(RunRefusal.Uninstalled, a.State.LastRefusal);
             Assert.Null(a.Runner.Watches.Poller(clock, self));
             Assert.Equal("This step needs a mod that isn't installed: malforge.hover_repulsors. The sequence waits for it.",
                 NamedText.Plain(SequenceText.Problem(new Texts(), fault, a.Cycle)));
