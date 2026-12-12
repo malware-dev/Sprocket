@@ -83,11 +83,11 @@ public class WatchingTests
 
         screen.Scene.Ship.Press("Airlock Button");
         screen.Run(2);
-        Assert.True(screen.Shows("1 start refused while switched off"), string.Join(" | ", screen.Legible));
+        Assert.True(screen.Shows("1 start refused while the logic system was switched off"), string.Join(" | ", screen.Legible));
 
         screen.Scene.Ship.Press("Airlock Button");
         screen.Run(2);
-        Assert.True(screen.Shows("2 starts refused while switched off"), string.Join(" | ", screen.Legible));
+        Assert.True(screen.Shows("2 starts refused, the last while the logic system was switched off"), string.Join(" | ", screen.Legible));
     }
 
     /// <summary>The sentence stays readable while it runs, because reading it is the point.</summary>

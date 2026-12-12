@@ -68,8 +68,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 case RunRefusal.Unpowered:
                     _line.Append("the block it runs on is unpowered or switched off");
                     break;
-                case RunRefusal.Off:
-                    _line.Append("it is switched off");
+                case RunRefusal.SystemOff:
+                    _line.Append("its logic system is switched off");
+                    break;
+                case RunRefusal.InstallationOff:
+                    _line.Append("its installation is switched off");
                     break;
                 case RunRefusal.Held:
                     _line.Append("another sequence with its exclusive id is running");

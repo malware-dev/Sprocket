@@ -211,6 +211,67 @@ public class StoppedTests
         Assert.Equal(1, a.State.RefusedCount);
     }
 
+    /// <summary>A start refused while its logic system is switched off keeps that as the reason of the last refusal.</summary>
+    [Fact]
+    public void AStartRefusedWhileTheSystemIsOffSaysSo()
+    {
+        var a = new Airlock();
+        a.Cycle.System.Enabled = false;
+        a.Tick(5);
+
+        a.Runner.Call(a.Cycle, a.Cycle.System.First, true);
+
+        Assert.Equal(RunRefusal.SystemOff, a.State.LastRefusal);
+    }
+
+    /// <summary>A start refused while its installation is switched off, in a logic system switched on, says it was the installation.</summary>
+    [Fact]
+    public void AStartRefusedWhileTheInstallationIsOffSaysSo()
+    {
+        var a = new Airlock();
+        a.Cycle.System.First.Enabled = false;
+        a.Tick(5);
+
+        a.Runner.Call(a.Cycle, a.Cycle.System.First, true);
+
+        Assert.Equal(1, a.State.RefusedCount);
+        Assert.Equal(RunRefusal.InstallationOff, a.State.LastRefusal);
+    }
+
+    /// <summary>A start refused while the block Sprocket runs on has no power says so, though everything is switched on.</summary>
+    [Fact]
+    public void AStartRefusedWithoutPowerSaysSo()
+    {
+        var a = new Airlock();
+        a.Tick(5);
+        a.Runner.Live = false;
+
+        a.Runner.Call(a.Cycle, a.Cycle.System.First, true);
+
+        Assert.Equal(1, a.State.RefusedCount);
+        Assert.Equal(RunRefusal.Unpowered, a.State.LastRefusal);
+    }
+
+    /// <summary>The reason is that of the last refusal, and switching back on forgets it with the count.</summary>
+    [Fact]
+    public void TheReasonIsTheLastAndSwitchingOnForgetsIt()
+    {
+        var a = new Airlock();
+        a.Cycle.System.Enabled = false;
+        a.Tick(5);
+        a.Runner.Call(a.Cycle, a.Cycle.System.First, true);
+        a.Runner.Live = false;
+        a.Runner.Call(a.Cycle, a.Cycle.System.First, true);
+        Assert.Equal(RunRefusal.Unpowered, a.State.LastRefusal);
+
+        a.Runner.Live = true;
+        a.Cycle.System.Enabled = true;
+        a.Tick(5);
+
+        Assert.Equal(0, a.State.RefusedCount);
+        Assert.Equal(RunRefusal.Unknown, a.State.LastRefusal);
+    }
+
     /// <summary>The next run forgets the stop, and a sequence stopped while at rest has nothing to say.</summary>
     [Fact]
     public void TheNextRunForgetsTheStop()
