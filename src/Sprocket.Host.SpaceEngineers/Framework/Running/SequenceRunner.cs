@@ -131,7 +131,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>
         /// Whether this sequence may run for this one of its system.
         /// </summary>
-        /// <remarks>Three switches, all of which have to be on: the sequence's, its system's, and this instance's.</remarks>
+        /// <remarks>Two switches, both of which have to be on: its system's and this instance's.</remarks>
         bool CanRun => _sequence.CanRun(_instance);
 
         // Whether it could run when last told of a switch, so switching it back on is told from any other pass.
@@ -321,6 +321,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             private set { _memory.Refused = value; }
         }
 
+        /// <summary>Why the last call counted in <see cref="RefusedCount" /> was refused, or <see cref="RunRefusal.Unknown" /> where none is counted.</summary>
+        public RunRefusal LastRefusal => (RunRefusal)_memory.RefusedFor;
+
         /// <summary>Stops the run where what it runs on has just been switched off, however it was started.</summary>
         /// <remarks>
         /// Told on the tick a switch is flipped, and on no other. Nothing moves on while the machine Sprocket runs on is
@@ -335,6 +338,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             {
                 SkippedCount = 0;
                 RefusedCount = 0;
+                _memory.RefusedFor = (int)RunRefusal.Unknown;
             }
 
             _on = on;
@@ -484,22 +488,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             // Power is refused whoever asks, a person at the screen included.
             if (!live)
             {
-                RefusedCount++;
-                _owner.Log?.Refused(this, tick, RunRefusal.Unpowered);
+                Refuse(tick, RunRefusal.Unpowered);
                 return;
             }
 
             if (!CanRun)
             {
-                RefusedCount++;
-                _owner.Log?.Refused(this, tick, RunRefusal.Off);
+                Refuse(tick, Off());
                 return;
             }
 
             if (_faults.Found.Waits)
             {
-                RefusedCount++;
-                _owner.Log?.Refused(this, tick, _faults.Found.AwaitsNamespace ? RunRefusal.Uninstalled : RunRefusal.EmptySlot);
+                Refuse(tick, Waiting());
                 return;
             }
 
@@ -520,6 +521,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Start(tick, byHand ? RunStart.Hand : RunStart.Call, waits);
         }
 
+        /// <summary>Counts a call refused for <paramref name="why" />, which is kept as the reason of the last.</summary>
+        void Refuse(int tick, RunRefusal why)
+        {
+            RefusedCount++;
+            _memory.RefusedFor = (int)why;
+            _owner.Log?.Refused(this, tick, why);
+        }
+
+        /// <summary>Which switch keeps it from running: its logic system's where that is off, otherwise its installation's.</summary>
+        RunRefusal Off()
+        {
+            return _sequence.System != null && !_sequence.System.Enabled ? RunRefusal.SystemOff : RunRefusal.InstallationOff;
+        }
+
+        /// <summary>What it waits for before it can run: a mod its steps need, or a slot filled.</summary>
+        RunRefusal Waiting()
+        {
+            return _faults.Found.AwaitsNamespace ? RunRefusal.Uninstalled : RunRefusal.EmptySlot;
+        }
+
         /// <summary>Whether the run under way was started by hand, from the editor's play button.</summary>
         public bool ByHand => _memory.ByHand;
 
@@ -537,7 +558,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             if (!CanRun || _faults.Found.Waits)
             {
-                _owner.Log?.Refused(this, tick, !CanRun ? RunRefusal.Off : _faults.Found.AwaitsNamespace ? RunRefusal.Uninstalled : RunRefusal.EmptySlot);
+                _owner.Log?.Refused(this, tick, !CanRun ? Off() : Waiting());
                 return;
             }
 
