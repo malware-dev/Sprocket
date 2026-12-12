@@ -13,6 +13,10 @@
     -->
     <PropertyGroup>
         <SpaceEngineersBinCopyLocal>true</SpaceEngineersBinCopyLocal>
+
+        <!-- The game's assemblies are 64-bit, and so is the native half of DirectXTexNet, which reads the mods' pictures:
+             a 32-bit one fails to load and every picture of a mod's own is drawn as missing. -->
+        <PlatformTarget>x64</PlatformTarget>
     </PropertyGroup>
 
     <ItemGroup>

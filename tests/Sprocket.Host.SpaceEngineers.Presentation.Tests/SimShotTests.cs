@@ -15,6 +15,14 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// <summary>A screen rendered to a picture with no window, from content registered by the folder a mod is in.</summary>
 public class SimShotTests
 {
+    /// <summary>The mod's own pictures are found and read, so a picture shows them rather than the mark of a missing one.</summary>
+    [Fact]
+    public void TheModsOwnPicturesAreFound()
+    {
+        foreach (var material in new[] { "Sprocket_Stripes", "Sprocket_Mark" })
+            Assert.NotNull(SprocketContent.Instance.PictureFor(material, out _));
+    }
+
     /// <summary>A workspace is written as a picture of the size asked for, with something drawn on it.</summary>
     [Fact]
     public void AWorkspaceIsWrittenAsAPicture()

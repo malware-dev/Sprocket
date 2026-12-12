@@ -265,17 +265,44 @@
   <data name="Sprocket.Sequence.SkippedBusy" xml:space="preserve">
     <value>{busy} starter tapt mens den kjørte</value>
   </data>
-  <data name="Sprocket.Sequence.SkippedOffOne" xml:space="preserve">
-    <value>1 start avvist mens den var slått av</value>
+  <data name="Sprocket.Sequence.RefusedOne" xml:space="preserve">
+    <value>1 start avvist mens {why}</value>
   </data>
-  <data name="Sprocket.Sequence.SkippedOff" xml:space="preserve">
-    <value>{off} starter avvist mens den var slått av</value>
+  <data name="Sprocket.Sequence.Refused" xml:space="preserve">
+    <value>{off} starter avvist, den siste mens {why}</value>
   </data>
-  <data name="Sprocket.Sequence.SkippedBothOne" xml:space="preserve">
-    <value>1 start tapt mens den kjørte, {off} avvist mens den var slått av</value>
+  <data name="Sprocket.Sequence.RefusedOnePlain" xml:space="preserve">
+    <value>1 start avvist</value>
   </data>
-  <data name="Sprocket.Sequence.SkippedBoth" xml:space="preserve">
-    <value>{busy} starter tapt mens den kjørte, {off} avvist mens den var slått av</value>
+  <data name="Sprocket.Sequence.RefusedPlain" xml:space="preserve">
+    <value>{off} starter avvist</value>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedOne" xml:space="preserve">
+    <value>1 avvist mens {why}</value>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefused" xml:space="preserve">
+    <value>{off} avvist, den siste mens {why}</value>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedOnePlain" xml:space="preserve">
+    <value>1 avvist</value>
+  </data>
+  <data name="Sprocket.Sequence.AlsoRefusedPlain" xml:space="preserve">
+    <value>{off} avvist</value>
+  </data>
+  <data name="Sprocket.Sequence.WhileSystemOff" xml:space="preserve">
+    <value>logikksystemet var slått av</value>
+  </data>
+  <data name="Sprocket.Sequence.WhileInstallationOff" xml:space="preserve">
+    <value>installasjonen var slått av</value>
+  </data>
+  <data name="Sprocket.Sequence.WhileUnpowered" xml:space="preserve">
+    <value>den programmerbare blokken var uten strøm eller slått av</value>
+  </data>
+  <data name="Sprocket.Sequence.WhileSlotEmpty" xml:space="preserve">
+    <value>en plass den trenger, var tom</value>
+  </data>
+  <data name="Sprocket.Sequence.WhileModMissing" xml:space="preserve">
+    <value>en mod den trenger, manglet</value>
   </data>
   <data name="Sprocket.Sequence.HeldBy" xml:space="preserve">
     <value>den siste mens {name} kjørte</value>
@@ -1905,7 +1932,7 @@
     <value>Dette steget leser verdien til én blokk, men plassen har flere blokker.</value>
   </data>
   <data name="Sprocket.Stopped.ManyBlocks" xml:space="preserve">
-    <value>det leste verdien til én blokk fra en plass med flere.</value>
+    <value>det trengte verdien til én blokk, men plassen har flere, og steget sier ikke hvordan de skal slås sammen.</value>
   </data>
   <data name="Sprocket.Problem.Overflowed" xml:space="preserve">
     <value>Dette steget regner ut et tall som er for stort.</value>
