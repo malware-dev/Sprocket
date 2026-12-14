@@ -81,13 +81,13 @@ public class ValueSourceTests
         Assert.DoesNotContain("pause", states);
     }
 
-    /// <summary>New setting… in the menu of an on or off state's values asks for the setting in a panel, whose Done sets the state to it.</summary>
+    /// <summary>New setting… in the menu of an on or off state's value's link asks for the setting in a panel, whose Done sets the state to it.</summary>
     [Fact]
-    public void ANewSettingFromAFlagStatesMenuIsAskedForInAPanel()
+    public void ANewSettingFromAFlagStatesLinkIsAskedForInAPanel()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        set ready to on\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Sources!.Execute();
         screen.Run(1);
 
         editor.PressAnswer(editor.Texts.ValueNewSetting);
@@ -229,24 +229,28 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A single on or off value offered as words under its part offers after them what a value's mark offers elsewhere: a setting
-    /// and an expression; a setting chosen is given, and the setting a value holds is marked among the settings.
+    /// A single on or off value offered as words under its part offers its words alone; its link offers a fixed value, then a
+    /// setting, a state and an expression. A setting chosen there is given, and the setting a value holds is marked among the settings.
     /// </summary>
     [Fact]
-    public void AnOnOrOffValueOffersEverySourceAfterItsWords()
+    public void AnOnOrOffValueOffersItsWordsAndItsLinkEverySource()
     {
         var sim = Arm("", "call sprocket.move_to(10, 0.3) on [ arm ]", out var sequence);
         var editor = sim.Editor;
         var texts = editor.Texts;
         var field = Field.OneOf("Armed", Literal.Of(true).Said, Literal.Of(false).Said);
         field.Edits = FieldEditor.Chosen;
+        Assert.True(ValuesQuestion.Offer(editor, new[] { field }, new[] { Literal.Of(true) }, _ => { }));
+        Assert.Equal(new[] { "on", "off" }, editor.Answers().ToArray());
+
         var given = new List<Literal>();
-        Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, () => null!, _ => { }, given.Add, _ => { }));
-        Assert.Equal(new[] { "on", "off", texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, field, () => null!, () => { },
+            (values, _) => given.AddRange(values), _ => { });
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
         editor.PressAnswer("Armed");
         Assert.Equal(Literal.Setting("Armed"), Assert.Single(given));
 
-        ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Setting("Armed") }, () => null!, _ => { }, given.Add, _ => { });
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Setting("Armed") }, field, () => null!, () => { }, (_, _) => { }, _ => { });
         var armed = editor.Screen.Answers.Single(answer => answer.Text == texts.ValueSetting).Within.Single(answer => answer.Text == "Armed");
         Assert.Same(armed, editor.Screen.Default);
         Assert.Equal(Symbols.Setting, armed.Mark);
@@ -270,21 +274,24 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A switch's value offers after its words what an on or off value does: a setting, a state and an expression; and a
-    /// setting made where it says toggle starts as a flag, since no flag holds toggle.
+    /// A switch's value offers its words, the game's toggle among them, and its link what an on or off value's does: a fixed
+    /// value, a setting, a state and an expression; a setting made where it says toggle starts as a flag, since no flag holds toggle.
     /// </summary>
     [Fact]
-    public void ASwitchsValueOffersEverySourceAfterItsWords()
+    public void ASwitchsValueOffersItsWordsAndItsLinkEverySource()
     {
         var sim = Arm("", "call sprocket.move_to(10, 0.3) on [ arm ]", out var sequence);
         var editor = sim.Editor;
         var texts = editor.Texts;
         var field = Field.OneOf("Lit", Literal.Of(true).Said, Literal.Of(false).Said, EntityAction.Toggle);
         field.Edits = FieldEditor.Chosen;
+        Assert.True(ValuesQuestion.Offer(editor, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, _ => { }));
+        Assert.Equal(new[] { "on", "off", EntityAction.Toggle }, editor.Answers().ToArray());
+
         ValuesQuestion? making = null;
-        Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, () => null!, _ => { }, _ => { },
-            made => making = made));
-        Assert.Equal(new[] { "on", "off", EntityAction.Toggle, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, field, () => null!, () => { },
+            (_, _) => { }, made => making = made);
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
 
         editor.PressAnswer(texts.ValueNewSetting);
         sim.Tick();
@@ -311,8 +318,8 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A value of one of the game's types, such as a door's status, offers a setting and a state after its choices, and a setting
-    /// made there holds that type.
+    /// A value of one of the game's types, such as a door's status, offers its choices, and its link a setting and a state; a
+    /// setting made there holds that type.
     /// </summary>
     [Fact]
     public void AGameTypesValueOffersASettingAndAState()
@@ -322,11 +329,13 @@ public class ValueSourceTests
         var texts = editor.Texts;
         var field = SettingPanel.DefaultField(texts, sequence.System, null, "sprocket.door_status", null, "Status", false);
         Assert.Equal("sprocket.door_status", SettingTypes.Of(field));
+        Assert.True(ValuesQuestion.Offer(editor, new[] { field }, new[] { Literal.Name("closed") }, _ => { }));
+        Assert.Equal(new[] { "open", "closed", "opening", "closing" }, editor.Answers().ToArray());
+
         ValuesQuestion? making = null;
-        Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Name("closed") }, () => null!, _ => { }, _ => { },
-            made => making = made));
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name("closed") }, field, () => null!, () => { },
+            (_, _) => { }, made => making = made);
         var answers = editor.Answers().ToArray();
-        Assert.Equal(new[] { "open", "closed", "opening", "closing" }, answers.Take(4).ToArray());
         Assert.Contains(texts.ValueSetting, answers);
         Assert.Contains(texts.ValueState, answers);
 
@@ -427,6 +436,55 @@ public class ValueSourceTests
         Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(read.Systems[0].Sequences[0].Steps[0]).Expression).Name);
     }
 
+    /// <summary>
+    /// The link at the end of a wait's part asks where its duration comes from, the fixed duration marked while it has one; a state
+    /// chosen there makes the wait last as long as it holds, and the link asked again marks that state.
+    /// </summary>
+    [Fact]
+    public void AWaitsLinkAsksWhereItsLengthComesFrom()
+    {
+        var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        var texts = editor.Texts;
+        var chip = Assert.IsType<Chip>(editor.StepRows()[0].ChipOf(editor.StepRows()[0].Slots.OfType<DurationSlot>().Single()));
+        Assert.True(chip.End.IsVisible);
+        chip.End.Command!.Execute();
+        screen.Run(1);
+
+        Assert.Same(editor.Screen.Answers.Single(answer => answer.Text == texts.ValueFixed), editor.Screen.Default);
+        Assert.Contains(editor.Screen.Answers, answer => answer.Text == texts.ValueSetting);
+        Assert.Contains(editor.Screen.Answers, answer => answer.Text == texts.ValueExpression);
+        editor.Screen.Answers.Single(answer => answer.Text == texts.ValueState).Within.Single(answer => answer.Text == "pause").Command!.Execute();
+        screen.Run(2);
+        Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(Assert.Single(sequence.Steps)).Expression).Name);
+
+        chip = Assert.IsType<Chip>(editor.StepRows()[0].ChipOf(editor.StepRows()[0].Slots.OfType<DurationSlot>().Single()));
+        chip.End.Command!.Execute();
+        screen.Run(1);
+        var pause = editor.Screen.Answers.Single(answer => answer.Text == texts.ValueState).Within.Single(answer => answer.Text == "pause");
+        Assert.Same(pause, editor.Screen.Default);
+    }
+
+    /// <summary>
+    /// A wait lasting as long as a state, pressed, opens the panel its duration is given in, on the state's starting duration; a
+    /// duration given there takes the state's place.
+    /// </summary>
+    [Fact]
+    public void AWaitLastingAsLongAsAStateOpensOnTheStatesDuration()
+    {
+        var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait pause\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        screen.Run(2);
+        Assert.Equal(Duration.OfSeconds(2), Assert.IsType<SequencePage>(editor.Current).Lengths!.Length);
+
+        editor.GiveLength("3");
+        screen.Run(2);
+        var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
+        Assert.Null(wait.Expression);
+        Assert.Equal(Duration.OfSeconds(3), wait.Length);
+    }
+
     /// <summary>A wait in a logic system that is not a blueprint lasts as long as a state too, its mark offering the states but no setting.</summary>
     [Fact]
     public void AWaitInAPlainSystemLastsAsLongAsAState()
@@ -517,15 +575,15 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A wait lasting as long as a state asks at one press where its length comes from, the state marked, and opens neither a
-    /// panel nor the expression page; a fixed value chosen there opens the panel its length is given in.
+    /// The link of a wait lasting as long as a state asks at one press where its duration comes from, the state marked, and
+    /// opens neither a panel nor the expression page; a fixed value chosen there opens the panel its duration is given in.
     /// </summary>
     [Fact]
-    public void AWaitOnAStateAsksWhereItsLengthComesFrom()
+    public void AWaitOnAStatesLinkAsksWhereItsDurationComesFrom()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait pause\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Sources!.Execute();
         screen.Run(1);
 
         var page = Assert.IsType<SequencePage>(editor.Current);

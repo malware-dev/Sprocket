@@ -59,8 +59,8 @@ public class PowerTests
     }
 
     /// <summary>
-    /// Whether a recharge waits, chosen between its own two words, offers under them the sources an on or off value has, as any
-    /// other option does.
+    /// Whether a recharge waits is chosen between its own two words, and its link offers the sources an on or off value has, a
+    /// fixed value first, as any other option's does.
     /// </summary>
     [Fact]
     public void ARechargesWaitingOffersTheSourcesOfAnOnOrOff()
@@ -73,10 +73,15 @@ public class PowerTests
         screen.Run(2);
 
         var row = screen.Editor.StepRows().Single(step => screen.Editor.Reads(screen.Editor.StepRows().IndexOf(step)).Contains("move on"));
-        row.Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options).Opens!.Execute();
+        var waits = row.Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options);
+        waits.Opens!.Execute();
         screen.Run(1);
+        Assert.Equal(new[] { "wait", "move on" }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
 
-        Assert.Equal(new[] { "wait", "move on", screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueState, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        screen.Editor.Unask();
+        waits.Sources!.Execute();
+        screen.Run(1);
+        Assert.Equal(new[] { screen.Editor.Texts.ValueFixed, screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueState, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
     }
 
     /// <summary>

@@ -16,6 +16,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// <summary>The state's name.</summary>
         public string Name { get; }
 
+        /// <summary>
+        /// The duration the state <paramref name="expression" /> reads alone starts at in <paramref name="system" />, where it is
+        /// one reading a state that holds a duration; <paramref name="otherwise" /> where it is not.
+        /// </summary>
+        public static Duration Starting(AutomationSystem system, Expression expression, Duration otherwise)
+        {
+            var alone = expression as StateOperand;
+            var state = alone == null ? null : system?.FindState(alone.Name);
+            return state != null && state.Start.Kind == ValueKind.Duration ? state.Start.Length : otherwise;
+        }
+
         /// <inheritdoc />
         public override int Precedence => AtomPrecedence;
 

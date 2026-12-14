@@ -120,6 +120,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _pieces.Say(pieces, part.Sample);
             IsEmpty = part.IsEmpty;
             Command = part.Opens;
+            End.Command = part.Sources;
         }
 
         /// <summary>Whether the name it says can be given here, which shows the pencil after it.</summary>
@@ -194,10 +195,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _rename.Refuse(why);
         }
 
-        /// <summary>Shows the link at its end, which opens where <paramref name="part" /> takes its value from, where <paramref name="editable" /> and the part is a value.</summary>
-        public void ShowSource(SentenceSlot part, bool editable)
+        /// <summary>
+        /// Shows the link at its end, which asks where <paramref name="part" /> takes its value from, where <paramref name="editable" />
+        /// and the part has a link, explained by <paramref name="about" /> as the mark beside a value in a panel is.
+        /// </summary>
+        public void ShowSource(SentenceSlot part, bool editable, string about)
         {
-            End.IsVisible = editable && (part is DurationSlot || (part as ArgumentsSlot)?.Sourced == true || (part as SystemStateSlot)?.Holds != null);
+            End.IsVisible = editable && part.Sources != null;
+            End.Tip = CodexTip.For(End.Tip, about, true);
         }
 
         /// <inheritdoc />

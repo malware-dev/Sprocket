@@ -30,6 +30,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>What pressing this part does, or null where it cannot be pressed.</summary>
         public ICommand Opens { get; }
 
+        /// <summary>What pressing the link at its end does, asking where its value comes from; null where it has no link.</summary>
+        public ICommand Sources { get; set; }
+
         /// <summary>The word joining this part to the one before it, where what laid out its sentence gave one; empty otherwise.</summary>
         public string Joined { get; set; } = "";
 

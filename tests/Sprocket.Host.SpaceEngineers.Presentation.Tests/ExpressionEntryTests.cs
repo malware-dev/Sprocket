@@ -100,7 +100,7 @@ public class ExpressionEntryTests
         Assert.Equal("Reach * 2", Assert.IsType<WhenTrigger>(Assert.Single(Reloaded(sim).Systems[0].Triggers)).Value.Tree?.Written);
     }
 
-    /// <summary>What a step sets a state to, built as an expression, is offered last under its part and saved as the expression.</summary>
+    /// <summary>What a step sets a state to, built as an expression, is offered last under the link of its part and saved as the expression.</summary>
     [Fact]
     public void WhatAStateIsSetToIsBuiltAsAnExpression()
     {
@@ -114,7 +114,7 @@ public class ExpressionEntryTests
         for (var i = 0; i < 5; i++)
             sim.Tick();
 
-        sim.Editor.StepRows()[1].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        sim.Editor.StepRows()[1].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Sources!.Execute();
         sim.Tick();
         Assert.Equal(sim.Editor.Texts.ValueExpression, sim.Editor.Screen.Answers.Last().Text);
         sim.Editor.PressAnswer(sim.Editor.Texts.ValueExpression);
@@ -203,7 +203,7 @@ public class ExpressionEntryTests
         Assert.IsType<ExpressionPage>(editor.Current);
     }
 
-    /// <summary>The value an if compares a state of a type with is offered in a menu ending in Expression…, which builds it on its page.</summary>
+    /// <summary>The link of the value an if compares a state of a type with offers a menu ending in Expression…, which builds it on its page.</summary>
     [Fact]
     public void TheValueAnIfComparesWithIsBuiltFromItsMenu()
     {
@@ -218,7 +218,7 @@ public class ExpressionEntryTests
             + "    }\n}\n";
         var screen = StateEditingTests.OnSequence(program, out var sequence);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Checked).Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Checked).Sources!.Execute();
         screen.Run(1);
         Assert.Equal(editor.Texts.ValueExpression, editor.Screen.Answers.Last().Text);
 

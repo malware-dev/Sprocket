@@ -210,7 +210,8 @@ public class ExpressionEditorTests
     {
         var sim = Board("\"Reach \" + Reach", out _);
 
-        OpenValues(sim);
+        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
+        sim.Tick();
 
         var builder = Assert.IsType<ExpressionPage>(sim.Editor.Current);
         Assert.Equal("\"Reach \" + Reach", builder.Panel.Draft.Built()!.Written);
@@ -226,9 +227,11 @@ public class ExpressionEditorTests
         sim.Tick();
     }
 
+    // Opens the panel giving the first step's values from a part saying a value of its own: a part saying an expression among
+    // several values opens the expression page instead.
     static void OpenValues(Simulation sim)
     {
-        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
+        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First(part => !ValuesQuestion.IsBuilt(part.Arguments)).Opens!.Execute();
         sim.Tick();
     }
 

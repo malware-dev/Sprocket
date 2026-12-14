@@ -218,7 +218,7 @@ public class StateEditingTests
     }
 
     /// <summary>
-    /// A state of choices is set to what another state of its type holds from A state in the menu under its value, each other
+    /// A state of choices is set to what another state of its type holds from A state in the menu of its value's link, each other
     /// state under the state mark, and the step stores that state's name.
     /// </summary>
     [Fact]
@@ -227,7 +227,7 @@ public class StateEditingTests
         var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
 
-        Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
+        Assert.Single(editor.StepRows()).Slots[1].Sources!.Execute();
         screen.Run(1);
         var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
         Assert.Equal(new[] { "there" }, states.Select(answer => answer.Text).ToArray());
@@ -419,17 +419,27 @@ public class StateEditingTests
         Assert.Equal("alarm", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
     }
 
-    /// <summary>The value a step sets a state to is chosen from a menu under it, the value it has marked, as one edit.</summary>
+    /// <summary>
+    /// The value a step sets a state to is chosen from a menu under it, the value it has marked, as one edit; its link offers
+    /// where the value comes from, a fixed value first and marked.
+    /// </summary>
     [Fact]
     public void ASetsValueIsChosenFromAMenuUnderIt()
     {
         var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
 
+        Assert.Single(editor.StepRows()).Slots[1].Sources!.Execute();
+        screen.Run(1);
+        Assert.True(editor.Screen.HasQuestion);
+        Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(editor.Texts.ValueFixed, editor.Screen.Default!.Text);
+
+        editor.Unask();
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
         Assert.True(editor.Screen.HasQuestion);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         Assert.Equal("outside", editor.Screen.Default!.Text);
 
         editor.PressAnswer("inside");
@@ -459,21 +469,27 @@ public class StateEditingTests
         Assert.Equal("outside", editor.Screen.Default!.Text);
     }
 
-    /// <summary>A state set to another state's value has that state's name for its value, and a menu under it marks that state among the states.</summary>
+    /// <summary>
+    /// A state set to another state's value has that state's name for its value, and the menu of its link marks that state
+    /// among the states; a word chosen from the menu under the value sets the state to it.
+    /// </summary>
     [Fact]
-    public void AValueTakenFromAnotherStateIsMarkedInTheMenu()
+    public void AValueTakenFromAnotherStateIsMarkedInItsLinksMenu()
     {
         var screen = OnSequence(Head + "    sequence 1 {\n        set where to there\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
 
         var row = Assert.Single(editor.StepRows());
         Assert.Equal("there", Assert.IsType<SystemStateSlot>(row.Slots[1]).Name);
-        row.Slots[1].Opens!.Execute();
+        row.Slots[1].Sources!.Execute();
         screen.Run(1);
         Assert.Equal("there", editor.Screen.Default!.Text);
         Assert.Equal(Symbols.State, editor.Screen.Default!.Mark);
         Assert.Contains(editor.Screen.Default, editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList());
 
+        editor.Unask();
+        row.Slots[1].Opens!.Execute();
+        screen.Run(1);
         editor.PressAnswer("inside");
         screen.Run(1);
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
@@ -554,7 +570,10 @@ public class StateEditingTests
         HoldsState(giving, "limit");
     }
 
-    /// <summary>A flag no other state holds the like of is offered on, off, a setting, a new state and an expression, and no other state's value.</summary>
+    /// <summary>
+    /// A flag no other state holds the like of is offered on and off, and its link a fixed value, a setting, a new state and an
+    /// expression, and no other state's value.
+    /// </summary>
     [Fact]
     public void AFlagsMenuOffersNoOtherStatesValue()
     {
@@ -563,7 +582,12 @@ public class StateEditingTests
 
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "on", "off", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+
+        editor.Unask();
+        Assert.Single(editor.StepRows()).Slots[1].Sources!.Execute();
+        screen.Run(1);
+        Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within;
         Assert.Equal(new[] { editor.Texts.ValueNewState }, states.Select(answer => answer.Text).ToArray());
     }
@@ -585,16 +609,21 @@ public class StateEditingTests
         Assert.Equal(Relation.Is, test.Relation);
     }
 
-    /// <summary>The value a when watches a state for is chosen from a menu under it.</summary>
+    /// <summary>The value a when watches a state for is chosen from a menu under it, and its link offers where the value comes from, a fixed value first.</summary>
     [Fact]
     public void AWatchedStateValueIsChosenFromAMenuUnderIt()
     {
         var screen = OnSystem(Head + "    when where == outside then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
         var editor = screen.Editor;
 
+        editor.Triggers()[0].Starts[2].Sources!.Execute();
+        screen.Run(1);
+        Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+
+        editor.Unask();
         editor.Triggers()[0].Starts[2].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         editor.PressAnswer("inside");
         screen.Run(1);
         Assert.Equal("inside", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Text);
@@ -1106,8 +1135,8 @@ public class StateEditingTests
     }
 
     /// <summary>
-    /// A state named like one of the choices is offered under A state, apart from the choices, and choosing it sets the state
-    /// from that state rather than to the choice.
+    /// A state named like one of the choices is offered under A state in the menu of the value's link, apart from the choices
+    /// under the value, and choosing it sets the state from that state rather than to the choice.
     /// </summary>
     [Fact]
     public void AStateNamedLikeAChoiceIsOfferedApartAndSetFrom()
@@ -1125,9 +1154,14 @@ public class StateEditingTests
 
         Assert.Single(editor.StepRows()).Slots[1].Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "inside", "outside", editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(new[] { "inside", "outside" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
 
-        var state = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single();
+        editor.Unask();
+        Assert.Single(editor.StepRows()).Slots[1].Sources!.Execute();
+        screen.Run(1);
+        Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+
+        var state =editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList().Single();
         Assert.Equal("inside", state.Text);
         Assert.Equal(Symbols.State, state.Mark);
         state.Command!.Execute();

@@ -303,30 +303,41 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// Offers the values the state <paramref name="test" /> checks can hold in a menu under the part pressed, and changes the
         /// test to the one chosen as one edit, the value of another state as that state's name. A new setting is asked in a panel hung
         /// from what <paramref name="part" /> finds; a number, text or length is given in a panel handed to <paramref name="asking" />.
+        /// Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
-        public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking)
+        public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
         {
-            StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, value =>
+            Action<Literal> chosen = value =>
             {
                 var now = test.Copy();
                 var other = SettingSources.Taken(value);
                 now.Value = other.Length == 0 ? value : default(Literal);
                 now.Other = other;
                 _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, ConditionShapes.TestOf(_sequence.System, now)));
-            }, () => EditTest(step, test, OpeningColumn.Arguments), asking);
+            };
+            Action picks = () => EditTest(step, test, OpeningColumn.Arguments);
+            if (sourcing)
+                StateValueQuestion.Sources(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking,
+                    () => CompareState(step, test, part, asking));
+            else
+                StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking);
         }
 
         /// <summary>
         /// Offers the values the state <paramref name="step" /> sets can hold in a menu under the part pressed, and sets it to the
         /// one chosen as one edit, the value of another state as that state's name; an expression opens the page it is built on. A new
         /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or length is given in a panel
-        /// handed to <paramref name="asking" />.
+        /// handed to <paramref name="asking" />. Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
-        public void SetStateTo(SetState step, Func<Element> part, Action<ValuesQuestion> asking)
+        public void SetStateTo(SetState step, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
         {
             var value = step.Expression != null ? Literal.Worked(step.Expression) : step.Value;
-            StateValueQuestion.Offer(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
-                () => ChangeSetState(step), asking);
+            if (sourcing)
+                StateValueQuestion.Sources(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
+                    () => ChangeSetState(step), asking, () => SetStateTo(step, part, asking));
+            else
+                StateValueQuestion.Offer(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
+                    () => ChangeSetState(step), asking);
         }
 
         /// <summary>Has <paramref name="step" /> set its state to <paramref name="value" />, an expression, a setting or a value of its own, as one edit; an expression reading another state alone takes that state's value.</summary>

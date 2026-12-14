@@ -63,9 +63,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>What the arguments are to what holds them.</summary>
         public ArgumentRole Holds => _holds;
 
-        /// <summary>Whether the part says one value that can come from elsewhere: a setting, a state or an expression.</summary>
-        public bool Sourced { get; set; }
-
         /// <inheritdoc />
         public override bool Says(ArgumentRole role) => role == _holds;
 
@@ -195,11 +192,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Lays out on <paramref name="line" /> what a step gives its action around <paramref name="blocks" />, which
-        /// <paramref name="join" /> joins to what comes before them; each part opens with <paramref name="opens" />, and an option
-        /// naming slots stands as a part of its own, joined by its own word, as <paramref name="named" /> makes it.
+        /// <paramref name="join" /> joins to what comes before them; each part opens with <paramref name="opens" />, its link with
+        /// what <paramref name="sources" /> gives for its field, and an option naming slots stands as a part of its own, joined by
+        /// its own word, as <paramref name="named" /> makes it. A part is pressed to what <paramref name="opensFor" /> gives for its
+        /// field and values instead, where it gives a press.
         /// </summary>
         public static void Lay(IList<SentenceSlot> line, EntitiesSlot blocks, string join, IList<Literal> arguments, IList<Field> fields,
-            ICommand opens, ArgumentRole holds, Func<IList<string>, EntitiesSlot> named)
+            ICommand opens, ArgumentRole holds, Func<IList<string>, EntitiesSlot> named, Func<Field, ICommand> sources,
+            Func<Field, IList<Literal>, ICommand> opensFor = null)
         {
             var ahead = new List<Literal>();
             var aheadFields = new List<Field>();
@@ -208,7 +208,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Split(arguments, fields, ahead, aheadFields, after, afterFields);
 
             if (aheadFields.Count > 0)
-                Each(line, ahead, aheadFields, opens, holds, at => TakesSource(aheadFields[at]));
+                Each(line, ahead, aheadFields, opens, holds, sources, opensFor);
 
             blocks.Joined = join;
             line.Add(blocks);
@@ -229,7 +229,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }
 
             if (afterFields.Count > 0)
-                Each(line, after, afterFields, opens, holds, at => TakesSource(afterFields[at]));
+                Each(line, after, afterFields, opens, holds, sources, opensFor);
         }
 
         /// <summary>Whether a value <paramref name="field" /> asks for can come from elsewhere, as the panel giving it offers.</summary>
@@ -238,12 +238,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>
         /// Puts on <paramref name="line" /> a part of its own for each of <paramref name="arguments" />, asked for by
         /// <paramref name="fields" />, that a sentence says, in the order said, each joined by the words its field leads with,
-        /// pressed to <paramref name="opens" />, <paramref name="holds" /> to what holds them, and taking its value from elsewhere
-        /// where <paramref name="sourced" /> says so of its field's place; one part for the whole where none is said, unless every
-        /// value is the word a sentence leaves out.
+        /// pressed to <paramref name="opens" />, <paramref name="holds" /> to what holds them, and its link pressed to what
+        /// <paramref name="sources" /> gives for its field, where it gives a press; one part for the whole where none is said,
+        /// unless every value is the word a sentence leaves out. A part is pressed to what <paramref name="opensFor" /> gives for
+        /// its field and values instead, where it gives a press.
         /// </summary>
         public static void Each(IList<SentenceSlot> line, IList<Literal> arguments, IList<Field> fields, ICommand opens, ArgumentRole holds,
-            Func<int, bool> sourced)
+            Func<Field, ICommand> sources, Func<Field, IList<Literal>, ICommand> opensFor = null)
         {
             var whole = new ArgumentsSlot(arguments, fields, opens, holds);
             var first = line.Count;
@@ -262,7 +263,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                     // The words leading the value stand between the parts, as the words joining any part do.
                     var lead = field.Lead;
                     field.Lead = null;
-                    var part = new ArgumentsSlot(own, new[] { field }, opens, holds) { Joined = lead ?? "", Sourced = sourced(i) };
+                    var link = sources(field);
+                    var pressed = opensFor?.Invoke(field, own) ?? opens;
+                    var part = new ArgumentsSlot(own, new[] { field }, pressed, holds) { Joined = lead ?? "", Sources = link };
                     if (field.IsPart)
                         last = part;
                     else
@@ -288,11 +291,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// What an if or a when tests where it is an expression, <paramref name="condition" /> as it reads, pressed to
-        /// <paramref name="opens" /> where that is given; a flag, which can come from elsewhere.
+        /// <paramref name="opens" /> where that is given; a flag, which can come from elsewhere, its link pressed to <paramref name="sources" />.
         /// </summary>
-        public static ArgumentsSlot Testing(string condition, ICommand opens, Expression tree = null)
+        public static ArgumentsSlot Testing(string condition, ICommand opens, Expression tree, ICommand sources)
         {
-            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked) { _condition = tree, Sourced = true };
+            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked)
+            {
+                _condition = tree,
+                Sources = sources
+            };
         }
 
         /// <summary>
@@ -315,14 +322,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Puts on <paramref name="line" /> the parts of an abort, as <see cref="Aborting(string, string, string, AbortLevel, ICommand, Expression)" />
-        /// says it: its message, which can come from elsewhere, and its level, each a part of its own; or "silently", which stands where
-        /// a message would and so can come from elsewhere too.
+        /// says it: its message, pressed to <paramref name="saying" /> where that is given, its link to <paramref name="sources" />,
+        /// and its level, each a part of its own; or "silently", which stands where a message would and so is pressed the same.
         /// </summary>
         public static void Aborting(IList<SentenceSlot> line, string message, string setting, string expression, AbortLevel level, ICommand opens,
-            Expression tree = null)
+            ICommand sources, ICommand saying, Expression tree = null)
         {
             var whole = Aborting(message, setting, expression, level, opens, tree);
-            Each(line, whole._arguments, whole._fields, opens, ArgumentRole.Aborts, at => at == 0);
+            // The message, or the "silently" standing for it, is the one field not chosen among words; the fields share a name.
+            Each(line, whole._arguments, whole._fields, opens, ArgumentRole.Aborts, field => field.Words == null ? sources : null,
+                (field, values) => field.Words == null ? saying : null);
         }
 
         /// <summary>

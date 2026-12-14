@@ -22,6 +22,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
     {
         readonly FieldSet _form;
         readonly Action<string, string, Expression, AbortLevel, bool> _answered;
+        readonly AutomationSystem _system;
 
         /// <summary>
         /// A panel opening on what <paramref name="abort" />, a step of <paramref name="system" />, says, hung from what
@@ -34,6 +35,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             : base(editor)
         {
             _answered = answered;
+            _system = system;
 
             var texts = editor.Texts;
             var level = SentenceText.AbortLevelField(texts.AbortLevel);
@@ -83,6 +85,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                     }
                 }
             }, part, true);
+        }
+
+        /// <summary>Opens the page the expression its message holds is changed on, answering once it is put back.</summary>
+        public void Rebuild()
+        {
+            SettingSources.Build(Editor, _system, _form, 0, "text", Accept);
         }
 
         /// <summary>The form the message and level are given in.</summary>

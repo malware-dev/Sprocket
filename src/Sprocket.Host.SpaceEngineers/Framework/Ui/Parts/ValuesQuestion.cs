@@ -104,18 +104,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return false;
         }
 
+        /// <summary>Whether <paramref name="fields" /> ask for one value, chosen among words, which a menu of those words gives rather than a panel.</summary>
+        public static bool IsWordChoice(IList<Field> fields) => fields.Count == 1 && fields[0].Edits == FieldEditor.Chosen && fields[0].Words != null;
+
         /// <summary>
         /// Where <paramref name="fields" /> ask for one value, chosen among words, offers those words in a menu under the part
         /// pressed, the one <paramref name="given" /> holds marked, as a state's values are offered, and answers whether it did.
-        /// <paramref name="chosen" /> is given another word chosen, written as a line of values, as the panel would answer. Where a
-        /// setting of <paramref name="system" /> could stand in for the value, the menu offers after the words every other source the
-        /// value's mark offers, and <paramref name="sourced" /> is given the value chosen there; a new setting's panel is handed to
-        /// <paramref name="making" /> to hang.
+        /// <paramref name="chosen" /> is given another word chosen, written as a line of values, as the panel would answer.
         /// </summary>
-        public static bool Offer(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Func<Element> part,
-            Action<string> chosen, Action<Literal> sourced, Action<ValuesQuestion> making)
+        public static bool Offer(SprocketEditor editor, IList<Field> fields, IList<Literal> given, Action<string> chosen)
         {
-            if (fields.Count != 1 || fields[0].Edits != FieldEditor.Chosen || fields[0].Words == null)
+            if (!IsWordChoice(fields))
                 return false;
 
             var field = fields[0];
@@ -135,24 +134,79 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 }, marked);
             }
 
-            var type = system == null ? null : SettingTypes.Of(field);
-            if (type == null)
-                return true;
+            return true;
+        }
 
+        /// <summary>Whether <paramref name="values" />, said by one part, are one expression other than a state alone, which the page it is built on changes.</summary>
+        public static bool IsBuilt(IList<Literal> values) => values.Count == 1 && values[0].IsExpression && !(values[0].Tree is StateOperand);
+
+        /// <summary>
+        /// Opens the panel giving <paramref name="fields" />, opening on <paramref name="given" />, hung from <paramref name="part" />
+        /// and handed to <paramref name="making" />, and at once the page the expression the value <paramref name="field" /> asks
+        /// for holds is changed on; the panel answers <paramref name="answered" /> once the expression is put back in it.
+        /// </summary>
+        public static void Rebuild(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Field field, Func<Element> part,
+            Action<List<Literal>, bool> answered, Action<ValuesQuestion> making)
+        {
+            var panel = new ValuesQuestion(editor, system, fields, given, part, answered);
+            making(panel);
+            panel.Hang();
+            var at = At(fields, field);
+            if (at >= 0)
+                SettingSources.Rebuild(editor, system, panel.Form, at, panel.Done);
+        }
+
+        // The place among fields of the one named as field is, or -1, found by name since a field is a value copied as it is laid out.
+        static int At(IList<Field> fields, Field field)
+        {
+            for (var i = 0; i < fields.Count; i++)
+            {
+                if (fields[i].Name == field.Name)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// Asks under the part pressed where the value <paramref name="field" /> asks for comes from, the source it has now marked:
+        /// a fixed value, which <paramref name="opens" /> is carried out for, or a setting, a state or an expression. Where
+        /// <paramref name="fields" /> are a choice of words alone, the menu answers <paramref name="answered" /> with the value
+        /// chosen; otherwise the panel giving them is handed to <paramref name="making" />, hung from <paramref name="part" />, and
+        /// asks from the mark of <paramref name="field" />.
+        /// </summary>
+        public static void Source(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Field field, Func<Element> part,
+            Action opens, Action<List<Literal>, bool> answered, Action<ValuesQuestion> making)
+        {
+            if (!IsWordChoice(fields))
+            {
+                var panel = new ValuesQuestion(editor, system, fields, given, part, answered);
+                making(panel);
+                panel.Hang();
+                var at = At(fields, field);
+                if (at >= 0)
+                    panel.Form.MarkOf(at)?.Command?.Execute();
+                return;
+            }
+
+            var type = SettingTypes.Of(field);
+            var now = given.Count > 0 ? given[0] : default(Literal);
             var setting = now.IsSetting ? now.Text : "";
+            Action<Literal> sourced = value => answered(new List<Literal> { value }, false);
             // A flag starts as nothing of its own where the value is no flag, such as a switch's toggle.
             var start = now.IsSetting || type == "flag" && now.Kind != ValueKind.Flag ? default(Literal) : now;
-            SettingSources.Others(editor, system, kind => SettingTypes.Fits(type, kind), setting,
+            SettingSources.Offer(editor, system, kind => SettingTypes.Fits(type, kind), setting,
                 (chose, said) =>
                 {
-                    if (chose != setting)
+                    if (chose.Length == 0)
+                        opens();
+                    else if (chose != setting)
                         sourced(Literal.Setting(chose));
                 },
                 () => making(SettingSources.New(editor, system, type, start, part, made => sourced(Literal.Setting(made)), delegate { })),
                 () => editor.Push(new ExpressionPage(editor, system, type, field.Of ?? field.Title(editor.Texts), given.Count == 0 ? (Literal?)null : now, sourced)),
                 now.IsExpression, SettingSources.Holding(system, type), SettingSources.Taken(now), state => sourced(Literal.Worked(new StateOperand(state))),
                 () => making(SettingSources.NewState(editor, system, type, start, part, state => sourced(Literal.Worked(new StateOperand(state))), delegate { })));
-            return true;
         }
 
         /// <summary>

@@ -109,8 +109,8 @@ public class ValuesPanelTests
 
     /// <summary>
     /// A value chosen among a few words, a switch's on, off and toggle, is offered in a menu under its part as a state's
-    /// values are, the one it holds marked, followed by the sources a flag takes; toggle makes the step the game's toggle, as
-    /// one change.
+    /// values are, the one it holds marked; toggle makes the step the game's toggle, as one change. The link at the part's end
+    /// offers the sources a flag takes, a fixed value first and marked.
     /// </summary>
     [Fact]
     public void ASwitchsValueIsChosenFromAMenuUnderIt()
@@ -134,7 +134,7 @@ public class ValuesPanelTests
         screen.Run(2);
         Assert.Null(Page(screen).Giving);
         var texts = screen.Editor.Texts;
-        Assert.Equal(new[] { "on", "off", "toggle", texts.ValueSetting, texts.ValueState, texts.ValueExpression },
+        Assert.Equal(new[] { "on", "off", "toggle" },
             screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         Assert.Equal("on", screen.Editor.Screen.Default!.Text);
 
@@ -148,6 +148,15 @@ public class ValuesPanelTests
         screen.Editor.Undo(screen.Editor.Program.Systems[0], screen.Editor.Program.Sequences[0]);
         Assert.Equal(ReachKind.Value, Step(screen).Form);
         Assert.True(Assert.Single(Step(screen).Arguments).Flag);
+
+        screen.Run(2);
+        row = screen.Editor.StepRows()[0];
+        var link = Assert.IsType<Chip>(row.ChipOf(row.Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue))).End.Bounds.Center;
+        screen.Do(link.X.ToString(CultureInfo.InvariantCulture), link.Y.ToString(CultureInfo.InvariantCulture));
+        screen.Run(2);
+        Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression },
+            screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal(texts.ValueFixed, screen.Editor.Screen.Default!.Text);
     }
 
     /// <summary>
@@ -294,7 +303,7 @@ public class ValuesPanelTests
         Assert.False(made.HasDefault);
     }
 
-    /// <summary>A state's values are offered with the settings holding its type, each with its default; one chosen is set, as one change.</summary>
+    /// <summary>The link of a state's value offers the settings holding its type, each with its default; one chosen is set, as one change.</summary>
     [Fact]
     public void AStateIsSetToASettingOfItsType()
     {
@@ -317,7 +326,7 @@ public class ValuesPanelTests
         for (var i = 0; i < 5; i++)
             sim.Tick();
 
-        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Sources!.Execute();
         sim.Tick();
         var setting = sim.Editor.Screen.Answers.Single(answer => answer.Text == sim.Editor.Texts.ValueSetting);
         var answers = setting.Within.Select(answer => answer.Text).ToList();

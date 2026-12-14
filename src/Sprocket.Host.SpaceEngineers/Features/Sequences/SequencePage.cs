@@ -650,7 +650,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 // A condition that is an expression reads as it does, and opens its builder.
                 var worked = branch.Test as ExpressionTest;
                 if (worked != null)
-                    row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What)), worked.Condition));
+                    row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What)), worked.Condition,
+                        Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.Blocks))));
 
                 return;
             }
@@ -665,14 +666,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var wait = step as Wait;
             if (wait != null)
             {
-                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false))));
+                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false)))
+                {
+                    Sources = Changes(CommandKind.StepSlot, () => Sources(wait))
+                });
                 return;
             }
 
             var abort = step as Abort;
             if (abort != null)
             {
-                ArgumentsSlot.Aborting(row.Slots, abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression);
+                ArgumentsSlot.Aborting(row.Slots, abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)),
+                    Changes(CommandKind.StepSlot, () => Source(abort)),
+                    abort.Expression != null && !(abort.Expression is StateOperand) ? Changes(CommandKind.StepSlot, () => Rebuild(abort)) : null, abort.Expression);
                 return;
             }
 
@@ -716,7 +722,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var holds = act.Sets ? ArgumentRole.NewValue : ArgumentRole.Options;
             ArgumentsSlot.Lay(row.Slots, entities, chosen.Join, act.Arguments, fields, Changes(CommandKind.StepSlot, () => Give(act, fields, holds)), holds,
                 names => new EntitiesSlot(Editor.Blocks(_sequence.System, names), names, true, MarkText.OfSlots(_sequence.System, names),
-                    Changes(CommandKind.StepSlot, () => _stepwork.EditStep(act, OpeningColumn.Target))));
+                    Changes(CommandKind.StepSlot, () => _stepwork.EditStep(act, OpeningColumn.Target))),
+                field => Sourcing(act, fields, field, holds),
+                (field, values) => fields.Count > 1 && ValuesQuestion.IsBuilt(values)
+                    ? Changes(CommandKind.StepSlot, () => _stepwork.Repaired(act, () => ValuesQuestion.Rebuild(Editor, _sequence.System, fields, act.Arguments, field,
+                        () => Chip(act, holds), Answered(act, fields), Asking)))
+                    : null);
         }
 
         /// <summary>Gives the row of an if, or of a branch that tests, the parts of its test.</summary>
@@ -746,7 +757,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var taking = ComparisonQuestion.SaysAny(parameters, test.Arguments) ? new List<SentenceSlot>() : null;
             if (taking != null)
                 ArgumentsSlot.Each(taking, test.Arguments, parameters, Changes(CommandKind.StepSlot, () => Compare(step, test, parameters, ArgumentRole.ReadWith)),
-                    ArgumentRole.ReadWith, at => ArgumentsSlot.TakesSource(parameters[at]));
+                    ArgumentRole.ReadWith, field => Sourcing(step, test, parameters, field, ArgumentRole.ReadWith), (field, values) => Rebuilding(step, test, parameters, field, values));
 
             shape.Lay(row.Slots, reading, named, targets, taking);
 
@@ -760,7 +771,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 Changes(CommandKind.StepSlot, () => _stepwork.Relate(step, test, fields[0], plural)), ArgumentRole.Compared, plural));
             var checks = fields.GetRange(1, fields.Count - 1);
             ArgumentsSlot.Each(row.Slots, new[] { test.Value }, checks, Changes(CommandKind.StepSlot, () => Compare(step, test, checks, ArgumentRole.Checked)),
-                ArgumentRole.Checked, at => ArgumentsSlot.TakesSource(checks[at]));
+                ArgumentRole.Checked, field => Sourcing(step, test, checks, field, ArgumentRole.Checked));
         }
 
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>
@@ -769,7 +780,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
-                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)), ArgumentRole.NewValue));
+                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)),
+                Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking, true)), ArgumentRole.NewValue));
         }
 
         /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
@@ -780,7 +792,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_sequence.System.FindState(test.State)?.IsOrdered == true),
                 Changes(CommandKind.StepSlot, () => _stepwork.RelateState(step, test)), ArgumentRole.Compared));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, test.State, test.Value, test.Other,
-                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking)), ArgumentRole.Checked));
+                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking)),
+                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking, true)), ArgumentRole.Checked));
         }
 
         /// <summary>A row for a step, whose opening words explain their term with the codex's page on it.</summary>
@@ -885,14 +898,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (_length != null)
                 _length.Finish(false);
 
-            var alone = wait.Expression as StateOperand;
-            if (alone != null)
-            {
-                Sources(wait, alone.Name);
-                return;
-            }
-
-            if (wait.Expression != null)
+            if (wait.Expression != null && !(wait.Expression is StateOperand))
             {
                 _stepwork.BuildLength(_sequence.Steps.IndexOf(wait));
                 return;
@@ -901,33 +907,41 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             Lengthen(wait, added);
         }
 
-        /// <summary>Asks under the chip of <paramref name="wait" />, which lasts as long as the state <paramref name="state" />, where its length comes from instead.</summary>
-        void Sources(Wait wait, string state)
+        /// <summary>Asks under the chip of <paramref name="wait" /> where its duration comes from, the source it has now marked.</summary>
+        void Sources(Wait wait)
         {
+            if (_length != null)
+                _length.Finish(false);
+
             var system = _sequence.System;
+            var state = (wait.Expression as StateOperand)?.Name ?? "";
+            var setting = wait.Setting ?? "";
             Func<Element> chip = () => Chip<DurationSlot>(wait);
             Action<Literal> last = built => _stepwork.Lasting(_sequence.Steps.IndexOf(wait), built);
             if (_values != null)
                 _values.Finish(true);
 
-            SettingSources.Offer(Editor, system, type => type == "duration", "",
-                (setting, said) =>
+            SettingSources.Offer(Editor, system, type => type == "duration", setting,
+                (chose, said) =>
                 {
-                    if (setting.Length == 0)
+                    if (chose.Length == 0)
                         Lengthen(wait, false);
-                    else
-                        last(Literal.Setting(setting));
+                    else if (chose != setting)
+                        last(Literal.Setting(chose));
                 },
                 () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Length), chip, made => last(Literal.Setting(made)), delegate { }),
-                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), true,
+                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), wait.Expression != null,
                 SettingSources.Holding(system, "duration"), state, name => last(StateValueQuestion.Of(name)),
                 () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Length), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
         }
 
-        /// <summary>Opens the panel a length of its own for <paramref name="wait" /> is given in, hung from its chip.</summary>
+        /// <summary>
+        /// Opens the panel a duration of its own for <paramref name="wait" /> is given in, hung from its chip, opening on the
+        /// starting value of the state it lasts as long as where it lasts as long as one.
+        /// </summary>
         void Lengthen(Wait wait, bool added)
         {
-            _length = new LengthQuestion(Editor, _sequence.System, wait.Length, wait.Setting, false, () => Chip<DurationSlot>(wait),
+            _length = new LengthQuestion(Editor, _sequence.System, StateOperand.Starting(_sequence.System, wait.Expression, wait.Length), wait.Setting, false, () => Chip<DurationSlot>(wait),
                 (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled),
                 () =>
                 {
@@ -960,12 +974,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
             }
 
-            Action<List<Literal>, bool> answered = (values, cancelled) =>
-                _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
+            var answered = Answered(act, fields);
             _stepwork.Repaired(act, delegate
             {
-                if (ValuesQuestion.Offer(Editor, _sequence.System, fields, act.Arguments, () => Chip(act, holds), said => answered(FieldSet.Read(said, fields), false),
-                    value => answered(new List<Literal> { value }, false), Asking))
+                if (ValuesQuestion.Offer(Editor, fields, act.Arguments, said => answered(FieldSet.Read(said, fields), false)))
                     return;
 
                 if (_values != null)
@@ -976,6 +988,85 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             });
         }
 
+        /// <summary>What closes a question giving the values <paramref name="act" /> gives, asked for by <paramref name="fields" />: given the values it closes on and whether it was put away.</summary>
+        Action<List<Literal>, bool> Answered(Act act, List<Field> fields)
+        {
+            return (values, cancelled) => _stepwork.Closed(act, FieldSet.LeavingOut(values, fields, act.Arguments.Count), cancelled);
+        }
+
+        /// <summary>
+        /// The press of the link at the end of the part saying the value <paramref name="field" /> asks for, one of the
+        /// <paramref name="fields" /> <paramref name="act" /> gives, which are <paramref name="holds" /> to it; null where that value
+        /// cannot come from elsewhere.
+        /// </summary>
+        ICommand Sourcing(Act act, List<Field> fields, Field field, ArgumentRole holds)
+        {
+            if (!ArgumentsSlot.TakesSource(field))
+                return null;
+
+            return Changes(CommandKind.StepSlot, () => _stepwork.Repaired(act, () => ValuesQuestion.Source(Editor, _sequence.System, fields, act.Arguments, field,
+                () => Chip(act, holds), () => Give(act, fields, holds), Answered(act, fields), Asking)));
+        }
+
+        /// <summary>
+        /// The press of the link at the end of the part saying the value <paramref name="field" /> asks for, one of the
+        /// <paramref name="fields" /> <paramref name="test" />, the test of <paramref name="step" />, takes where they are
+        /// <paramref name="holds" /> to it; null where that value cannot come from elsewhere.
+        /// </summary>
+        ICommand Sourcing(Step step, Comparison test, List<Field> fields, Field field, ArgumentRole holds)
+        {
+            if (!ArgumentsSlot.TakesSource(field))
+                return null;
+
+            return Changes(CommandKind.StepSlot, () =>
+            {
+                var apply = Retesting(step, test, holds);
+                ValuesQuestion.Source(Editor, _sequence.System, fields, Given(test, holds), field, () => Chip(step, holds), () => Compare(step, test, fields, holds),
+                    (values, cancelled) =>
+                    {
+                        if (!cancelled)
+                            apply(values);
+                    }, Asking);
+            });
+        }
+
+        /// <summary>
+        /// The press of the part saying <paramref name="values" /> for the parameter <paramref name="field" /> of
+        /// <paramref name="test" />, the test of <paramref name="step" />, one of <paramref name="fields" />, where they are one
+        /// expression among several values: the panel giving them, at once on the page the expression is changed on. Null otherwise.
+        /// </summary>
+        ICommand Rebuilding(Step step, Comparison test, List<Field> fields, Field field, IList<Literal> values)
+        {
+            if (fields.Count < 2 || !ValuesQuestion.IsBuilt(values))
+                return null;
+
+            return Changes(CommandKind.StepSlot, () =>
+            {
+                var apply = Retesting(step, test, ArgumentRole.ReadWith);
+                ValuesQuestion.Rebuild(Editor, _sequence.System, fields, test.Arguments, field, () => Chip(step, ArgumentRole.ReadWith),
+                    (built, cancelled) =>
+                    {
+                        if (!cancelled)
+                            apply(built);
+                    }, Asking);
+            });
+        }
+
+        /// <summary>What <paramref name="test" /> takes where its values are <paramref name="holds" /> to it: what it compares with where they are checked, what it reads with otherwise.</summary>
+        static IList<Literal> Given(Comparison test, ArgumentRole holds) => holds == ArgumentRole.Checked ? new[] { test.Value } : test.Arguments;
+
+        /// <summary>What changes <paramref name="test" />, the test of <paramref name="step" />, as one edit to take the values given where they are <paramref name="holds" /> to it.</summary>
+        Action<List<Literal>> Retesting(Step step, Comparison test, ArgumentRole holds)
+        {
+            var checks = holds == ArgumentRole.Checked;
+            return values =>
+            {
+                var now = test.Copy();
+                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
+                _stepwork.Retest(step, test, now);
+            };
+        }
+
         /// <summary>
         /// Opens the panel the values <paramref name="test" />, the test of <paramref name="step" />, takes are given in, asked
         /// for by <paramref name="fields" />: what it compares with where they are <paramref name="holds" />
@@ -984,14 +1075,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// </summary>
         void Compare(Step step, Comparison test, List<Field> fields, ArgumentRole holds)
         {
-            var checks = holds == ArgumentRole.Checked;
-            var given = checks ? new[] { test.Value } : test.Arguments;
-            Action<List<Literal>> apply = values =>
-            {
-                var now = test.Copy();
-                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
-                _stepwork.Retest(step, test, now);
-            };
+            var given = Given(test, holds);
+            var apply = Retesting(step, test, holds);
             if (ValuesQuestion.Opens(Editor, _sequence.System, fields, given, apply))
                 return;
 
@@ -1006,8 +1091,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 if (!cancelled)
                     apply(values);
             };
-            if (ValuesQuestion.Offer(Editor, _sequence.System, fields, given, () => Chip(step, holds), said => answered(FieldSet.Read(said, fields), false),
-                value => answered(new List<Literal> { value }, false), Asking))
+            if (ValuesQuestion.Offer(Editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
                 return;
 
             if (_values != null)
@@ -1015,6 +1099,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _values = new ValuesQuestion(Editor, _sequence.System, fields, given, () => Chip(step, holds), answered);
             _values.Hang();
+        }
+
+        /// <summary>Opens the panel what <paramref name="abort" /> says is given in, and at once the page the expression its message holds is changed on.</summary>
+        void Rebuild(Abort abort)
+        {
+            Open(abort);
+            _abort.Rebuild();
+        }
+
+        /// <summary>Opens the panel what <paramref name="abort" /> says is given in, asking at once where its message comes from.</summary>
+        void Source(Abort abort)
+        {
+            Open(abort);
+            _abort.Form.MarkOf(0)?.Command?.Execute();
         }
 
         /// <summary>Opens the panel what <paramref name="abort" /> says is given in, hung from the part of its row saying it.</summary>

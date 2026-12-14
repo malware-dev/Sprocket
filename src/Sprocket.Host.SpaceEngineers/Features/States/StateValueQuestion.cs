@@ -112,27 +112,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>
         /// The part of a sentence saying the value the state <paramref name="named" /> of <paramref name="system" /> is given or
-        /// compared with, pressed to <paramref name="opens" />: <paramref name="value" />, an expression among them, or the state
-        /// <paramref name="other" /> where it is not empty.
+        /// compared with, pressed to <paramref name="opens" />, its link to <paramref name="sources" />: <paramref name="value" />, an
+        /// expression among them, or the state <paramref name="other" /> where it is not empty.
         /// </summary>
-        public static SentenceSlot Part(AutomationSystem system, string named, Literal value, string other, ICommand opens, ArgumentRole role)
+        public static SentenceSlot Part(AutomationSystem system, string named, Literal value, string other, ICommand opens, ICommand sources, ArgumentRole role)
         {
             if (!string.IsNullOrEmpty(other))
-                return new SystemStateSlot(other, opens, role);
+                return new SystemStateSlot(other, opens, role) { Sources = sources };
 
             var state = system?.FindState(named);
             var words = state == null ? new List<string>() : Words(system, state);
-            return new ArgumentsSlot(new[] { value }, new[] { Field.Among(named, words, words) }, opens, role) { Sourced = true };
+            return new ArgumentsSlot(new[] { value }, new[] { Field.Among(named, words, words) }, opens, role) { Sources = sources };
         }
 
         /// <summary>
         /// Offers the values the state <paramref name="named" /> of <paramref name="system" /> can hold in a menu under the part
-        /// pressed, <paramref name="value" /> marked where <paramref name="other" /> is empty, then in a blueprint a setting, then the
-        /// value of another state where there is one to take, <paramref name="other" /> marked. <paramref name="chosen" /> is given a value
-        /// chosen other than the one it has, the value of another state as the expression reading it alone; <paramref name="picks" />
-        /// opens the selector where the state is not the system's. A state holding a number, a text or a length is given its value
-        /// in a panel instead, opening on what it is set to or compared with, handed to <paramref name="asking" /> to hang, as a new setting's panel is.
-        /// An expression is offered last, built on its own page; a value that is an expression opens that page at once.
+        /// pressed, <paramref name="value" /> marked where <paramref name="other" /> is empty. <paramref name="chosen" /> is given a
+        /// value chosen other than the one it has; <paramref name="picks" /> opens the selector where the state is not the system's.
+        /// A state holding a number, a text or a duration is given its value in a panel instead, opening on what it is set to or
+        /// compared with, handed to <paramref name="asking" /> to hang, as a new setting's panel is. A value that is an expression
+        /// opens the page it is built on.
         /// </summary>
         public static void Offer(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
             Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking)
@@ -169,19 +168,52 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                         chosen(now);
                 }, marked);
             }
+        }
+
+        /// <summary>
+        /// Asks under the part pressed where the value the state <paramref name="named" /> of <paramref name="system" /> is given or
+        /// compared with comes from, the source it has now marked: a fixed value, which <paramref name="opens" /> is carried out for,
+        /// then in a blueprint a setting, the value of another state, and an expression. <paramref name="chosen" /> is given the
+        /// source chosen, the value of another state as the expression reading it alone; <paramref name="picks" /> opens the selector
+        /// where the state is not the system's. A state holding a number, a text or a duration asks from the mark of its panel, handed
+        /// to <paramref name="asking" /> to hang.
+        /// </summary>
+        public static void Sources(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
+            Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking, Action opens)
+        {
+            var state = system?.FindState(named);
+            if (state == null)
+            {
+                picks();
+                return;
+            }
+
+            var taken = string.IsNullOrEmpty(other);
+            if (state.IsBuiltIn)
+            {
+                var panel = Given(editor, system, state, taken ? value : Of(other), part, chosen, Others(system, state));
+                asking(panel);
+                panel.Form.MarkOf(0)?.Command?.Execute();
+                return;
+            }
 
             var type = state.IsFlag ? "flag" : state.Type;
-            var held = taken ? value : default(Literal);
-            if (system.IsBlueprint)
-                Settings(editor, system, type, held, part, chosen, asking);
-
+            var setting = taken && value.IsSetting ? value.Text : "";
             Literal first;
             Read(system, state, Words(system, state)[0], out first);
             var start = taken && !value.IsExpression && !value.IsSetting ? value : first;
-            SettingSources.States(editor, Others(system, state), other ?? "", name => chosen(Of(name)),
+            SettingSources.Offer(editor, system, kind => SettingTypes.Fits(type, kind), setting,
+                (chose, said) =>
+                {
+                    if (chose.Length == 0)
+                        opens();
+                    else if (chose != setting)
+                        chosen(Literal.Setting(chose));
+                },
+                () => asking(SettingSources.New(editor, system, type, start, part, made => chosen(Literal.Setting(made)), delegate { })),
+                () => Build(editor, system, state, taken ? value : (Literal?)null, chosen), !taken || value.IsExpression,
+                Others(system, state), other ?? "", name => chosen(Of(name)),
                 () => asking(SettingSources.NewState(editor, system, type, start, part, name => chosen(Of(name)), delegate { })));
-
-            editor.Answer(editor.Texts.ValueExpression, editor.Texts.Codex.ValueExpressionAbout, () => Build(editor, system, state, taken ? value : (Literal?)null, chosen), false);
         }
 
         /// <summary>The value of the state <paramref name="other" />, as the expression reading it alone.</summary>
@@ -218,37 +250,6 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             question.States = others;
             question.Hang();
             return question;
-        }
-
-        /// <summary>
-        /// Adds to the standing question a setting, in a menu of its own holding each setting of <paramref name="system" />
-        /// whose value fits <paramref name="type" />, <paramref name="value" /> marked where it is one, and after a line a new setting,
-        /// asked for under <paramref name="part" /> in a panel handed to <paramref name="asking" /> to hang; <paramref name="chosen" /> is given
-        /// the setting chosen or made.
-        /// </summary>
-        static void Settings(SprocketEditor editor, AutomationSystem system, string type, Literal value, Func<Element> part, Action<Literal> chosen,
-            Action<ValuesQuestion> asking)
-        {
-            var settings = editor.AnswerOpening(editor.Texts.ValueSetting);
-            foreach (var slot in system.Parts)
-            {
-                if (!slot.IsSetting || !SettingTypes.Fits(type, slot.Setting))
-                    continue;
-
-                var name = slot.Id;
-                var marked = value.IsSetting && value.Text == name;
-                editor.AnswerName(settings, name, Symbols.Setting, delegate
-                {
-                    if (!marked)
-                        chosen(Literal.Setting(name));
-                }, marked);
-            }
-
-            if (settings.Within.Count > 0)
-                editor.AnswerRule(settings);
-
-            editor.Answer(settings, editor.Texts.ValueNewSetting, () => asking(SettingSources.New(editor, system, type, value.IsSetting ? default(Literal) : value, part,
-                made => chosen(Literal.Setting(made)), delegate { })), false);
         }
 
         /// <summary>How a player reads the type <paramref name="type" /> a state holds: on or off, a kind of value, a declared type's name, or a host's type of choices by its word.</summary>

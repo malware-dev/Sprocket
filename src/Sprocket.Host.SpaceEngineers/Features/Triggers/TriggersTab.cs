@@ -175,15 +175,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 _rate.Finish(false);
 
             // A rate that is an expression is changed on the page the expression is built on, which has its words; one that is
-            // a state alone asks where it comes from instead, the state marked.
-            var alone = every.IntervalExpression as StateOperand;
-            if (alone != null)
-            {
-                RateSources(every, alone.Name);
-                return;
-            }
-
-            if (every.IntervalExpression != null)
+            // a state alone is given a duration of its own in place of it.
+            if (every.IntervalExpression != null && !(every.IntervalExpression is StateOperand))
             {
                 BuildRate(every);
                 return;
@@ -192,31 +185,39 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             Pace(every);
         }
 
-        /// <summary>Asks under the rate's chip of <paramref name="every" />, which comes from the state <paramref name="state" />, where it comes from instead.</summary>
-        void RateSources(EveryTrigger every, string state)
+        /// <summary>Asks under the rate's chip of <paramref name="every" /> where its rate comes from, the source it has now marked.</summary>
+        void RateSources(EveryTrigger every)
         {
+            if (_rate != null)
+                _rate.Finish(false);
+
+            var state = (every.IntervalExpression as StateOperand)?.Name ?? "";
+            var setting = every.IntervalSetting ?? "";
             Func<Element> chip = () => RateChip(every);
             if (_values != null)
                 _values.Finish(true);
 
-            SettingSources.Offer(_editor, _system, type => type == "duration", "",
-                (setting, said) =>
+            SettingSources.Offer(_editor, _system, type => type == "duration", setting,
+                (chose, said) =>
                 {
-                    if (setting.Length == 0)
+                    if (chose.Length == 0)
                         Pace(every);
-                    else
-                        Rated(every, Literal.Setting(setting));
+                    else if (chose != setting)
+                        Rated(every, Literal.Setting(chose));
                 },
                 () => _values = SettingSources.New(_editor, _system, "duration", Literal.Of(every.Interval), chip, made => Rated(every, Literal.Setting(made)), delegate { }),
-                () => BuildRate(every), true,
+                () => BuildRate(every), every.IntervalExpression != null,
                 SettingSources.Holding(_system, "duration"), state, name => Rated(every, StateValueQuestion.Of(name)),
                 () => _values = SettingSources.NewState(_editor, _system, "duration", Literal.Of(every.Interval), chip, name => Rated(every, StateValueQuestion.Of(name)), delegate { }));
         }
 
-        /// <summary>Opens the panel a rate of its own for <paramref name="every" /> is given in, which changes it as it closes.</summary>
+        /// <summary>
+        /// Opens the panel a rate of its own for <paramref name="every" /> is given in, which changes it as it closes, opening on the
+        /// starting value of the state it comes from where it comes from one.
+        /// </summary>
         void Pace(EveryTrigger every)
         {
-            _rate = new LengthQuestion(_editor, _system, every.Interval, every.IntervalSetting, true, () => RateChip(every),
+            _rate = new LengthQuestion(_editor, _system, StateOperand.Starting(_system, every.IntervalExpression, every.Interval), every.IntervalSetting, true, () => RateChip(every),
                 (interval, setting, cancelled) =>
                 {
                     if (cancelled || setting.Length == 0 && !interval.HasValue || _system.IndexOfTrigger(every) < 0)
@@ -303,7 +304,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             var every = trigger as EveryTrigger;
             if (every != null)
-                row.Starts.Add(new DurationSlot(every.Interval, every.IntervalSetting, Shown(every.IntervalExpression), Pieces(every.IntervalExpression), _changes(CommandKind.OpenTrigger, () => OpenRate(every))));
+                row.Starts.Add(new DurationSlot(every.Interval, every.IntervalSetting, Shown(every.IntervalExpression), Pieces(every.IntervalExpression), _changes(CommandKind.OpenTrigger, () => OpenRate(every)))
+                {
+                    Sources = _changes(CommandKind.OpenTrigger, () => RateSources(every))
+                });
 
             var watch = trigger as StateTrigger;
             if (watch != null)
@@ -312,7 +316,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             // A condition that is an expression reads as it does, and opens its builder.
             var expressed = trigger as ExpressionTrigger;
             if (expressed != null)
-                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition));
+                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition, Starts(trigger, OpeningColumn.Blocks)));
 
             Doing(row, trigger);
 
@@ -339,24 +343,31 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_system.FindState(test.State)?.IsOrdered == true),
                 _changes(CommandKind.OpenTrigger, () => RelateWatch(watch)), ArgumentRole.Compared));
             row.Starts.Add(StateValueQuestion.Part(_system, test.State, test.Value, test.Other,
-                _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked))), ArgumentRole.Checked));
+                _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked))),
+                _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked), true)), ArgumentRole.Checked));
         }
 
         /// <summary>
         /// Offers the values the state <paramref name="watch" /> watches can hold in a menu under the part pressed, and changes what
-        /// it starts on to the one chosen, the value of another state as that state's name.
+        /// it starts on to the one chosen, the value of another state as that state's name; where <paramref name="sourcing" />, asks
+        /// instead where the value comes from.
         /// </summary>
-        void CompareWatch(StateTrigger watch, Func<Element> part)
+        void CompareWatch(StateTrigger watch, Func<Element> part, bool sourcing = false)
         {
             var test = watch.Test;
-            StateValueQuestion.Offer(_editor, _system, test.State, test.Value, test.Other, part, value =>
+            Action<Literal> chosen = value =>
             {
                 var now = test.Copy();
                 var other = SettingSources.Taken(value);
                 now.Value = other.Length == 0 ? value : default(Literal);
                 now.Other = other;
                 _editor.Starts.Rewatch(_system, watch, now);
-            }, () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks), Asking);
+            };
+            Action picks = () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks);
+            if (sourcing)
+                StateValueQuestion.Sources(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking, () => CompareWatch(watch, part));
+            else
+                StateValueQuestion.Offer(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking);
         }
 
         /// <summary>Holds <paramref name="question" />, a panel just opened on a value, in place of any other, to hang until it closes.</summary>
@@ -403,7 +414,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var taking = ComparisonQuestion.SaysAny(parameters, when.Arguments) ? new List<SentenceSlot>() : null;
             if (taking != null)
                 ArgumentsSlot.Each(taking, when.Arguments, parameters, _changes(CommandKind.OpenTrigger, () => Compare(when, parameters, ArgumentRole.ReadWith)),
-                    ArgumentRole.ReadWith, at => ArgumentsSlot.TakesSource(parameters[at]));
+                    ArgumentRole.ReadWith, field => Sourcing(when, parameters, field, ArgumentRole.ReadWith), (field, values) => Rebuilding(when, parameters, field, values));
             shape.Lay(row.Starts, reading, new ActionSlot(value, Starts(when, OpeningColumn.What)),
                 new EntitiesSlot(blocks, when.Sources, shape.JoinsAll, MarkText.OfSlots(_system, when.Sources), Starts(when, OpeningColumn.Blocks)), taking);
             if (value == null)
@@ -416,7 +427,69 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 _changes(CommandKind.OpenTrigger, () => Relate(when, fields[0], plural)), ArgumentRole.Compared, plural));
             var checks = fields.GetRange(1, fields.Count - 1);
             ArgumentsSlot.Each(row.Starts, new[] { when.Value }, checks, _changes(CommandKind.OpenTrigger, () => Compare(when, checks, ArgumentRole.Checked)),
-                ArgumentRole.Checked, at => ArgumentsSlot.TakesSource(checks[at]));
+                ArgumentRole.Checked, field => Sourcing(when, checks, field, ArgumentRole.Checked));
+        }
+
+        /// <summary>
+        /// The press of the link at the end of the part saying the value <paramref name="field" /> asks for, one of the
+        /// <paramref name="fields" /> <paramref name="when" /> starts on where they are <paramref name="holds" /> to it; null where
+        /// that value cannot come from elsewhere.
+        /// </summary>
+        ICommand Sourcing(WhenTrigger when, List<Field> fields, Field field, ArgumentRole holds)
+        {
+            if (!ArgumentsSlot.TakesSource(field))
+                return null;
+
+            return _changes(CommandKind.OpenTrigger, () =>
+            {
+                var apply = Restarting(when, holds);
+                ValuesQuestion.Source(_editor, _system, fields, Given(when, holds), field, () => Chip(when, holds), () => Compare(when, fields, holds),
+                    (values, cancelled) =>
+                    {
+                        if (!cancelled)
+                            apply(values);
+                    }, Asking);
+            });
+        }
+
+        /// <summary>
+        /// The press of the part saying <paramref name="values" /> for the parameter <paramref name="field" /> <paramref name="when" />
+        /// reads with, one of <paramref name="fields" />, where they are one expression among several values: the panel giving them,
+        /// at once on the page the expression is changed on. Null otherwise.
+        /// </summary>
+        ICommand Rebuilding(WhenTrigger when, List<Field> fields, Field field, IList<Literal> values)
+        {
+            if (fields.Count < 2 || !ValuesQuestion.IsBuilt(values))
+                return null;
+
+            return _changes(CommandKind.OpenTrigger, () =>
+            {
+                var apply = Restarting(when, ArgumentRole.ReadWith);
+                ValuesQuestion.Rebuild(_editor, _system, fields, when.Arguments, field, () => Chip(when, ArgumentRole.ReadWith),
+                    (built, cancelled) =>
+                    {
+                        if (!cancelled)
+                            apply(built);
+                    }, Asking);
+            });
+        }
+
+        /// <summary>What <paramref name="when" /> starts on where its values are <paramref name="holds" /> to it: what it compares with where they are checked, what it reads with otherwise.</summary>
+        static IList<Literal> Given(WhenTrigger when, ArgumentRole holds) => holds == ArgumentRole.Checked ? new[] { when.Value } : when.Arguments;
+
+        /// <summary>What changes <paramref name="when" /> to start on the values given where they are <paramref name="holds" /> to it.</summary>
+        Action<List<Literal>> Restarting(WhenTrigger when, ArgumentRole holds)
+        {
+            var checks = holds == ArgumentRole.Checked;
+            return values =>
+            {
+                if (_system.IndexOfTrigger(when) < 0)
+                    return;
+
+                var now = when.Copy();
+                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
+                _editor.Do(_system, new ChangeTrigger(when, now));
+            };
         }
 
         /// <summary>
@@ -427,17 +500,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// </summary>
         void Compare(WhenTrigger when, List<Field> fields, ArgumentRole holds)
         {
-            var checks = holds == ArgumentRole.Checked;
-            var given = checks ? new[] { when.Value } : when.Arguments;
-            Action<List<Literal>> apply = values =>
-            {
-                if (_system.IndexOfTrigger(when) < 0)
-                    return;
-
-                var now = when.Copy();
-                ComparisonQuestion.Give(now.Arguments, values, checks, value => now.Value = value);
-                _editor.Do(_system, new ChangeTrigger(when, now));
-            };
+            var given = Given(when, holds);
+            var apply = Restarting(when, holds);
             if (ValuesQuestion.Opens(_editor, _system, fields, given, apply))
                 return;
 
@@ -452,8 +516,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 if (!cancelled)
                     apply(values);
             };
-            if (ValuesQuestion.Offer(_editor, _system, fields, given, () => Chip(when, holds), said => answered(FieldSet.Read(said, fields), false),
-                value => answered(new List<Literal> { value }, false), Asking))
+            if (ValuesQuestion.Offer(_editor, fields, given, said => answered(FieldSet.Read(said, fields), false)))
                 return;
 
             if (_values != null)

@@ -184,6 +184,46 @@ public class AbortEditorTests
         Assert.Equal("\"Glow \" + Glow", abort.Expression?.Written);
     }
 
+    /// <summary>
+    /// A calculated message, pressed, opens the page its expression is changed on, and what it is changed to there is saved at
+    /// once; its level, pressed, opens the abort's panel, and only the message has a link.
+    /// </summary>
+    [Fact]
+    public void ACalculatedMessageOpensItsExpressionPage()
+    {
+        const string program = "sprocket 3 alpha 1\n\n"
+            + "system blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
+            + "    optional slot Glow expects real = 1.5\n\n"
+            + "    sequence 1 {\n        abort saying \"Glow \" + Glow as warning\n    }\n}\n";
+        var screen = StateEditingTests.OnSequence(program, out var sequence);
+        var editor = screen.Editor;
+        screen.Run(2);
+
+        var parts = editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().ToList();
+        Assert.NotNull(parts[0].Sources);
+        Assert.Null(parts[parts.Count - 1].Sources);
+        parts[0].Opens!.Execute();
+        screen.Run(2);
+        var builder = Assert.IsType<ExpressionPage>(editor.Current);
+        var draft = builder.Panel.Draft;
+        draft.Remove(draft.Root);
+        draft.Fill((DraftHole)draft.Root, new DraftJoin(JoinKind.Add));
+        var join = (DraftJoin)draft.Root;
+        draft.Fill((DraftHole)join.Parts[0], new DraftValue(new Operand(Literal.Of("Hot "))));
+        draft.Fill((DraftHole)((DraftJoin)draft.Root).Parts[1], new DraftValue(new Operand(Literal.Setting("Glow"))));
+        screen.Run(2);
+        Assert.True(builder.Panel.Reads, builder.Panel.Why);
+        builder.Primary();
+        screen.Run(2);
+
+        Assert.Null(Assert.IsType<SequencePage>(editor.Current).Aborting);
+        Assert.Equal("\"Hot \" + Glow", Assert.IsType<Abort>(Assert.Single(sequence.Steps)).Expression?.Written);
+
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Last().Opens!.Execute();
+        screen.Run(2);
+        Assert.NotNull(Assert.IsType<SequencePage>(editor.Current).Aborting);
+    }
+
     /// <summary>Shift+Escape on an abort's open panel stores what it says, as Done would.</summary>
     [Fact]
     public void ShiftEscapeStoresWhatTheAbortSays()
@@ -212,7 +252,8 @@ public class AbortEditorTests
         var editor = screen.Editor;
         screen.Run(2);
 
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
+        // The level opens the panel; the message, calculated, opens its expression page.
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Last().Opens!.Execute();
         screen.Run(2);
 
         var chip = Assert.IsType<SequencePage>(editor.Current).Aborting!.ExpressionAt(0)!;
