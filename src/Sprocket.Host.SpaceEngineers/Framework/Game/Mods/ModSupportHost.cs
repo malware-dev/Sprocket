@@ -95,7 +95,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 return new Dictionary<string, object> { { SprocketWire.Refused, e.Message } };
             }
 
-            if (!HostNamespaces.Register(registration.Namespace, registration.Owner, registration.Title, registration.Author))
+            if (!HostNamespaces.Register(registration.Namespace, registration.Owner, registration.Title, registration.Author, registration.Types))
             {
                 var holder = HostNamespaces.Find(registration.Namespace);
                 var why = $"The namespace {registration.Namespace} is already registered by {holder?.Title} ({holder?.Author}); {registration.Title} ({registration.Author}) is not.";

@@ -66,104 +66,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (!triggers[i].Stops)
                     starts++;
 
-                // One in a namespace the host lacks never fires, and waits for the namespace without trouble.
-                if (Awaits(triggers[i]))
-                    continue;
-
-                // A part not given yet is unfinished work, which never fires.
-                if (MissingParts.In(triggers[i]))
-                    return new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, "");
-
-                // A signal part left unanswered is said by Empty; whether the slots it is given answer is the
-                // construct's to say below. One that names no part yet is somebody still building it.
-                var required = triggers[i] as SignalTrigger;
-                if (required != null)
-                {
-                    // A block that never sends the change Sprocket watches for can never start it, which is said rather than
-                    // waited on forever.
-                    if (required.IsWatched)
-                    {
-                        var sending = SystemInstance.Through(through, required.Sources);
-                        foreach (var source in sending)
-                        {
-                            GridEntity block = bindings.Entity(source);
-                            if (block != null && block.Kind.FindEvent(required.Key)?.IsRaised != true && Probe.Watching(block, required.Key) == null)
-                                return SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
-                        }
-                    }
-
-                    if (required.Sources.Count > 0)
-                        continue;
-
-                    return sequence.Steps.Count == 0
-                        ? SequenceFault.None
-                        : SequenceFault.Unstarted(Unwired.NoBlock, null);
-                }
-
-                var moment = triggers[i] as MomentTrigger;
-                if (moment == null)
-                    continue;
-
-                // Nothing named and no moment either is a whole sentence, and which block starts it is the host's to answer.
-                if (moment.Sources.Count == 0 && string.IsNullOrEmpty(moment.EventId))
-                    continue;
-
-                if (moment.Sources.Count == 0 || string.IsNullOrEmpty(moment.EventId))
-                {
-                    if (sequence.Steps.Count == 0)
-                        return SequenceFault.None;
-
-                    if (moment.Sources.Count == 0)
-                        return SequenceFault.Unstarted(Unwired.NoBlock, null);
-
-                    var named = SystemInstance.Through(through, moment.Sources);
-                    var entity = named.Count == 0 ? null : bindings.Entity(named[0]);
-                    return SequenceFault.Unstarted(Unwired.NoMoment, entity?.Name);
-                }
-
-                // A block whose member can never be read as the when compares it can never start it, which is said rather
-                // than waited on forever.
-                var when = moment as WhenTrigger;
-                if (when == null)
-                    continue;
-
-                var watched = SystemInstance.Through(through, when.Sources);
-                foreach (var source in watched)
-                {
-                    GridEntity block = bindings.Entity(source);
-                    if (block != null && when.Ambiguous(block.Kind.Actions))
-                        return new SequenceFault(SequenceProblem.Ambiguous, SequenceFault.Trigger, BlockTrouble.None, when.EventId);
-
-                    var asked = block == null ? null : when.Names(block.Kind.Actions)?.OwnValue;
-                    var left = asked?.Missing(when.Arguments.Count);
-                    if (left != null)
-                        return new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, left);
-
-                    var shared = block == null ? null : Shared(when.Names(block.Kind.Actions), when.Arguments, when.Value);
-                    if (shared != null)
-                        return new SequenceFault(SequenceProblem.Ambiguous, SequenceFault.Trigger, BlockTrouble.None, shared);
-
-                    // What an expression comes to is known only as the watcher looks, so its kind is what is checked, with the expressions.
-                    var worked = Literal.HoldsExpression(when.Arguments);
-                    var refused = worked ? null : asked?.Refused(SystemInstance.Settled(through, when.Arguments));
-                    if (refused != null)
-                        return new SequenceFault(SequenceProblem.Mistyped, SequenceFault.Trigger, BlockTrouble.None, refused);
-
-                    Literal? compared = Settled(through, when.Value);
-                    if (when.Value.IsExpression)
-                    {
-                        ValueKind? kind;
-                        when.Value.Tree.TypeOf(new ExpressionTypes(system, through, bindings), out kind);
-                        compared = ExpressionTypes.Sample(kind);
-                    }
-
-                    if (!worked && compared != null && block != null && Probe.Of(block, when.Key, SystemInstance.Settled(through, when.Arguments),
-                            when.Quantifier, when.Relation, compared.Value) == null)
-                        return SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
-
-                    if (asked != null && !worked && !asked.Answers(block.Block, SystemInstance.Settled(through, when.Arguments)) && !passed.Exists)
-                        passed = new SequenceFault(SequenceProblem.PassedOver, SequenceFault.Trigger, BlockTrouble.None, block.Name);
-                }
+                SequenceFault fault;
+                if (Decides(bindings, sequence, triggers[i], through, ref passed, out fault))
+                    return fault;
             }
 
             // Nothing starts it at all: a warning rather than a fault, and nothing to say while it has no steps.
@@ -179,6 +84,163 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             var why = world.Unstartable.Why(sequence, through);
             return why == null ? SequenceFault.Unstarted(Unwired.Unknown, null) : SequenceFault.Unstarted(why.Why, why.Block);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="trigger" />, one of what starts <paramref name="sequence" />, decides what is wrong with what starts it on
+        /// <paramref name="through" />, as <paramref name="fault" />; a block it watches that never answers is kept in
+        /// <paramref name="passed" /> where that holds none yet.
+        /// </summary>
+        static bool Decides(Bindings bindings, Sequence sequence, Trigger trigger, SystemInstance through, ref SequenceFault passed,
+            out SequenceFault fault)
+        {
+            var system = sequence.System;
+
+            // One in a namespace the host lacks never fires, and waits for the namespace without trouble.
+            if (Awaits(trigger))
+            {
+                fault = SequenceFault.None;
+                return false;
+            }
+
+            // A part not given yet is unfinished work, which never fires.
+            if (MissingParts.In(trigger))
+            {
+                fault = new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, "");
+                return true;
+            }
+
+            // A signal part left unanswered is said by Empty; whether the slots it is given answer is the
+            // construct's to say below. One that names no part yet is somebody still building it.
+            var required = trigger as SignalTrigger;
+            if (required != null)
+            {
+                // A block that never sends the change Sprocket watches for can never start it, which is said rather than
+                // waited on forever.
+                if (required.IsWatched)
+                {
+                    var sending = SystemInstance.Through(through, required.Sources);
+                    foreach (var source in sending)
+                    {
+                        GridEntity block = bindings.Entity(source);
+                        if (block != null && block.Kind.FindEvent(required.Key)?.IsRaised != true && Probe.Watching(block, required.Key) == null)
+                        {
+                            fault = SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
+                            return true;
+                        }
+                    }
+                }
+
+                if (required.Sources.Count > 0)
+                {
+                    fault = SequenceFault.None;
+                    return false;
+                }
+
+                fault = sequence.Steps.Count == 0
+                    ? SequenceFault.None
+                    : SequenceFault.Unstarted(Unwired.NoBlock, null);
+                return true;
+            }
+
+            var moment = trigger as MomentTrigger;
+            if (moment == null)
+            {
+                fault = SequenceFault.None;
+                return false;
+            }
+
+            // Nothing named and no moment either is a whole sentence, and which block starts it is the host's to answer.
+            if (moment.Sources.Count == 0 && string.IsNullOrEmpty(moment.EventId))
+            {
+                fault = SequenceFault.None;
+                return false;
+            }
+
+            if (moment.Sources.Count == 0 || string.IsNullOrEmpty(moment.EventId))
+            {
+                if (sequence.Steps.Count == 0)
+                {
+                    fault = SequenceFault.None;
+                    return true;
+                }
+
+                if (moment.Sources.Count == 0)
+                {
+                    fault = SequenceFault.Unstarted(Unwired.NoBlock, null);
+                    return true;
+                }
+
+                var named = SystemInstance.Through(through, moment.Sources);
+                var entity = named.Count == 0 ? null : bindings.Entity(named[0]);
+                fault = SequenceFault.Unstarted(Unwired.NoMoment, entity?.Name);
+                return true;
+            }
+
+            // A block whose member can never be read as the when compares it can never start it, which is said rather
+            // than waited on forever.
+            var when = moment as WhenTrigger;
+            if (when == null)
+            {
+                fault = SequenceFault.None;
+                return false;
+            }
+
+            var watched = SystemInstance.Through(through, when.Sources);
+            foreach (var source in watched)
+            {
+                GridEntity block = bindings.Entity(source);
+                if (block != null && when.Ambiguous(block.Kind.Actions))
+                {
+                    fault = new SequenceFault(SequenceProblem.Ambiguous, SequenceFault.Trigger, BlockTrouble.None, when.EventId);
+                    return true;
+                }
+
+                var asked = block == null ? null : when.Names(block.Kind.Actions)?.OwnValue;
+                var left = asked?.Missing(when.Arguments.Count);
+                if (left != null)
+                {
+                    fault = new SequenceFault(SequenceProblem.Unfilled, SequenceFault.Trigger, BlockTrouble.None, left);
+                    return true;
+                }
+
+                var shared = block == null ? null : Shared(when.Names(block.Kind.Actions), when.Arguments, when.Value);
+                if (shared != null)
+                {
+                    fault = new SequenceFault(SequenceProblem.Ambiguous, SequenceFault.Trigger, BlockTrouble.None, shared);
+                    return true;
+                }
+
+                // What an expression comes to is known only as the watcher looks, so its kind is what is checked, with the expressions.
+                var worked = Literal.HoldsExpression(when.Arguments);
+                var refused = worked ? null : asked?.Refused(SystemInstance.Settled(through, when.Arguments));
+                if (refused != null)
+                {
+                    fault = new SequenceFault(SequenceProblem.Mistyped, SequenceFault.Trigger, BlockTrouble.None, refused);
+                    return true;
+                }
+
+                Literal? compared = Settled(through, when.Value);
+                if (when.Value.IsExpression)
+                {
+                    ValueKind? kind;
+                    when.Value.Tree.TypeOf(new ExpressionTypes(system, through, bindings), out kind);
+                    compared = ExpressionTypes.Sample(kind);
+                }
+
+                if (!worked && compared != null && block != null && Probe.Of(block, when.Key, SystemInstance.Settled(through, when.Arguments),
+                        when.Quantifier, when.Relation, compared.Value) == null)
+                {
+                    fault = SequenceFault.Unstarted(Unwired.NoMoment, block.Name);
+                    return true;
+                }
+
+                if (asked != null && !worked && !asked.Answers(block.Block, SystemInstance.Settled(through, when.Arguments)) && !passed.Exists)
+                    passed = new SequenceFault(SequenceProblem.PassedOver, SequenceFault.Trigger, BlockTrouble.None, block.Name);
+            }
+
+            fault = SequenceFault.None;
+            return false;
         }
 
         /// <summary>Whether <paramref name="trigger" /> watches a signal or a member in a namespace the host lacks, and so never fires until the host has it.</summary>
@@ -375,23 +437,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (!triggers[i].IsAbout(sequence))
                     continue;
 
-                var moment = triggers[i] as MomentTrigger;
-                if (moment != null)
-                {
-                    var lost = Lost(bindings, system, through, moment.Sources, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
-                    if (lost.Exists)
-                        return lost;
-                }
-
-                // What an expression of the trigger reads is watched too.
-                var read = new List<IList<string>>();
-                triggers[i].ReadLists(read);
-                foreach (var names in read)
-                {
-                    var gone = Lost(bindings, system, through, names, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
-                    if (gone.Exists)
-                        return gone;
-                }
+                var lost = Lost(bindings, system, through, triggers[i], ref adrift);
+                if (lost.Exists)
+                    return lost;
             }
 
             for (var i = 0; i < sequence.Steps.Count; i++)
@@ -410,6 +458,54 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             // Only once nothing is outright missing, because being gone is the worse news and a line can only say one thing.
             return adrift;
+        }
+
+        /// <summary>
+        /// The first block <paramref name="trigger" /> watches on <paramref name="through" />, or an expression of it reads, that is
+        /// gone, or none; the first that may have been swapped is kept in <paramref name="adrift" /> where it holds none yet.
+        /// </summary>
+        static SequenceFault Lost(Bindings bindings, AutomationSystem system, SystemInstance through, Trigger trigger, ref SequenceFault adrift)
+        {
+            var moment = trigger as MomentTrigger;
+            if (moment != null)
+            {
+                var lost = Lost(bindings, system, through, moment.Sources, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
+                if (lost.Exists)
+                    return lost;
+            }
+
+            // What an expression of the trigger reads is watched too.
+            var read = new List<IList<string>>();
+            trigger.ReadLists(read);
+            foreach (var names in read)
+            {
+                var gone = Lost(bindings, system, through, names, SequenceProblem.MissingSource, SequenceFault.Trigger, ref adrift);
+                if (gone.Exists)
+                    return gone;
+            }
+
+            return SequenceFault.None;
+        }
+
+        /// <summary>
+        /// What is wrong with what starts <paramref name="sequence" /> on <paramref name="through" /> that <paramref name="trigger" />
+        /// alone is found to have, or none.
+        /// </summary>
+        /// <remarks>Asked when a screen shows the triggers again after the program, its wiring or a run's fault changes, and on no tick.</remarks>
+        public static SequenceFault Starting(Bindings bindings, Sequence sequence, Trigger trigger, SystemInstance through)
+        {
+            var passed = SequenceFault.None;
+            SequenceFault fault;
+            if (Decides(bindings, sequence, trigger, through, ref passed, out fault) && fault.Exists)
+                return fault;
+
+            var adrift = SequenceFault.None;
+            var lost = Lost(bindings, sequence.System, through, trigger, ref adrift);
+            if (lost.Exists)
+                return lost;
+
+            var worked = ExpressionChecks.Checked(bindings, sequence, trigger, through);
+            return worked.Exists ? worked : passed;
         }
 
         /// <summary>
@@ -909,6 +1005,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             for (var i = 0; i < sequence.Steps.Count; i++)
             {
                 var provider = ProviderOf(sequence.Steps[i]);
+                if (provider.Length == 0)
+                    provider = AwaitedBy(sequence.System, sequence.Steps[i]);
+
                 if (provider.Length == 0 || HostNamespaces.Has(provider))
                     continue;
 
@@ -921,6 +1020,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             return SequenceFault.None;
+        }
+
+        /// <summary>
+        /// The namespace of the type of a state of <paramref name="system" /> that <paramref name="step" /> sets or reads, where the
+        /// host lacks that namespace; or empty where the step touches no such state.
+        /// </summary>
+        static string AwaitedBy(AutomationSystem system, Step step)
+        {
+            if (system == null)
+                return "";
+
+            foreach (var state in system.States)
+            {
+                if (AutomationSystem.Awaits(state.Type) && ((step as SetState)?.State == state.Name || StateMentions.Reads(step, state.Name)))
+                    return state.Type.Substring(0, state.Type.LastIndexOf('.'));
+            }
+
+            return "";
         }
 
         /// <summary>The namespace what <paramref name="step" /> reads or does is in, or empty where it names none or no member.</summary>

@@ -200,7 +200,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return new List<Field> { name, holds, value };
         }
 
-        /// <summary>The words what a setting holds is chosen among: the built-in kinds, the logic system's state types, and the way to make a new one; the one word shown where it is already decided.</summary>
+        /// <summary>
+        /// The words what a setting holds is chosen among: the built-in kinds, the logic system's state types, the host's types of
+        /// choices, and the way to make a new one; the one word shown where it is already decided.
+        /// </summary>
         List<string> Words()
         {
             if (!_free)
@@ -214,13 +217,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (_typeMade != null && _system.FindType(_typeMade.Name) == null)
                 words.Add(_typeMade.Name);
 
+            foreach (var host in Hosts())
+                words.Add(HostTypeWords.Said(texts, host));
+
             words.Add(texts.SettingNewType);
             return words;
+        }
+
+        /// <summary>The host's types of choices the list of what a setting holds offers: every one a new setting may hold, and the one it holds now where that is another.</summary>
+        List<string> Hosts()
+        {
+            var hosts = HostTypeWords.Offered(_editor.Texts);
+            if (HostTypeWords.Is(_type) && !hosts.Contains(_type))
+                hosts.Insert(0, _type);
+
+            return hosts;
         }
 
         /// <summary>What <paramref name="kind" />, a type a setting holds or an editor's name, is called in the list of what it holds.</summary>
         string Word(string kind)
         {
+            if (HostTypeWords.Is(kind))
+                return HostTypeWords.Said(_editor.Texts, kind);
+
             var at = Kinds().IndexOf(kind);
             return at < 0 ? kind : KindWords(_editor.Texts)[at];
         }
@@ -228,8 +247,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>The type or editor's name that <paramref name="word" /> stands for in the list of what a setting holds, or null for the way to make a new one.</summary>
         string KindNamed(string word)
         {
+            if (word == _editor.Texts.SettingNewType)
+                return null;
+
+            foreach (var host in Hosts())
+            {
+                if (HostTypeWords.Said(_editor.Texts, host) == word)
+                    return host;
+            }
+
             var at = KindWords(_editor.Texts).IndexOf(word);
-            return word == _editor.Texts.SettingNewType ? null : at < 0 ? word : Kinds()[at];
+            return at < 0 ? word : Kinds()[at];
         }
 
         /// <summary>Draws the lines in the list of what the setting holds, shows that where it is decided as not to be changed, and says the default may be left empty where it may.</summary>
@@ -242,8 +270,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 var words = Words();
                 if (_free)
                 {
-                    if (words.Count > kinds + 1)
+                    var hosts = Hosts().Count;
+                    if (words.Count - hosts > kinds + 1)
                         holds.Rule(kinds);
+
+                    if (hosts > 0)
+                        holds.Rule(words.Count - 1 - hosts);
 
                     holds.Rule(words.Count - 1);
                 }
@@ -256,7 +288,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 value.Base.Padding = new Thickness(0f, Pad, 0f, Pad);
 
             var texts = _editor.Texts;
-            var empty = _type != "flag" && SettingEditor.Find(_editorName) == null && _system.FindType(_type) == null && (_typeMade == null || _typeMade.Name != _type);
+            var empty = _type != "flag" && SettingEditor.Find(_editorName) == null && !_system.HoldsChoices(_type) && (_typeMade == null || _typeMade.Name != _type);
             _question.Hint(empty ? texts.SettingDefaultHint : "", HintHeight);
         }
 
@@ -373,7 +405,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// The field asking a setting holding <paramref name="type" /> for a value, called <paramref name="called" />: one of a declared
-        /// type's choices, on or off, a length in seconds, a number or text, shaped by <paramref name="shaped" /> where it is not null;
+        /// or a host's type's choices, on or off, a length in seconds, a number or text, shaped by <paramref name="shaped" /> where it is not null;
         /// where <paramref name="mayBeEmpty" />, one that may be left empty.
         /// </summary>
         public static Field DefaultField(Texts texts, AutomationSystem system, DeclaredType made, string type, SettingEditor shaped, string called,
@@ -384,6 +416,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             {
                 var among = Field.Among(called, declared.Choices, declared.Choices);
                 among.Entry = FieldInput.Name;
+                return among;
+            }
+
+            // A host's type shows its choices as a player reads them.
+            var host = HostTypeWords.Is(type) ? HostNamespaces.FindType(type) : null;
+            if (host != null)
+            {
+                var among = Field.Among(called, HostTypeWords.Choices(type), host.Choices);
+                among.Entry = FieldInput.Name;
+                among.Choices = host;
                 return among;
             }
 
@@ -423,8 +465,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (type == "flag")
                 return Literal.Of(false);
 
-            var declared = system.FindType(type) ?? (made != null && made.Name == type ? made : null);
-            return declared != null && declared.Choices.Count > 0 ? Literal.Name(declared.Choices[0]) : Literal.Of("");
+            var choices = made != null && made.Name == type ? made.Choices : system.ChoicesOf(type);
+            return choices != null && choices.Count > 0 ? Literal.Name(choices[0]) : Literal.Of("");
         }
 
         /// <summary><paramref name="start" /> as the default's field shows it: a length in seconds.</summary>

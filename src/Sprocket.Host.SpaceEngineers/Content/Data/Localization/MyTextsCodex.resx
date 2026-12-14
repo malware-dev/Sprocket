@@ -41,7 +41,7 @@
     <comment>Codex page on "Slot", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.LogicSystemStates" xml:space="preserve">
-    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a timespan, like a count of cycles, or a choice from a custom [state type](Term.Type class=term), like an airlock's cycle state.</value>
+    <value>A [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term)'s ![](mark:state)&amp;nbsp;**states** are what it remembers between jobs. Each [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) has its own. A state holds one value at a time. Most are on or off. Others hold a number, a text or a timespan, like a count of cycles, or a choice from a [state type](Term.Type class=term), either a custom one, like an airlock's cycle state, or one of the game's, like a door's status.</value>
     <comment>Codex page on "Logic system states", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Type" xml:space="preserve">
@@ -545,7 +545,7 @@
     <comment>Tooltip on the grip beside a state on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.HoldsAbout" xml:space="preserve">
-    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), at off for on or off, at 0 for a number, empty for a text, and at one second for a timespan.</value>
+    <value>Change what this [![](mark:state)&amp;nbsp;state](Term.LogicSystemStates class=term) holds. It starts over at the first choice of a [state type](Term.Type class=term), yours or one of the game's, at off for on or off, at 0 for a number, empty for a text, and at one second for a timespan.</value>
     <comment>Said where the pointer rests on what a state holds, after its name on a logic system's State tab.</comment>
   </data>
   <data name="Sprocket.State.StartsAbout" xml:space="preserve">

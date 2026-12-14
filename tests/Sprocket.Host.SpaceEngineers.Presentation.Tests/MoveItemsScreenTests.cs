@@ -309,7 +309,7 @@ public class MoveItemsScreenTests
         screen.Editor.PressPrimary();
         screen.Run(4);
 
-        var said = string.Join(" ", System.Text.RegularExpressions.Regex.Matches(screen.Dump, "\"([^\"]*)\"").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value));
+        var said = screen.Editor.Says(screen.Editor.StepRows()[0]);
         Assert.Contains(phrase, said);
         Assert.Contains(" to ", said);
     }

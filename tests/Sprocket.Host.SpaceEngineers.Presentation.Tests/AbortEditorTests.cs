@@ -49,7 +49,7 @@ public class AbortEditorTests
         var abort = Assert.IsType<Abort>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
         Assert.Equal("Door jammed", abort.Message);
         Assert.Equal(AbortLevel.Warning, abort.Level);
-        Assert.True(screen.Shows("saying \"Door jammed\" as a warning"));
+        Assert.EndsWith("saying \"Door jammed\" as a warning", screen.Editor.Says(Page(screen).View!.Within().OfType<StepRow>().Single()));
 
         screen.Editor.Undo(screen.Editor.Program.Systems[0], screen.Editor.Program.Sequences[0]);
         Assert.Equal("", abort.Message);
@@ -116,7 +116,7 @@ public class AbortEditorTests
         for (var i = 0; i < 5; i++)
             sim.Tick();
 
-        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
         sim.Tick();
         var form = Assert.IsType<SequencePage>(sim.Editor.Current).Aborting!;
         form.MarkOf(0)!.Command!.Execute();
@@ -155,7 +155,7 @@ public class AbortEditorTests
         var editor = screen.Editor;
         screen.Run(2);
 
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
         screen.Run(2);
         var form = Assert.IsType<SequencePage>(editor.Current).Aborting!;
         form.MarkOf(0)!.Command!.Execute();
@@ -212,7 +212,7 @@ public class AbortEditorTests
         var editor = screen.Editor;
         screen.Run(2);
 
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
         screen.Run(2);
 
         var chip = Assert.IsType<SequencePage>(editor.Current).Aborting!.ExpressionAt(0)!;
@@ -248,11 +248,11 @@ public class AbortEditorTests
         box.Insert(words);
     }
 
-    /// <summary>Presses the part of the abort's line saying its message and level.</summary>
+    /// <summary>Presses the part of the abort's line saying its message, which opens its panel.</summary>
     static void PressPart(Screen screen)
     {
         var row = Page(screen).View!.Within().OfType<StepRow>().Single();
-        row.Slots.OfType<ArgumentsSlot>().Single().Opens!.Execute();
+        row.Slots.OfType<ArgumentsSlot>().First().Opens!.Execute();
         screen.Run(2);
     }
 }

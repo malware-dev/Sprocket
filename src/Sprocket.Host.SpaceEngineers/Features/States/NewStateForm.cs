@@ -103,10 +103,25 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             return null;
         }
 
+        /// <summary>The host's type of choices the type word <paramref name="word" /> names, or null where it names none.</summary>
+        string HostOf(string word)
+        {
+            foreach (var host in HostTypeWords.Offered(_editor.Texts))
+            {
+                if (HostTypeWords.Said(_editor.Texts, host) == word)
+                    return host;
+            }
+
+            return null;
+        }
+
         /// <summary>The word a new type is made with, at the end of the types.</summary>
         string NewTypeWord => StatusRow.Plus + _editor.Texts.PickNewType;
 
-        /// <summary>The words the type is chosen among: on or off, each built-in kind of value, each type, then the way to make a new one, which stands for the type being made once there is one.</summary>
+        /// <summary>
+        /// The words the type is chosen among: on or off, each built-in kind of value, each type, each host's type of choices, then the
+        /// way to make a new one, which stands for the type being made once there is one.
+        /// </summary>
         List<string> TypeWords
         {
             get
@@ -117,6 +132,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
                 foreach (var type in _system.Types)
                     words.Add(type.Name);
+
+                foreach (var host in HostTypeWords.Offered(_editor.Texts))
+                    words.Add(HostTypeWords.Said(_editor.Texts, host));
 
                 words.Add(NewTypeWord);
                 return words;
@@ -287,7 +305,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _made = TypeEditing.New(texts, _system.Types.Count, taken => _system.HasTypeInAnyCase(taken) || StateReader.IsBuiltInInAnyCase(taken));
             }
 
-            var type = typeWord == texts.StateFlag ? "" : typeWord == NewTypeWord ? _made.Name : BuiltInOf(typeWord) ?? typeWord;
+            var type = typeWord == texts.StateFlag ? "" : typeWord == NewTypeWord ? _made.Name : BuiltInOf(typeWord) ?? HostOf(typeWord) ?? typeWord;
             if (_made != null && type == _made.Name && _head.Fields.Count > 2)
             {
                 var wanted = (_head.Fields[2].Text ?? "").Trim();

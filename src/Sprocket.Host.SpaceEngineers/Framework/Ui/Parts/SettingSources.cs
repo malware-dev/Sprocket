@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.States;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
@@ -273,7 +274,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (type == "duration")
                 return SettingPanel.Held(type, values.Count == 1 ? values[0] : Literal.Of(0L));
 
-            return values.Count == 1 ? values[0] : type == "flag" ? Literal.Of(false) : Literal.Of(0L);
+            // A flag starts off where what was said is no flag, such as a switch's toggle.
+            if (type == "flag")
+                return values.Count == 1 && values[0].Kind == ValueKind.Flag ? values[0] : Literal.Of(false);
+
+            return values.Count == 1 ? values[0] : Literal.Of(0L);
         }
     }
 }

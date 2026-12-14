@@ -58,7 +58,8 @@ public class LanguageCostTests
         return text + "\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Works\n{\n"
             + "    let cycling = off\n"
             + "    let count = 0\n"
-            + "    let label = \"\"\n\n"
+            + "    let label = \"\"\n"
+            + "    let door = sprocket.door_status(closed)\n\n"
             + "    " + line + "\n\n"
             + "    sequence 1 {\n" + steps + "    }\n\n"
             + "    sequence 2 {\n        wait 600t\n    }\n}\n";
@@ -198,6 +199,8 @@ public class LanguageCostTests
     [InlineData("when cycling == on then run 1")]
     [InlineData("when any sprocket.status on DOORS == open or cycling then run 1")]
     [InlineData("when count + 1 > 3 then run 1")]
+    [InlineData("when door == open then run 1")]
+    [InlineData("when any sprocket.status on DOORS == door then run 1")]
     [InlineData("when altitude on [ seat ] < 1500 then run 1")]
     [InlineData("when max altitude on [ seat ] < 1500 then run 1")]
     [InlineData("when altitude on [ seat ] < 1500 or cycling then run 1")]
@@ -233,6 +236,8 @@ public class LanguageCostTests
     [InlineData("call sprocket.show_text(\"Door: \" + sprocket.status on [ door1 ]) on [ panel ]")]
     [InlineData("set label to count")]
     [InlineData("set label to count + 1")]
+    [InlineData("set door to closing\n        set door to closed")]
+    [InlineData("if any sprocket.status on [ door1 ] == door then {\n            wait 1t\n        }")]
     [InlineData("if any sprocket.status on [ door1 ] == open then {\n            wait 1t\n        }")]
     [InlineData("if cycling or count > 1 then {\n            wait 1t\n        }\n        else {\n            wait 2t\n        }")]
     [InlineData("if sprocket.how_far_open on [ door1 ] > count + 1 then {\n            wait 1t\n        }")]

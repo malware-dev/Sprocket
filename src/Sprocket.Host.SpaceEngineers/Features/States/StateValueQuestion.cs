@@ -40,7 +40,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             }
 
             var words = Words(system, state, made);
-            var value = Field.Among(texts.PickStateValue, words, words);
+            // A host's type shows its choices as a player reads them.
+            var value = Field.Among(texts.PickStateValue, HostTypeWords.Is(state.Type) ? HostTypeWords.Choices(state.Type) : words, words);
             value.About = texts.Codex.PickStateFixedValueAbout;
             value.Of = state.Name;
             value.OfMark = MarkImages.State;
@@ -121,7 +122,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
             var state = system?.FindState(named);
             var words = state == null ? new List<string>() : Words(system, state);
-            return new ArgumentsSlot(new[] { value }, new[] { Field.Among(named, words, words) }, opens, role);
+            return new ArgumentsSlot(new[] { value }, new[] { Field.Among(named, words, words) }, opens, role) { Sourced = true };
         }
 
         /// <summary>
@@ -250,7 +251,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 made => chosen(Literal.Setting(made)), delegate { })), false);
         }
 
-        /// <summary>How a player reads the type <paramref name="type" /> a state holds: on or off, a kind of value, or a declared type's name.</summary>
+        /// <summary>How a player reads the type <paramref name="type" /> a state holds: on or off, a kind of value, a declared type's name, or a host's type of choices by its word.</summary>
         public static string Holding(Texts texts, string type)
         {
             switch (type ?? "")
@@ -262,7 +263,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 case "duration": return texts.SettingKindDuration;
             }
 
-            return type;
+            return HostTypeWords.Is(type) ? HostTypeWords.Said(texts, type) : type;
         }
 
         /// <summary>The value a state made to hold the built-in <paramref name="type" /> starts at: nought, an empty text, or a second.</summary>
@@ -284,7 +285,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>
         /// Every value a state of <paramref name="system" /> can start at: on and off, then each type's choices, then those of
         /// <paramref name="made" />, a type being made and not yet the system's; only the values of the type
-        /// <paramref name="only" /> where it is not null, empty for on and off alone.
+        /// <paramref name="only" /> where it is not null, empty for on and off alone, which may be a host's type.
         /// </summary>
         /// <remarks>Where every type's values are offered, a choice is said with its type where another value is said the same.</remarks>
         public static List<StateStart> Starts(Texts texts, AutomationSystem system, string only, DeclaredType made = null)
@@ -301,6 +302,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 if (only != null)
                     return starts;
             }
+
+            // A host's type is offered only where it is asked for, its choices as a player reads them.
+            var host = HostTypeWords.Is(only) ? HostNamespaces.FindType(only) : null;
+            for (var i = 0; host != null && i < host.Choices.Length; i++)
+                starts.Add(new StateStart(host.Shown(i), Literal.Name(host.Choices[i]), only));
 
             foreach (var type in types)
             {
@@ -332,14 +338,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             return false;
         }
 
-        /// <summary>The values <paramref name="state" /> holds: on and off for a flag, its type's choices otherwise, the type <paramref name="made" /> where it is that one.</summary>
+        /// <summary>The values <paramref name="state" /> holds: on and off for a flag, its type's choices otherwise, a declared or a host's type, the type <paramref name="made" /> where it is that one.</summary>
         static List<string> Choices(AutomationSystem system, State state, DeclaredType made = null)
         {
             if (state.IsFlag)
                 return new List<string> { Literal.Of(true).Said, Literal.Of(false).Said };
 
-            var type = made != null && made.Name == state.Type ? made : system.FindType(state.Type);
-            return type == null ? new List<string>() : new List<string>(type.Choices);
+            var choices = made != null && made.Name == state.Type ? made.Choices : system.ChoicesOf(state.Type);
+            return choices == null ? new List<string>() : new List<string>(choices);
         }
     }
 }

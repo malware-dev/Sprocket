@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using System.Collections.Generic;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Running
 {
@@ -56,14 +57,58 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <inheritdoc />
         public ValueKind? Reading(BlockReading reading)
         {
-            foreach (var name in SystemInstance.Through(_through, reading.Targets))
+            return Read(reading.Key, reading.Targets);
+        }
+
+        /// <summary>The kind the member <paramref name="key" /> holds on the blocks <paramref name="targets" /> name, or null where they are not known.</summary>
+        public ValueKind? Read(MemberKey key, IList<string> targets)
+        {
+            foreach (var name in SystemInstance.Through(_through, targets))
             {
-                var kind = Probe.KindOf(_bindings.Entity(name), reading.Key);
+                var kind = Probe.KindOf(_bindings.Entity(name), key);
                 if (kind != null)
                     return kind;
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The type of choices the member <paramref name="key" /> holds on the blocks <paramref name="targets" /> name, by its full
+        /// name, such as <c>sprocket.door_status</c>; null where it holds none or that is not known.
+        /// </summary>
+        public string ChoicesRead(MemberKey key, IList<string> targets)
+        {
+            foreach (var name in SystemInstance.Through(_through, targets))
+            {
+                var entity = _bindings.Entity(name);
+                var choices = entity == null ? null : Probe.Value(entity.Kind, key)?.OwnValue?.Choices;
+                if (choices != null)
+                    return HostNamespaces.FullName(choices);
+            }
+
+            return null;
+        }
+
+        /// <inheritdoc />
+        public string Choices(Expression operand)
+        {
+            var state = operand as StateOperand;
+            if (state != null)
+            {
+                var held = _system?.FindState(state.Name) ?? (_made != null && _made.Name == state.Name ? _made : null);
+                return held != null && held.IsChoice ? held.Type : null;
+            }
+
+            var value = operand as Operand;
+            if (value != null && value.Value.IsSetting)
+            {
+                var part = _system?.FindPart(value.Value.Text);
+                return part != null && part.IsSetting && _system.HoldsChoices(part.Setting) ? part.Setting : null;
+            }
+
+            var reading = operand as BlockReading;
+            return reading == null ? null : ChoicesRead(reading.Key, reading.Targets);
         }
 
         /// <summary>A value of the kind <paramref name="kind" />, to stand in for what an expression of that kind comes to; null where the kind is not one a member's options are checked with.</summary>

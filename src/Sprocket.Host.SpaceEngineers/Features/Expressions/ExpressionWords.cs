@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel.Text;
 
@@ -25,7 +26,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
 
         /// <summary>
         /// How a player reads the type <paramref name="type" />, in <paramref name="texts" />: a type the language names in its
-        /// words, a state type by its own name.
+        /// words, a state type by its own name, a host's type of choices by its word.
         /// </summary>
         public static string KindSaid(Texts texts, string type)
         {
@@ -38,7 +39,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
                 case "text": return texts.SettingKindText;
             }
 
-            return type;
+            return HostTypeWords.Is(type) ? HostTypeWords.Said(texts, type) : type;
         }
 
         /// <summary>What a value of the type the language names <paramref name="type" /> is, as a sentence says it: "a whole number", "text".</summary>

@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using System;
 using System.Collections.Generic;
 
@@ -285,6 +286,43 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The choices, in order, of the type <paramref name="type" /> a setting or a state holds: one the system declares, or one
+        /// of a host's namespaces written with it, such as <c>sprocket.door_status</c>; null where it is neither, or the host lacks
+        /// its namespace.
+        /// </summary>
+        /// <remarks>A declared type's name holds no dot, so a name with one is always a host's.</remarks>
+        public IList<string> ChoicesOf(string type)
+        {
+            if (!IsHostType(type))
+                return FindType(type)?.Choices;
+
+            return HostNamespaces.FindType(type)?.Choices;
+        }
+
+        /// <summary>Whether <paramref name="type" />, held by a setting or a state, is a host's type of choices, written with its namespace.</summary>
+        public static bool IsHostType(string type) => type != null && type.IndexOf('.') > 0;
+
+        /// <summary>
+        /// Whether <paramref name="type" /> is a host's type of choices from a namespace the host does not have, such as a mod's
+        /// that is not loaded: its choices are not known, and what was written of it is kept as it is.
+        /// </summary>
+        /// <remarks>Asked on every set of a state holding such a type, so it makes nothing.</remarks>
+        public static bool Awaits(string type) => IsHostType(type) && !HostNamespaces.HasSpaceOf(type);
+
+        /// <summary>Whether <paramref name="type" /> is a type of choices a setting or a state can hold: one the system declares or a host's.</summary>
+        public bool HoldsChoices(string type) => ChoicesOf(type) != null || Awaits(type);
+
+        /// <summary>
+        /// Whether <paramref name="choice" /> is one of the choices of <paramref name="type" />; any is, where the type
+        /// <see cref="Awaits" /> its namespace.
+        /// </summary>
+        public bool Offers(string type, string choice)
+        {
+            var choices = ChoicesOf(type);
+            return choices != null ? choices.Contains(choice) : Awaits(type);
         }
 
         /// <summary>The state called <paramref name="name" />, or null where it declares none.</summary>

@@ -251,8 +251,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (!state.IsChoice)
                 return State.Takes(state.Kind, value.Kind);
 
-            var type = system.FindType(state.Type);
-            return value.Kind == ValueKind.Name && type != null && type.Has(value.Text);
+            return value.Kind == ValueKind.Name && system.Offers(state.Type, value.Text);
         }
 
         /// <summary><paramref name="value" />, which <paramref name="state" /> holds, as the kind it holds: an integer given to a real state becomes a real, and any value given to a text state becomes text.</summary>

@@ -68,9 +68,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// <summary>The value a state holding <paramref name="type" /> starts as where nothing of its kind is given: off, the first choice, or what a state made new starts at.</summary>
         static Literal Zero(AutomationSystem system, string type)
         {
-            var declared = system.FindType(type);
-            if (declared != null && declared.Choices.Count > 0)
-                return Literal.Name(declared.Choices[0]);
+            var choices = system.ChoicesOf(type);
+            if (choices != null && choices.Count > 0)
+                return Literal.Name(choices[0]);
 
             return type == "flag" ? Literal.Of(false) : StateValueQuestion.Initial(type);
         }

@@ -853,16 +853,37 @@ public class StateEditingTests
 
         Target.Within(view).OfType<StateRow>().Last().TypeButton.Command!.Execute();
         screen.Run(1);
+        var hosts = HostTypeWords.Offered(editor.Texts).Select(host => HostTypeWords.Said(editor.Texts, host));
         Assert.Equal(new[] { editor.Texts.StateFlag, editor.Texts.SettingKindInteger, editor.Texts.SettingKindReal, editor.Texts.SettingKindText,
-                editor.Texts.SettingKindDuration, "side", StatusRow.Plus + editor.Texts.PickNewType },
+                editor.Texts.SettingKindDuration, "side" }.Concat(hosts).Concat(new[] { StatusRow.Plus + editor.Texts.PickNewType }).ToArray(),
             editor.Screen.Answers.Where(answer => !answer.IsRule).Select(answer => answer.Text).ToArray());
         Assert.True(editor.Screen.Answers[5].IsRule, "the declared types stand apart, after a line");
+        Assert.True(editor.Screen.Answers[7].IsRule, "the game's types stand apart, after a line");
 
         editor.PressAnswer("side");
         screen.Run(1);
         var cycling = system.FindState("cycling")!;
         Assert.Equal("side", cycling.Type);
         Assert.Equal("inside", cycling.Start.Text);
+    }
+
+    /// <summary>A state takes one of the game's types, such as a door's status, and then starts as its first choice.</summary>
+    [Fact]
+    public void AStateTakesAGameTypeAndStartsAsItsFirstChoice()
+    {
+        var screen = OnSystem(Program, out var system);
+        var editor = screen.Editor;
+        var view = editor.PressTab(editor.Texts.SystemState);
+        screen.Run(1);
+
+        Target.Within(view).OfType<StateRow>().Last().TypeButton.Command!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.HostTypeDoorStatus);
+        screen.Run(1);
+
+        var cycling = system.FindState("cycling")!;
+        Assert.Equal("sprocket.door_status", cycling.Type);
+        Assert.Equal(Literal.Name("open"), cycling.Start);
     }
 
     /// <summary>A state's box makes a type for it, and the state and the type go back together as one undo step.</summary>

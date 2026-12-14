@@ -375,13 +375,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             var kind = statement.KindOf(written);
-            if (!kind.IsWord || !BuiltInTypes.Names(kind.Word) && system?.FindType(kind.Word) == null)
+            var name = StateReader.HostType(statement, kind) ?? (kind.IsWord ? kind.Word : null);
+            if (name == null || !BuiltInTypes.Names(name) && system?.HoldsChoices(name) != true)
             {
                 trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, kind)} before (missing); expected a type, like integer(missing).");
                 return false;
             }
 
-            tree = new MissingOperand(kind.Word);
+            tree = new MissingOperand(name);
             return true;
         }
 

@@ -1,9 +1,11 @@
 using Sprocket.Host.SpaceEngineers.Features.Expressions;
 using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Features.States;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Lumel.Text;
@@ -209,7 +211,10 @@ public class ValueSourceTests
         Assert.Equal(Symbols.Setting, delay.Mark);
     }
 
-    /// <summary>A setting giving one of several values in a step's part is said there by name under the setting mark, on a pill, as a name among words is.</summary>
+    /// <summary>
+    /// A setting giving one of several values of a step is said in a part of its own by name under the setting mark, with no
+    /// pill, as a name alone in its part is.
+    /// </summary>
     [Fact]
     public void ASettingAmongValuesIsSaidAsAName()
     {
@@ -220,7 +225,7 @@ public class ValueSourceTests
         var name = Assert.Single(chip.Pieces.Children.OfType<MarkedName>());
         Assert.Equal("Reach", name.Name);
         Assert.Equal(Symbols.Setting, name.Mark);
-        Assert.True(name.Pill);
+        Assert.False(name.Pill);
     }
 
     /// <summary>
@@ -233,8 +238,8 @@ public class ValueSourceTests
         var sim = Arm("", "call sprocket.move_to(10, 0.3) on [ arm ]", out var sequence);
         var editor = sim.Editor;
         var texts = editor.Texts;
-        var field = Framework.Ui.Fields.Field.OneOf("Armed", Literal.Of(true).Said, Literal.Of(false).Said);
-        field.Edits = Framework.Ui.Fields.FieldEditor.Chosen;
+        var field = Field.OneOf("Armed", Literal.Of(true).Said, Literal.Of(false).Said);
+        field.Edits = FieldEditor.Chosen;
         var given = new List<Literal>();
         Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, () => null!, _ => { }, given.Add, _ => { }));
         Assert.Equal(new[] { "on", "off", texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
@@ -245,6 +250,118 @@ public class ValueSourceTests
         var armed = editor.Screen.Answers.Single(answer => answer.Text == texts.ValueSetting).Within.Single(answer => answer.Text == "Armed");
         Assert.Same(armed, editor.Screen.Default);
         Assert.Equal(Symbols.Setting, armed.Mark);
+    }
+
+    /// <summary>
+    /// A block's switch, offering the game's toggle beside on and off, takes its value from elsewhere as a flag: the part saying
+    /// it shows the link at its end while the logic system is edited, and none while it runs.
+    /// </summary>
+    [Fact]
+    public void ASwitchsValueShowsItsLinkWhileEdited()
+    {
+        var sim = Arm("", "set sprocket.power on [ arm ] to on", out var sequence);
+        Assert.True(NewValueChip(sim).End.IsVisible);
+
+        sequence.System.Enabled = true;
+        sim.Editor.Program.Edited();
+        sim.Editor.Invalidate();
+        sim.Tick();
+        Assert.False(NewValueChip(sim).End.IsVisible);
+    }
+
+    /// <summary>
+    /// A switch's value offers after its words what an on or off value does: a setting, a state and an expression; and a
+    /// setting made where it says toggle starts as a flag, since no flag holds toggle.
+    /// </summary>
+    [Fact]
+    public void ASwitchsValueOffersEverySourceAfterItsWords()
+    {
+        var sim = Arm("", "call sprocket.move_to(10, 0.3) on [ arm ]", out var sequence);
+        var editor = sim.Editor;
+        var texts = editor.Texts;
+        var field = Field.OneOf("Lit", Literal.Of(true).Said, Literal.Of(false).Said, EntityAction.Toggle);
+        field.Edits = FieldEditor.Chosen;
+        ValuesQuestion? making = null;
+        Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, () => null!, _ => { }, _ => { },
+            made => making = made));
+        Assert.Equal(new[] { "on", "off", EntityAction.Toggle, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
+
+        editor.PressAnswer(texts.ValueNewSetting);
+        sim.Tick();
+        var form = making!.Form;
+        Assert.DoesNotContain(EntityAction.Toggle, Enumerable.Range(0, form.Count).Select(form.ValueAt));
+        Assert.Equal(Literal.Of(false), SettingSources.Read("flag", EntityAction.Toggle));
+    }
+
+    /// <summary>
+    /// An option saying how a step behaves, such as a piston move's speed split, what a stuck step does or what a step does with no
+    /// answer, has no setting of its type.
+    /// </summary>
+    [Fact]
+    public void AStepsOptionHasNoSettingOfItsType()
+    {
+        Assert.Null(SettingTypes.Of(PistonMove.Asked()));
+        foreach (var type in new[] { ChoiceTypes.SpeedSplit, ChoiceTypes.WhenStuck, ChoiceTypes.NoAnswer })
+        {
+            var field = Field.Among("option", type.Choices, type.Choices);
+            field.Entry = FieldInput.Name;
+            field.Choices = type;
+            Assert.Null(SettingTypes.Of(field));
+        }
+    }
+
+    /// <summary>
+    /// A value of one of the game's types, such as a door's status, offers a setting and a state after its choices, and a setting
+    /// made there holds that type.
+    /// </summary>
+    [Fact]
+    public void AGameTypesValueOffersASettingAndAState()
+    {
+        var sim = Arm("", "call sprocket.move_to(10, 0.3) on [ arm ]", out var sequence);
+        var editor = sim.Editor;
+        var texts = editor.Texts;
+        var field = SettingPanel.DefaultField(texts, sequence.System, null, "sprocket.door_status", null, "Status", false);
+        Assert.Equal("sprocket.door_status", SettingTypes.Of(field));
+        ValuesQuestion? making = null;
+        Assert.True(ValuesQuestion.Offer(editor, sequence.System, new[] { field }, new[] { Literal.Name("closed") }, () => null!, _ => { }, _ => { },
+            made => making = made));
+        var answers = editor.Answers().ToArray();
+        Assert.Equal(new[] { "open", "closed", "opening", "closing" }, answers.Take(4).ToArray());
+        Assert.Contains(texts.ValueSetting, answers);
+        Assert.Contains(texts.ValueState, answers);
+
+        editor.PressAnswer(texts.ValueNewSetting);
+        sim.Tick();
+        var form = making!.Form;
+        Assert.Contains(texts.HostTypeDoorStatus, Enumerable.Range(0, form.Count).Select(form.ValueAt));
+    }
+
+    /// <summary>An if testing an expression takes the flag it tests from elsewhere: the part saying it shows the link at its end.</summary>
+    [Fact]
+    public void AConditionsExpressionShowsItsLink()
+    {
+        var sim = Arm("    let cycling = off\n", "if all sprocket.position on [ arm ] > 1 and not cycling then {\n        }", out _);
+        var row = sim.Editor.StepRows()[0];
+        var condition = row.Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Checked);
+        Assert.True(Assert.IsType<Chip>(row.ChipOf(condition)).End.IsVisible);
+    }
+
+    /// <summary>An abort saying nothing says "silently" where its message would stand, and shows the link a message shows there.</summary>
+    [Fact]
+    public void ASilentAbortShowsItsLink()
+    {
+        var sim = Arm("", "abort", out _);
+        var row = sim.Editor.StepRows()[0];
+        var silently = row.Slots.OfType<ArgumentsSlot>().Single();
+        Assert.Equal(SentenceText.SilentlyWord, SentenceText.InStep(sim.Editor.World, silently));
+        Assert.True(Assert.IsType<Chip>(row.ChipOf(silently)).End.IsVisible);
+    }
+
+    /// <summary>The chip of the part of the first step saying the new value it sets.</summary>
+    static Chip NewValueChip(Simulation sim)
+    {
+        var row = sim.Editor.StepRows()[0];
+        return Assert.IsType<Chip>(row.ChipOf(row.Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue)));
     }
 
     /// <summary>

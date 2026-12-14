@@ -265,29 +265,31 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     return true;
             }
 
-            var declared = system.FindType(type);
-            if (declared == null)
+            if (!system.HoldsChoices(type))
                 return false;
 
             string choice = null;
             if (written.Form == ValueForm.Kinded)
             {
-                DeclaredType of;
+                string of;
                 if (!StateReader.Choice(statement, written, system, trouble, out of, out choice))
                 {
                     said = true;
                     return false;
                 }
 
-                if (of != declared)
+                if (of != type)
                     return false;
             }
             else if (written.Form == ValueForm.Integer)
-                choice = ChoicePositions.At(declared.Choices, written.Integer);
+            {
+                var choices = system.ChoicesOf(type);
+                choice = choices == null ? null : ChoicePositions.At(choices, written.Integer);
+            }
             else if (ScriptQuotes.Named(written))
                 choice = written.Word;
 
-            if (choice == null || !declared.Has(choice))
+            if (choice == null || !system.Offers(type, choice))
                 return false;
 
             value = Literal.Name(choice);
@@ -341,7 +343,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var test = new StateTest { Setting = name, Relation = relation.Says(Keyword.EqualTo) ? Relation.Is : Relation.IsNot };
             Literal value;
             string other;
-            if (part.Setting == Flag || system.FindType(part.Setting) != null)
+            if (part.Setting == Flag || system.HoldsChoices(part.Setting))
             {
                 if (!StateReader.Valued(statement, at + 2, part.Setting, $"setting '{name}'", system, trouble, out value, out other))
                     return null;

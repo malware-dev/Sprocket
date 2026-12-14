@@ -62,7 +62,7 @@ public class TestShapeTests
             var blocks = new ActionSlot(null!, null!);
             var taking = takes ? new ActionSlot(null!, null!) : null;
             var parts = new List<SentenceSlot>();
-            shape.Lay(parts, shape.IsRead ? reading : null, value, blocks, taking);
+            shape.Lay(parts, shape.IsRead ? reading : null, value, blocks, taking == null ? null : new SentenceSlot[] { taking });
 
             var row = new List<string>();
             foreach (var part in parts)

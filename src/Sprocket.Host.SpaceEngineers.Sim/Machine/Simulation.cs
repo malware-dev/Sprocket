@@ -85,6 +85,12 @@ public sealed class Simulation
         return new Simulation(store, Rig.Demo());
     }
 
+    /// <summary>A rig somebody else fitted, on storage somebody else holds, for a program on particular blocks.</summary>
+    public static Simulation On(Store store, Rig rig)
+    {
+        return new Simulation(store, rig);
+    }
+
     /// <summary>A rig somebody else fitted, for a test that is about particular blocks.</summary>
     public static Simulation On(Rig rig)
     {

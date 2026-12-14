@@ -37,6 +37,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         readonly List<Trigger> _triggers = new List<Trigger>();
         readonly List<Sequence> _runs = new List<Sequence>();
 
+        // Each trigger's own fault on the installation shown, found again as the triggers are counted again.
+        readonly List<SequenceFault> _owned = new List<SequenceFault>();
+
         readonly List<string> _called = new List<string>();
 
         int _wiring = -1;
@@ -348,7 +351,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             var tick = Editor.CurrentTick;
 
             if (recount)
+            {
                 Stopped(through);
+                Own(through);
+            }
 
             var triggered = NoticeLevel.Info;
             var sequenced = NoticeLevel.Info;
@@ -361,7 +367,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
                 if (recount)
                 {
                     var fault = _runs[i] == null ? SequenceFault.None : Fault(_runs[i], through);
-                    row.Problem = IsStarting(fault) && Concerns(_triggers[i], fault)
+                    row.Problem = IsStarting(fault) && Concerns(i, fault)
                         ? SequenceText.Problem(texts, fault, _runs[i])
                         : "";
                     row.Level = SequenceText.Level(fault);
@@ -682,11 +688,32 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             return fault.Exists && (!fault.IsWarning || fault.Problem == SequenceProblem.Unanswered) && fault.Step == SequenceFault.Trigger;
         }
 
-        /// <summary>Whether <paramref name="fault" />, about what starts a sequence, is about <paramref name="trigger" />.</summary>
-        static bool Concerns(Trigger trigger, SequenceFault fault)
+        /// <summary>
+        /// Whether <paramref name="fault" />, about what starts the sequence the trigger at <paramref name="at" /> runs, is about that
+        /// trigger: the trigger's own, or, where no trigger of the sequence has it of its own, such as a run finding a block that
+        /// never answers, about each.
+        /// </summary>
+        bool Concerns(int at, SequenceFault fault)
         {
-            var moment = trigger as MomentTrigger;
+            if (_owned[at].Same(fault))
+                return true;
+
+            for (var i = 0; i < _triggers.Count; i++)
+            {
+                if (_runs[i] == _runs[at] && _owned[i].Same(fault))
+                    return false;
+            }
+
+            var moment = _triggers[at] as MomentTrigger;
             return fault.Problem != SequenceProblem.EmptySlot || moment != null && moment.Sources.Contains(fault.Which);
+        }
+
+        /// <summary>Finds what each trigger alone has wrong on <paramref name="through" />.</summary>
+        void Own(SystemInstance through)
+        {
+            _owned.Clear();
+            for (var i = 0; i < _triggers.Count; i++)
+                _owned.Add(_runs[i] == null ? SequenceFault.None : SequenceSummary.Starting(Editor.Runner.Bindings, _runs[i], _triggers[i], through));
         }
 
         SequenceFault Fault(Sequence sequence, SystemInstance through)

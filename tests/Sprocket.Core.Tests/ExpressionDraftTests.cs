@@ -29,6 +29,8 @@ public class ExpressionDraftTests
         public ValueKind? State(string name) => null;
 
         public ValueKind? Reading(BlockReading reading) => null;
+
+        public string? Choices(Expression operand) => null;
     }
 
     static readonly ITypeScope Scope = new Types();

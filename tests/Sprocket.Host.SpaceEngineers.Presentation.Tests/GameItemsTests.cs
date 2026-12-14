@@ -260,8 +260,7 @@ public class GameItemsTests : IDisposable
         screen.Editor.PressPrimary();
         screen.Run(4);
 
-        var line = string.Join(" ", System.Text.RegularExpressions.Regex.Matches(screen.Dump, "\"([^\"]*)\"")
-            .Cast<System.Text.RegularExpressions.Match>().Select(match => match.Groups[1].Value));
+        var line = screen.Editor.Says(screen.Editor.StepRows()[0]);
         Assert.True(line.Contains(said), line);
     }
 

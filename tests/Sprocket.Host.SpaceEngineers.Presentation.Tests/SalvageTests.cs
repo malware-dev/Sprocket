@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Developing;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Storage;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
 using Sprocket.Sim.Machine;
@@ -206,7 +207,7 @@ public class SalvageTests
 
         var saved = store.GetValue(BlockStorage.ProgramKey);
 
-        Assert.StartsWith("sprocket 3", saved);
+        Assert.StartsWith(ScriptFormat.Line, saved);
         Assert.Contains("Airlock", saved);
         Assert.DoesNotContain("|", saved);
 
@@ -289,7 +290,7 @@ public class SalvageTests
         rig.Save();
 
         Assert.False(rig.Editor.Screen.HasQuestion);
-        Assert.StartsWith("sprocket 3", store.GetValue(BlockStorage.ProgramKey));
+        Assert.StartsWith(ScriptFormat.Line, store.GetValue(BlockStorage.ProgramKey));
         Assert.Null(Said(rig));
     }
 
@@ -350,7 +351,7 @@ public class SalvageTests
         rig.Tick();
         rig.Save();
 
-        Assert.StartsWith("sprocket 3", store.GetValue(BlockStorage.ProgramKey));
+        Assert.StartsWith(ScriptFormat.Line, store.GetValue(BlockStorage.ProgramKey));
         Assert.Contains("Airlock", store.GetValue(BlockStorage.ProgramKey));
     }
 }

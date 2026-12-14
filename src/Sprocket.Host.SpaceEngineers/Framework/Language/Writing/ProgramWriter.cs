@@ -379,7 +379,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (part.IsSetting)
             {
-                if (!SettingReader.IsBuiltIn(part.Setting) && (BlockKinds.IsGameType(part.Setting) || Meanings(system, part.Setting) > 1))
+                if (AutomationSystem.IsHostType(part.Setting))
+                    pen.Says(Keyword.Expects).HostQualified(Space(part.Setting), Name(part.Setting));
+                else if (!SettingReader.IsBuiltIn(part.Setting) && (BlockKinds.IsGameType(part.Setting) || Meanings(system, part.Setting) > 1))
                     pen.Says(Keyword.Expects).Kinded("", Keywords.Name(Keyword.Type), part.Setting);
                 else
                     pen.Says(Keyword.Expects).Expected(part.Setting);
@@ -448,6 +450,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 return;
             }
 
+            // A choice of a host's type starts a state with its type, which nothing else says.
+            if (system != null && value.Kind == ValueKind.Name && AutomationSystem.IsHostType(type) && (starting || Shared(system, type, value.Text, false)))
+            {
+                pen.Kinded(Space(type), Name(type), value.Text);
+                return;
+            }
+
             if (system != null && value.Kind == ValueKind.Name && Shared(system, type, value.Text, starting))
             {
                 if (Meanings(system, type) > 1)
@@ -480,6 +489,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 if ((starting || declared.Name == type) && declared.Has(name))
                     meanings++;
             }
+
+            if (!starting && AutomationSystem.IsHostType(type) && system.Offers(type, name))
+                meanings++;
 
             if (Kinds.SpelledLikeFlag(name) && (starting || type.Length == 0 || type == SettingReader.Flag))
                 meanings++;
@@ -577,14 +589,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         /// <summary>The namespace of a qualified id: <c>sprocket</c> of <c>sprocket.screen</c>.</summary>
         static string Space(string id)
         {
-            var dot = id.IndexOf('.');
+            var dot = id.LastIndexOf('.');
             return dot < 0 ? "" : id.Substring(0, dot);
         }
 
         /// <summary>The name of a qualified id: <c>screen</c> of <c>sprocket.screen</c>.</summary>
         static string Name(string id)
         {
-            return id.Substring(id.IndexOf('.') + 1);
+            return id.Substring(id.LastIndexOf('.') + 1);
         }
 
         /// <summary>

@@ -63,6 +63,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>What the arguments are to what holds them.</summary>
         public ArgumentRole Holds => _holds;
 
+        /// <summary>Whether the part says one value that can come from elsewhere: a setting, a state or an expression.</summary>
+        public bool Sourced { get; set; }
+
         /// <inheritdoc />
         public override bool Says(ArgumentRole role) => role == _holds;
 
@@ -205,7 +208,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Split(arguments, fields, ahead, aheadFields, after, afterFields);
 
             if (aheadFields.Count > 0)
-                line.Add(new ArgumentsSlot(ahead, aheadFields, opens, holds));
+                Each(line, ahead, aheadFields, opens, holds, at => TakesSource(aheadFields[at]));
 
             blocks.Joined = join;
             line.Add(blocks);
@@ -225,9 +228,55 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 afterFields.RemoveAt(f);
             }
 
-            var given = new ArgumentsSlot(after, afterFields, opens, holds);
-            if (afterFields.Count > 0 && !given.Quiet)
-                line.Add(given);
+            if (afterFields.Count > 0)
+                Each(line, after, afterFields, opens, holds, at => TakesSource(afterFields[at]));
+        }
+
+        /// <summary>Whether a value <paramref name="field" /> asks for can come from elsewhere, as the panel giving it offers.</summary>
+        public static bool TakesSource(Field field) => SettingTypes.Of(field) != null;
+
+        /// <summary>
+        /// Puts on <paramref name="line" /> a part of its own for each of <paramref name="arguments" />, asked for by
+        /// <paramref name="fields" />, that a sentence says, in the order said, each joined by the words its field leads with,
+        /// pressed to <paramref name="opens" />, <paramref name="holds" /> to what holds them, and taking its value from elsewhere
+        /// where <paramref name="sourced" /> says so of its field's place; one part for the whole where none is said, unless every
+        /// value is the word a sentence leaves out.
+        /// </summary>
+        public static void Each(IList<SentenceSlot> line, IList<Literal> arguments, IList<Field> fields, ICommand opens, ArgumentRole holds,
+            Func<int, bool> sourced)
+        {
+            var whole = new ArgumentsSlot(arguments, fields, opens, holds);
+            var first = line.Count;
+            ArgumentsSlot last = null;
+            var at = 0;
+            for (var i = 0; i < fields.Count && i < whole._filled.Count; i++)
+            {
+                var field = fields[i];
+                var filled = whole._filled[i];
+                if (field.IsSaid(filled) && filled.Length > 0 && field.Quiet != filled)
+                {
+                    var own = new List<Literal>(field.Covers);
+                    for (var a = at; a < at + field.Covers && a < arguments.Count; a++)
+                        own.Add(arguments[a]);
+
+                    // The words leading the value stand between the parts, as the words joining any part do.
+                    var lead = field.Lead;
+                    field.Lead = null;
+                    var part = new ArgumentsSlot(own, new[] { field }, opens, holds) { Joined = lead ?? "", Sourced = sourced(i) };
+                    if (field.IsPart)
+                        last = part;
+                    else
+                        line.Add(part);
+                }
+
+                at += field.Covers;
+            }
+
+            if (last != null)
+                line.Add(last);
+
+            if (line.Count == first && !whole.Quiet)
+                line.Add(whole);
         }
 
         /// <summary>The verb of a step enabling or disabling a state, <paramref name="verb" />, pressed to <paramref name="opens" />, which opens on its new value.</summary>
@@ -237,10 +286,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return new ArgumentsSlot(new[] { Literal.Name(verb) }, new[] { Field.Among("state", words, words) }, opens, ArgumentRole.NewValue);
         }
 
-        /// <summary>What an if or a when tests where it is an expression, <paramref name="condition" /> as it reads, pressed to <paramref name="opens" /> where that is given.</summary>
+        /// <summary>
+        /// What an if or a when tests where it is an expression, <paramref name="condition" /> as it reads, pressed to
+        /// <paramref name="opens" /> where that is given; a flag, which can come from elsewhere.
+        /// </summary>
         public static ArgumentsSlot Testing(string condition, ICommand opens, Expression tree = null)
         {
-            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked) { _condition = tree };
+            return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked) { _condition = tree, Sourced = true };
         }
 
         /// <summary>
@@ -259,6 +311,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             var said = new[] { worked ? (tree != null ? Literal.Worked(tree) : Literal.Of(expression)) : named ? Literal.Setting(setting) : Literal.Of(SentenceText.Quote(message)), Literal.Name(SentenceText.AbortLevels[(int)level]) };
             var fields = new[] { SentenceText.AbortMessageField(""), SentenceText.AbortLevelField("") };
             return new ArgumentsSlot(said, fields, opens, ArgumentRole.Aborts);
+        }
+
+        /// <summary>
+        /// Puts on <paramref name="line" /> the parts of an abort, as <see cref="Aborting(string, string, string, AbortLevel, ICommand, Expression)" />
+        /// says it: its message, which can come from elsewhere, and its level, each a part of its own; or "silently", which stands where
+        /// a message would and so can come from elsewhere too.
+        /// </summary>
+        public static void Aborting(IList<SentenceSlot> line, string message, string setting, string expression, AbortLevel level, ICommand opens,
+            Expression tree = null)
+        {
+            var whole = Aborting(message, setting, expression, level, opens, tree);
+            Each(line, whole._arguments, whole._fields, opens, ArgumentRole.Aborts, at => at == 0);
         }
 
         /// <summary>

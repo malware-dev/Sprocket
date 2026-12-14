@@ -21,9 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (!triggers[i].IsAbout(sequence))
                     continue;
 
-                var worked = new List<Expression>();
-                triggers[i].Worked(worked);
-                var found = Held(bindings, types, worked, triggers[i], null, through, SequenceFault.Trigger);
+                var found = Held(bindings, types, triggers[i], through);
                 if (found.Exists)
                     return found;
             }
@@ -39,6 +37,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
 
             return SequenceFault.None;
+        }
+
+        /// <summary>What is wrong with the expressions <paramref name="trigger" />, one of what starts <paramref name="sequence" />, holds on <paramref name="through" />, or none.</summary>
+        public static SequenceFault Checked(Bindings bindings, Sequence sequence, Trigger trigger, SystemInstance through)
+        {
+            return Held(bindings, new ExpressionTypes(sequence.System, through, bindings), trigger, through);
+        }
+
+        /// <summary>What is wrong with the expressions <paramref name="trigger" /> holds on <paramref name="through" />, read as <paramref name="types" /> says, or none.</summary>
+        static SequenceFault Held(Bindings bindings, ExpressionTypes types, Trigger trigger, SystemInstance through)
+        {
+            var worked = new List<Expression>();
+            trigger.Worked(worked);
+            return Held(bindings, types, worked, trigger, null, through, SequenceFault.Trigger);
         }
 
         /// <summary>What is wrong with <paramref name="worked" />, the expressions <paramref name="trigger" /> or <paramref name="step" /> holds, at <paramref name="at" />, or none.</summary>
@@ -122,7 +134,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 if (lasting.Exists)
                     return lasting;
 
-                var compared = Compared(when.Value, when.Relation, when.Quantifier, types, mistyped);
+                var compared = Compared(when.Value, when.Relation, when.Quantifier, when.Key, when.Sources, types, mistyped);
                 return compared.Exists ? compared : Given(bindings, types, when.Arguments, when.Sources, when.Names, through, at);
             }
 
@@ -143,7 +155,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return Worded(tested.Condition, ValueKind.Flag, types, mistyped);
 
             if (branch?.Compared != null)
-                return Compared(branch.Compared.Value, branch.Compared.Relation, branch.Compared.Quantifier, types, mistyped);
+                return Compared(branch.Compared.Value, branch.Compared.Relation, branch.Compared.Quantifier, branch.Compared.Key,
+                    branch.Compared.Targets, types, mistyped);
 
             var abort = step as Abort;
             if (abort != null)
@@ -190,8 +203,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return kind != null && held != null && !State.Takes(held.Value, kind.Value) ? mistyped : SequenceFault.None;
         }
 
-        /// <summary>Whether the expression a test compares with is a number where the test orders or totals, as a literal there would have to be.</summary>
-        static SequenceFault Compared(Literal value, Relation relation, Quantifier quantifier, ExpressionTypes types, SequenceFault mistyped)
+        /// <summary>
+        /// Whether the expression a test compares the member <paramref name="key" /> of <paramref name="targets" /> with is a number
+        /// where the test orders or totals, as a literal there would have to be, and otherwise of the member's kind, and a choice of
+        /// the member's type of choices, as far as each is known.
+        /// </summary>
+        static SequenceFault Compared(Literal value, Relation relation, Quantifier quantifier, MemberKey key, IList<string> targets,
+            ExpressionTypes types, SequenceFault mistyped)
         {
             if (!value.IsExpression)
                 return SequenceFault.None;
@@ -199,7 +217,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             ValueKind? kind;
             value.Tree.TypeOf(types, out kind);
             var ordered = relation != Relation.Is && relation != Relation.IsNot || Quantifiers.Totals(quantifier);
-            return ordered && kind != null && !Expression.IsNumber(kind.Value) ? mistyped : SequenceFault.None;
+            if (ordered)
+                return kind != null && !Expression.IsNumber(kind.Value) ? mistyped : SequenceFault.None;
+
+            var read = types.Read(key, targets);
+            if (kind == null || read == null)
+                return SequenceFault.None;
+
+            if (!Comparing.Suits(relation, read.Value, kind.Value))
+                return mistyped;
+
+            if (read != ValueKind.Name || kind != ValueKind.Name)
+                return SequenceFault.None;
+
+            var held = types.ChoicesRead(key, targets);
+            var given = types.Choices(value.Tree);
+            return held != null && given != null && held != given ? mistyped : SequenceFault.None;
         }
 
         /// <summary>The first block a member is given an expression of a kind it does not take, as <paramref name="at" />, or none.</summary>

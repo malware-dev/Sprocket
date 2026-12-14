@@ -1,10 +1,11 @@
 using Lumel;
+using Lumel.Controls;
 using Lumel.Styling;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
     /// <summary>What a part of a sentence looks like in one state, on top of what any button's words do: the room around its plain words.</summary>
-    public class ChipLook : TextLook
+    public class ChipLook : SplitButtonLook
     {
         Thickness? _wordsPadding;
 

@@ -58,7 +58,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             if (!Left.TypeOf(scope, out left) || !Right.TypeOf(scope, out right))
                 return false;
 
-            return left == null || right == null || Suits(Relation, left.Value, right.Value);
+            if (left == null || right == null)
+                return true;
+
+            if (!Suits(Relation, left.Value, right.Value))
+                return false;
+
+            // Two choices compare only where they are of one type, as far as each is known.
+            if (left.Value != ValueKind.Name || right.Value != ValueKind.Name)
+                return true;
+
+            var leftType = scope.Choices(Left);
+            var rightType = scope.Choices(Right);
+            return leftType == null || rightType == null || leftType == rightType;
         }
 
         /// <summary>

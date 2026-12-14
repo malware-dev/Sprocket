@@ -84,7 +84,8 @@ public class SentenceCostTests
         new Typed("real", "level", "2.5", "setting(Level)", "level * 2", "share"),
         new Typed("text", "label", "\"Shut\"", "setting(Note)", "title + \"!\"", "title"),
         new Typed("duration", "pause", "2s", "setting(Pause)", "pause + 1s", "rest"),
-        new Typed("side", "where", "outside", "setting(Side)", null, "home")
+        new Typed("side", "where", "outside", "setting(Side)", null, "home"),
+        new Typed("sprocket.door_status", "status", "open", "setting(Wanted)", null, "seen")
     };
 
     static readonly string[] Quantifiers = { "any", "all", "sum", "average", "min", "max" };
@@ -115,6 +116,7 @@ public class SentenceCostTests
             + "    optional slot Note expects text = \"Shut\"\n"
             + "    optional slot Pause expects duration = 1s\n"
             + "    optional slot Side expects type(side) = inside\n"
+            + "    optional slot Wanted expects sprocket.door_status = closed\n"
             + "    required slot doors expects Door\n"
             + "    required slot door expects Door\n"
             + "    required slot panel expects TextPanel\n"
@@ -128,7 +130,8 @@ public class SentenceCostTests
             + "    let level = 1.5\n    let share = 2.0\n"
             + "    let label = \"\"\n    let title = \"Doors\"\n"
             + "    let pause = 1s\n    let rest = 2s\n"
-            + "    let where = inside\n    let home = outside\n\n"
+            + "    let where = inside\n    let home = outside\n"
+            + "    let status = sprocket.door_status(closed)\n    let seen = sprocket.door_status(open)\n\n"
             + "    " + line + "\n\n"
             + "    sequence 1 {\n" + steps + "    }\n\n"
             + "    sequence 2 {\n        wait 600t\n    }\n}\n\n"
@@ -258,10 +261,7 @@ public class SentenceCostTests
     static Typed Number() => Types[1];
 
     // Each source of a door's status, as it is written.
-    static IEnumerable<(string Source, string Written)> Statuses()
-    {
-        yield return ("fixed", "open");
-    }
+    static IEnumerable<(string Source, string Written)> Statuses() => Types[6].Sources();
 
     static object[] Row(string name, string line, string steps) => new object[] { name, line, steps.EndsWith("\n") ? steps : "        " + steps + "\n" };
 

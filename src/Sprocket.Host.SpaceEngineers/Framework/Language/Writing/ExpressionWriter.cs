@@ -143,9 +143,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             if (missing.Type.Length == 0)
                 return word;
 
-            var pen = new ScriptWriter();
-            pen.Kinded("", missing.Type, word);
-            return pen.ToString().Trim();
+            return ScriptWriter.KindSpelling(missing.Type, word);
         }
 
         static string Reading(AutomationSystem system, BlockReading reading)

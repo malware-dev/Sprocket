@@ -53,8 +53,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 if (wanted == Flag)
                     return ChoicePositions.Flag(operand.Value.Integer, out on) ? new Operand(Literal.Of(on)) : tree;
 
-                var type = system.FindType(wanted);
-                var choice = type == null ? null : ChoicePositions.At(type.Choices, operand.Value.Integer);
+                var choices = system.ChoicesOf(wanted);
+                var choice = choices == null ? null : ChoicePositions.At(choices, operand.Value.Integer);
                 return choice == null ? tree : new Operand(Literal.Name(choice));
             }
 
@@ -89,7 +89,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         // The built-in type that holds on and off, as programs write it.
         const string Flag = "flag";
 
-        // The type a state or setting operand holds, flag or a declared type of the logic system, or empty for anything else.
+        // The type a state or setting operand holds, flag, a declared type of the logic system or a host's type of choices, or
+        // empty for anything else.
         static string Held(AutomationSystem system, Expression tree)
         {
             var state = tree as StateOperand;
@@ -104,7 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 return "";
 
             var setting = system.FindPart(operand.Value.Text)?.Setting ?? "";
-            return setting == Flag || system.FindType(setting) != null ? setting : "";
+            return setting == Flag || system.HoldsChoices(setting) ? setting : "";
         }
 
         // The tree with each operand naming the choice of the type, where its place takes that type, given to found; a part with

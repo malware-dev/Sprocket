@@ -672,7 +672,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var abort = step as Abort;
             if (abort != null)
             {
-                row.Slots.Add(ArgumentsSlot.Aborting(abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression));
+                ArgumentsSlot.Aborting(row.Slots, abort.Message, abort.Setting, Shown(abort.Expression), abort.Level, Changes(CommandKind.StepSlot, () => Open(abort)), abort.Expression);
                 return;
             }
 
@@ -743,8 +743,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 Screens = Editor.SlotBlocks.Screens(_sequence.System, test.Targets, blocks)
             };
             var parameters = ComparisonQuestion.Parameters(value, Vocabulary.Terminals(Editor.World, Editor.Blocks(_sequence.System, test.Targets)));
-            var taking = !ComparisonQuestion.SaysAny(parameters, test.Arguments) ? null : new ArgumentsSlot(test.Arguments, parameters,
-                Changes(CommandKind.StepSlot, () => Compare(step, test, parameters, ArgumentRole.ReadWith)), ArgumentRole.ReadWith);
+            var taking = ComparisonQuestion.SaysAny(parameters, test.Arguments) ? new List<SentenceSlot>() : null;
+            if (taking != null)
+                ArgumentsSlot.Each(taking, test.Arguments, parameters, Changes(CommandKind.StepSlot, () => Compare(step, test, parameters, ArgumentRole.ReadWith)),
+                    ArgumentRole.ReadWith, at => ArgumentsSlot.TakesSource(parameters[at]));
+
             shape.Lay(row.Slots, reading, named, targets, taking);
 
             if (value == null)
@@ -756,8 +759,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, fields.GetRange(0, 1),
                 Changes(CommandKind.StepSlot, () => _stepwork.Relate(step, test, fields[0], plural)), ArgumentRole.Compared, plural));
             var checks = fields.GetRange(1, fields.Count - 1);
-            row.Slots.Add(new ArgumentsSlot(new[] { test.Value }, checks,
-                Changes(CommandKind.StepSlot, () => Compare(step, test, checks, ArgumentRole.Checked)), ArgumentRole.Checked));
+            ArgumentsSlot.Each(row.Slots, new[] { test.Value }, checks, Changes(CommandKind.StepSlot, () => Compare(step, test, checks, ArgumentRole.Checked)),
+                ArgumentRole.Checked, at => ArgumentsSlot.TakesSource(checks[at]));
         }
 
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>

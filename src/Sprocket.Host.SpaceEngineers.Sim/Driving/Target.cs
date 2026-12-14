@@ -157,6 +157,30 @@ namespace Sprocket.Sim.Driving
         public static List<StepRow> StepRows(this SprocketEditor editor) =>
             editor.Sentence().Rows.OfType<StepRow>().ToList();
 
+        /// <summary>
+        /// The words the row of a step says, as one line: its opening words, then each part as the sentence says it, after the
+        /// words joining it to the one before; its marks and links left out.
+        /// </summary>
+        public static string Says(this SprocketEditor editor, StepRow row)
+        {
+            var said = new List<string>();
+            var lead = SentenceText.Lead(row.Kind);
+            if (lead.Length != 0)
+                said.Add(lead);
+
+            var tests = row.Kind == StepKind.If || row.Kind == StepKind.OtherwiseIf;
+            for (var i = 0; i < row.Slots.Count; i++)
+            {
+                var join = SentenceText.Joining(row.Slots, i, tests);
+                if (join.Length != 0)
+                    said.Add(join);
+
+                said.Add(SentenceText.InStep(editor.World, row.Slots[i]));
+            }
+
+            return string.Join(" ", said);
+        }
+
         /// <summary>Presses a block's row, which takes that block and drops whatever was taken before.</summary>
         public static void PressBlock(this SprocketEditor editor, string name) => Row(editor, name).Pick(HeldModifier.Alone, 1);
 

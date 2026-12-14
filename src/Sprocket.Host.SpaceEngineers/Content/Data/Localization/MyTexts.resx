@@ -1716,6 +1716,54 @@
     <value>timespan</value>
     <comment>In the list of what a new setting holds, the setting holds a timespan.</comment>
   </data>
+  <data name="Sprocket.HostType.DoorStatus" xml:space="preserve">
+    <value>door status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a door's status.</comment>
+  </data>
+  <data name="Sprocket.HostType.PistonStatus" xml:space="preserve">
+    <value>piston status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a piston's status.</comment>
+  </data>
+  <data name="Sprocket.HostType.LockStatus" xml:space="preserve">
+    <value>lock status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for whether a connector or landing gear is locked.</comment>
+  </data>
+  <data name="Sprocket.HostType.MergeStatus" xml:space="preserve">
+    <value>merge status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a merge block's status.</comment>
+  </data>
+  <data name="Sprocket.HostType.JumpStatus" xml:space="preserve">
+    <value>jump drive status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a jump drive's status.</comment>
+  </data>
+  <data name="Sprocket.HostType.LinkStatus" xml:space="preserve">
+    <value>laser antenna link</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a laser antenna's link.</comment>
+  </data>
+  <data name="Sprocket.HostType.RoomStatus" xml:space="preserve">
+    <value>air vent status</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for what an air vent is doing to its room.</comment>
+  </data>
+  <data name="Sprocket.HostType.DrillMode" xml:space="preserve">
+    <value>drill mode</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for a drill's mode.</comment>
+  </data>
+  <data name="Sprocket.HostType.AssemblerMode" xml:space="preserve">
+    <value>assembler mode</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for an assembler's mode.</comment>
+  </data>
+  <data name="Sprocket.HostType.ScreenContent" xml:space="preserve">
+    <value>screen content</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for what a screen shows.</comment>
+  </data>
+  <data name="Sprocket.HostType.Alignment" xml:space="preserve">
+    <value>text alignment</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for how a screen's text is aligned.</comment>
+  </data>
+  <data name="Sprocket.HostType.PlantGrowth" xml:space="preserve">
+    <value>plant growth</value>
+    <comment>In the list of what a setting or state holds, and where a state's type is shown: the game's type of choices for how far a farm plot's plant has come.</comment>
+  </data>
   <data name="Sprocket.Setting.NewType" xml:space="preserve">
     <value>New state type…</value>
     <comment>Last choice in the list of what a new setting holds, after the logic system's own state types: it makes a new state type for the setting to hold.</comment>

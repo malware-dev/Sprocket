@@ -6,6 +6,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
 using System.Collections.Generic;
@@ -250,7 +251,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             }
         }
 
-        /// <summary>Offers on or off, each built-in kind of value, each type and a new type for <paramref name="state" /> to hold, the one it holds marked; another starts the state as its first value, or off.</summary>
+        /// <summary>Offers on or off, each built-in kind of value, each type, each host's type of choices and a new type for <paramref name="state" /> to hold, the one it holds marked; another starts the state as its first value, or off.</summary>
         void Types(State state)
         {
             var texts = _editor.Texts;
@@ -269,6 +270,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             {
                 var named = type.Name;
                 _editor.Answer(named, () => Retype(state, named), state.Type == named);
+            }
+
+            var hosts = HostTypeWords.Offered(texts);
+            if (hosts.Count > 0)
+                _editor.AnswerRule();
+
+            foreach (var host in hosts)
+            {
+                var named = host;
+                _editor.Answer(HostTypeWords.Said(texts, named), () => Retype(state, named), state.Type == named);
             }
 
             _editor.Answer(StatusRow.Plus + texts.PickNewType, () => RetypeToNew(state), false);

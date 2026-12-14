@@ -810,9 +810,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (duration != null)
                 return duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Length);
 
+            // A value a setting gives is said by the setting's name, as a duration is.
             var given = slot as ArgumentsSlot;
             if (given != null)
-                return Given(given);
+                return given.Arguments.Count == 1 && given.Arguments[0].IsSetting ? given.Arguments[0].Text : Given(given);
 
             var sequence = slot as SequenceSlot;
             if (sequence != null)

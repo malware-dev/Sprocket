@@ -1298,6 +1298,42 @@
   <data name="Sprocket.Setting.KindDuration" xml:space="preserve">
     <value>tidsrom</value>
   </data>
+  <data name="Sprocket.HostType.DoorStatus" xml:space="preserve">
+    <value>dørstatus</value>
+  </data>
+  <data name="Sprocket.HostType.PistonStatus" xml:space="preserve">
+    <value>stempelstatus</value>
+  </data>
+  <data name="Sprocket.HostType.LockStatus" xml:space="preserve">
+    <value>låsestatus</value>
+  </data>
+  <data name="Sprocket.HostType.MergeStatus" xml:space="preserve">
+    <value>sammenføyningsstatus</value>
+  </data>
+  <data name="Sprocket.HostType.JumpStatus" xml:space="preserve">
+    <value>hoppmotorstatus</value>
+  </data>
+  <data name="Sprocket.HostType.LinkStatus" xml:space="preserve">
+    <value>laserantennekobling</value>
+  </data>
+  <data name="Sprocket.HostType.RoomStatus" xml:space="preserve">
+    <value>ventilstatus</value>
+  </data>
+  <data name="Sprocket.HostType.DrillMode" xml:space="preserve">
+    <value>boremodus</value>
+  </data>
+  <data name="Sprocket.HostType.AssemblerMode" xml:space="preserve">
+    <value>monteringsmodus</value>
+  </data>
+  <data name="Sprocket.HostType.ScreenContent" xml:space="preserve">
+    <value>skjerminnhold</value>
+  </data>
+  <data name="Sprocket.HostType.Alignment" xml:space="preserve">
+    <value>tekstjustering</value>
+  </data>
+  <data name="Sprocket.HostType.PlantGrowth" xml:space="preserve">
+    <value>plantevekst</value>
+  </data>
   <data name="Sprocket.Setting.NewType" xml:space="preserve">
     <value>Ny tilstandstype…</value>
   </data>

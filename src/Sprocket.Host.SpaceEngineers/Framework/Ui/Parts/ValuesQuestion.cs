@@ -140,7 +140,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 return true;
 
             var setting = now.IsSetting ? now.Text : "";
-            var start = now.IsSetting ? default(Literal) : now;
+            // A flag starts as nothing of its own where the value is no flag, such as a switch's toggle.
+            var start = now.IsSetting || type == "flag" && now.Kind != ValueKind.Flag ? default(Literal) : now;
             SettingSources.Others(editor, system, kind => SettingTypes.Fits(type, kind), setting,
                 (chose, said) =>
                 {

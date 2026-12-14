@@ -151,8 +151,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             type = "";
             start = default(Literal);
             var kind = written.Form == ValueForm.Kinded ? statement.KindOf(written) : Value.None;
-            var word = kind.IsWord ? kind.Word : "";
-            if (word != SettingReader.Flag && !State.IsBuiltInType(word) && system.FindType(word) == null)
+            var word = HostType(statement, kind) ?? (kind.IsWord ? kind.Word : "");
+            if (word != SettingReader.Flag && !State.IsBuiltInType(word) && !system.HoldsChoices(word))
             {
                 trouble.Say(statement, "expected the state's type with missing, like integer(missing), since a starting value not given yet says no type.");
                 return false;
@@ -212,12 +212,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     return false;
                 }
 
-                DeclaredType of;
                 string choice;
-                if (!Choice(statement, value, system, trouble, out of, out choice))
+                if (!Choice(statement, value, system, trouble, out type, out choice))
+                {
+                    type = "";
                     return false;
+                }
 
-                type = of.Name;
                 start = Literal.Name(choice);
                 return true;
             }
@@ -329,7 +330,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         {
             type = "";
             start = Literal.Setting(setting);
-            if (!SettingReader.Owe(statement, setting, system, held => held == SettingReader.Flag || State.IsBuiltInType(held) || system.FindType(held) != null,
+            if (!SettingReader.Owe(statement, setting, system, held => held == SettingReader.Flag || State.IsBuiltInType(held) || system.HoldsChoices(held),
                     "a flag, a number, a text, a length of time or a choice", trouble))
                 return false;
 
@@ -341,18 +342,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>
         /// The type and the choice of <paramref name="written" />, a choice with its type: <c>side(inside)</c>, or
         /// <c>type(side)(inside)</c>; or false and trouble where its kind is no type of the system, the choice none of the
-        /// type's, or a bare type's name is also another thing's.
+        /// type's, or a bare type's name is also another thing's. A host's type is written with its namespace,
+        /// <c>sprocket.door_status(closed)</c>; its name, with the namespace, goes into <paramref name="type" />.
         /// </summary>
-        public static bool Choice(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out DeclaredType type,
+        /// <remarks>
+        /// A host's type from a namespace the host does not have, such as a mod's that is not loaded, takes any choice by name,
+        /// kept as it is written; one by its position cannot be told.
+        /// </remarks>
+        public static bool Choice(Statement statement, Value written, AutomationSystem system, ScriptTrouble trouble, out string type,
             out string choice)
         {
             type = null;
             choice = null;
             var kind = statement.KindOf(written);
             var thing = statement.ThingOf(written);
-            var typed = Kinds.Named(statement, kind, Keywords.Name(Keyword.Type));
-            var bare = typed == null && ScriptQuotes.Named(kind) ? kind.Word : null;
-            var name = typed ?? bare;
+            var host = HostType(statement, kind);
+            var typed = host == null ? Kinds.Named(statement, kind, Keywords.Name(Keyword.Type)) : null;
+            var bare = host == null && typed == null && ScriptQuotes.Named(kind) ? kind.Word : null;
+            var name = host ?? typed ?? bare;
             var position = thing.Form == ValueForm.Integer;
             if (name == null || (!position && !ScriptQuotes.Named(thing)))
             {
@@ -360,10 +367,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return false;
             }
 
-            type = system.FindType(name);
-            if (type == null)
+            var choices = system.ChoicesOf(name);
+            var awaits = choices == null && AutomationSystem.Awaits(name);
+            if (choices == null && !awaits)
             {
-                trouble.Say(statement, $"no type '{name}' in the system.");
+                trouble.Say(statement, host != null ? $"no type '{name}' the host provides." : $"no type '{name}' in the system.");
                 return false;
             }
 
@@ -381,22 +389,40 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (position)
             {
-                choice = ChoicePositions.At(type.Choices, thing.Integer);
+                choice = choices == null ? null : ChoicePositions.At(choices, thing.Integer);
                 if (choice != null)
+                {
+                    type = name;
                     return true;
+                }
 
-                trouble.Say(statement, ChoicePositions.Missing(thing.Integer, type.Name));
+                trouble.Say(statement, awaits ? $"the choice at {thing.Integer} of {name} cannot be told while its namespace is missing; write it by its name."
+                    : ChoicePositions.Missing(thing.Integer, name));
                 return false;
             }
 
             choice = thing.Word;
-            if (!type.Has(choice))
+            if (!awaits && !choices.Contains(choice))
             {
-                trouble.Say(statement, $"no choice '{choice}' in type '{type.Name}'.");
+                trouble.Say(statement, $"no choice '{choice}' in type '{name}'.");
                 return false;
             }
 
+            type = name;
             return true;
+        }
+
+        /// <summary>
+        /// The full name of the host's type <paramref name="kind" /> spells with its namespace, <c>sprocket.door_status</c>; null
+        /// where it is not so spelled.
+        /// </summary>
+        public static string HostType(Statement statement, Value kind)
+        {
+            if (kind.Form != ValueForm.Qualified)
+                return null;
+
+            var parts = statement.PartsOf(kind);
+            return ScriptQuotes.Whole(parts) ? ScriptQuotes.Spelling(parts) : null;
         }
 
         /// <summary>
@@ -463,11 +489,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
 
             var name = written.Word;
-            var declared = flag ? null : system.FindType(type);
-            var choice = declared != null && declared.Has(name);
             var meanings = new List<string>();
             var spellings = new List<string>();
             Kinds.Meanings(system, name, meanings, spellings);
+            // A type whose namespace is missing takes a bare name nothing else has as its choice.
+            var choices = flag ? null : system.ChoicesOf(type);
+            var choice = choices != null ? choices.Contains(name) : !flag && AutomationSystem.Awaits(type) && meanings.Count == 0;
             if (choice)
             {
                 meanings.Add($"a choice of {type}");
@@ -519,8 +546,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             }
             else
             {
-                var declared = system.FindType(type);
-                var choice = declared == null ? null : ChoicePositions.At(declared.Choices, position);
+                var choices = system.ChoicesOf(type);
+                var choice = choices == null ? null : ChoicePositions.At(choices, position);
                 if (choice != null)
                 {
                     value = Literal.Name(choice);
@@ -565,14 +592,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return false;
             }
 
-            DeclaredType of;
+            string of;
             string choice;
             if (!Choice(statement, written, system, trouble, out of, out choice))
                 return false;
 
-            if (of.Name != type)
+            if (of != type)
             {
-                trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, written)} is of type {of.Name}; expected a choice of {type}.");
+                trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, written)} is of type {of}; expected a choice of {type}.");
                 return false;
             }
 

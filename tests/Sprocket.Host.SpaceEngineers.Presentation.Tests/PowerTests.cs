@@ -39,7 +39,7 @@ public class PowerTests
         var act = screen.Editor.Program.Sequences.SelectMany(sequence => sequence.Steps).OfType<Act>()
             .Single(step => step.ActionId == Framework.Game.Blocks.Battery.Recharge);
         Assert.False(Assert.Single(act.Arguments).Flag);
-        Assert.True(screen.Shows("and move on"), "the step does not say it moves on");
+        Assert.Contains(screen.Editor.StepRows(), row => screen.Editor.Says(row).EndsWith("and move on"));
     }
 
     /// <summary>A recharge left as it starts waits, and its sentence leaves the waiting unsaid.</summary>
@@ -55,7 +55,7 @@ public class PowerTests
         var act = screen.Editor.Program.Sequences.SelectMany(sequence => sequence.Steps).OfType<Act>()
             .Single(step => step.ActionId == Framework.Game.Blocks.Battery.Recharge);
         Assert.True(Assert.Single(act.Arguments).Flag);
-        Assert.False(screen.Shows("and wait"), "the step says what it does anyway");
+        Assert.DoesNotContain(screen.Editor.StepRows(), row => screen.Editor.Says(row).EndsWith("and wait"));
     }
 
     /// <summary>

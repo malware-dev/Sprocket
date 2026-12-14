@@ -295,11 +295,10 @@ namespace Sprocket.Sim
                     from += on == null ? 3 : 5;
                 }
 
-                if (with != null && holding != null)
-                    throw new ArgumentException("--shot takes 'holding' or 'with', not both: a held program names the demo ship's blocks.");
-
+                // A held program on welded blocks names them by the ids they are welded with, counted from 900 in the order given.
                 string ended = with != null
-                    ? Shot.Save(args[1], width, height, Script.Parse(args, from), EditorScene.On(with), culture, developer, admin)
+                    ? Shot.Save(args[1], width, height, Script.Parse(args, from),
+                        holding == null ? EditorScene.On(with) : EditorScene.Holding(holding, with), culture, developer, admin)
                     : Shot.Save(args[1], width, height, Script.Parse(args, from), holding, culture, developer, admin);
                 Console.WriteLine("wrote " + args[1] + "   " + width + "x" + height);
                 Console.WriteLine("ended on: " + ended);

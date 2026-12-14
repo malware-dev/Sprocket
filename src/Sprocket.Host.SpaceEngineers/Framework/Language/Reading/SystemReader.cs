@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
+using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -521,14 +522,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         static void Holding(Statement statement, Part part, ScriptTrouble trouble)
         {
             var parts = statement.Parts(3);
-            var type = ScriptQuotes.Whole(parts) && parts.Count > 1 ? HostTypes.Named(ScriptQuotes.Spelling(parts)) : null;
-            if (type == null)
+            var spelling = ScriptQuotes.Spelling(parts);
+            var whole = ScriptQuotes.Whole(parts) && parts.Count > 1;
+            var type = whole ? HostTypes.Named(spelling) : null;
+            if (type != null)
             {
-                trouble.Say(statement, $"no type '{ScriptQuotes.Spelling(parts)}' the host provides.");
+                part.Holds = type.Id;
                 return;
             }
 
-            part.Holds = type.Id;
+            // A type of choices makes the slot a setting; one whose namespace is missing is kept as it is written.
+            if (whole && (HostNamespaces.FindType(spelling) != null || AutomationSystem.Awaits(spelling)))
+            {
+                part.Setting = spelling;
+                return;
+            }
+
+            trouble.Say(statement, $"no type '{spelling}' the host provides.");
         }
 
         /// <summary>

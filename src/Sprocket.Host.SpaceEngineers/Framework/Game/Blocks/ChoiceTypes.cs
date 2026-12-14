@@ -62,6 +62,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             ScreenContent, Alignment, SpeedSplit, WhenStuck, NoAnswer, PlantGrowth
         };
 
+        // The types a setting or a state may hold: what blocks are and do. How Sprocket's own steps behave, such as WhenStuck,
+        // is chosen in the step and stored nowhere else.
+        static readonly ChoiceType[] Held =
+        {
+            DoorStatus, PistonStatus, LockStatus, MergeStatus, JumpStatus, LinkStatus, RoomStatus, DrillMode, AssemblerMode,
+            ScreenContent, Alignment, PlantGrowth
+        };
+
+        /// <summary>Every type of choices this host provides of its own for a setting or a state to hold.</summary>
+        public static IEnumerable<ChoiceType> Every => Held;
+
         /// <summary>The one type that has the choice <paramref name="choice" />, or null where none or more than one has it.</summary>
         public static ChoiceType Having(string choice)
         {

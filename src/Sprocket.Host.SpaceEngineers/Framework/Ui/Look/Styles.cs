@@ -532,13 +532,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [LookStates.Paused] = { Color = Palette.Dim, LinkColor = Palette.Dim }
         });
 
+        /// <summary>The link at the end of a value's chip: no plate of its own, lit on its own under the pointer.</summary>
+        public static readonly IStyle<Button> SlotEnd = new ButtonStyle
+        {
+            Base = { Padding = new Thickness(8f), Background = Palette.None, HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click },
+            PointerOver = { Background = Palette.PanelHot }
+        };
+
         /// <summary>A part of a sentence: the game's button in a name's size, its words in the warning color while nothing fills it, a quiet box where it cannot be pressed, and quieter on a paused step.</summary>
         public static readonly IStyle<Chip> Slot = new ChipStyle
         {
             Base =
             {
                 Font = MyFontEnum.White, FontSize = TextSizes.Body, Color = Palette.Ink, Background = Palette.Panel, Border = Palette.ControlEdge,
-                Padding = new Thickness(16f, 8f),
+                Padding = new Thickness(16f, 8f), EndStyle = SlotEnd, DividerColor = Palette.ControlEdge, DividerThickness = 1f,
                 HoverSound = ControlCues.Hover, ClickSound = ControlCues.Click
             },
             Empty = { Color = Palette.Notice },

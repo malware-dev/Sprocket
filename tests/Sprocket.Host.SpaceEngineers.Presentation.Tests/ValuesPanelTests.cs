@@ -109,7 +109,8 @@ public class ValuesPanelTests
 
     /// <summary>
     /// A value chosen among a few words, a switch's on, off and toggle, is offered in a menu under its part as a state's
-    /// values are, the one it holds marked; toggle makes the step the game's toggle, as one change.
+    /// values are, the one it holds marked, followed by the sources a flag takes; toggle makes the step the game's toggle, as
+    /// one change.
     /// </summary>
     [Fact]
     public void ASwitchsValueIsChosenFromAMenuUnderIt()
@@ -132,7 +133,9 @@ public class ValuesPanelTests
         screen.Do(at.X.ToString(CultureInfo.InvariantCulture), at.Y.ToString(CultureInfo.InvariantCulture));
         screen.Run(2);
         Assert.Null(Page(screen).Giving);
-        Assert.Equal(new[] { "on", "off", "toggle" }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        var texts = screen.Editor.Texts;
+        Assert.Equal(new[] { "on", "off", "toggle", texts.ValueSetting, texts.ValueState, texts.ValueExpression },
+            screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
         Assert.Equal("on", screen.Editor.Screen.Default!.Text);
 
         screen.Editor.PressAnswer("toggle");
@@ -391,7 +394,7 @@ public class ValuesPanelTests
 
         void Give(string? speed)
         {
-            sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.Options).Opens!.Execute();
+            sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First(part => part.Holds == ArgumentRole.Options).Opens!.Execute();
             sim.Tick();
             sim.Tick();
             var giving = page.Giving!;

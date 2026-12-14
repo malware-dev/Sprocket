@@ -319,7 +319,7 @@ public class MissingPartsEditorTests
         for (var i = 0; i < 5; i++)
             sim.Tick();
 
-        sim.Editor.StepRows()[0].Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options).Opens!.Execute();
+        sim.Editor.StepRows()[0].Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().First(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options).Opens!.Execute();
         sim.Tick();
         sim.Tick();
         var giving = page.Giving!;

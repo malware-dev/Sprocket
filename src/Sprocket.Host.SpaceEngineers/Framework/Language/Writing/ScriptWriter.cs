@@ -322,7 +322,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
         public static string KindSpelling(string kind, string thing)
         {
             var spelt = new StringBuilder();
-            Kind(spelt, "", kind, thing);
+            // A host's type is spelled with its namespace: sprocket.door_status(closed).
+            var dot = AutomationSystem.IsHostType(kind) ? kind.LastIndexOf('.') : -1;
+            Kind(spelt, dot < 0 ? "" : kind.Substring(0, dot), dot < 0 ? kind : kind.Substring(dot + 1), thing);
             return spelt.ToString();
         }
 

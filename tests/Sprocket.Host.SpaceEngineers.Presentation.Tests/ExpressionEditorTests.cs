@@ -545,7 +545,7 @@ public class ExpressionEditorTests
     {
         var sim = Arm("abort saying \"Reach \" + Reach as warning", out _, out var sequence);
 
-        var slot = sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single();
+        var slot = sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First();
         Assert.Contains("\"Reach \" + Reach", SentenceText.Given(slot));
         Assert.Contains("abort saying \"Reach \" + Reach as warning\n", ProgramWriter.Save(sim.Editor.Program, sim.World.Values));
         Assert.NotNull(Assert.IsType<Abort>(Assert.Single(sequence.Steps)).Expression);

@@ -239,9 +239,10 @@ public class StateSourceTests
         screen.Run(2);
         var row = screen.Editor.StepRows()[0];
 
-        var chip = row.ChipOf(row.Slots.OfType<ArgumentsSlot>().Single())!;
-        AssertSays(chip, "note", "Door");
-        Assert.Contains(SentenceText.AbortLevels[(int)AbortLevel.Warning], ((Chip)chip).Text);
+        var parts = row.Slots.OfType<ArgumentsSlot>().ToList();
+        Assert.Equal(2, parts.Count);
+        AssertSays(row.ChipOf(parts[0])!, "note", "Door");
+        Assert.Contains(SentenceText.AbortLevels[(int)AbortLevel.Warning], ((Chip)row.ChipOf(parts[1])!).Text);
     }
 
     /// <summary>A clock's calculated rate says the state under its mark, as a name among the words.</summary>

@@ -59,11 +59,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>
         /// Puts the parts of the line in <paramref name="into" /> in the order they are said: <paramref name="reading" />, which
         /// is null where the line does not say how it reads, <paramref name="value" />, which is null where the blocks are the
-        /// subject, the arguments <paramref name="taking" /> the value is read with straight after it, null where it takes none,
-        /// and <paramref name="blocks" />.
+        /// subject, the parts <paramref name="taking" /> saying what the value is read with straight after it, each with the
+        /// words joining it, null where it takes none, and <paramref name="blocks" />.
         /// </summary>
         /// <remarks>Each part is given the word that joins it to the one before, which a row draws between them.</remarks>
-        public void Lay(List<SentenceSlot> into, SentenceSlot reading, SentenceSlot value, SentenceSlot blocks, SentenceSlot taking = null)
+        public void Lay(List<SentenceSlot> into, SentenceSlot reading, SentenceSlot value, SentenceSlot blocks, IList<SentenceSlot> taking = null)
         {
             var named = value != null;
             var parts = new[] { reading, value, blocks };
@@ -75,8 +75,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 if (part != LinePart.Value || taking == null)
                     continue;
 
-                taking.Joined = "";
-                into.Add(taking);
+                into.AddRange(taking);
             }
         }
 

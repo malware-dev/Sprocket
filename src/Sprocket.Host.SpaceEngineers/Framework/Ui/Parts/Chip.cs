@@ -17,7 +17,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
     /// with their icons and marks; where a name can be given in place, its words with a pencil, which a press turns into a box.
     /// </summary>
     /// <remarks>Its looks dress the pieces' words, which the button takes as its own.</remarks>
-    public class Chip : Button, IRenamedInPlace
+    public class Chip : SplitButton, IRenamedInPlace
     {
         readonly SlotPieces _pieces;
         TextBox _box;
@@ -34,6 +34,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public Chip(bool piecesAcross)
         {
             _pieces = new SlotPieces(piecesAcross);
+            End.Content = new Glyph { Style = Styles.Source, Symbol = Symbols.Link };
+            End.IsVisible = false;
             Content = _pieces;
             Style = Styles.Slot;
         }
@@ -180,7 +182,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <inheritdoc />
-        public void End()
+        void IRenamedInPlace.End()
         {
             _rename?.End();
         }
@@ -190,6 +192,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             Plate();
             _rename.Refuse(why);
+        }
+
+        /// <summary>Shows the link at its end, which opens where <paramref name="part" /> takes its value from, where <paramref name="editable" /> and the part is a value.</summary>
+        public void ShowSource(SentenceSlot part, bool editable)
+        {
+            End.IsVisible = editable && (part is DurationSlot || (part as ArgumentsSlot)?.Sourced == true || (part as SystemStateSlot)?.Holds != null);
         }
 
         /// <inheritdoc />

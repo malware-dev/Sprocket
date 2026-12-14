@@ -199,6 +199,8 @@ Every member exposed by a host on a block is an **action**, a **value**, a **fun
 ### 5.2 Host Types
 
 A host may provide non-block object types associated with a block (such as an LCD text surface).
+
+A host may also provide types of choices, such as `gearbox.door_status`. A value of one is a choice (§4), and a setting or a state may hold one.
 * Host types are namespaced: `gearbox.screen`.
 * Returned by host functions: `gearbox.get_screen(1) on [ board ]` is the first screen of the block `board`.
 * Entities of a host type expose members defined by the host for that type:
@@ -294,9 +296,9 @@ required slot mode expects side
   * **Game Type:** A game type id with the `MyObjectBuilder_` prefix dropped (e.g., `LightingBlock`, `Door`). Takes every block of that type and of every type the game builds on it, so `LightingBlock` takes interior lights and spotlights alike. Where the system also declares a type of that name, it is written `block_type(Door)`.
   * **Exact Subtype:** A quoted name `'Type/Subtype'`, taking that one exact block.
   * **`signal`:** For slots bound to functions returning signals.
-  * **Host Type:** A qualified host type identifier (e.g., `gearbox.screen`), for slots answered by functions that return one. `optional slot output expects gearbox.inventory`, answered by `gearbox.get_inventory(2) on [ refinery ]`, holds that inventory of the block.
+  * **Host Type:** A qualified host type of things a block has (e.g., `gearbox.screen`), for slots answered by functions that return one. `optional slot output expects gearbox.inventory`, answered by `gearbox.get_inventory(2) on [ refinery ]`, holds that inventory of the block.
   * **Omitted:** A slot declared with no `expects` clause accepts any block.
-  * **Value:** A built-in value type (`flag`, `text`, `integer`, `real`, `duration`, `color`) or a type the system declares (§9.1). The slot is a **setting**: each instance answers it with one value of that type instead of blocks.
+  * **Value:** A built-in value type (`flag`, `text`, `integer`, `real`, `duration`, `color`), a type the system declares (§9.1), or a host type of choices (§5.2), such as `gearbox.door_status`. The slot is a **setting**: each instance answers it with one value of that type instead of blocks.
 * When a slot is populated from multiple blocks, it expects the nearest common ancestor type shared by all assigned blocks.
 * **Settings:** An `optional` setting gives a default after `=`, a literal of its type: `optional slot 'Open angle' expects real = 45`. An instance that leaves it unassigned uses the default. A `required` setting gives none, and every instance must answer it. An optional setting without a default, or a required one with a default, is an error.
 
@@ -344,7 +346,7 @@ let label = "Idle"
 ```
 
 * **Declaration:** `let <name> = <value>`. The starting value is mandatory.
-* **Typing:** The state's type is inferred entirely from its initial value; a type is never written in the declaration. It must be a flag (`on` or `off`), an integer, a real, a text, a duration, or a choice of a declared type. Other types are an error. A whole number starts an integer state; `real(0)` or `0.0` starts a real one.
+* **Typing:** The state's type is inferred entirely from its initial value; a type is never written in the declaration. It must be a flag (`on` or `off`), an integer, a real, a text, a duration, or a choice of a declared type or of a host type: `let door = gearbox.door_status(closed)`. Other types are an error. A whole number starts an integer state; `real(0)` or `0.0` starts a real one.
 * **Values:** A state is only ever given a value of its own type, or an integer where it holds a real.
 * **Scoping:** States must be declared after their associated types and before any statement referencing them.
 * **Names:** Within a single system, no two things of the same kind share a name, except sequences, which are told apart by their numbers (§4.1). Things of different kinds may share one (§4.2). In a plain system, a state cannot share a name with a file-level variable. Names in other systems do not count.

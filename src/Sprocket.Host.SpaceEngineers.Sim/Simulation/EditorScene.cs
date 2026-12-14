@@ -57,12 +57,12 @@ namespace Sprocket.Sim.Simulation
             return new EditorScene(Ship.Fresh());
         }
 
-        /// <summary>A scene on a block that holds <paramref name="program" />, the way a world saved earlier leaves one.</summary>
-        public static EditorScene Holding(string program)
+        /// <summary>A scene on a block that holds <paramref name="program" />, the way a world saved earlier leaves one, on <paramref name="rig" /> where one is given and the demo ship otherwise.</summary>
+        public static EditorScene Holding(string program, Rig rig = null)
         {
             var store = Store.Nowhere();
             store.SetValue(BlockStorage.ProgramKey, program);
-            return new EditorScene(Ship.On(store));
+            return new EditorScene(rig == null ? Ship.On(store) : Ship.On(store, rig));
         }
 
         /// <summary>A screen on a construct of <paramref name="rig" />'s blocks that remembers nothing, for a test about particular blocks.</summary>

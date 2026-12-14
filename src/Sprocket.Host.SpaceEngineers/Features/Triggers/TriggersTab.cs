@@ -400,10 +400,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var shape = TestShape.Of(when.Quantifier, true, slotted || blocks.Count > 1, slotted, ComparisonQuestion.Join(value, when.Arguments));
             var reading = shape.IsRead ? Reading(when, shape, true) : null;
             var parameters = ComparisonQuestion.Parameters(value, Vocabulary.Terminals(_editor.World, blocks));
-            var taking = !ComparisonQuestion.SaysAny(parameters, when.Arguments)
-                ? null
-                : new ArgumentsSlot(when.Arguments, parameters, _changes(CommandKind.OpenTrigger, () => Compare(when, parameters, ArgumentRole.ReadWith)),
-                    ArgumentRole.ReadWith);
+            var taking = ComparisonQuestion.SaysAny(parameters, when.Arguments) ? new List<SentenceSlot>() : null;
+            if (taking != null)
+                ArgumentsSlot.Each(taking, when.Arguments, parameters, _changes(CommandKind.OpenTrigger, () => Compare(when, parameters, ArgumentRole.ReadWith)),
+                    ArgumentRole.ReadWith, at => ArgumentsSlot.TakesSource(parameters[at]));
             shape.Lay(row.Starts, reading, new ActionSlot(value, Starts(when, OpeningColumn.What)),
                 new EntitiesSlot(blocks, when.Sources, shape.JoinsAll, MarkText.OfSlots(_system, when.Sources), Starts(when, OpeningColumn.Blocks)), taking);
             if (value == null)
@@ -415,8 +415,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(when.Relation) }, fields.GetRange(0, 1),
                 _changes(CommandKind.OpenTrigger, () => Relate(when, fields[0], plural)), ArgumentRole.Compared, plural));
             var checks = fields.GetRange(1, fields.Count - 1);
-            row.Starts.Add(new ArgumentsSlot(new[] { when.Value }, checks,
-                _changes(CommandKind.OpenTrigger, () => Compare(when, checks, ArgumentRole.Checked)), ArgumentRole.Checked));
+            ArgumentsSlot.Each(row.Starts, new[] { when.Value }, checks, _changes(CommandKind.OpenTrigger, () => Compare(when, checks, ArgumentRole.Checked)),
+                ArgumentRole.Checked, at => ArgumentsSlot.TakesSource(checks[at]));
         }
 
         /// <summary>
