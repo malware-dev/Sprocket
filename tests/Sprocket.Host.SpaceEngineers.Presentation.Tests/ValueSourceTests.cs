@@ -29,11 +29,11 @@ public class ValueSourceTests
         + "    let ready = off\n\n";
 
     /// <summary>
-    /// A length state's value on its row is sourced as a length: its mark offers the settings holding a length and none holding a
-    /// number, a new setting is made to hold a length, and an expression is built as one.
+    /// A duration state's value on its row is sourced as a duration: its mark offers the settings holding a duration and none holding a
+    /// number, a new setting is made to hold a duration, and an expression is built as one.
     /// </summary>
     [Fact]
-    public void ALengthStatesValueIsSourcedAsALength()
+    public void ADurationStatesValueIsSourcedAsADuration()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        set pause to 3s\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
@@ -374,11 +374,11 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A new every's rate has the mark a wait's length has, offering a setting and an expression; a setting chosen stands in the
-    /// length's place, and the every made fires as often as it gives.
+    /// A new every's rate has the mark a wait's duration has, offering a setting and an expression; a setting chosen stands in the
+    /// duration's place, and the every made fires as often as it gives.
     /// </summary>
     [Fact]
-    public void ANewEverysRateIsSourcedAsAWaitsLengthIs()
+    public void ANewEverysRateIsSourcedAsAWaitsDurationIs()
     {
         var screen = StateEditingTests.OnSystem(Blueprint + "    sequence 1 {\n    }\n}\n", out var system);
         var editor = screen.Editor;
@@ -399,9 +399,9 @@ public class ValueSourceTests
         Assert.Equal("Delay", Assert.IsType<EveryTrigger>(Assert.Single(system.Triggers)).IntervalSetting);
     }
 
-    /// <summary>The selector's value for a length state stands empty until it is given, and Done waits for it, as the row's panel refuses an empty one.</summary>
+    /// <summary>The selector's value for a duration state stands empty until it is given, and Done waits for it, as the row's panel refuses an empty one.</summary>
     [Fact]
-    public void TheSelectorWaitsForALengthStatesValue()
+    public void TheSelectorWaitsForADurationStatesValue()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n    }\n}\n", out _);
         var editor = screen.Editor;
@@ -415,7 +415,7 @@ public class ValueSourceTests
         Assert.False(page.CanPrimary);
     }
 
-    /// <summary>A wait's mark offers the states holding a length; one chosen makes the wait last as long as it holds, saved and read back by name.</summary>
+    /// <summary>A wait's mark offers the states holding a duration; one chosen makes the wait last as long as it holds, saved and read back by name.</summary>
     [Fact]
     public void AWaitLastsAsLongAsAState()
     {
@@ -423,7 +423,7 @@ public class ValueSourceTests
         var editor = screen.Editor;
         editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark.Command!.Execute();
+        Assert.IsType<SequencePage>(editor.Current).Durations!.Mark.Command!.Execute();
         screen.Run(1);
 
         var states = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueState).Within.Where(answer => answer.Mark == Symbols.State).ToList();
@@ -441,7 +441,7 @@ public class ValueSourceTests
     /// chosen there makes the wait last as long as it holds, and the link asked again marks that state.
     /// </summary>
     [Fact]
-    public void AWaitsLinkAsksWhereItsLengthComesFrom()
+    public void AWaitsLinkAsksWhereItsDurationComesFrom()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
@@ -476,13 +476,13 @@ public class ValueSourceTests
         var editor = screen.Editor;
         editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        Assert.Equal(Duration.OfSeconds(2), Assert.IsType<SequencePage>(editor.Current).Lengths!.Length);
+        Assert.Equal(Duration.OfSeconds(2), Assert.IsType<SequencePage>(editor.Current).Durations!.Duration);
 
-        editor.GiveLength("3");
+        editor.GiveDuration("3");
         screen.Run(2);
         var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
         Assert.Null(wait.Expression);
-        Assert.Equal(Duration.OfSeconds(3), wait.Length);
+        Assert.Equal(Duration.OfSeconds(3), wait.Duration);
     }
 
     /// <summary>A wait in a logic system that is not a blueprint lasts as long as a state too, its mark offering the states but no setting.</summary>
@@ -495,7 +495,7 @@ public class ValueSourceTests
         editor.Program.Systems[0].IsBlueprint = false;
         editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        var mark = Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark;
+        var mark = Assert.IsType<SequencePage>(editor.Current).Durations!.Mark;
         Assert.True(mark.IsVisible);
         mark.Command!.Execute();
         screen.Run(1);
@@ -509,9 +509,9 @@ public class ValueSourceTests
         Assert.Equal("pause", Assert.IsType<StateOperand>(Assert.IsType<Wait>(Assert.Single(sequence.Steps)).Expression).Name);
     }
 
-    /// <summary>A wait in a logic system with no state holding a length still offers a state, a new one, made at once and read by the wait.</summary>
+    /// <summary>A wait in a logic system with no state holding a duration still offers a state, a new one, made at once and read by the wait.</summary>
     [Fact]
-    public void AWaitMakesANewStateWhereNoneHoldsALength()
+    public void AWaitMakesANewStateWhereNoneHoldsADuration()
     {
         var screen = StateEditingTests.OnSequence("sprocket 3\n\nsystem blueprint \"0b0c8f3e-5d5e-4a43-9a51-6f1c2d7e9a10\" as Malware.Hatch\n{\n"
             + "    let ready = off\n\n    sequence 1 {\n        wait 1s\n    }\n}\n", out var sequence);
@@ -519,7 +519,7 @@ public class ValueSourceTests
         var system = sequence.System;
         editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark.Command!.Execute();
+        Assert.IsType<SequencePage>(editor.Current).Durations!.Mark.Command!.Execute();
         screen.Run(1);
 
         editor.PressAnswer(editor.Texts.ValueNewState);
@@ -587,19 +587,19 @@ public class ValueSourceTests
         screen.Run(1);
 
         var page = Assert.IsType<SequencePage>(editor.Current);
-        Assert.Null(page.Lengths);
+        Assert.Null(page.Durations);
         Assert.Equal(new[] { editor.Texts.ValueFixed, editor.Texts.ValueSetting, editor.Texts.ValueState, editor.Texts.ValueExpression }, editor.Answers().ToArray());
         Assert.Equal("pause", editor.Screen.Default!.Text);
 
         editor.PressAnswer(editor.Texts.ValueFixed);
         screen.Run(2);
-        page.Lengths!.Put(Duration.OfSeconds(4));
-        Assert.IsType<LengthQuestion>(editor.Panels.Topmost()).Finish(false);
+        page.Durations!.Put(Duration.OfSeconds(4));
+        Assert.IsType<DurationQuestion>(editor.Panels.Topmost()).Finish(false);
         screen.Run(2);
 
         var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
         Assert.Null(wait.Expression);
-        Assert.Equal(4.0, wait.Length.Seconds);
+        Assert.Equal(4.0, wait.Duration.Seconds);
     }
 
     /// <summary>A state alone built for a wait on the expression page is saved and read back as that state.</summary>
@@ -610,7 +610,7 @@ public class ValueSourceTests
         var editor = screen.Editor;
         editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        Assert.IsType<SequencePage>(editor.Current).Lengths!.Mark.Command!.Execute();
+        Assert.IsType<SequencePage>(editor.Current).Durations!.Mark.Command!.Execute();
         screen.Run(1);
         editor.PressAnswer(editor.Texts.ValueExpression);
         screen.Run(2);
@@ -624,7 +624,7 @@ public class ValueSourceTests
         Reread(screen, "wait rest\n");
     }
 
-    /// <summary>An every's rate on its row offers the states holding a length; one chosen is how often it fires.</summary>
+    /// <summary>An every's rate on its row offers the states holding a duration; one chosen is how often it fires.</summary>
     [Fact]
     public void AnEverysRateTakesAState()
     {
@@ -632,7 +632,7 @@ public class ValueSourceTests
         var editor = screen.Editor;
         editor.Triggers()[0].Starts.OfType<DurationSlot>().Single().Opens!.Execute();
         screen.Run(2);
-        editor.RateLengths().Mark.Command!.Execute();
+        editor.RateDurations().Mark.Command!.Execute();
         screen.Run(1);
         editor.PressAnswer("rest");
         screen.Run(2);

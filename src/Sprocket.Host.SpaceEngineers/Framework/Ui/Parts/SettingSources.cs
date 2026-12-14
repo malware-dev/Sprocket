@@ -263,7 +263,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return part != null && part.HasDefault ? SettingEditor.Said(part, part.Default) : "";
         }
 
-        /// <summary>What a value a person typed reads as, as one of <paramref name="type" />, a length from its seconds, or a value of its own where it reads as none.</summary>
+        /// <summary>What a value a person typed reads as, as one of <paramref name="type" />, a duration from its seconds, or a value of its own where it reads as none.</summary>
         public static Literal Read(string type, string said)
         {
             if (type == "text")

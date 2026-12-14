@@ -27,7 +27,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         [ProtoMember(5)]
         public bool Flag { get; set; }
 
-        /// <summary>The number or length it holds, as the state's type reads it: an integer as it is, a real's double as its bits, a length as its ticks.</summary>
+        /// <summary>The number or duration it holds, as the state's type reads it: an integer as it is, a real's double as its bits, a duration as its ticks.</summary>
         [ProtoMember(6)]
         public long Bits { get; set; }
 

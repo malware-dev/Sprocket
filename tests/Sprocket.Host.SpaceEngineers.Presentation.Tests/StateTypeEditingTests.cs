@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 
-/// <summary>States holding a number, a text or a length, made, started, set and compared from the editor.</summary>
+/// <summary>States holding a number, a text or a duration, made, started, set and compared from the editor.</summary>
 public class StateTypeEditingTests
 {
     const string Head = "sprocket 3\n\n"

@@ -11,7 +11,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         [ProtoMember(1)]
         public long Player { get; set; }
 
-        /// <summary>Whether the player gives lengths of time in ticks rather than seconds.</summary>
+        /// <summary>Whether the player gives durations in ticks rather than seconds.</summary>
         [ProtoMember(2)]
         public bool Ticks { get; set; }
 

@@ -21,8 +21,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             if (blocks != null)
                 return Blocks(texts, world, blocks, held, press);
 
-            var length = part as DurationSlot;
-            return length != null ? Length(texts, length, press) : press;
+            var duration = part as DurationSlot;
+            return duration != null ? Duration(texts, duration, press) : press;
         }
 
         /// <summary>
@@ -98,12 +98,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }
         }
 
-        /// <summary>The tooltip of <paramref name="part" />: its length in the unit it is not written in, where it says no setting, and <paramref name="press" />, what pressing it does, or nothing for null.</summary>
-        public static string Length(Texts texts, DurationSlot part, string press)
+        /// <summary>The tooltip of <paramref name="part" />: its duration in the unit it is not written in, where it says no setting, and <paramref name="press" />, what pressing it does, or nothing for null.</summary>
+        public static string Duration(Texts texts, DurationSlot part, string press)
         {
             var said = new StringBuilder();
             if (part.Setting.Length == 0)
-                Paragraph(said, Markdown.Escape(TimeText.Other(texts, part.Length)));
+                Paragraph(said, Markdown.Escape(TimeText.Other(texts, part.Duration)));
 
             Paragraph(said, press);
             return said.ToString();

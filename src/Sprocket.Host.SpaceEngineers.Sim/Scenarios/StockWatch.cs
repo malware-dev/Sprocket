@@ -107,9 +107,9 @@ public sealed class StockWatch : Scenario
         editor.PressAdd("delay");
         for (var i = 0; i < 3; i++)
             sim.Tick();
-        var length = ((SequencePage)editor.Current).Lengths!.Box;
-        length.Text = "3";
-        length.Submit!.Execute();
+        var duration = ((SequencePage)editor.Current).Durations!.Box;
+        duration.Text = "3";
+        duration.Submit!.Execute();
         sim.Tick();
         Task(editor, "off");
         sim.Tick();

@@ -33,7 +33,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         readonly Func<CommandKind, Action, ICommand> _changes;
         readonly Func<string> _locked;
 
-        LengthQuestion _rate;
+        DurationQuestion _rate;
         ValuesQuestion _values;
 
         /// <summary>
@@ -128,7 +128,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 new AddOption(SentenceText.WhenWord, texts.Codex.SystemWhenAbout,
                     SourceSwitch.Options(texts, true, false, from => _changes(CommandKind.StartWhen, () => _editor.Starts.StartSequence(_system, new WhenTrigger(""), placed, from)), true)),
                 new AddOption(SentenceText.EveryWord, texts.Codex.SystemEveryAbout,
-                    _changes(CommandKind.StartEvery, () => _editor.Starts.StartSequence(_system, new EveryTrigger(_editor.NewLength), placed)))
+                    _changes(CommandKind.StartEvery, () => _editor.Starts.StartSequence(_system, new EveryTrigger(_editor.NewDuration), placed)))
             });
         }
 
@@ -217,7 +217,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// </summary>
         void Pace(EveryTrigger every)
         {
-            _rate = new LengthQuestion(_editor, _system, StateOperand.Starting(_system, every.IntervalExpression, every.Interval), every.IntervalSetting, true, () => RateChip(every),
+            _rate = new DurationQuestion(_editor, _system, StateOperand.Starting(_system, every.IntervalExpression, every.Interval), every.IntervalSetting, true, () => RateChip(every),
                 (interval, setting, cancelled) =>
                 {
                     if (cancelled || setting.Length == 0 && !interval.HasValue || _system.IndexOfTrigger(every) < 0)
@@ -249,7 +249,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _editor.Push(new ExpressionPage(_editor, _system, "duration", "", start, built => Rated(every, built)));
         }
 
-        /// <summary>Has <paramref name="every" /> fire as often as <paramref name="built" /> says, as one edit: an expression, a setting or a length of its own.</summary>
+        /// <summary>Has <paramref name="every" /> fire as often as <paramref name="built" /> says, as one edit: an expression, a setting or a duration of its own.</summary>
         void Rated(EveryTrigger every, Literal built)
         {
             if (_system.IndexOfTrigger(every) < 0)
@@ -257,7 +257,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             var edit = built.IsExpression ? new SetCadence(every, every.Interval, every.IntervalSetting, every.Interval, "", every.IntervalExpression, built.Tree)
                 : built.IsSetting ? new SetCadence(every, every.Interval, every.IntervalSetting, every.Interval, built.Text, every.IntervalExpression)
-                : new SetCadence(every, every.Interval, every.IntervalSetting, built.Length, "", every.IntervalExpression);
+                : new SetCadence(every, every.Interval, every.IntervalSetting, built.Duration, "", every.IntervalExpression);
             _editor.Do(_system, edit);
         }
 
@@ -379,7 +379,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _values = question;
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a length, and changes what <paramref name="watch" /> starts on to the one chosen.</summary>
+        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, and changes what <paramref name="watch" /> starts on to the one chosen.</summary>
         void RelateWatch(StateTrigger watch)
         {
             _editor.AskHere("");

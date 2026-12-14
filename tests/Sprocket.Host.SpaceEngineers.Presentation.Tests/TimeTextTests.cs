@@ -47,9 +47,9 @@ public class TimeTextTests
         Assert.Same(_ago.Said(0), _ago.Said(60));
     }
 
-    /// <summary>A length is said in the unit the program writes it in.</summary>
+    /// <summary>A duration is said in the unit the program writes it in.</summary>
     [Fact]
-    public void ALengthIsSaidInItsOwnUnit()
+    public void ADurationIsSaidInItsOwnUnit()
     {
         Assert.Equal("5 seconds", TimeText.Duration(Duration.OfSeconds(5)));
         Assert.Equal("1.5 seconds", TimeText.Duration(Duration.OfSeconds(1.5)));

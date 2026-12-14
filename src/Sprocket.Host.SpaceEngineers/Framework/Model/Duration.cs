@@ -2,7 +2,7 @@ using System;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Model
 {
-    /// <summary>A length of time as the script writes it: in ticks, or in seconds of sixty ticks each.</summary>
+    /// <summary>A duration as the script writes it: in ticks, or in seconds of sixty ticks each.</summary>
     /// <remarks>The unit is kept as written: a wait written <c>2s</c> is written back <c>2s</c>.</remarks>
     public struct Duration : IEquatable<Duration>
     {
@@ -25,13 +25,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>Whether it is written in seconds rather than ticks.</summary>
         public bool InSeconds { get; }
 
-        /// <summary>A length of <paramref name="ticks" /> ticks.</summary>
+        /// <summary>A duration of <paramref name="ticks" /> ticks.</summary>
         public static Duration OfTicks(int ticks)
         {
             return new Duration(ticks, (double)ticks / PerSecond, false);
         }
 
-        /// <summary>A length of <paramref name="seconds" /> seconds, lasting the nearest whole tick.</summary>
+        /// <summary>A duration of <paramref name="seconds" /> seconds, lasting the nearest whole tick.</summary>
         public static Duration OfSeconds(double seconds)
         {
             return new Duration(TicksIn(seconds), seconds, true);
@@ -61,13 +61,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return Ticks * 2 + (InSeconds ? 1 : 0);
         }
 
-        /// <summary>Whether two lengths are written the same.</summary>
+        /// <summary>Whether two durations are written the same.</summary>
         public static bool operator ==(Duration left, Duration right)
         {
             return left.Equals(right);
         }
 
-        /// <summary>Whether two lengths are written differently.</summary>
+        /// <summary>Whether two durations are written differently.</summary>
         public static bool operator !=(Duration left, Duration right)
         {
             return !left.Equals(right);

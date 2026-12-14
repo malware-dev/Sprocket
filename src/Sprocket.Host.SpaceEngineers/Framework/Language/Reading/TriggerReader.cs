@@ -293,14 +293,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var named = SettingReader.Referenced(statement, statement.ValueAt(at), system);
             if (named != null)
             {
-                if (!SettingReader.Owe(statement, named, system, SettingReader.Lasting, "a duration", trouble))
+                if (!SettingReader.Owe(statement, named, system, SettingReader.HoldsDuration, "a duration", trouble))
                     return false;
 
                 setting = named;
                 return true;
             }
 
-            if (StepReader.Lasting(statement.ValueAt(at), 1, out interval))
+            if (StepReader.ReadDuration(statement.ValueAt(at), 1, out interval))
                 return true;
 
             trouble.Say(statement, "expected a duration after 'every', like 30t.");
@@ -396,13 +396,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             var setting = SettingReader.Referenced(statement, statement.ValueAt(0), system);
             if (setting != null)
             {
-                return SettingReader.Owe(statement, setting, system, SettingReader.Lasting, "a duration", trouble)
+                return SettingReader.Owe(statement, setting, system, SettingReader.HoldsDuration, "a duration", trouble)
                     ? new EveryTrigger(0) { IntervalSetting = setting }
                     : null;
             }
 
             Duration interval;
-            if (!StepReader.Lasting(statement.ValueAt(0), 1, out interval))
+            if (!StepReader.ReadDuration(statement.ValueAt(0), 1, out interval))
             {
                 trouble.Say(statement, "expected a duration after 'every', like 600t.");
                 return null;

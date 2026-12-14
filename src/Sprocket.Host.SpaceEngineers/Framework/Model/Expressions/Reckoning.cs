@@ -22,13 +22,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
                 return Numbers(op, left, right, out value);
 
             if (left.Kind == ValueKind.Duration && right.Kind == ValueKind.Duration && (op == Operator.Add || op == Operator.Subtract))
-                return Sum(left.Length, right.Length, op == Operator.Add ? 1 : -1, out value);
+                return Sum(left.Duration, right.Duration, op == Operator.Add ? 1 : -1, out value);
 
             if (left.Kind == ValueKind.Duration && Expression.IsNumber(right.Kind) && (op == Operator.Multiply || op == Operator.Divide))
-                return Scaled(left.Length, right.Number, op == Operator.Divide, out value);
+                return Scaled(left.Duration, right.Number, op == Operator.Divide, out value);
 
             if (op == Operator.Multiply && Expression.IsNumber(left.Kind) && right.Kind == ValueKind.Duration)
-                return Scaled(right.Length, left.Number, false, out value);
+                return Scaled(right.Duration, left.Number, false, out value);
 
             return ExpressionFailure.Mistyped;
         }
@@ -114,17 +114,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
             return ExpressionFailure.None;
         }
 
-        static ExpressionFailure Scaled(Duration length, double factor, bool divide, out Literal value)
+        static ExpressionFailure Scaled(Duration duration, double factor, bool divide, out Literal value)
         {
             value = default(Literal);
             if (divide && factor == 0)
                 return ExpressionFailure.DividedByZero;
 
             var by = divide ? 1 / factor : factor;
-            if (length.InSeconds)
-                return Seconds(length.Seconds * by, out value);
+            if (duration.InSeconds)
+                return Seconds(duration.Seconds * by, out value);
 
-            var scaled = Math.Round(length.Ticks * by, MidpointRounding.AwayFromZero);
+            var scaled = Math.Round(duration.Ticks * by, MidpointRounding.AwayFromZero);
             if (double.IsNaN(scaled) || scaled > int.MaxValue || scaled < int.MinValue)
                 return ExpressionFailure.Overflowed;
 

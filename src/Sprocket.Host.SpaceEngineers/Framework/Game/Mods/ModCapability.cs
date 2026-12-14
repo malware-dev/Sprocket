@@ -197,7 +197,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 case SprocketWire.TypeColor:
                     return OwnValue.Color<IMyTerminalBlock>(block => As(Read(read, block), Color.White));
                 case SprocketWire.TypeDuration:
-                    return OwnValue.Length<IMyTerminalBlock>(block => Duration.OfSeconds(As(Read(read, block), TimeSpan.Zero).TotalSeconds));
+                    return OwnValue.Duration<IMyTerminalBlock>(block => Duration.OfSeconds(As(Read(read, block), TimeSpan.Zero).TotalSeconds));
                 case SprocketWire.TypeChoice:
                     string[] words;
                     var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
@@ -227,7 +227,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 case SprocketWire.TypeColor:
                     return OwnValue.Color<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => As(ask(block, arguments), Color.White));
                 case SprocketWire.TypeDuration:
-                    return OwnValue.Length<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => Duration.OfSeconds(As(ask(block, arguments), TimeSpan.Zero).TotalSeconds));
+                    return OwnValue.Duration<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => Duration.OfSeconds(As(ask(block, arguments), TimeSpan.Zero).TotalSeconds));
                 case SprocketWire.TypeChoice:
                     string[] words;
                     var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);

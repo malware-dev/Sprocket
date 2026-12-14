@@ -90,11 +90,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             {
                 var statement = statements[0];
                 var given = statement.ValueAt(2);
-                Duration length;
+                Duration duration;
                 if (statement.Count > 3)
                     trouble.Say(statement, "unexpected words after the value.");
-                else if (StepReader.Lasting(given, 0, out length))
-                    value = Literal.Of(length);
+                else if (StepReader.ReadDuration(given, 0, out duration))
+                    value = Literal.Of(duration);
                 else if (!StepReader.ReadArgument(statement, given, system, trouble, out value))
                     value = default(Literal);
             }
@@ -403,11 +403,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 return true;
             }
 
-            // A length of time carries its unit, which a value given to a member does not.
-            Duration length;
-            if (written.Form == ValueForm.Duration && StepReader.Lasting(written, long.MinValue, out length))
+            // A duration carries its unit, which a value given to a member does not.
+            Duration duration;
+            if (written.Form == ValueForm.Duration && StepReader.ReadDuration(written, long.MinValue, out duration))
             {
-                tree = new Operand(Literal.Of(length));
+                tree = new Operand(Literal.Of(duration));
                 return true;
             }
 

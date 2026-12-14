@@ -7,7 +7,7 @@ using Xunit;
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 
 /// <summary>
-/// How often a timer starts is given in the same panel as a wait's length: on the timer's picker when it is made, and hanging
+/// How often a timer starts is given in the same panel as a wait's duration: on the timer's picker when it is made, and hanging
 /// from its rate on its row afterwards.
 /// </summary>
 public class RateTests
@@ -86,7 +86,7 @@ public class RateTests
 
         screen.Editor.PressWhen(0);
         screen.Run(2);
-        var rate = screen.Editor.RateLengths();
+        var rate = screen.Editor.RateDurations();
         rate.Give("2.5", false);
         rate.Box.Submit!.Execute();
         screen.Run(2);
@@ -113,7 +113,7 @@ public class RateTests
 
         screen.Editor.PressWhen(0);
         screen.Run(2);
-        var rate = screen.Editor.RateLengths();
+        var rate = screen.Editor.RateDurations();
         Assert.Equal("Pace", rate.Setting);
         rate.Mark.Command!.Execute();
         screen.Run(2);
@@ -139,7 +139,7 @@ public class RateTests
 
         screen.Editor.PressWhen(0);
         screen.Run(2);
-        screen.Editor.RateLengths().Give("7", false);
+        screen.Editor.RateDurations().Give("7", false);
         screen.Editor.Input.Key(MyKeys.Escape, false, false);
         screen.Run(2);
 

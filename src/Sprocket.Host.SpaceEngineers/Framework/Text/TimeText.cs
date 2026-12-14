@@ -9,32 +9,32 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
     /// </summary>
     public static class TimeText
     {
-        /// <summary>How many seconds are shown of a length, at most.</summary>
+        /// <summary>How many seconds are shown of a duration, at most.</summary>
         const string SecondsFormat = "0.##";
 
-        /// <summary><paramref name="length" /> in the unit it is not written in, as <paramref name="texts" /> word it: "= 80 ticks" for a length written in seconds.</summary>
-        public static string Other(Texts texts, Duration length)
+        /// <summary><paramref name="duration" /> in the unit it is not written in, as <paramref name="texts" /> word it: "= 80 ticks" for a duration written in seconds.</summary>
+        public static string Other(Texts texts, Duration duration)
         {
-            if (length.InSeconds)
-                return length.Ticks == 1 ? texts.WaitAsTick : Template.Fill(texts.WaitAsTicks, "count", length.Ticks.ToString(CultureInfo.InvariantCulture));
+            if (duration.InSeconds)
+                return duration.Ticks == 1 ? texts.WaitAsTick : Template.Fill(texts.WaitAsTicks, "count", duration.Ticks.ToString(CultureInfo.InvariantCulture));
 
-            var seconds = (double)length.Ticks / Model.Duration.PerSecond;
+            var seconds = (double)duration.Ticks / Model.Duration.PerSecond;
             return seconds == 1 ? texts.WaitAsSecond : Template.Fill(texts.WaitAsSeconds, "count", seconds.ToString(SecondsFormat, CultureInfo.InvariantCulture));
         }
 
-        /// <summary>A length of time in ticks.</summary>
+        /// <summary>A duration in ticks.</summary>
         public static string Duration(int ticks)
         {
             return ticks == 1 ? "1 tick" : $"{ticks} ticks";
         }
 
-        /// <summary>A length of time in the unit the program writes it in: seconds, or ticks.</summary>
-        public static string Duration(Duration length)
+        /// <summary>A duration in the unit the program writes it in: seconds, or ticks.</summary>
+        public static string Duration(Duration duration)
         {
-            if (!length.InSeconds)
-                return Duration(length.Ticks);
+            if (!duration.InSeconds)
+                return Duration(duration.Ticks);
 
-            var seconds = length.Seconds;
+            var seconds = duration.Seconds;
             return seconds == 1 ? "1 second" : $"{seconds.ToString("R", CultureInfo.InvariantCulture)} seconds";
         }
 

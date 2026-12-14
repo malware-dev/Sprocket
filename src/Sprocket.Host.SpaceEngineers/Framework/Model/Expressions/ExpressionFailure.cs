@@ -21,7 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         /// <summary>A setting it names has no value in the installation.</summary>
         Unanswered,
 
-        /// <summary>It comes to a number too large for an integer, a real or a length of time.</summary>
+        /// <summary>It comes to a number too large for an integer, a real or a duration.</summary>
         Overflowed,
 
         /// <summary>A part of it is missing: the player has not given it yet.</summary>

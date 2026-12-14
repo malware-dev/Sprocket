@@ -65,14 +65,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return true;
         }
 
-        /// <summary>The bits the saved record holds <paramref name="value" /> in: an integer as it is, a real's double as its bits, a length as its ticks, and nought for anything else.</summary>
+        /// <summary>The bits the saved record holds <paramref name="value" /> in: an integer as it is, a real's double as its bits, a duration as its ticks, and nought for anything else.</summary>
         static long Bits(Literal value)
         {
             switch (value.Kind)
             {
                 case ValueKind.Integer: return value.Integer;
                 case ValueKind.Real: return BitConverter.DoubleToInt64Bits(value.Real);
-                case ValueKind.Duration: return value.Length.Ticks;
+                case ValueKind.Duration: return value.Duration.Ticks;
             }
 
             return 0;

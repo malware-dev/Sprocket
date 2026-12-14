@@ -271,7 +271,7 @@ public class ScriptTests
     }
 
     /// <summary>
-    /// A length of time is a number and its unit as one word, in ticks or in seconds.
+    /// A duration is a number and its unit as one word, in ticks or in seconds.
     /// </summary>
     /// <remarks>
     /// Loud rather than lenient about the unit: <c>600m</c> is somebody meaning minutes, and reading it as anything else
@@ -293,14 +293,14 @@ public class ScriptTests
         Assert.StartsWith(trouble, said);
     }
 
-    /// <summary>A length in seconds lasts the nearest whole tick, and is written back as it was written.</summary>
+    /// <summary>A duration in seconds lasts the nearest whole tick, and is written back as it was written.</summary>
     [Theory]
     [InlineData("wait 2s", 120)]
     [InlineData("wait 1.5s", 90)]
     [InlineData("wait 0.25s", 15)]
     [InlineData("wait 0.01s", 1)]
     [InlineData("wait 120t", 120)]
-    public void ALengthInSecondsIsKeptAndRounded(string written, int ticks)
+    public void ADurationInSecondsIsKeptAndRounded(string written, int ticks)
     {
         var after = new Automation();
         Assert.Equal("", Load(Head + "Airlock {\n    sequence 1 {\n        " + written + "\n    }\n}\n", after));
@@ -944,7 +944,7 @@ public class ScriptTests
     }
 
     /// <summary>
-    /// A length of time no clock could keep is trouble, rather than the time it wraps onto.
+    /// A duration no clock could keep is trouble, rather than the time it wraps onto.
     /// </summary>
     /// <remarks>
     /// A duration is read into an integer count of ticks, and the number in the text is not bounded by
@@ -957,7 +957,7 @@ public class ScriptTests
     [InlineData("    every 4294967296t run 1\n    sequence 1 {\n    }\n")]
     [InlineData("    sequence 1 {\n        wait -5t\n    }\n")]
     [InlineData("    sequence 1 {\n        wait 4294967296t\n    }\n")]
-    public void ALengthOfTimeThatIsNoLengthOfTimeIsTrouble(string body)
+    public void ADurationThatIsNoDurationIsTrouble(string body)
     {
         var program = new Automation();
         Assert.NotEqual("", Load(Head + "MalTek.Airlock {\n" + body + "}\n", program));

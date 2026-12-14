@@ -164,7 +164,7 @@ public class SettingTests
         Assert.True(instance.Gives("home", out var home));
         Assert.Equal(Literal.Name("outside"), home);
         Assert.True(instance.Gives("delay", out var delay));
-        Assert.Equal(90, delay.Length.Ticks);
+        Assert.Equal(90, delay.Duration.Ticks);
         Assert.False(instance.AnswerTo("home", out _));
     }
 

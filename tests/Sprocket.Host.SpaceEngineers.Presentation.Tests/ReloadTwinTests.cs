@@ -214,7 +214,7 @@ public class ReloadTwinTests
         editor.NewButtonSystem("Airlock");
         Task(editor, "Airlock Vent", "depressurize");
         editor.PressAdd("delay");
-        editor.GiveLength("1");
+        editor.GiveDuration("1");
         Task(editor, "Airlock Vent", "pressurize");
         editor.SwitchOn();
         editor.GoToRoot();
@@ -234,7 +234,7 @@ public class ReloadTwinTests
         editor.PressPrimary();
         Light(editor, "on");
         editor.PressAdd("delay");
-        editor.GiveLength("0.5");
+        editor.GiveDuration("0.5");
         Light(editor, "off");
         editor.SwitchOn();
         editor.GoToRoot();
@@ -264,7 +264,7 @@ public class ReloadTwinTests
         editor.NewButtonSystem("Airlock");
         Task(editor, "Airlock Inner Door", "close");
         editor.PressAdd("delay");
-        editor.GiveLength("2");
+        editor.GiveDuration("2");
         Task(editor, "Airlock Outer Door", "open");
         editor.BackSaving();
         editor.PressStart(SentenceText.WhenWord);
@@ -301,10 +301,10 @@ public class ReloadTwinTests
         editor.NewButtonSystem("Airlock");
         Task(editor, "Airlock Inner Door", "close");
         editor.PressAdd("delay");
-        editor.GiveLength("2");
+        editor.GiveDuration("2");
         Task(editor, "Airlock Outer Door", "open");
         editor.PressAdd("delay");
-        editor.GiveLength("1.5");
+        editor.GiveDuration("1.5");
         Task(editor, "Airlock Outer Door", "close");
         editor.SwitchOn();
         editor.GoToRoot();

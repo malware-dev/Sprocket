@@ -408,7 +408,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
         }
 
-        /// <summary><paramref name="given" /> with each expression worked out into the value it comes to, a length of time as its ticks, as a member takes one; where one has no value, <paramref name="failure" /> says why where it says nothing yet.</summary>
+        /// <summary><paramref name="given" /> with each expression worked out into the value it comes to, a duration as its ticks, as a member takes one; where one has no value, <paramref name="failure" /> says why where it says nothing yet.</summary>
         IList<Literal> WorkedList(IList<Literal> given, ref ExpressionFailure failure, Bindings bindings)
         {
             var worked = new List<Literal>(given);
@@ -436,7 +436,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return false;
         }
 
-        /// <summary>The value <paramref name="expression" /> comes to, a length of time as its ticks; where it has none, <paramref name="failure" /> says why where it says nothing yet.</summary>
+        /// <summary>The value <paramref name="expression" /> comes to, a duration as its ticks; where it has none, <paramref name="failure" /> says why where it says nothing yet.</summary>
         Literal WorkedValue(Literal expression, ref ExpressionFailure failure, Bindings bindings)
         {
             if (!expression.IsExpression)
@@ -452,7 +452,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 return Literal.Of(0L);
             }
 
-            return value.Kind == ValueKind.Duration ? Literal.Of(value.Length.Ticks) : value;
+            return value.Kind == ValueKind.Duration ? Literal.Of(value.Duration.Ticks) : value;
         }
 
         readonly Stack<List<Literal>> _lent = new Stack<List<Literal>>();

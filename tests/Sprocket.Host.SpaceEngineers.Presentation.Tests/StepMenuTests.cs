@@ -19,7 +19,7 @@ public class StepMenuTests
 
         Assert.False(screen.Shows("task"), "the menu was left open");
         Assert.IsType<Wait>(screen.Editor.Program.Systems[0].Sequences[0].Steps[0]);
-        Assert.NotNull(Assert.IsType<SequencePage>(screen.Editor.Current).Lengths);
+        Assert.NotNull(Assert.IsType<SequencePage>(screen.Editor.Current).Durations);
     }
 
     /// <summary>An if's closing row offers both branches under one plus, and once it has an otherwise, the one left as itself.</summary>

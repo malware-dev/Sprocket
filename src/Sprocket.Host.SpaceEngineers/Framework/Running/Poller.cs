@@ -59,7 +59,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         bool _valueOk = true;
         bool _argumentsOk = true;
 
-        // The length of the setting a trigger looks or starts as often as, in ticks, and the program's edit it was looked up at.
+        // The duration of the setting a trigger looks or starts as often as, in ticks, and the program's edit it was looked up at.
         int _intervalTicks;
         int _intervalEdits = int.MinValue;
 
@@ -161,7 +161,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             }
         }
 
-        /// <summary>How often it looks, or how long between starts, in ticks: what the program says, or the length the setting it names has on this installation; 0 where neither says.</summary>
+        /// <summary>How often it looks, or how long between starts, in ticks: what the program says, or the duration the setting it names has on this installation; 0 where neither says.</summary>
         /// <remarks>Asked on each look; a setting is looked up again only once the program has changed.</remarks>
         int IntervalTicks()
         {
@@ -172,8 +172,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             if (expression != null)
             {
                 // Worked out on each ask, from blocks made ready when the trigger was compiled.
-                Literal length;
-                return _scope.Evaluate(expression, out length) == ExpressionFailure.None && length.Kind == ValueKind.Duration ? length.Length.Ticks : 0;
+                Literal duration;
+                return _scope.Evaluate(expression, out duration) == ExpressionFailure.None && duration.Kind == ValueKind.Duration ? duration.Duration.Ticks : 0;
             }
 
             var setting = when != null ? when.IntervalSetting : expressed != null ? expressed.IntervalSetting : every != null ? every.IntervalSetting : "";
@@ -186,7 +186,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             _intervalEdits = edits;
             Literal given;
-            _intervalTicks = _instance != null && _instance.Gives(setting, out given) && given.Kind == ValueKind.Duration ? given.Length.Ticks : 0;
+            _intervalTicks = _instance != null && _instance.Gives(setting, out given) && given.Kind == ValueKind.Duration ? given.Duration.Ticks : 0;
             return _intervalTicks;
         }
 
@@ -389,10 +389,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 _compiledEdits = -1;
         }
 
-        /// <summary><paramref name="value" /> as a member takes it: a length of time as its ticks.</summary>
+        /// <summary><paramref name="value" /> as a member takes it: a duration as its ticks.</summary>
         static Literal AsGiven(Literal value)
         {
-            return value.Kind == ValueKind.Duration ? Literal.Of(value.Length.Ticks) : value;
+            return value.Kind == ValueKind.Duration ? Literal.Of(value.Duration.Ticks) : value;
         }
 
         /// <summary>Works out the value and options a <c>when</c> gives its member on this installation, an expression of either worked out now.</summary>

@@ -236,7 +236,7 @@ public class ModSupportTests
         Assert.DoesNotContain("rask", written);
     }
 
-    /// <summary>An option that is a length of time is given in seconds or ticks beside its number, stored in the program as a length, and given to the mod as a TimeSpan.</summary>
+    /// <summary>An option that is a duration is given in seconds or ticks beside its number, stored in the program as a duration, and given to the mod as a TimeSpan.</summary>
     [Fact]
     public void ADurationOptionReachesTheModAsATimeSpan()
     {
@@ -245,7 +245,7 @@ public class ModSupportTests
         var held = TimeSpan.Zero;
         var sim = Simulation.On(rig);
         Registered(sim.Kinds.Mods, true, api => api.Block(Type(light)).InGroup(SprocketGroup.Behavior)
-            .Action("hold", Option.Duration("for"), (_, length) => held = length).Named("hold for", "Holds still for a while."));
+            .Action("hold", Option.Duration("for"), (_, duration) => held = duration).Named("hold for", "Holds still for a while."));
 
         sim.Editor.NewButtonSystem("Glow");
         sim.Tick();
@@ -262,9 +262,9 @@ public class ModSupportTests
         Assert.Equal(TimeSpan.FromSeconds(2), held);
     }
 
-    /// <summary>Enter in a length's box, as in every box of the selector, leaves the pick open rather than finishing it.</summary>
+    /// <summary>Enter in a duration's box, as in every box of the selector, leaves the pick open rather than finishing it.</summary>
     [Fact]
-    public void EnterInALengthsBoxLeavesThePickOpen()
+    public void EnterInADurationsBoxLeavesThePickOpen()
     {
         var rig = Rig.Demo();
         var light = rig.Light(40, "Glow Light");
@@ -289,7 +289,7 @@ public class ModSupportTests
         Assert.IsType<Features.Selector.PickPage>(screen.Editor.Current);
     }
 
-    /// <summary>A value that is a length of time is set by a step in seconds or ticks, and given to the mod's setter as a TimeSpan.</summary>
+    /// <summary>A value that is a duration is set by a step in seconds or ticks, and given to the mod's setter as a TimeSpan.</summary>
     [Fact]
     public void ADurationValueIsSetAsATimeSpan()
     {
@@ -298,7 +298,7 @@ public class ModSupportTests
         var delay = TimeSpan.Zero;
         var sim = Simulation.On(rig);
         Registered(sim.Kinds.Mods, true, api => api.Block(Type(light)).InGroup(SprocketGroup.Behavior)
-            .Duration("delay", _ => delay, (_, length) => delay = length).Named("delay", "How long it waits before it glows."));
+            .Duration("delay", _ => delay, (_, duration) => delay = duration).Named("delay", "How long it waits before it glows."));
 
         sim.Editor.NewButtonSystem("Glow");
         sim.Tick();
@@ -312,9 +312,9 @@ public class ModSupportTests
         Assert.Equal(TimeSpan.FromSeconds(1.5), delay);
     }
 
-    /// <summary>Switching a length's unit keeps the length and says it in the other unit.</summary>
+    /// <summary>Switching a duration's unit keeps the duration and says it in the other unit.</summary>
     [Fact]
-    public void ADurationsUnitKeepsTheLength()
+    public void ADurationsUnitKeepsTheDuration()
     {
         var sim = Simulation.Fresh();
         var field = new DurationField(sim.Editor.Texts, new RelayCommand(delegate { }));
@@ -1237,7 +1237,7 @@ public class ModSupportTests
         Assert.Equal("burned_out", alone.Failure.Id);
     }
 
-    /// <summary>A function giving back a word of the mod's type, or a length of time, is offered on its blocks as any other function is.</summary>
+    /// <summary>A function giving back a word of the mod's type, or a duration, is offered on its blocks as any other function is.</summary>
     [Fact]
     public void ChoiceAndDurationFunctionsAreOffered()
     {

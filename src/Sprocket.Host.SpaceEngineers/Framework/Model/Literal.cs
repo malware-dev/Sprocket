@@ -12,7 +12,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
     /// <remarks>Made when somebody writes a sequence, and never on a tick.</remarks>
     public struct Literal
     {
-        // The text of a length of time written in seconds.
+        // The text of a duration written in seconds.
         const string InSeconds = "s";
 
         Literal(ValueKind kind, EntityValue value, string text) : this()
@@ -91,13 +91,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return new Literal(ValueKind.Color, EntityValue.Of(r, g, b, a), null);
         }
 
-        /// <summary>A length of time, kept in the unit it was written in.</summary>
+        /// <summary>A duration, kept in the unit it was written in.</summary>
         /// <remarks>Its ticks where it is in ticks, and its seconds where it is in seconds, marked by the text <see cref="InSeconds" />.</remarks>
-        public static Literal Of(Duration length)
+        public static Literal Of(Duration duration)
         {
-            return length.InSeconds
-                ? new Literal(ValueKind.Duration, EntityValue.Of(length.Seconds), InSeconds)
-                : new Literal(ValueKind.Duration, EntityValue.Of(length.Ticks), null);
+            return duration.InSeconds
+                ? new Literal(ValueKind.Duration, EntityValue.Of(duration.Seconds), InSeconds)
+                : new Literal(ValueKind.Duration, EntityValue.Of(duration.Ticks), null);
         }
 
         /// <summary>
@@ -155,8 +155,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>Whether it is a setting written with its kind, <c>setting('Open angle')</c>.</summary>
         public bool IsKinded => Kind == ValueKind.Setting && Value.Bits != 0;
 
-        /// <summary>It as a length of time, for <see cref="ValueKind.Duration" />.</summary>
-        public Duration Length => Text == InSeconds ? Duration.OfSeconds(Real) : Duration.OfTicks((int)Integer);
+        /// <summary>It as a duration, for <see cref="ValueKind.Duration" />.</summary>
+        public Duration Duration => Text == InSeconds ? Duration.OfSeconds(Real) : Duration.OfTicks((int)Integer);
 
         /// <summary>The names, for <see cref="ValueKind.Slots" />, and null for the rest.</summary>
         public IList<string> Names { get; private set; }
@@ -217,10 +217,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
                 if (Kind == ValueKind.Duration)
                 {
-                    var length = Length;
-                    return length.InSeconds
-                        ? $"{length.Seconds.ToString("R", CultureInfo.InvariantCulture)}s"
-                        : $"{length.Ticks.ToString(CultureInfo.InvariantCulture)}t";
+                    var duration = Duration;
+                    return duration.InSeconds
+                        ? $"{duration.Seconds.ToString("R", CultureInfo.InvariantCulture)}s"
+                        : $"{duration.Ticks.ToString(CultureInfo.InvariantCulture)}t";
                 }
 
                 if (Kind == ValueKind.Expression)
@@ -264,7 +264,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                     case ValueKind.Real:
                         return NumberText(Real, TextDecimals, false);
                     case ValueKind.Duration:
-                        return NumberText(Length.Ticks / (double)Duration.PerSecond, TextDecimals, false) + InSeconds;
+                        return NumberText(Duration.Ticks / (double)Duration.PerSecond, TextDecimals, false) + InSeconds;
                     case ValueKind.Flag:
                         return Flag ? FlagOn : FlagOff;
                 }
@@ -273,7 +273,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             }
         }
 
-        // How many decimals a real or a length of time has at most, converted to text.
+        // How many decimals a real or a duration has at most, converted to text.
         const int TextDecimals = 2;
 
         // A flag converted to text.

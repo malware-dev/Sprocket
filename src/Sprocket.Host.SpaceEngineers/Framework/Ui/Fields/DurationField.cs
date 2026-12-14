@@ -11,8 +11,8 @@ using Lumel.Text;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 {
-    /// <summary>A length of time given in a form: a number typed into a box as wide as the form's other numbers, in seconds or in ticks.</summary>
-    /// <remarks>A change of unit keeps the length and says it in the other unit: 2 seconds becomes 120 ticks.</remarks>
+    /// <summary>A duration given in a form: a number typed into a box as wide as the form's other numbers, in seconds or in ticks.</summary>
+    /// <remarks>A change of unit keeps the duration and says it in the other unit: 2 seconds becomes 120 ticks.</remarks>
     public class DurationField : HStack, IField
     {
         const string SecondsFormat = "0.##";
@@ -46,7 +46,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <inheritdoc />
         public event Action Edited;
 
-        /// <summary>The length as a program writes it, such as <c>2s</c> or <c>60t</c>; empty where the box holds no number.</summary>
+        /// <summary>The duration as a program writes it, such as <c>2s</c> or <c>60t</c>; empty where the box holds no number.</summary>
         public string Text
         {
             get
@@ -61,22 +61,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             }
             set
             {
-                Duration length;
-                if (!Read(value, out length))
+                Duration duration;
+                if (!Read(value, out duration))
                 {
                     _box.Text = "";
                     return;
                 }
 
-                Unit(length.InSeconds);
-                _box.Text = length.InSeconds ? length.Seconds.ToString(SecondsFormat, CultureInfo.InvariantCulture) : length.Ticks.ToString(CultureInfo.InvariantCulture);
+                Unit(duration.InSeconds);
+                _box.Text = duration.InSeconds ? duration.Seconds.ToString(SecondsFormat, CultureInfo.InvariantCulture) : duration.Ticks.ToString(CultureInfo.InvariantCulture);
             }
         }
 
-        /// <summary>Whether <paramref name="written" /> is a length as a program writes one, such as <c>2s</c> or <c>60t</c>, and which.</summary>
-        public static bool Read(string written, out Duration length)
+        /// <summary>Whether <paramref name="written" /> is a duration as a program writes one, such as <c>2s</c> or <c>60t</c>, and which.</summary>
+        public static bool Read(string written, out Duration duration)
         {
-            length = Duration.OfTicks(0);
+            duration = Duration.OfTicks(0);
             if (string.IsNullOrEmpty(written) || written.Length < 2)
                 return false;
 
@@ -85,7 +85,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
             if ((unit != 's' && unit != 't') || !double.TryParse(written.Substring(0, written.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out number) || number < 0)
                 return false;
 
-            length = unit == 's' ? Duration.OfSeconds(number) : Duration.OfTicks((int)Math.Round(number));
+            duration = unit == 's' ? Duration.OfSeconds(number) : Duration.OfTicks((int)Math.Round(number));
             return true;
         }
 
@@ -98,7 +98,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <inheritdoc />
         public Element Keyboard => _box;
 
-        /// <summary>Says the length in the other unit, keeping it.</summary>
+        /// <summary>Says the duration in the other unit, keeping it.</summary>
         void Flip()
         {
             double number;

@@ -9,7 +9,7 @@ namespace Sprocket.Tests;
 /// <summary>An expression as the builder holds it while it is put together: its empty places, boxes, moves, removals and undo, and what each part can still come to.</summary>
 public class ExpressionDraftTests
 {
-    /// <summary>What the settings of these tests hold: Count an integer, Ratio a real, Label a text, Delay a length of time, Armed a flag.</summary>
+    /// <summary>What the settings of these tests hold: Count an integer, Ratio a real, Label a text, Delay a duration, Armed a flag.</summary>
     sealed class Types : ITypeScope
     {
         public ValueKind? Setting(string name)
@@ -124,7 +124,7 @@ public class ExpressionDraftTests
         Assert.NotNull(draft.TriedMove(inner, (DraftHole)join.Parts[0]));
     }
 
-    /// <summary>What a box can come to follows the language: a text joined to a number is a text, a length times a number a length, and a flag fits no box.</summary>
+    /// <summary>What a box can come to follows the language: a text joined to a number is a text, a duration times a number a duration, and a flag fits no box.</summary>
     [Fact]
     public void ABoxComesToWhatTheLanguageSays()
     {

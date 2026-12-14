@@ -5,7 +5,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
     /// <summary>A client's player changing their own settings in this world, for the server to store with them.</summary>
     public struct PlayerPreference
     {
-        /// <summary>Whether they give lengths in ticks rather than seconds.</summary>
+        /// <summary>Whether they give durations in ticks rather than seconds.</summary>
         public bool Ticks;
 
         /// <summary>Which way they give a color in a color picker, as the place of its tab.</summary>

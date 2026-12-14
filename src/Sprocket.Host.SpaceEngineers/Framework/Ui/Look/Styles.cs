@@ -1208,8 +1208,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             [DragDrop.DraggedOver] = { Background = Palette.WrongFill, Border = Palette.Problem, BorderThickness = 3f }
         };
 
-        /// <summary>A length to pick in a row of them, its words given the row's narrow width.</summary>
-        public static readonly IStyle<Button> LengthPick = new ButtonStyle(Word)
+        /// <summary>A duration to pick in a row of them, its words given the row's narrow width.</summary>
+        public static readonly IStyle<Button> DurationPick = new ButtonStyle(Word)
         {
             Base = { Padding = new Thickness(4f) }
         };

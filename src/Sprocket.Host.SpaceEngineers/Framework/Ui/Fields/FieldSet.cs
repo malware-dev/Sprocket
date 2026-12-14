@@ -129,7 +129,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
         /// <summary>
         /// The values given, in order, as the language holds them: a setting standing in for one as that setting, an expression
-        /// as that expression, a word chosen where a name is wanted as that name, and a length of time as a length. A value
+        /// as that expression, a word chosen where a name is wanted as that name, and a duration as a duration. A value
         /// left empty is empty text, keeping the values after it in their places; where nothing at all is given, there are none.
         /// </summary>
         public List<Literal> Values
@@ -407,7 +407,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
         /// <summary>
         /// Gives each of <paramref name="values" />, read as words, the kind its field of <paramref name="fields" /> wants: a word
-        /// chosen where a name is wanted as that name, and a length of time written as one as that length.
+        /// chosen where a name is wanted as that name, and a duration written as one as that duration.
         /// </summary>
         static void Kinded(List<Literal> values, IList<Field> fields)
         {
@@ -417,9 +417,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 if (!fields[f].TakesSlots && fields[f].Entry == FieldInput.Name && values[at].Kind == ValueKind.Text)
                     values[at] = Literal.Name(values[at].Text);
 
-                Duration length;
-                if (fields[f].Edits == FieldEditor.Duration && values[at].Kind == ValueKind.Text && DurationField.Read(values[at].Text, out length))
-                    values[at] = Literal.Of(length);
+                Duration duration;
+                if (fields[f].Edits == FieldEditor.Duration && values[at].Kind == ValueKind.Text && DurationField.Read(values[at].Text, out duration))
+                    values[at] = Literal.Of(duration);
 
                 at += fields[f].Covers;
             }
@@ -683,7 +683,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 edited();
         }
 
-        /// <summary>The field a value is given in: a switch for on or off, a line of words for a few others, a list for more, a mixer, a dial, a length, a box of several lines, a slider for a bounded number, a number's box, or a box.</summary>
+        /// <summary>The field a value is given in: a switch for on or off, a line of words for a few others, a list for more, a mixer, a dial, a duration, a box of several lines, a slider for a bounded number, a number's box, or a box.</summary>
         IField Make(Field field, ColorOffer colors, Texts texts)
         {
             if (field.Edits == FieldEditor.Color)

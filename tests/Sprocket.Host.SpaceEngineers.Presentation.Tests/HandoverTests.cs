@@ -462,7 +462,7 @@ public class HandoverTests : IDisposable
         }
     }
 
-    /// <summary>A client is lent a Sprocket with the unit its player gives lengths of time in, as the server keeps it.</summary>
+    /// <summary>A client is lent a Sprocket with the unit its player gives durations in, as the server keeps it.</summary>
     [Fact]
     public void AClientIsLentItsPlayersUnit()
     {

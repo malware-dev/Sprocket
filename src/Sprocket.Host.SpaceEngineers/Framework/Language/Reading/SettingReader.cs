@@ -13,7 +13,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>The built-in type a setting holds a flag of.</summary>
         public const string Flag = "flag";
 
-        /// <summary>The built-in type a setting holds a length of time of.</summary>
+        /// <summary>The built-in type a setting holds a duration of.</summary>
         public const string Duration = "duration";
 
         /// <summary>The built-in type a setting holds an integer of.</summary>
@@ -37,8 +37,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>Whether a setting of a type holds a number: an integer or a real.</summary>
         public static readonly Func<string, bool> Numeric = type => type == Integer || type == Real;
 
-        /// <summary>Whether a setting of a type holds a length of time.</summary>
-        public static readonly Func<string, bool> Lasting = type => type == Duration;
+        /// <summary>Whether a setting of a type holds a duration.</summary>
+        public static readonly Func<string, bool> HoldsDuration = type => type == Duration;
 
         /// <summary>Whether a setting of a type holds text.</summary>
         public static readonly Func<string, bool> Worded = type => type == Text;
@@ -248,11 +248,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                     return true;
 
                 case Duration:
-                    Duration length;
-                    if (!StepReader.Lasting(written, 0, out length))
+                    Duration duration;
+                    if (!StepReader.ReadDuration(written, 0, out duration))
                         return false;
 
-                    value = Literal.Of(length);
+                    value = Literal.Of(duration);
                     return true;
 
                 case Color:

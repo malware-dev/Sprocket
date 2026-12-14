@@ -93,14 +93,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return false;
         }
 
-        // What the box starts with: a length in seconds, without its unit, which stands beside the box.
+        // What the box starts with: a duration in seconds, without its unit, which stands beside the box.
         static string Shown(Literal value)
         {
             if (value.Kind != ValueKind.Duration)
                 return value.Said;
 
-            var length = value.Length;
-            var seconds = length.InSeconds ? length.Seconds : length.Ticks / 60d;
+            var duration = value.Duration;
+            var seconds = duration.InSeconds ? duration.Seconds : duration.Ticks / 60d;
             return seconds.ToString("R", CultureInfo.InvariantCulture);
         }
 

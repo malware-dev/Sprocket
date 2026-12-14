@@ -557,16 +557,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// A duration as it was written, or false where it was no length of time that can be kept.
+        /// A duration as it was written, or false where it was no duration that can be kept.
         /// </summary>
         /// <remarks>Ticks are counted in an int, and seconds are held to the same bound by the ticks they come to.</remarks>
-        public static bool Lasting(Value value, long least, out Duration length)
+        public static bool ReadDuration(Value value, long least, out Duration duration)
         {
-            length = default(Duration);
+            duration = default(Duration);
             if (value.Form != ValueForm.Duration || value.Integer < least || value.Integer > int.MaxValue)
                 return false;
 
-            length = value.Word == Parser.Seconds ? Duration.OfSeconds(value.Real) : Duration.OfTicks((int)value.Integer);
+            duration = value.Word == Parser.Seconds ? Duration.OfSeconds(value.Real) : Duration.OfTicks((int)value.Integer);
             return true;
         }
 
@@ -581,9 +581,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (statement.Key == Keyword.Wait)
             {
-                Duration length;
-                if (Lasting(statement.ValueAt(0), 0, out length))
-                    return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(length), statement) : null;
+                Duration duration;
+                if (ReadDuration(statement.ValueAt(0), 0, out duration))
+                    return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(duration), statement) : null;
 
                 if (ExpressionReader.Is(statement, statement.ValueAt(0), system))
                 {
@@ -597,7 +597,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
                 var name = SettingReader.Referenced(statement, statement.ValueAt(0), system);
                 if (name != null)
                 {
-                    if (!SettingReader.Owe(statement, name, system, SettingReader.Lasting, "a duration", trouble))
+                    if (!SettingReader.Owe(statement, name, system, SettingReader.HoldsDuration, "a duration", trouble))
                         return null;
 
                     return ScriptQuotes.Ends(statement, 1, trouble) ? Noted(new Wait(0) { Setting = name }, statement) : null;

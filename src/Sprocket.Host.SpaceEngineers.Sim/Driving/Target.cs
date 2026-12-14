@@ -422,16 +422,16 @@ namespace Sprocket.Sim.Driving
             editor.Screen.Answers.Any(e => e.Text == text)
             || editor.Stages().Any(p => p.Entries().Any(e => e.Text == text));
 
-        /// <summary>The panel a wait's length is being given in, on the sequence's page the editor is on.</summary>
-        public static DurationPanel Lengths(this SprocketEditor editor) =>
-            (editor.Current as SequencePage)?.Lengths ?? throw new InvalidOperationException($"no wait's length is being given on '{editor.Screen.Title()}'.");
+        /// <summary>The panel a wait's duration is being given in, on the sequence's page the editor is on.</summary>
+        public static DurationPanel Durations(this SprocketEditor editor) =>
+            (editor.Current as SequencePage)?.Durations ?? throw new InvalidOperationException($"no wait's duration is being given on '{editor.Screen.Title()}'.");
 
         /// <summary>The panel the rate is given in on the timer's picker the editor is on.</summary>
         public static DurationPanel TimerRate(this SprocketEditor editor) =>
             (editor.Current as TimerPage)?.Rate ?? throw new InvalidOperationException($"'{editor.Screen.Title()}' is not a timer's picker.");
 
         /// <summary>The panel a timer's rate is being given in on the logic system's page the editor is on.</summary>
-        public static DurationPanel RateLengths(this SprocketEditor editor) =>
+        public static DurationPanel RateDurations(this SprocketEditor editor) =>
             (editor.Current as LogicSystemPage)?.Rate ?? throw new InvalidOperationException($"no timer's rate is being given on '{editor.Screen.Title()}'.");
 
         /// <summary>Types <paramref name="said" /> over the panel's number, flipping its unit first where the panel is in the other.</summary>
@@ -444,10 +444,10 @@ namespace Sprocket.Sim.Driving
             panel.Box.Insert(said);
         }
 
-        /// <summary>Types <paramref name="said" /> over the length in the open panel, in its unit, and enters it.</summary>
-        public static void GiveLength(this SprocketEditor editor, string said)
+        /// <summary>Types <paramref name="said" /> over the duration in the open panel, in its unit, and enters it.</summary>
+        public static void GiveDuration(this SprocketEditor editor, string said)
         {
-            var box = editor.Lengths().Box;
+            var box = editor.Durations().Box;
             box.SelectAll();
             box.Insert(said);
             box.Submit!.Execute();

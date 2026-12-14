@@ -25,7 +25,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
         /// <summary>What is switched off, as the block holds it, where it is given.</summary>
         public string State;
 
-        /// <summary>Whether the one who asked gives lengths of time in ticks, by their settings in this world.</summary>
+        /// <summary>Whether the one who asked gives durations in ticks, by their settings in this world.</summary>
         public bool Ticks;
 
         /// <summary>Which way the one who asked gives a color, as the place of its tab, by their settings in this world.</summary>

@@ -173,7 +173,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>
-        /// What the default opens on: <paramref name="start" />, a length in its seconds, where what the setting holds is decided and it gives a value of
+        /// What the default opens on: <paramref name="start" />, a duration in its seconds, where what the setting holds is decided and it gives a value of
         /// that kind, and otherwise the value a setting of its kind starts at, so a slider opens on a value it can stand at.
         /// </summary>
         Literal Opening(Literal start)
@@ -405,7 +405,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// The field asking a setting holding <paramref name="type" /> for a value, called <paramref name="called" />: one of a declared
-        /// or a host's type's choices, on or off, a length in seconds, a number or text, shaped by <paramref name="shaped" /> where it is not null;
+        /// or a host's type's choices, on or off, a duration in seconds, a number or text, shaped by <paramref name="shaped" /> where it is not null;
         /// where <paramref name="mayBeEmpty" />, one that may be left empty.
         /// </summary>
         public static Field DefaultField(Texts texts, AutomationSystem system, DeclaredType made, string type, SettingEditor shaped, string called,
@@ -469,13 +469,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return choices != null && choices.Count > 0 ? Literal.Name(choices[0]) : Literal.Of("");
         }
 
-        /// <summary><paramref name="start" /> as the default's field shows it: a length in seconds.</summary>
+        /// <summary><paramref name="start" /> as the default's field shows it: a duration in seconds.</summary>
         public static Literal Shown(string type, Literal start)
         {
-            return type == "duration" && start.Kind == ValueKind.Duration ? Literal.Of(start.Length.Seconds) : start;
+            return type == "duration" && start.Kind == ValueKind.Duration ? Literal.Of(start.Duration.Seconds) : start;
         }
 
-        /// <summary>A value given in its field, <paramref name="given" />, as a value of <paramref name="type" />: a length from its seconds.</summary>
+        /// <summary>A value given in its field, <paramref name="given" />, as a value of <paramref name="type" />: a duration from its seconds.</summary>
         public static Literal Held(string type, Literal given)
         {
             return type == "duration" && given.Kind != ValueKind.Duration ? Literal.Of(Duration.OfSeconds(given.Number)) : given;

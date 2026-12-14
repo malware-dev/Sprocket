@@ -159,7 +159,7 @@ static class PaperTarget
             return action.Action.Text;
 
         if (slot is DurationSlot duration)
-            return duration.Length.Ticks + " ticks";
+            return duration.Duration.Ticks + " ticks";
 
         if (slot is ArgumentsSlot arguments)
             return string.Join(", ", arguments.Arguments.Select(argument => argument.Said));

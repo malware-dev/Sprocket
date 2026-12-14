@@ -304,7 +304,7 @@
   <data name="Sprocket.Sequence.ReadWithAbout" xml:space="preserve">
     <value>Endre hva [![](mark:value)&amp;nbsp;blokkverdien](Term.Value class=term) leses med.</value>
   </data>
-  <data name="Sprocket.Sequence.LengthAbout" xml:space="preserve">
+  <data name="Sprocket.Sequence.DurationAbout" xml:space="preserve">
     <value>Endre hvor lang forsinkelsen er.</value>
   </data>
   <data name="Sprocket.Sequence.DragStep" xml:space="preserve">

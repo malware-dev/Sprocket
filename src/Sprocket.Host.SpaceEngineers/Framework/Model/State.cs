@@ -41,7 +41,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>Whether it holds a choice of a declared type.</summary>
         public bool IsChoice => !IsFlag && !IsBuiltIn;
 
-        /// <summary>Whether it holds a number or a length, which compare as larger and smaller as well as equal.</summary>
+        /// <summary>Whether it holds a number or a duration, which compare as larger and smaller as well as equal.</summary>
         public bool IsOrdered => Type == "integer" || Type == "real" || Type == "duration";
 
         /// <summary>The kind of value it holds.</summary>

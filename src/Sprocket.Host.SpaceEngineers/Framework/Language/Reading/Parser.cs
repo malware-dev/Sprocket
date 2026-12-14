@@ -480,7 +480,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
         /// <summary>
         /// Whether the value to be read next in the statement, after the ones in <paramref name="values" />, takes a value of a step
-        /// or a test: after <c>to</c> or a comparison, as the length of a <c>wait</c> or after <c>every</c>, or as an abort's message.
+        /// or a test: after <c>to</c> or a comparison, as the duration of a <c>wait</c> or after <c>every</c>, or as an abort's message.
         /// </summary>
         bool Combines(ValueChunks values)
         {

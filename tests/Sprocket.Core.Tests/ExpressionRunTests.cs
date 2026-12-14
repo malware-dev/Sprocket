@@ -305,9 +305,9 @@ public class ExpressionRunTests
         Assert.Equal(9.0, p.Radius);
     }
 
-    /// <summary>A wait whose expression is no length of time fails the step.</summary>
+    /// <summary>A wait whose expression is no duration fails the step.</summary>
     [Fact]
-    public void AWaitOfSomethingThatIsNoLengthFailsTheStep()
+    public void AWaitOfSomethingThatIsNoDurationFailsTheStep()
     {
         var p = new Plant();
         p.Cycle.Steps.Add(new Wait(0) { Expression = Plant.Number(4) });
@@ -384,7 +384,7 @@ public class ExpressionRunTests
         Assert.Equal(text, found.Problem == SequenceProblem.Mistyped);
     }
 
-    /// <summary>A wait of an expression that is no length of time is found where the program is checked.</summary>
+    /// <summary>A wait of an expression that is no duration is found where the program is checked.</summary>
     [Fact]
     public void AWaitOfANumberIsFoundWhereTheProgramIsChecked()
     {
@@ -499,9 +499,9 @@ public class ExpressionRunTests
         Assert.Equal(9.0, p.Radius);
     }
 
-    /// <summary>A length of time too long to count in ticks fails the step.</summary>
+    /// <summary>A duration too long to count in ticks fails the step.</summary>
     [Fact]
-    public void ALengthOfTimeTooLongFailsTheStep()
+    public void ADurationTooLongFailsTheStep()
     {
         var p = new Plant();
         p.Cycle.Steps.Add(new Wait(0) { Expression = new Arithmetic(Operator.Multiply, new Operand(Literal.Of(Duration.OfTicks(int.MaxValue))), Plant.Number(2)) });
@@ -654,7 +654,7 @@ public class ExpressionRunTests
         Assert.True(StateMentions.Same(given, read), $"{given.Said} came back as {read.Said}");
     }
 
-    /// <summary>A number or a length of a state is compared by its order, as the spec allows, and a test of it holds as the values say.</summary>
+    /// <summary>A number or a duration of a state is compared by its order, as the spec allows, and a test of it holds as the values say.</summary>
     [Theory]
     [InlineData(Relation.Above, 3, true)]
     [InlineData(Relation.Above, 4, false)]

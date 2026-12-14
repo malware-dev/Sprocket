@@ -36,7 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// <summary>Slots, by name, for a parameter that takes slots.</summary>
         Slots,
 
-        /// <summary>A length of time, as a setting holds one: in ticks, or in seconds.</summary>
+        /// <summary>A duration, as a setting holds one: in ticks, or in seconds.</summary>
         /// <remarks>No block's value is one; a step given one is given its ticks.</remarks>
         Duration,
 

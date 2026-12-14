@@ -19,7 +19,7 @@ public class FieldValuesTests
 
     static Field Word(string name) => Field.Among(name, new[] { "each", "in total" }, new[] { "each", "total" });
 
-    static Field Length(string name)
+    static Field Duration(string name)
     {
         var field = Field.Called(name);
         field.Edits = FieldEditor.Duration;
@@ -45,17 +45,17 @@ public class FieldValuesTests
         }
     }
 
-    /// <summary>Numbers, text, a chosen word, a length of time and a value left empty are given as the line reads them.</summary>
+    /// <summary>Numbers, text, a chosen word, a duration and a value left empty are given as the line reads them.</summary>
     [Theory]
     [InlineData("3", "Open \"now\"", "in total", "2s")]
     [InlineData("2.5", "42", "each", "30t")]
     [InlineData("", "", "", "")]
     [InlineData("-1", "a, b", "each", "")]
     [InlineData("first bin, second", "x", "each", "1s")]
-    public void ValuesAreWhatTheLineReads(string number, string text, string word, string length)
+    public void ValuesAreWhatTheLineReads(string number, string text, string word, string duration)
     {
-        var fields = new[] { Field.Called("speed"), Text("words"), Word("speed for"), Length("delay") };
-        SameAsTheLine(Form(fields, number, text, word, length), fields);
+        var fields = new[] { Field.Called("speed"), Text("words"), Word("speed for"), Duration("delay") };
+        SameAsTheLine(Form(fields, number, text, word, duration), fields);
     }
 
     /// <summary>A color is given as the channels the line spells it in, and a form of one value as that value alone, or none.</summary>

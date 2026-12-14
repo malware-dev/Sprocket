@@ -46,7 +46,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         string _madeName;
         int _madeEdits;
         KeyedChildren<object, StepRow> _rows;
-        LengthQuestion _length;
+        DurationQuestion _duration;
         AbortQuestion _abort;
         ValuesQuestion _values;
 
@@ -62,8 +62,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>The id of the sequence the page shows.</summary>
         public int SequenceId => _sequence.Id;
 
-        /// <summary>The panel a wait's length is being given in, or null while none is open.</summary>
-        public DurationPanel Lengths => _length != null && _length.IsOpen ? _length.Panel : null;
+        /// <summary>The panel a wait's duration is being given in, or null while none is open.</summary>
+        public DurationPanel Durations => _duration != null && _duration.IsOpen ? _duration.Panel : null;
 
         /// <summary>The form an abort's message and level are being given in, or null while none is open.</summary>
         public FieldSet Aborting => _abort != null && _abort.IsOpen ? _abort.Form : null;
@@ -331,8 +331,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             _bar.Show(texts);
 
-            if (_length != null)
-                _length.Hang();
+            if (_duration != null)
+                _duration.Hang();
 
             if (_abort != null)
                 _abort.Hang();
@@ -666,7 +666,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var wait = step as Wait;
             if (wait != null)
             {
-                row.Slots.Add(new DurationSlot(wait.Length, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false)))
+                row.Slots.Add(new DurationSlot(wait.Duration, wait.Setting, Shown(wait.Expression), Pieces(wait.Expression), Changes(CommandKind.StepSlot, () => Open(wait, false)))
                 {
                     Sources = Changes(CommandKind.StepSlot, () => Sources(wait))
                 });
@@ -881,43 +881,43 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             return StepKind.Do;
         }
 
-        /// <summary>Adds a wait of a second at <paramref name="at" /> and opens the panel its length is given in.</summary>
+        /// <summary>Adds a wait of a second at <paramref name="at" /> and opens the panel its duration is given in.</summary>
         void AddWait(int at)
         {
-            var wait = new Wait(Editor.NewLength);
+            var wait = new Wait(Editor.NewDuration);
             Editor.Do(_sequence, new AddStep(ChangeKind.AddWait, at, wait));
             Open(wait, true);
         }
 
         /// <summary>
-        /// Opens the panel the length of <paramref name="wait" /> is given in, hung from its chip; the page its expression is built on
+        /// Opens the panel the duration of <paramref name="wait" /> is given in, hung from its chip; the page its expression is built on
         /// where it is one, and the menu of where it comes from where it lasts as long as a state alone, the state marked.
         /// </summary>
         void Open(Wait wait, bool added)
         {
-            if (_length != null)
-                _length.Finish(false);
+            if (_duration != null)
+                _duration.Finish(false);
 
             if (wait.Expression != null && !(wait.Expression is StateOperand))
             {
-                _stepwork.BuildLength(_sequence.Steps.IndexOf(wait));
+                _stepwork.BuildDuration(_sequence.Steps.IndexOf(wait));
                 return;
             }
 
-            Lengthen(wait, added);
+            AskDuration(wait, added);
         }
 
         /// <summary>Asks under the chip of <paramref name="wait" /> where its duration comes from, the source it has now marked.</summary>
         void Sources(Wait wait)
         {
-            if (_length != null)
-                _length.Finish(false);
+            if (_duration != null)
+                _duration.Finish(false);
 
             var system = _sequence.System;
             var state = (wait.Expression as StateOperand)?.Name ?? "";
             var setting = wait.Setting ?? "";
             Func<Element> chip = () => Chip<DurationSlot>(wait);
-            Action<Literal> last = built => _stepwork.Lasting(_sequence.Steps.IndexOf(wait), built);
+            Action<Literal> last = built => _stepwork.PutDuration(_sequence.Steps.IndexOf(wait), built);
             if (_values != null)
                 _values.Finish(true);
 
@@ -925,37 +925,37 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 (chose, said) =>
                 {
                     if (chose.Length == 0)
-                        Lengthen(wait, false);
+                        AskDuration(wait, false);
                     else if (chose != setting)
                         last(Literal.Setting(chose));
                 },
-                () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Length), chip, made => last(Literal.Setting(made)), delegate { }),
-                () => _stepwork.BuildLength(_sequence.Steps.IndexOf(wait)), wait.Expression != null,
+                () => _values = SettingSources.New(Editor, system, "duration", Literal.Of(wait.Duration), chip, made => last(Literal.Setting(made)), delegate { }),
+                () => _stepwork.BuildDuration(_sequence.Steps.IndexOf(wait)), wait.Expression != null,
                 SettingSources.Holding(system, "duration"), state, name => last(StateValueQuestion.Of(name)),
-                () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Length), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
+                () => _values = SettingSources.NewState(Editor, system, "duration", Literal.Of(wait.Duration), chip, name => last(StateValueQuestion.Of(name)), delegate { }));
         }
 
         /// <summary>
         /// Opens the panel a duration of its own for <paramref name="wait" /> is given in, hung from its chip, opening on the
         /// starting value of the state it lasts as long as where it lasts as long as one.
         /// </summary>
-        void Lengthen(Wait wait, bool added)
+        void AskDuration(Wait wait, bool added)
         {
-            _length = new LengthQuestion(Editor, _sequence.System, StateOperand.Starting(_sequence.System, wait.Expression, wait.Length), wait.Setting, false, () => Chip<DurationSlot>(wait),
-                (length, setting, cancelled) => _stepwork.Closed(wait, length, setting, added, cancelled),
+            _duration = new DurationQuestion(Editor, _sequence.System, StateOperand.Starting(_sequence.System, wait.Expression, wait.Duration), wait.Setting, false, () => Chip<DurationSlot>(wait),
+                (duration, setting, cancelled) => _stepwork.Closed(wait, duration, setting, added, cancelled),
                 () =>
                 {
                     var index = _sequence.Steps.IndexOf(wait);
-                    _length.Finish(false);
-                    _stepwork.BuildLength(index);
+                    _duration.Finish(false);
+                    _stepwork.BuildDuration(index);
                 },
                 state =>
                 {
                     var index = _sequence.Steps.IndexOf(wait);
-                    _length.Finish(false);
-                    _stepwork.Lasting(index, StateValueQuestion.Of(state));
+                    _duration.Finish(false);
+                    _stepwork.PutDuration(index, StateValueQuestion.Of(state));
                 });
-            _length.Hang();
+            _duration.Hang();
         }
 
         /// <summary>

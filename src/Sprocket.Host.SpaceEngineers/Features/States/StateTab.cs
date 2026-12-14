@@ -125,7 +125,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>
         /// Offers the values <paramref name="state" /> can hold in a menu under what the installation shown holds now, that one
-        /// marked, and gives it the one chosen, by hand, as one edit; a number, a text or a length is given in a panel instead.
+        /// marked, and gives it the one chosen, by hand, as one edit; a number, a text or a duration is given in a panel instead.
         /// </summary>
         void Hold(State state)
         {
@@ -229,7 +229,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _editor.Answer(texts.StateRemoveChoice, () => _editor.Do(_system, new RemoveChoice(_system, type, choice)));
         }
 
-        /// <summary>Offers the values of the type <paramref name="state" /> holds to start as, the one it starts as marked; a number, a text or a length is given in a panel instead.</summary>
+        /// <summary>Offers the values of the type <paramref name="state" /> holds to start as, the one it starts as marked; a number, a text or a duration is given in a panel instead.</summary>
         void Starts(State state)
         {
             if (state.IsBuiltIn)

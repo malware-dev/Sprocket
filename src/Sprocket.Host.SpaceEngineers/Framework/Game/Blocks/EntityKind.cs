@@ -701,9 +701,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 case ValueKind.Color:
                     return Field.Holding(named, FieldEditor.Color, 1);
                 case ValueKind.Duration:
-                    var length = Field.Called(named);
-                    length.Edits = FieldEditor.Duration;
-                    return length;
+                    var duration = Field.Called(named);
+                    duration.Edits = FieldEditor.Duration;
+                    return duration;
             }
 
             var box = Field.Called(named);

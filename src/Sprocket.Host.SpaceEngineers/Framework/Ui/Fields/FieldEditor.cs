@@ -23,7 +23,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Text over several lines, in a box where Enter starts a new one.</summary>
         Lines,
 
-        /// <summary>A length of time: a number, in seconds or in ticks.</summary>
+        /// <summary>A duration: a number, in seconds or in ticks.</summary>
         Duration
     }
 }

@@ -967,23 +967,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return last.Text;
         }
 
-        // Why the expression the wait just entered holds has no length, said where the run next looks at the step.
+        // Why the expression the wait just entered holds has no duration, said where the run next looks at the step.
         ExpressionFailure _unreckoned;
 
-        /// <summary>How long <paramref name="wait" /> lasts, in ticks, working out the expression it holds; none where that has no length.</summary>
+        /// <summary>How long <paramref name="wait" /> lasts, in ticks, working out the expression it holds; none where that has no duration.</summary>
         /// <remarks>Asked as the step is entered, never on a tick.</remarks>
         int Waited(Wait wait)
         {
             if (wait.Expression == null)
                 return wait.TicksIn(_instance);
 
-            Literal length;
-            var failure = _workings.Evaluate(wait.Expression, _bindings, out length);
-            if (failure == ExpressionFailure.None && length.Kind != ValueKind.Duration)
+            Literal duration;
+            var failure = _workings.Evaluate(wait.Expression, _bindings, out duration);
+            if (failure == ExpressionFailure.None && duration.Kind != ValueKind.Duration)
                 failure = ExpressionFailure.Mistyped;
 
             _unreckoned = failure;
-            return failure == ExpressionFailure.None ? Math.Max(0, length.Length.Ticks) : 0;
+            return failure == ExpressionFailure.None ? Math.Max(0, duration.Duration.Ticks) : 0;
         }
 
         /// <summary>

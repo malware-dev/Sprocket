@@ -230,7 +230,7 @@ namespace Sprocket.Host.SpaceEngineers
             return kept == 0 || OpenedFrom == 0 || kept == OpenedFrom;
         }
 
-        /// <summary>Where a change of the unit the player gives lengths of time in is told on, or null where <see cref="Viewer" /> is the world's own.</summary>
+        /// <summary>Where a change of the unit the player gives durations in is told on, or null where <see cref="Viewer" /> is the world's own.</summary>
         /// <remarks>Set on a copy a client is editing, which tells the server.</remarks>
         public Action Preferred { get; set; }
 
@@ -658,8 +658,8 @@ namespace Sprocket.Host.SpaceEngineers
             set { _viewer = value ?? new PlayerMemory(); }
         }
 
-        /// <summary>The length a new wait or timer starts at: a second, in the unit the player gives lengths in.</summary>
-        public Duration NewLength => _viewer.Ticks ? Duration.OfTicks(Duration.PerSecond) : Duration.OfSeconds(1);
+        /// <summary>The duration a new wait or timer starts at: a second, in the unit the player gives durations in.</summary>
+        public Duration NewDuration => _viewer.Ticks ? Duration.OfTicks(Duration.PerSecond) : Duration.OfSeconds(1);
 
         /// <summary>Whether the list of what to do shows the block's own vocabulary rather than Sprocket's.</summary>
         public bool ShowsTerminal
@@ -1528,7 +1528,7 @@ namespace Sprocket.Host.SpaceEngineers
             ForgetSequence(sequence);
         }
 
-        /// <summary>Remembers that the player gives lengths of time in <paramref name="seconds" />, or in ticks.</summary>
+        /// <summary>Remembers that the player gives durations in <paramref name="seconds" />, or in ticks.</summary>
         public void Prefer(bool seconds)
         {
             if (_viewer.Ticks == !seconds)

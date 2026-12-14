@@ -364,7 +364,7 @@ public class ExpressionBuilderTests
         Assert.Null(panel.ShownFor(value)!.Tip);
     }
 
-    /// <summary>The tray offers only what can go somewhere in the value being built: for a number, no text, length of time or text setting.</summary>
+    /// <summary>The tray offers only what can go somewhere in the value being built: for a number, no text, duration or text setting.</summary>
     [Fact]
     public void TheTrayOffersOnlyWhatFits()
     {

@@ -125,12 +125,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             var every = trigger as EveryTrigger;
             if (every != null)
-                return Lasting(every.IntervalExpression, types, mistyped);
+                return CheckDuration(every.IntervalExpression, types, mistyped);
 
             var when = trigger as WhenTrigger;
             if (when != null)
             {
-                var lasting = Lasting(when.IntervalExpression, types, mistyped);
+                var lasting = CheckDuration(when.IntervalExpression, types, mistyped);
                 if (lasting.Exists)
                     return lasting;
 
@@ -141,13 +141,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var expressed = trigger as ExpressionTrigger;
             if (expressed != null)
             {
-                var lasting = Lasting(expressed.IntervalExpression, types, mistyped);
+                var lasting = CheckDuration(expressed.IntervalExpression, types, mistyped);
                 return lasting.Exists ? lasting : Worded(expressed.Condition, ValueKind.Flag, types, mistyped);
             }
 
             var wait = step as Wait;
             if (wait != null)
-                return Lasting(wait.Expression, types, mistyped);
+                return CheckDuration(wait.Expression, types, mistyped);
 
             var branch = step as Branch;
             var tested = branch?.Test as ExpressionTest;
@@ -170,8 +170,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             return act == null || !act.HasAction ? SequenceFault.None : Given(bindings, types, act.Arguments, act.Targets, act.Names, through, at);
         }
 
-        /// <summary>Whether <paramref name="expression" />, where there is one, comes to a length of time.</summary>
-        static SequenceFault Lasting(Expression expression, ExpressionTypes types, SequenceFault mistyped)
+        /// <summary>Whether <paramref name="expression" />, where there is one, comes to a duration.</summary>
+        static SequenceFault CheckDuration(Expression expression, ExpressionTypes types, SequenceFault mistyped)
         {
             if (expression == null)
                 return SequenceFault.None;

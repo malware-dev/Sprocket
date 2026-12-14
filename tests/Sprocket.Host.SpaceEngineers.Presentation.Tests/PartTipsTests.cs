@@ -56,20 +56,20 @@ public class PartTipsTests
         Assert.All(chips, chip => Assert.Equal(screen.Editor.Texts.Codex.PartFillsAbout, chip.Tip?.Text));
     }
 
-    /// <summary>A delay's tooltip gives its length in the unit it is not written in.</summary>
+    /// <summary>A delay's tooltip gives its duration in the unit it is not written in.</summary>
     [Fact]
-    public void ALengthSaysItselfInTheOtherUnit()
+    public void ADurationSaysItselfInTheOtherUnit()
     {
         var screen = Screen.Fresh();
         screen.Editor.NewButtonSystem("Airlock");
         screen.Run(2);
         screen.Editor.PressAdd("delay");
-        screen.Editor.GiveLength("2");
+        screen.Editor.GiveDuration("2");
         screen.Run(2);
 
         var row = screen.Editor.StepRows()[0];
-        var length = row.Slots.OfType<DurationSlot>().Single();
-        var tip = row.ChipOf(length)!.Tip!.Text;
-        Assert.StartsWith(length.Length.InSeconds ? @"\= 120 ticks" : @"\= 2 seconds", tip);
+        var duration = row.Slots.OfType<DurationSlot>().Single();
+        var tip = row.ChipOf(duration)!.Tip!.Text;
+        Assert.StartsWith(duration.Duration.InSeconds ? @"\= 120 ticks" : @"\= 2 seconds", tip);
     }
 }

@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model.Expressions
         {
             var alone = expression as StateOperand;
             var state = alone == null ? null : system?.FindState(alone.Name);
-            return state != null && state.Start.Kind == ValueKind.Duration ? state.Start.Length : otherwise;
+            return state != null && state.Start.Kind == ValueKind.Duration ? state.Start.Duration : otherwise;
         }
 
         /// <inheritdoc />

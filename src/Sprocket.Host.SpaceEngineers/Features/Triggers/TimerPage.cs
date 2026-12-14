@@ -26,7 +26,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         ValuesQuestion _making;
 
         /// <summary>
-        /// Opens on <paramref name="start" />, and hands <paramref name="done" /> the rate given: a length of its own, and where it
+        /// Opens on <paramref name="start" />, and hands <paramref name="done" /> the rate given: a duration of its own, and where it
         /// comes from elsewhere in <paramref name="system" />, the setting giving it or the expression it is worked out from.
         /// </summary>
         public TimerPage(SprocketEditor editor, AutomationSystem system, Duration start, OutcomeColumn aim, Action<Duration, string, Expression> done)
@@ -53,7 +53,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         public override string PrimaryText => Editor.Texts.ChromeDone;
 
         /// <inheritdoc />
-        public override bool CanPrimary => (_rate == null || _rate.Length.HasValue || _rate.Setting.Length != 0 || _rate.Held.IsExpression) && _aim.Chosen;
+        public override bool CanPrimary => (_rate == null || _rate.Duration.HasValue || _rate.Setting.Length != 0 || _rate.Held.IsExpression) && _aim.Chosen;
 
         /// <inheritdoc />
         public override string PrimaryAbout => "";
@@ -84,7 +84,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             var held = _rate.Held;
             Editor.MakeWithNext(this, _system);
-            _done(_rate.Length ?? _start, _rate.Setting, held.IsExpression ? held.Tree : null);
+            _done(_rate.Duration ?? _start, _rate.Setting, held.IsExpression ? held.Tree : null);
         }
 
         /// <inheritdoc />
@@ -148,8 +148,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         }
 
         /// <summary>
-        /// Asks under <paramref name="mark" /> where the rate comes from, as a wait's length is asked: a length of its own, a setting
-        /// holding a length or a new one, another state holding a length, or an expression.
+        /// Asks under <paramref name="mark" /> where the rate comes from, as a wait's duration is asked: a duration of its own, a setting
+        /// holding a duration or a new one, another state holding a duration, or an expression.
         /// </summary>
         void Source(Element mark)
         {
@@ -157,11 +157,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 return;
 
             SettingSources.Offer(Editor, _system, type => type == "duration", _rate.Setting, _rate.Choose,
-                () => _making = SettingSources.New(Editor, _system, "duration", Literal.Of(_rate.Length ?? _start), () => mark,
+                () => _making = SettingSources.New(Editor, _system, "duration", Literal.Of(_rate.Duration ?? _start), () => mark,
                     made => _rate.Choose(made, SettingSources.Default(Editor, _system, made)), () => _making = null),
-                () => Build(_rate.Setting.Length != 0 ? Literal.Setting(_rate.Setting) : Literal.Of(_rate.Length ?? _start)), _rate.Held.IsExpression,
+                () => Build(_rate.Setting.Length != 0 ? Literal.Setting(_rate.Setting) : Literal.Of(_rate.Duration ?? _start)), _rate.Held.IsExpression,
                 SettingSources.Holding(_system, "duration"), SettingSources.Taken(_rate.Held), state => Hold(Literal.Worked(new StateOperand(state))),
-                () => _making = SettingSources.NewState(Editor, _system, "duration", Literal.Of(_rate.Length ?? _start), () => mark,
+                () => _making = SettingSources.NewState(Editor, _system, "duration", Literal.Of(_rate.Duration ?? _start), () => mark,
                     state => Hold(Literal.Worked(new StateOperand(state))), () => _making = null));
         }
 
@@ -171,7 +171,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             Editor.Push(new ExpressionPage(Editor, _system, "duration", "", start, Hold));
         }
 
-        /// <summary>Has the rate be <paramref name="built" />: an expression held in the length's place, a setting, or a length of its own.</summary>
+        /// <summary>Has the rate be <paramref name="built" />: an expression held in the duration's place, a setting, or a duration of its own.</summary>
         void Hold(Literal built)
         {
             if (built.IsExpression)
@@ -179,7 +179,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             else if (built.IsSetting)
                 _rate.Choose(built.Text, SettingSources.Default(Editor, _system, built.Text));
             else
-                _rate.Put(built.Length);
+                _rate.Put(built.Duration);
         }
     }
 }

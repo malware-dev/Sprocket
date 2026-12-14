@@ -130,7 +130,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
         /// <summary>
         /// The type a setting or an expression standing in for the value holds, as the language names it, where what may be typed
-        /// does not say it: <c>duration</c> for a length typed in seconds; null otherwise.
+        /// does not say it: <c>duration</c> for a duration typed in seconds; null otherwise.
         /// </summary>
         public string Holds;
 

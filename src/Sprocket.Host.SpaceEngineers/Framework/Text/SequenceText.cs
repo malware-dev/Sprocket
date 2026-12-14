@@ -71,7 +71,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
 
             var every = trigger as EveryTrigger;
             if (every != null)
-                return every.IntervalExpression != null ? $"Every {Shown(every.IntervalExpression, shown)}" : $"Every {Lasting(every.Interval, every.IntervalSetting, through, true)}";
+                return every.IntervalExpression != null ? $"Every {Shown(every.IntervalExpression, shown)}" : $"Every {DurationText(every.Interval, every.IntervalSetting, through, true)}";
 
             // A signal trigger naming nothing is answered from the construct's toolbars, so the line says so.
             return trigger is SignalTrigger ? "When something on this construct starts it" : SentenceText.Empty;
@@ -490,11 +490,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
 
 
         /// <summary>
-        /// A length of time a step or trigger takes, as a <paramref name="rate" /> after "every" or as a duration:
-        /// <paramref name="length" />, or where it takes the setting <paramref name="setting" />, the length
+        /// A duration a step or trigger takes, as a <paramref name="rate" /> after "every" or on its own:
+        /// <paramref name="duration" />, or where it takes the setting <paramref name="setting" />, the duration
         /// <paramref name="through" /> gives it, and the setting's name where it gives none.
         /// </summary>
-        static string Lasting(Duration length, string setting, SystemInstance through, bool rate)
+        static string DurationText(Duration duration, string setting, SystemInstance through, bool rate)
         {
             Literal given;
             if (setting.Length > 0)
@@ -502,10 +502,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
                 if (through == null || !through.Gives(setting, out given) || given.Kind != ValueKind.Duration)
                     return setting;
 
-                length = given.Length;
+                duration = given.Duration;
             }
 
-            return rate ? TimeText.Rate(length) : TimeText.Duration(length);
+            return rate ? TimeText.Rate(duration) : TimeText.Duration(duration);
         }
 
         /// <summary>One numbered line of the sequence, in the words its row reads in; the line closing an if says nothing.</summary>
@@ -519,7 +519,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         {
             var wait = step as Wait;
             if (wait != null)
-                return wait.Expression != null ? $"{SentenceText.WaitWord} {Shown(wait.Expression, shown)}" : $"{SentenceText.WaitWord} {Lasting(wait.Length, wait.Setting, through, false)}";
+                return wait.Expression != null ? $"{SentenceText.WaitWord} {Shown(wait.Expression, shown)}" : $"{SentenceText.WaitWord} {DurationText(wait.Duration, wait.Setting, through, false)}";
 
             var run = step as Model.Run;
             if (run != null)

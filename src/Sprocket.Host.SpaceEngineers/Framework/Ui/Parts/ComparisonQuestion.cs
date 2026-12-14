@@ -184,7 +184,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// The fields a check for one state of a status asks for: the relation alone, the state being chosen already; is and is not,
-        /// and the orderings too where <paramref name="ordered" />, for a state holding a number or a length.
+        /// and the orderings too where <paramref name="ordered" />, for a state holding a number or a duration.
         /// </summary>
         public static List<Field> StateFields(bool ordered = false)
         {
@@ -222,7 +222,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return Literal.Name(MeasuredMeans[0]);
         }
 
-        /// <summary>The relations a test of a state or setting asks between: is and is not, and where <paramref name="ordered" />, as for a number or a length, the four orderings too.</summary>
+        /// <summary>The relations a test of a state or setting asks between: is and is not, and where <paramref name="ordered" />, as for a number or a duration, the four orderings too.</summary>
         public static IList<Relation> StateRelations(bool ordered)
         {
             return ordered ? Relations : new[] { Relation.Is, Relation.IsNot };

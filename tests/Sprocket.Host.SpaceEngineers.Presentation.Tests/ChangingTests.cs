@@ -97,7 +97,7 @@ public class ChangingTests
 
         screen.Editor.PressWhen(0);
         screen.Run(2);
-        var rate = screen.Editor.RateLengths();
+        var rate = screen.Editor.RateDurations();
         rate.Give("300", true);
         rate.Box.Submit!.Execute();
         screen.Run(2);

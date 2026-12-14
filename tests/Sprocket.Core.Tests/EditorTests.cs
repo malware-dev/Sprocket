@@ -1832,15 +1832,15 @@ public class EditorTests
         StartOnTheButton(editor);
 
         editor.PressAdd("delay");
-        Assert.NotNull(editor.Lengths());
+        Assert.NotNull(editor.Durations());
 
-        editor.GiveLength("5");
+        editor.GiveDuration("5");
         Assert.Equal(300, Assert.IsType<Wait>(Assert.Single(ship.Automation.Sequences[0].Steps)).Ticks);
         ship.Tick();
 
         var step = Assert.Single(editor.StepRows());
         Assert.Equal(StepKind.Wait, step.Kind);
-        Assert.Equal(300, Assert.IsType<DurationSlot>(step.Slots[0]).Length.Ticks);
+        Assert.Equal(300, Assert.IsType<DurationSlot>(step.Slots[0]).Duration.Ticks);
     }
 
     /// <summary>
@@ -1948,7 +1948,7 @@ public class EditorTests
         editor.PressStart("sequence");
         ship.Tick();
         editor.PressAdd("delay");
-        editor.GiveLength("2");
+        editor.GiveDuration("2");
         ship.Tick();
 
         editor.GoToRoot();

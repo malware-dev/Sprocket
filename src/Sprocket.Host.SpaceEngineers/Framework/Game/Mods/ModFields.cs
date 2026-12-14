@@ -66,7 +66,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 case SprocketWire.TypeColor:
                     return new Color(given.Red, given.Green, given.Blue, given.Alpha);
                 case SprocketWire.TypeDuration:
-                    return TimeSpan.FromSeconds(given.Length.Seconds);
+                    return TimeSpan.FromSeconds(given.Duration.Seconds);
                 default:
                     return given.Text ?? "";
             }

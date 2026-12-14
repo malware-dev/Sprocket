@@ -269,7 +269,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             }, from);
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a length, the one <paramref name="test" /> makes marked, and changes the test to the one chosen as one edit.</summary>
+        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, the one <paramref name="test" /> makes marked, and changes the test to the one chosen as one edit.</summary>
         public void RelateState(Step step, StateTest test)
         {
             _editor.AskHere("");
@@ -302,7 +302,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>
         /// Offers the values the state <paramref name="test" /> checks can hold in a menu under the part pressed, and changes the
         /// test to the one chosen as one edit, the value of another state as that state's name. A new setting is asked in a panel hung
-        /// from what <paramref name="part" /> finds; a number, text or length is given in a panel handed to <paramref name="asking" />.
+        /// from what <paramref name="part" /> finds; a number, text or duration is given in a panel handed to <paramref name="asking" />.
         /// Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
         public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
@@ -326,7 +326,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>
         /// Offers the values the state <paramref name="step" /> sets can hold in a menu under the part pressed, and sets it to the
         /// one chosen as one edit, the value of another state as that state's name; an expression opens the page it is built on. A new
-        /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or length is given in a panel
+        /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or duration is given in a panel
         /// handed to <paramref name="asking" />. Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
         public void SetStateTo(SetState step, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
@@ -633,10 +633,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>
-        /// Gives <paramref name="wait" /> the <paramref name="length" /> its panel closed on, or the setting <paramref name="setting" /> where it
+        /// Gives <paramref name="wait" /> the <paramref name="duration" /> its panel closed on, or the setting <paramref name="setting" /> where it
         /// is not empty, or leaves it as it was where it was <paramref name="cancelled" />.
         /// </summary>
-        public void Closed(Wait wait, Duration? length, string setting, bool added, bool cancelled)
+        public void Closed(Wait wait, Duration? duration, string setting, bool added, bool cancelled)
         {
             var index = _sequence.Steps.IndexOf(wait);
             if (index < 0)
@@ -648,21 +648,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 return;
             }
 
-            if (cancelled || setting.Length == 0 && !length.HasValue)
+            if (cancelled || setting.Length == 0 && !duration.HasValue)
                 return;
 
-            var now = setting.Length > 0 || !length.HasValue ? wait.Length : length.Value;
-            if (now == wait.Length && setting == wait.Setting && wait.Expression == null)
+            var now = setting.Length > 0 || !duration.HasValue ? wait.Duration : duration.Value;
+            if (now == wait.Duration && setting == wait.Setting && wait.Expression == null)
                 return;
 
             if (added && _editor.Withdraw(_sequence))
                 _editor.Do(_sequence, new AddStep(ChangeKind.AddWait, index, new Wait(now) { Setting = setting }));
             else
-                _editor.Do(_sequence, new SetWait(index, wait.Length, wait.Setting, now, setting, wait.Expression));
+                _editor.Do(_sequence, new SetWait(index, wait.Duration, wait.Setting, now, setting, wait.Expression));
         }
 
-        /// <summary>Opens the page the length of the wait at <paramref name="index" /> is built on as an expression, which changes it as one edit when done.</summary>
-        public void BuildLength(int index)
+        /// <summary>Opens the page the duration of the wait at <paramref name="index" /> is built on as an expression, which changes it as one edit when done.</summary>
+        public void BuildDuration(int index)
         {
             var wait = _sequence.Steps[index] as Wait;
             if (wait == null)
@@ -670,20 +670,20 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
             var start = wait.Expression != null ? Literal.Worked(wait.Expression)
                 : wait.Setting.Length > 0 ? Literal.Setting(wait.Setting)
-                : Literal.Of(wait.Length);
-            _editor.Push(new ExpressionPage(_editor, _sequence.System, "duration", SentenceText.WaitWord, start, built => Lasting(index, built)));
+                : Literal.Of(wait.Duration);
+            _editor.Push(new ExpressionPage(_editor, _sequence.System, "duration", SentenceText.WaitWord, start, built => PutDuration(index, built)));
         }
 
-        /// <summary>Has the wait at <paramref name="index" /> last as <paramref name="built" /> says: an expression, a setting or a length of its own.</summary>
-        public void Lasting(int index, Literal built)
+        /// <summary>Has the wait at <paramref name="index" /> last as <paramref name="built" /> says: an expression, a setting or a duration of its own.</summary>
+        public void PutDuration(int index, Literal built)
         {
             var wait = index < _sequence.Steps.Count ? _sequence.Steps[index] as Wait : null;
             if (wait == null)
                 return;
 
-            var edit = built.IsExpression ? new SetWait(index, wait.Length, wait.Setting, wait.Length, "", wait.Expression, built.Tree)
-                : built.IsSetting ? new SetWait(index, wait.Length, wait.Setting, wait.Length, built.Text, wait.Expression)
-                : new SetWait(index, wait.Length, wait.Setting, built.Length, "", wait.Expression);
+            var edit = built.IsExpression ? new SetWait(index, wait.Duration, wait.Setting, wait.Duration, "", wait.Expression, built.Tree)
+                : built.IsSetting ? new SetWait(index, wait.Duration, wait.Setting, wait.Duration, built.Text, wait.Expression)
+                : new SetWait(index, wait.Duration, wait.Setting, built.Duration, "", wait.Expression);
             _editor.Do(_sequence, edit);
         }
 

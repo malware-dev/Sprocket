@@ -336,7 +336,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             return this;
         }
 
-        /// <summary>A length of time, written with its unit against it: <c>600t</c>.</summary>
+        /// <summary>A duration, written with its unit against it: <c>600t</c>.</summary>
         public ScriptWriter Ticks(long ticks)
         {
             Space();

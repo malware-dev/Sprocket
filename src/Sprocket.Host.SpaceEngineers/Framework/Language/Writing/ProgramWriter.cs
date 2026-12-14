@@ -1018,7 +1018,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 else if (when.IntervalSetting.Length > 0)
                     Named(pen.Says(Keyword.Every), system, Kinds.Setting, when.IntervalSetting, false);
                 else if (when.IntervalTicks > 0)
-                    Lasting(pen.Says(Keyword.Every), when.Interval);
+                    WriteDuration(pen.Says(Keyword.Every), when.Interval);
 
                 pen.Says(Keyword.Then);
                 WriteDoes(pen, system, trigger.Does);
@@ -1035,7 +1035,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 else if (expressed.IntervalSetting.Length > 0)
                     Named(pen.Says(Keyword.Every), system, Kinds.Setting, expressed.IntervalSetting, false);
                 else if (expressed.Interval.Ticks > 0)
-                    Lasting(pen.Says(Keyword.Every), expressed.Interval);
+                    WriteDuration(pen.Says(Keyword.Every), expressed.Interval);
 
                 pen.Says(Keyword.Then);
                 WriteDoes(pen, system, trigger.Does);
@@ -1052,7 +1052,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             else if (every.IntervalSetting.Length > 0)
                 Named(pen.Start(Keyword.Every), system, Kinds.Setting, every.IntervalSetting, false);
             else
-                Lasting(pen.Start(Keyword.Every), every.Interval);
+                WriteDuration(pen.Start(Keyword.Every), every.Interval);
             WriteDoes(pen, system, trigger.Does);
             pen.End();
         }
@@ -1064,16 +1064,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
             Rest(pen, system, step);
         }
 
-        /// <summary>Writes <paramref name="length" /> as the script had it: in seconds, or in ticks.</summary>
-        static void Lasting(ScriptWriter pen, Duration length)
+        /// <summary>Writes <paramref name="duration" /> as the script had it: in seconds, or in ticks.</summary>
+        static void WriteDuration(ScriptWriter pen, Duration duration)
         {
-            if (length.InSeconds)
-                pen.Seconds(length.Seconds);
+            if (duration.InSeconds)
+                pen.Seconds(duration.Seconds);
             else
-                pen.Ticks(length.Ticks);
+                pen.Ticks(duration.Ticks);
         }
 
-        /// <summary>A step: an action on some parts, a value set on them, a sequence run or stopped, an await, or a length of time.</summary>
+        /// <summary>A step: an action on some parts, a value set on them, a sequence run or stopped, an await, or a duration.</summary>
         static void WriteStep(ScriptWriter pen, AutomationSystem system, Step step)
         {
             if (step.Annotation.Length > 0)
@@ -1222,7 +1222,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
                 else if (wait.Setting.Length > 0)
                     Named(pen, system, Kinds.Setting, wait.Setting, false);
                 else
-                    Lasting(pen, wait.Length);
+                    WriteDuration(pen, wait.Duration);
 
                 return;
             }
@@ -1308,7 +1308,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Writing
 
             if (value.Kind == ValueKind.Duration)
             {
-                Lasting(pen, value.Length);
+                WriteDuration(pen, value.Duration);
                 return;
             }
 

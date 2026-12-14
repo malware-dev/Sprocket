@@ -170,7 +170,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         {
             switch (kind)
             {
-                case KindClass.Duration: return texts.ExpressionTypedLength;
+                case KindClass.Duration: return texts.ExpressionTypedDuration;
                 case KindClass.Text: return texts.ExpressionTypedText;
                 case KindClass.Flag: return texts.ExpressionTypedFlag;
                 default: return texts.ExpressionTypedNumber;

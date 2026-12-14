@@ -16,7 +16,7 @@ using VRage.Input;
 
 namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 {
-    /// <summary>A length of time given in a panel: a number stepped or typed, in seconds or in ticks, the length in the other unit beneath it, and a few lengths to pick.</summary>
+    /// <summary>A duration given in a panel: a number stepped or typed, in seconds or in ticks, the duration in the other unit beneath it, and a few durations to pick.</summary>
     /// <remarks>Enter and Escape are said rather than acted on, since what closing means is the holder's.</remarks>
     public class DurationPanel : VStack
     {
@@ -30,7 +30,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         // The same in both units, so the picks of either line up: room for "1800 t".
         const float PickWidth = 64f;
 
-        // In seconds, and offered in either unit, so the two rows say the same lengths.
+        // In seconds, and offered in either unit, so the two rows say the same durations.
         static readonly double[] Picks = { 0.5, 1, 5, 10, 30, 60 };
 
         readonly Texts _texts;
@@ -117,7 +117,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             {
                 _secondsPicks.Children.Add(new Button
                 {
-                    Style = Styles.LengthPick,
+                    Style = Styles.DurationPick,
                     Placement = FixedSize.Width(PickWidth),
                     Text = seconds == 60 ? texts.WaitPickMinute : Template.Fill(texts.WaitPickSeconds, "count", Said(seconds)),
                     Command = new RelayCommand(() => Give(Said(seconds)))
@@ -127,10 +127,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _ticksPicks = new HStack { Base = { Spacing = Gaps.Parts } };
             foreach (var seconds in Picks)
             {
-                var ticks = Duration.OfSeconds(seconds).Ticks;
+                var ticks = Model.Duration.OfSeconds(seconds).Ticks;
                 _ticksPicks.Children.Add(new Button
                 {
-                    Style = Styles.LengthPick,
+                    Style = Styles.DurationPick,
                     Placement = FixedSize.Width(PickWidth),
                     Text = Template.Fill(texts.WaitPickTicks, "count", Said(ticks)),
                     Command = new RelayCommand(() => Give(Said(ticks)))
@@ -150,23 +150,23 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Show();
         }
 
-        /// <summary>Raised with the mark when where the length comes from is to be chosen: a length of its own, a setting, another state or an expression.</summary>
+        /// <summary>Raised with the mark when where the duration comes from is to be chosen: a duration of its own, a setting, another state or an expression.</summary>
         public event Action<Element> Sourcing;
 
-        /// <summary>Whether the length may come from a setting, which gives it a mark to choose that by.</summary>
+        /// <summary>Whether the duration may come from a setting, which gives it a mark to choose that by.</summary>
         public bool Sourced
         {
             get { return _mark.IsVisible; }
             set { _mark.IsVisible = value; }
         }
 
-        /// <summary>The setting giving the length, or empty where the length is its own.</summary>
+        /// <summary>The setting giving the duration, or empty where the duration is its own.</summary>
         public string Setting => _setting;
 
-        /// <summary>The mark choosing where the length comes from.</summary>
+        /// <summary>The mark choosing where the duration comes from.</summary>
         public Glyph Mark => _mark;
 
-        /// <summary>Has the setting <paramref name="setting" /> give the length, its default said as <paramref name="said" />, or the length its own again where <paramref name="setting" /> is empty; either way no expression gives it any longer.</summary>
+        /// <summary>Has the setting <paramref name="setting" /> give the duration, its default said as <paramref name="said" />, or the duration its own again where <paramref name="setting" /> is empty; either way no expression gives it any longer.</summary>
         public void Choose(string setting, string said)
         {
             _setting = setting ?? "";
@@ -176,7 +176,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Show();
         }
 
-        /// <summary>Has <paramref name="expression" /> give the length, said in <paramref name="pieces" /> in the length's place, until a length of its own or a setting is chosen.</summary>
+        /// <summary>Has <paramref name="expression" /> give the duration, said in <paramref name="pieces" /> in the duration's place, until a duration of its own or a setting is chosen.</summary>
         public void Hold(Literal expression, IList<Mention> pieces)
         {
             _setting = "";
@@ -185,21 +185,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             Show();
         }
 
-        /// <summary>Has the length be <paramref name="length" />, its own, in the unit shown.</summary>
-        public void Put(Duration length)
+        /// <summary>Has the duration be <paramref name="duration" />, its own, in the unit shown.</summary>
+        public void Put(Duration duration)
         {
             Choose("", "");
-            _box.Text = _inSeconds ? Said((double)length.Ticks / Duration.PerSecond) : Said(length.Ticks);
+            _box.Text = _inSeconds ? Said((double)duration.Ticks / Model.Duration.PerSecond) : Said(duration.Ticks);
             Show();
         }
 
-        /// <summary>The expression giving the length, or none.</summary>
+        /// <summary>The expression giving the duration, or none.</summary>
         public Literal Held => _expression;
 
-        /// <summary>Raised when the expression giving the length is pressed, to change it.</summary>
+        /// <summary>Raised when the expression giving the duration is pressed, to change it.</summary>
         public event Action Expressing;
 
-        /// <summary>The expression giving the length, shown in its place while it does.</summary>
+        /// <summary>The expression giving the duration, shown in its place while it does.</summary>
         public Chip HeldChip => _held;
 
         /// <summary>Raised when the unit is chosen, with whether it is seconds.</summary>
@@ -217,7 +217,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>Whether the number is in seconds rather than ticks.</summary>
         public bool InSeconds => _inSeconds;
 
-        /// <summary>Whether it says what a length costs as a rate, where it is short enough to be costly.</summary>
+        /// <summary>Whether it says what a duration costs as a rate, where it is short enough to be costly.</summary>
         public bool Cautions
         {
             get { return _cautions; }
@@ -228,8 +228,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             }
         }
 
-        /// <summary>The length given, or null where the box holds nothing that reads as one.</summary>
-        public Duration? Length
+        /// <summary>The duration given, or null where the box holds nothing that reads as one.</summary>
+        public Duration? Duration
         {
             get
             {
@@ -237,14 +237,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 {
                     double seconds;
                     return double.TryParse(_box.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds)
-                           && seconds * Duration.PerSecond <= int.MaxValue
-                        ? Duration.OfSeconds(seconds)
+                           && seconds * Model.Duration.PerSecond <= int.MaxValue
+                        ? Model.Duration.OfSeconds(seconds)
                         : (Duration?)null;
                 }
 
                 int ticks;
                 return int.TryParse(_box.Text, NumberStyles.None, CultureInfo.InvariantCulture, out ticks)
-                    ? Duration.OfTicks(ticks)
+                    ? Model.Duration.OfTicks(ticks)
                     : (Duration?)null;
             }
         }
@@ -267,17 +267,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 _input.Focus(_box);
         }
 
-        /// <summary>Puts the length in <paramref name="seconds" /> or in ticks, the number turned into the new unit.</summary>
+        /// <summary>Puts the duration in <paramref name="seconds" /> or in ticks, the number turned into the new unit.</summary>
         void Unit(bool seconds)
         {
             Keep();
             if (seconds == _inSeconds)
                 return;
 
-            var length = Length;
+            var duration = Duration;
             Shape(seconds);
-            if (length.HasValue)
-                _box.Text = seconds ? Said((double)length.Value.Ticks / Duration.PerSecond) : Said(length.Value.Ticks);
+            if (duration.HasValue)
+                _box.Text = seconds ? Said((double)duration.Value.Ticks / Model.Duration.PerSecond) : Said(duration.Value.Ticks);
 
             _box.SelectAll();
             Show();
@@ -286,7 +286,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Switched(seconds);
         }
 
-        /// <summary>Sets the box, the choice of unit and the lengths to pick for <paramref name="seconds" /> or ticks.</summary>
+        /// <summary>Sets the box, the choice of unit and the durations to pick for <paramref name="seconds" /> or ticks.</summary>
         void Shape(bool seconds)
         {
             _inSeconds = seconds;
@@ -305,7 +305,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _box.Insert(said);
         }
 
-        /// <summary>Says the length in the other unit and what it costs as a rate, and marks the length to pick that it is.</summary>
+        /// <summary>Says the duration in the other unit and what it costs as a rate, and marks the duration to pick that it is.</summary>
         void Show()
         {
             var held = _expression.IsExpression;
@@ -318,18 +318,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _held.IsVisible = held;
             _mark.Set(LookStates.Chosen, !own);
 
-            var length = Length;
-            _other.Text = own && length.HasValue ? TimeText.Other(_texts, length.Value) : "";
+            var duration = Duration;
+            _other.Text = own && duration.HasValue ? TimeText.Other(_texts, duration.Value) : "";
 
-            var costly = own && _cautions && length.HasValue && length.Value.Ticks <= CostlyTicks;
+            var costly = own && _cautions && duration.HasValue && duration.Value.Ticks <= CostlyTicks;
             _caution.IsVisible = costly;
             if (costly)
-                _caution.Text = length.Value.Ticks <= 1 ? _texts.RateEveryTickCost : _texts.RateFastCost;
+                _caution.Text = duration.Value.Ticks <= 1 ? _texts.RateEveryTickCost : _texts.RateFastCost;
 
             var picks = _inSeconds ? _secondsPicks : _ticksPicks;
             for (var i = 0; i < picks.Children.Count; i++)
             {
-                var given = length.HasValue && length.Value.Ticks == Duration.OfSeconds(Picks[i]).Ticks;
+                var given = duration.HasValue && duration.Value.Ticks == Model.Duration.OfSeconds(Picks[i]).Ticks;
                 picks.Children[i].Set(LookStates.Chosen, given);
             }
         }

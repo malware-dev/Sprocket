@@ -453,13 +453,13 @@ public class ExpressionEditorTests
     }
 
     /// <summary>
-    /// A wait holding an expression opens the page it is built on; a length given there takes its place, as one change that
+    /// A wait holding an expression opens the page it is built on; a duration given there takes its place, as one change that
     /// undoing brings the expression back from, and leaving the page as it is keeps it.
     /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ALengthGivenReplacesAWaitsExpression(bool changed)
+    public void ADurationGivenReplacesAWaitsExpression(bool changed)
     {
         var sim = Arm("wait setting(Pause) * 2", out var system, out var sequence);
         sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
@@ -485,7 +485,7 @@ public class ExpressionEditorTests
         }
 
         Assert.Null(wait.Expression);
-        Assert.True(wait.Length.Ticks > 0);
+        Assert.True(wait.Duration.Ticks > 0);
 
         sim.Editor.Undo(system, sequence);
         Assert.Equal("setting(Pause) * 2", wait.Expression?.Written);

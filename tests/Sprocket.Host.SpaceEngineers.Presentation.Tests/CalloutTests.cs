@@ -241,7 +241,7 @@ public class CalloutTests
         PressBubble(screen).Run(2);
         Assert.Equal(Before, screen.Player().Seen);
 
-        // The next is met beside Expression… in the menu of the step it may add, the next at the mark beside a delay's length,
+        // The next is met beside Expression… in the menu of the step it may add, the next at the mark beside a delay's duration,
         // and the last at the States tab's plus, and the release is then seen.
         screen.Do("press", "Airlock").Run(3).Do("press", texts.SystemSequences).Run(3).Do("press", "+ sequence").Run(3);
         Assert.Null(screen.Editor.Callouts.Shown);

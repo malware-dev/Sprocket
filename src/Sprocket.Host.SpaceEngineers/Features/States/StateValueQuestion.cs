@@ -227,7 +227,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>
         /// A panel, hung from what <paramref name="part" /> finds, giving <paramref name="state" />, which holds a number, a text or
-        /// a length, a value in one field of its type, opening on <paramref name="now" />, its mark offering the settings that
+        /// a duration, a value in one field of its type, opening on <paramref name="now" />, its mark offering the settings that
         /// fit where <paramref name="sourced" />, and the value of each of <paramref name="others" />, where given; <paramref name="chosen" />
         /// is given the value it closes on, the value of another state as the expression reading it alone.
         /// </summary>

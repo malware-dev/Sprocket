@@ -6,7 +6,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>Something happened to something.</summary>
         When,
 
-        /// <summary>A length of time went by.</summary>
+        /// <summary>A duration went by.</summary>
         Every,
 
         /// <summary>A signal, sent from a place the construct offers: a button, a timer, a sensor.</summary>

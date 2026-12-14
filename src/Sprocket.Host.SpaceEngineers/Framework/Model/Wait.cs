@@ -14,19 +14,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         {
         }
 
-        /// <summary>A wait as long as <paramref name="length" />.</summary>
-        public Wait(Duration length)
+        /// <summary>A wait as long as <paramref name="duration" />.</summary>
+        public Wait(Duration duration)
         {
-            Length = length;
+            Duration = duration;
         }
 
         /// <summary>How long to wait, as the script writes it, where <see cref="Setting" /> is empty.</summary>
-        public Duration Length { get; set; }
+        public Duration Duration { get; set; }
 
-        /// <summary>The setting whose length of time it waits, each installation's own, or empty where it waits <see cref="Length" />.</summary>
+        /// <summary>The setting whose duration it waits, each installation's own, or empty where it waits <see cref="Duration" />.</summary>
         public string Setting { get; set; } = "";
 
-        /// <summary>The expression whose length of time it waits, worked out as the step is reached, or null where it waits <see cref="Length" /> or a setting.</summary>
+        /// <summary>The expression whose duration it waits, worked out as the step is reached, or null where it waits <see cref="Duration" /> or a setting.</summary>
         public Expression Expression { get; set; }
 
         /// <inheritdoc />
@@ -36,10 +36,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 into.Add(Expression);
         }
 
-        /// <summary>How long to wait, in the game's own ticks, where it waits <see cref="Length" />.</summary>
-        public int Ticks => Length.Ticks;
+        /// <summary>How long to wait, in the game's own ticks, where it waits <see cref="Duration" />.</summary>
+        public int Ticks => Duration.Ticks;
 
-        /// <summary>How long to wait in <paramref name="through" />, in ticks: <see cref="Length" />, or the length its setting has there; none where that setting has no length.</summary>
+        /// <summary>How long to wait in <paramref name="through" />, in ticks: <see cref="Duration" />, or the duration its setting has there; none where that setting has no duration.</summary>
         /// <remarks>Asked as the step is reached, never on a tick.</remarks>
         public int TicksIn(SystemInstance through)
         {
@@ -48,7 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             Literal value;
             return through != null && through.Gives(Setting, out value) && value.Kind == ValueKind.Duration
-                ? value.Length.Ticks
+                ? value.Duration.Ticks
                 : 0;
         }
     }

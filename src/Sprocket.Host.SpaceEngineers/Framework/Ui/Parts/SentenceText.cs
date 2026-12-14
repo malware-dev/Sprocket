@@ -31,7 +31,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>The word a trigger on a clock is offered with, as the language says it.</summary>
         public const string EveryWord = "every";
 
-        /// <summary>The word a wait for a length of time is said with, on its step and where it is offered.</summary>
+        /// <summary>The word a wait for a duration is said with, on its step and where it is offered.</summary>
         public const string WaitWord = "delay";
 
         /// <summary>The word running a sequence is said with, on its step, on a trigger and where either is offered.</summary>
@@ -176,7 +176,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             var duration = slot as DurationSlot;
             if (duration != null)
-                return duration.Setting.Length > 0 ? duration.Setting : TimeText.Rate(duration.Length);
+                return duration.Setting.Length > 0 ? duration.Setting : TimeText.Rate(duration.Duration);
 
             return Of(world, slot);
         }
@@ -411,7 +411,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             var duration = slot as DurationSlot;
             if (duration != null)
-                return duration.Expression.Length > 0 ? duration.Expression : duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Length);
+                return duration.Expression.Length > 0 ? duration.Expression : duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Duration);
 
             return Of(world, slot);
         }
@@ -808,7 +808,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             var duration = slot as DurationSlot;
             if (duration != null)
-                return duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Length);
+                return duration.Setting.Length > 0 ? duration.Setting : TimeText.Duration(duration.Duration);
 
             // A value a setting gives is said by the setting's name, as a duration is.
             var given = slot as ArgumentsSlot;

@@ -306,7 +306,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (part is SystemStateSlot)
                 return kind == StepKind.Set ? texts.Codex.PartSetsAbout : texts.Codex.SequenceSystemStateAbout;
 
-            return part is DurationSlot ? texts.Codex.SequenceLengthAbout : null;
+            return part is DurationSlot ? texts.Codex.SequenceDurationAbout : null;
         }
 
         /// <summary>The chip <paramref name="part" /> is drawn as, or null where the row does not show it yet.</summary>

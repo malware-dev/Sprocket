@@ -126,10 +126,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         }
 
         /// <summary>
-        /// <paramref name="value" /> as <paramref name="through" /> has it: the value it gives a setting standing there, a length
-        /// of time as its ticks, and any other value as it is; false where it gives the setting none.
+        /// <paramref name="value" /> as <paramref name="through" /> has it: the value it gives a setting standing there, a duration
+        /// as its ticks, and any other value as it is; false where it gives the setting none.
         /// </summary>
-        /// <remarks>For a value given a member, which takes a length of time as its ticks, as it takes one written there.</remarks>
+        /// <remarks>For a value given a member, which takes a duration as its ticks, as it takes one written there.</remarks>
         public static bool Settled(SystemInstance through, Literal value, out Literal settled)
         {
             settled = value;
@@ -140,7 +140,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             if (through == null || !through.Gives(value.Text, out given))
                 return false;
 
-            settled = given.Kind == ValueKind.Duration ? Literal.Of(given.Length.Ticks) : given;
+            settled = given.Kind == ValueKind.Duration ? Literal.Of(given.Duration.Ticks) : given;
             return true;
         }
 

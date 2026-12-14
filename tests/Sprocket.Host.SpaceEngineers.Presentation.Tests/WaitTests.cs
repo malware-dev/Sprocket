@@ -10,11 +10,11 @@ using Xunit;
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 
 /// <summary>
-/// How long a step waits is given in a panel hanging from the length in its sentence.
+/// How long a step waits is given in a panel hanging from the duration in its sentence.
 /// </summary>
 /// <remarks>
-/// The length changes as the panel closes: Done or Enter keeps what it says, and Escape or a press anywhere else leaves
-/// the wait as it was. A wait added a moment ago is added with the length it closes on, as one change, and backing out
+/// The duration changes as the panel closes: Done or Enter keeps what it says, and Escape or a press anywhere else leaves
+/// the wait as it was. A wait added a moment ago is added with the duration it closes on, as one change, and backing out
 /// takes it away.
 /// </remarks>
 public class WaitTests
@@ -30,7 +30,7 @@ public class WaitTests
         Assert.Equal("1", panel.Box.Text);
 
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
-        Assert.Equal(Duration.OfSeconds(1), wait.Length);
+        Assert.Equal(Duration.OfSeconds(1), wait.Duration);
         Assert.True(screen.Shows("= 60 ticks"));
     }
 
@@ -58,14 +58,14 @@ public class WaitTests
 
         screen.Run(2);
 
-        Assert.Null(Page(screen).Lengths);
+        Assert.Null(Page(screen).Durations);
         Assert.Empty(screen.Editor.Program.Sequences[0].Steps);
         Assert.Equal(before, screen.Editor.UndoLabel(system, screen.Editor.Program.Sequences[0]));
     }
 
-    /// <summary>A length typed into a wait just added is kept on Enter, and adding it and giving it its length are one change.</summary>
+    /// <summary>A duration typed into a wait just added is kept on Enter, and adding it and giving it its duration are one change.</summary>
     [Fact]
-    public void AWaitAddedWithItsLengthIsOneChange()
+    public void AWaitAddedWithItsDurationIsOneChange()
     {
         var screen = Added();
 
@@ -75,22 +75,22 @@ public class WaitTests
 
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
         Assert.Equal(150, wait.Ticks);
-        Assert.True(wait.Length.InSeconds);
+        Assert.True(wait.Duration.InSeconds);
 
         screen.Editor.Undo(screen.Editor.Program.Systems[0], screen.Editor.Program.Sequences[0]);
         screen.Run(2);
         Assert.Empty(screen.Editor.Program.Sequences[0].Steps);
     }
 
-    /// <summary>Pressing a wait's length opens its panel on it, and a change in ticks is kept in ticks.</summary>
+    /// <summary>Pressing a wait's duration opens its panel on it, and a change in ticks is kept in ticks.</summary>
     [Fact]
-    public void AWaitsLengthIsChangedInItsPanel()
+    public void AWaitsDurationIsChangedInItsPanel()
     {
         var screen = Added();
         screen.Editor.Input.Key(MyKeys.Enter, false, false);
         screen.Run(2);
 
-        PressLength(screen);
+        PressDuration(screen);
         var panel = Panel(screen);
         Assert.Equal("1", panel.Box.Text);
 
@@ -103,19 +103,19 @@ public class WaitTests
         screen.Run(2);
 
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
-        Assert.Equal(Duration.OfTicks(90), wait.Length);
+        Assert.Equal(Duration.OfTicks(90), wait.Duration);
         Assert.True(screen.Shows("90 ticks"));
 
         screen.Editor.Undo(screen.Editor.Program.Systems[0], screen.Editor.Program.Sequences[0]);
-        Assert.Equal(Duration.OfSeconds(1), wait.Length);
+        Assert.Equal(Duration.OfSeconds(1), wait.Duration);
     }
 
     /// <summary>
     /// A wait that takes a setting says the setting, and its panel opens on the setting; a fixed value chosen under the mark and
-    /// a length given take the setting's place, as one change, and undo gives it back.
+    /// a duration given take the setting's place, as one change, and undo gives it back.
     /// </summary>
     [Fact]
-    public void AWaitsSettingIsShownAndAFixedLengthTakesItsPlace()
+    public void AWaitsSettingIsShownAndAFixedDurationTakesItsPlace()
     {
         var sim = Pausing("wait Pause", out var system, out var sequence);
         var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
@@ -123,7 +123,7 @@ public class WaitTests
 
         sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         sim.Tick();
-        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Lengths!;
+        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Durations!;
         Assert.Equal("Pause", panel.Setting);
         panel.Mark.Command!.Execute();
         sim.Tick();
@@ -135,19 +135,19 @@ public class WaitTests
         sim.Tick();
 
         Assert.Equal("", wait.Setting);
-        Assert.Equal(Duration.OfSeconds(3), wait.Length);
+        Assert.Equal(Duration.OfSeconds(3), wait.Duration);
         sim.Editor.Undo(system, sequence);
         Assert.Equal("Pause", wait.Setting);
     }
 
-    /// <summary>A blueprint's wait offers its length's settings under its mark; one chosen gives the wait its length, as one change.</summary>
+    /// <summary>A blueprint's wait offers its duration's settings under its mark; one chosen gives the wait its duration, as one change.</summary>
     [Fact]
-    public void AWaitsMarkChoosesASettingForItsLength()
+    public void AWaitsMarkChoosesASettingForItsDuration()
     {
         var sim = Pausing("wait 1s", out var system, out var sequence);
         sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         sim.Tick();
-        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Lengths!;
+        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Durations!;
         Assert.True(panel.Sourced);
         panel.Mark.Command!.Execute();
         sim.Tick();
@@ -169,7 +169,7 @@ public class WaitTests
         Assert.Equal("", wait.Setting);
     }
 
-    /// <summary>A blueprint with a length setting and a real one, its one sequence holding <paramref name="step" />, open on its page while switched off.</summary>
+    /// <summary>A blueprint with a duration setting and a real one, its one sequence holding <paramref name="step" />, open on its page while switched off.</summary>
     static Simulation Pausing(string step, out AutomationSystem system, out Sequence sequence)
     {
         var sim = Simulation.Fresh();
@@ -205,7 +205,7 @@ public class WaitTests
             Panel(screen).Box.Submit!.Execute();
         screen.Run(2);
 
-        PressLength(screen);
+        PressDuration(screen);
         if (byEscape)
         {
             Panel(screen).Box.Insert("7");
@@ -220,14 +220,14 @@ public class WaitTests
 
         screen.Run(2);
 
-        Assert.Null(Page(screen).Lengths);
+        Assert.Null(Page(screen).Durations);
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
-        Assert.Equal(Duration.OfSeconds(1), wait.Length);
+        Assert.Equal(Duration.OfSeconds(1), wait.Duration);
     }
 
-    /// <summary>Minus and plus move the length half a second, and a length picked is marked as the one given.</summary>
+    /// <summary>Minus and plus move the duration half a second, and a duration picked is marked as the one given.</summary>
     [Fact]
-    public void StepsAndPicksMoveTheLength()
+    public void StepsAndPicksMoveTheDuration()
     {
         var screen = Added();
         var panel = Panel(screen);
@@ -244,9 +244,9 @@ public class WaitTests
         Assert.True(screen.Shows("= 600 ticks"));
     }
 
-    /// <summary>In a panel hanging from a sentence, with all the room it asks for, a wait's lengths to pick stand on one line.</summary>
+    /// <summary>In a panel hanging from a sentence, with all the room it asks for, a wait's durations to pick stand on one line.</summary>
     [Fact]
-    public void TheLengthsToPickStandOnOneLine()
+    public void TheDurationsToPickStandOnOneLine()
     {
         var panel = Panel(Added());
 
@@ -255,7 +255,7 @@ public class WaitTests
         Assert.Single(lines);
     }
 
-    /// <summary>The lengths to pick are the same lengths in either unit.</summary>
+    /// <summary>The durations to pick are the same durations in either unit.</summary>
     [Fact]
     public void ThePicksMatchInBothUnits()
     {
@@ -268,7 +268,7 @@ public class WaitTests
         Assert.Equal(new[] { "30 t", "60 t", "300 t", "600 t", "1800 t", "3600 t" }, Picks(panel));
     }
 
-    /// <summary>What the lengths to pick say in the unit the panel shows.</summary>
+    /// <summary>What the durations to pick say in the unit the panel shows.</summary>
     static string[] Picks(DurationPanel panel) =>
         panel.Within().OfType<Button>().Where(button => button.Bounds.Width == 64f).Select(button => button.Text).ToArray();
 
@@ -288,8 +288,8 @@ public class WaitTests
         Assert.False(panel.InSeconds);
         Assert.Equal("60", panel.Box.Text);
         var wait = Assert.IsType<Wait>(screen.Editor.Program.Sequences[0].Steps[1]);
-        Assert.False(wait.Length.InSeconds);
-        Assert.Equal(60, wait.Length.Ticks);
+        Assert.False(wait.Duration.InSeconds);
+        Assert.Equal(60, wait.Duration.Ticks);
     }
 
     /// <summary>A wait opens in the unit it was given in, whichever unit was chosen last.</summary>
@@ -335,9 +335,9 @@ public class WaitTests
         Assert.Equal("60", Panel(screen).Box.Text);
     }
 
-    /// <summary>Shift+Escape on a wait's open panel stores the length typed, as Done would.</summary>
+    /// <summary>Shift+Escape on a wait's open panel stores the duration typed, as Done would.</summary>
     [Fact]
-    public void ShiftEscapeStoresTheLengthTyped()
+    public void ShiftEscapeStoresTheDurationTyped()
     {
         var screen = Added();
         Panel(screen).Box.SelectAll();
@@ -348,12 +348,12 @@ public class WaitTests
 
         Assert.Equal(1, screen.Editor.Depth);
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
-        Assert.Equal(Duration.OfSeconds(4), wait.Length);
+        Assert.Equal(Duration.OfSeconds(4), wait.Duration);
     }
 
-    /// <summary>Done keeps the length and puts the panel away, and it is drawn as the button Enter presses.</summary>
+    /// <summary>Done keeps the duration and puts the panel away, and it is drawn as the button Enter presses.</summary>
     [Fact]
-    public void DoneSavesTheLength()
+    public void DoneSavesTheDuration()
     {
         var screen = Added();
         Panel(screen).Box.SelectAll();
@@ -364,9 +364,9 @@ public class WaitTests
         done.Command!.Execute();
         screen.Run(2);
 
-        Assert.Null(Page(screen).Lengths);
+        Assert.Null(Page(screen).Durations);
         var wait = Assert.IsType<Wait>(Assert.Single(screen.Editor.Program.Sequences[0].Steps));
-        Assert.Equal(Duration.OfSeconds(4), wait.Length);
+        Assert.Equal(Duration.OfSeconds(4), wait.Duration);
     }
 
     /// <summary>The panel keeps its size as the unit changes, both ways.</summary>
@@ -399,7 +399,7 @@ public class WaitTests
 
     static SequencePage Page(Screen screen) => Assert.IsType<SequencePage>(screen.Editor.Current);
 
-    static DurationPanel Panel(Screen screen) => Page(screen).Lengths ?? throw new Xunit.Sdk.XunitException("no panel is open");
+    static DurationPanel Panel(Screen screen) => Page(screen).Durations ?? throw new Xunit.Sdk.XunitException("no panel is open");
 
     /// <summary>Presses the plus where <paramref name="plus" /> is true, and the minus otherwise, where the panel draws it.</summary>
     static void PressStep(Screen screen, bool plus)
@@ -411,12 +411,12 @@ public class WaitTests
         screen.Run(2);
     }
 
-    /// <summary>Presses the length in the wait's sentence.</summary>
-    static void PressLength(Screen screen)
+    /// <summary>Presses the duration in the wait's sentence.</summary>
+    static void PressDuration(Screen screen)
     {
         var row = Page(screen).View!.Within().OfType<StepRow>().Single();
-        var length = row.Slots.OfType<DurationSlot>().Single();
-        length.Opens!.Execute();
+        var duration = row.Slots.OfType<DurationSlot>().Single();
+        duration.Opens!.Execute();
         screen.Run(2);
     }
 }

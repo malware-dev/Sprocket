@@ -91,7 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary><c>let where = inside</c>: a state of <paramref name="system" />, its type that of its starting value.</summary>
-        /// <remarks>A starting value that is no flag, number, text, length of time or choice of the system, or a name already taken, is trouble.</remarks>
+        /// <remarks>A starting value that is no flag, number, text, duration or choice of the system, or a name already taken, is trouble.</remarks>
         public static void ReadState(Statement statement, AutomationSystem system, Automation program, ScriptTrouble trouble)
         {
             var name = statement.ValueAt(0);
@@ -608,8 +608,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         }
 
         /// <summary>
-        /// What <paramref name="about" />, holding the built-in <paramref name="type" />, an integer, a real, a text or a length of
-        /// time, is set to or compared with: a value of the type, an integer for a real, or a setting holding one, into
+        /// What <paramref name="about" />, holding the built-in <paramref name="type" />, an integer, a real, a text or a duration,
+        /// is set to or compared with: a value of the type, an integer for a real, or a setting holding one, into
         /// <paramref name="value" />, or a state of the type into <paramref name="other" />; or false and trouble where it is
         /// none of those.
         /// </summary>

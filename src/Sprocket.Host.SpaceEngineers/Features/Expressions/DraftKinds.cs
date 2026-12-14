@@ -128,10 +128,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
             return (first & KindClass.Text) != 0 || (second & KindClass.Text) != 0 ? KindClass.Text : KindClass.None;
         }
 
-        // A length of time where the first can be one and the second a number.
-        static KindClass Scaled(KindClass length, KindClass by)
+        // A duration where the first can be one and the second a number.
+        static KindClass Scaled(KindClass duration, KindClass by)
         {
-            return (length & KindClass.Duration) != 0 && (by & KindClass.Number) != 0 ? KindClass.Duration : KindClass.None;
+            return (duration & KindClass.Duration) != 0 && (by & KindClass.Number) != 0 ? KindClass.Duration : KindClass.None;
         }
 
         // A number where every place of join, a sign or a function, can be one: the first two as worked out already, the rest worked out here.

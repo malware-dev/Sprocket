@@ -3256,7 +3256,7 @@ Advarsel: Din egen kopi oppdateres ikke med endringene til {sharer}.</value>
   <data name="Sprocket.Expression.TypedNumber" xml:space="preserve">
     <value>et tall</value>
   </data>
-  <data name="Sprocket.Expression.TypedLength" xml:space="preserve">
+  <data name="Sprocket.Expression.TypedDuration" xml:space="preserve">
     <value>et tidsrom</value>
   </data>
   <data name="Sprocket.Expression.TypedText" xml:space="preserve">

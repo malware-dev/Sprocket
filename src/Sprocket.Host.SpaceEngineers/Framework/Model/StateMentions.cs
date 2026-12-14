@@ -201,8 +201,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             }
         }
 
-        /// <summary>Whether two values a state or a setting holds are the same: the same flag, choice, text, number, color, length of time, or setting standing in for one.</summary>
-        /// <remarks>A length of time is the same however it is written: <c>1s</c> is <c>60t</c>.</remarks>
+        /// <summary>Whether two values a state or a setting holds are the same: the same flag, choice, text, number, color, duration, or setting standing in for one.</summary>
+        /// <remarks>A duration is the same however it is written: <c>1s</c> is <c>60t</c>.</remarks>
         public static bool Same(Literal one, Literal other)
         {
             if (one.Kind != other.Kind)
@@ -217,7 +217,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
                 case ValueKind.Setting:
                     return one.Text == other.Text;
                 case ValueKind.Duration:
-                    return one.Length.Ticks == other.Length.Ticks;
+                    return one.Duration.Ticks == other.Duration.Ticks;
                 case ValueKind.Expression:
                     return one.Tree.Written == other.Tree.Written;
             }

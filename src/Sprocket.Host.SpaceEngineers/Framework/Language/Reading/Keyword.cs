@@ -40,7 +40,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         All,
         /// <summary>A test that holds where it holds on any one of the blocks named.</summary>
         Any,
-        /// <summary>A step that waits a length of time.</summary>
+        /// <summary>A step that waits a duration.</summary>
         Wait,
         /// <summary>A step that waits for a sequence it started to finish.</summary>
         Await,

@@ -13,7 +13,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
         /// <summary>The number a step is shown with.</summary>
         public int Number { get; set; }
 
-        /// <summary>What the thing was before the change: a name, a length of time, a step, a value.</summary>
+        /// <summary>What the thing was before the change: a name, a duration, a step, a value.</summary>
         public object Was { get; set; }
 
         /// <summary>What the thing is after the change.</summary>

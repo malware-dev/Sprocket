@@ -15,7 +15,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Expressions
         /// <summary>A text.</summary>
         Text = 2,
 
-        /// <summary>A length of time.</summary>
+        /// <summary>A duration.</summary>
         Duration = 4,
 
         /// <summary>On or off.</summary>

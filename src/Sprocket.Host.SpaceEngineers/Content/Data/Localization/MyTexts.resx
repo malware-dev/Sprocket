@@ -4271,7 +4271,7 @@ Warning: Your own copy will not update with {sharer}'s changes.</value>
     <value>a number</value>
     <comment>The expression builder's piece for a number typed in, under Sprocket.Expression.Typed.</comment>
   </data>
-  <data name="Sprocket.Expression.TypedLength" xml:space="preserve">
+  <data name="Sprocket.Expression.TypedDuration" xml:space="preserve">
     <value>a timespan</value>
     <comment>The expression builder's piece for a timespan typed in, under Sprocket.Expression.Typed.</comment>
   </data>

@@ -200,7 +200,7 @@ public class TriggerCategoryTests
         if (row is CategoryEndRow end)
             return "+ " + end.Category;
 
-        return "every " + (int)((TriggerRow)row).Starts.OfType<DurationSlot>().Single().Length.Seconds;
+        return "every " + (int)((TriggerRow)row).Starts.OfType<DurationSlot>().Single().Duration.Seconds;
     }
 
     static Element Row(Screen screen, string said) => ((LogicSystemPage)screen.Editor.Current!).TriggerRows.Single(row => Said(row) == said);

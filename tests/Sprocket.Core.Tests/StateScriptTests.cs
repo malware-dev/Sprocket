@@ -211,7 +211,7 @@ public class StateScriptTests
         Assert.Contains(why, trouble);
     }
 
-    /// <summary>A program of the draft whose states first held numbers, texts and lengths, the second of version 3, reads and is written in the current draft.</summary>
+    /// <summary>A program of the draft whose states first held numbers, texts and durations, the second of version 3, reads and is written in the current draft.</summary>
     [Fact]
     public void AProgramOfTheStateTypesDraftReadsInTheCurrentOne()
     {
@@ -250,7 +250,7 @@ public class StateScriptTests
 
     /// <summary>
     /// A state takes the type of its starting value: a whole number an integer, <c>0.0</c> and <c>real(2)</c> a real, a text
-    /// and a length their own, a setting the type it holds; the program is written back as it was, a real state's whole
+    /// and a duration their own, a setting the type it holds; the program is written back as it was, a real state's whole
     /// start written as a real.
     /// </summary>
     [Fact]

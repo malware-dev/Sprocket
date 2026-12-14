@@ -402,11 +402,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 (block, options, seen) => Literal.Of(integer(block)));
         }
 
-        /// <summary>A length of time read off a <typeparamref name="T" />.</summary>
-        public static OwnValue Length<T>(Func<T, Duration> length) where T : class
+        /// <summary>A duration read off a <typeparamref name="T" />.</summary>
+        public static OwnValue Duration<T>(Func<T, Duration> duration) where T : class
         {
             return new TypedOwnValue<T, object>(ValueKind.Duration, None, false, Nothing,
-                (block, options, seen) => Literal.Of(length(block)));
+                (block, options, seen) => Literal.Of(duration(block)));
         }
 
         /// <summary>Text read off a <typeparamref name="T" />.</summary>
@@ -468,12 +468,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             });
         }
 
-        /// <summary>A function of a <typeparamref name="T" /> giving back a length of time, with options read into a <typeparamref name="TOptions" />.</summary>
-        public static OwnValue Length<T, TOptions>(Func<IList<Literal>, TOptions> options, Func<T, TOptions, Duration> length)
+        /// <summary>A function of a <typeparamref name="T" /> giving back a duration, with options read into a <typeparamref name="TOptions" />.</summary>
+        public static OwnValue Duration<T, TOptions>(Func<IList<Literal>, TOptions> options, Func<T, TOptions, Duration> duration)
             where T : class
         {
             return new TypedOwnValue<T, TOptions>(ValueKind.Duration, None, false, options,
-                (block, given, seen) => Literal.Of(length(block, given)));
+                (block, given, seen) => Literal.Of(duration(block, given)));
         }
 
         /// <summary>A function of a <typeparamref name="T" /> giving back a flag, with options read into a <typeparamref name="TOptions" />.</summary>

@@ -434,18 +434,18 @@ public class ExpressionScriptTests
         Assert.Equal(written, value.IsExpression ? ExpressionWriter.Text(system, value.Tree) : value.Text);
     }
 
-    /// <summary>A length alone reads as that length, as a wait takes it, where a block's value would take its number.</summary>
+    /// <summary>A duration alone reads as that duration, as a wait takes it, where a block's value would take its number.</summary>
     [Theory]
     [InlineData("4s", 240)]
     [InlineData("0.5s", 30)]
-    public void ALengthAloneReadsAsALength(string words, int ticks)
+    public void ADurationAloneReadsAsADuration(string words, int ticks)
     {
         var program = new Automation();
         Assert.Equal("", Load(Program("wait 1s"), program));
 
         Assert.Equal("", ExpressionReader.FromText(words, program.Systems[0], out var value));
         Assert.Equal(ValueKind.Duration, value.Kind);
-        Assert.Equal(ticks, value.Length.Ticks);
+        Assert.Equal(ticks, value.Duration.Ticks);
     }
 
     /// <summary>Words that are no value say what is wrong, without the line number a script's trouble starts with.</summary>

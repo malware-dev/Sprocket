@@ -21,7 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
         /// <summary>A number with a point or an exponent.</summary>
         Real,
 
-        /// <summary>A length of time: <c>600t</c>.</summary>
+        /// <summary>A duration: <c>600t</c>.</summary>
         Duration,
 
         /// <summary>A color: <c>#FF8800</c>.</summary>

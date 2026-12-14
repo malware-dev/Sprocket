@@ -18,14 +18,14 @@ namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 /// </summary>
 public class ExpressionEntryTests
 {
-    /// <summary>A wait's length built as an expression is saved as the expression.</summary>
+    /// <summary>A wait's duration built as an expression is saved as the expression.</summary>
     [Fact]
-    public void AWaitsLengthIsBuiltAsAnExpression()
+    public void AWaitsDurationIsBuiltAsAnExpression()
     {
         var sim = ExpressionEditorTests.Arm("wait 1s", out _, out var sequence);
         sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
         sim.Tick();
-        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Lengths!;
+        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Durations!;
         panel.Mark.Command!.Execute();
         sim.Tick();
         sim.Editor.PressAnswer(sim.Editor.Texts.ValueExpression);

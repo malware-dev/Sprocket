@@ -132,7 +132,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>The run ends there.</remarks>
         ManyBlocks = 28,
 
-        /// <summary>One of its steps works out a number too large for an integer, a real or a length of time.</summary>
+        /// <summary>One of its steps works out a number too large for an integer, a real or a duration.</summary>
         /// <remarks>The run ends there.</remarks>
         Overflowed = 29,
 

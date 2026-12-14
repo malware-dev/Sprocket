@@ -213,7 +213,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
 
             var wait = step as Wait;
             if (wait != null)
-                return new Wait(wait.Length) { Setting = wait.Setting, Expression = wait.Expression?.Copied() };
+                return new Wait(wait.Duration) { Setting = wait.Setting, Expression = wait.Expression?.Copied() };
 
             var run = step as Run;
             if (run != null)

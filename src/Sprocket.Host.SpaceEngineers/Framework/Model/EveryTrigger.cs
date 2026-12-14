@@ -27,10 +27,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
         /// <summary>How long between one start and the next, in ticks.</summary>
         public int IntervalTicks => Interval.Ticks;
 
-        /// <summary>The setting whose length of time is how long between one start and the next, each installation's own, or empty where <see cref="Interval" /> says.</summary>
+        /// <summary>The setting whose duration is how long between one start and the next, each installation's own, or empty where <see cref="Interval" /> says.</summary>
         public string IntervalSetting { get; set; } = "";
 
-        /// <summary>The expression whose length of time is how long between one start and the next, worked out on each look, or null where <see cref="Interval" /> or a setting says.</summary>
+        /// <summary>The expression whose duration is how long between one start and the next, worked out on each look, or null where <see cref="Interval" /> or a setting says.</summary>
         public Expression IntervalExpression { get; set; }
 
         /// <inheritdoc />
