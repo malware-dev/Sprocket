@@ -298,7 +298,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             return new ArgumentsSlot(new[] { Literal.Of(condition) }, new[] { Field.Called("") }, opens, ArgumentRole.Checked)
             {
                 _condition = tree,
-                Sources = sources
+                Sources = sources,
+                SourcesCondition = true
             };
         }
 

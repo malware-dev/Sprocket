@@ -178,13 +178,13 @@ public class StateSourceTests
         Assert.NotEqual("Set limit to limit", editor.Screen.Title());
     }
 
-    /// <summary>The selector opened on a step taking another state's value holds that state in the value's field.</summary>
+    /// <summary>The selector opened from the link of a step taking another state's value holds that state in the value's field.</summary>
     [Fact]
     public void TheSelectorOpensHoldingTheStateTaken()
     {
         var screen = StateEditingTests.OnSequence(Head + "    sequence 1 {\n        if count == limit then {\n        }\n    }\n}\n", out _);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots.OfType<SystemStateSlot>().Single(part => part.Name == "count").Opens!.Execute();
+        editor.StepRows()[0].Slots.OfType<SystemStateSlot>().Single(part => part.Name == "count").Sources!.Execute();
         screen.Run(2);
         editor.ChooseSource(editor.Texts.PickSourceStates);
         screen.Run(2);

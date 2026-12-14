@@ -186,7 +186,7 @@ public class StateScriptTests
     [InlineData("    type flag = inside | outside\n", "built-in type")]
     [InlineData("    type side = inside | outside\n    type side = up | down\n", "already the name of a type")]
     [InlineData("    let where = nowhere\n", "no choice 'nowhere'")]
-    [InlineData("    let where = #FF0000FF\n", "a state starts as on, off, a number, a text, a length of time or one of the system's choices")]
+    [InlineData("    let where = #FF0000FF\n", "a state starts as on, off, a number, a text, a duration or one of the system's choices")]
     [InlineData("    let where = on\n    let where = off\n", "already the name of a state")]
     [InlineData("    type valve = open | shut\n    type hatch = open | shut\n    let intake = open\n", "write the one meant with its kind: valve(open) or hatch(open)")]
     [InlineData("    type side = inside | outside\n    let where = inside\n    let home = where\n", "'where' is a state")]

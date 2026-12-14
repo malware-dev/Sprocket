@@ -236,7 +236,7 @@
     <value>Gjenta en [oppgave](Term.Task class=term) med et fast intervall.</value>
   </data>
   <data name="Sprocket.Trigger.StateAbout" xml:space="preserve">
-    <value>Velg en annen [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term), eller en annen verdi for den.</value>
+    <value>Velg hvilken [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) denne [![](mark:trigger)&amp;nbsp;utløseren](Term.Trigger class=term) følger med på.</value>
   </data>
   <data name="Sprocket.System.Copy" xml:space="preserve">
     <value>Kopier denne sekvensen. Kopien starter avslått og uten [![](mark:trigger)&amp;nbsp;utløsere](Term.Trigger class=term).</value>
@@ -573,7 +573,7 @@
     <value>Gi en av [![](mark:state)&amp;nbsp;tilstandene](Term.LogicSystemStates class=term) i dette [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) en ny verdi.</value>
   </data>
   <data name="Sprocket.Sequence.SystemStateAbout" xml:space="preserve">
-    <value>Velg en annen [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term), eller en annen verdi for den.</value>
+    <value>Velg hvilken [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) dette [hvis-steget](Term.If class=term) sjekker.</value>
   </data>
   <data name="Sprocket.Part.SetsAbout" xml:space="preserve">
     <value>Velg hvilken [![](mark:state)&amp;nbsp;tilstand](Term.LogicSystemStates class=term) dette [steget](Term.Step class=term) setter.</value>

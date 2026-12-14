@@ -144,7 +144,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             }
 
             var taken = string.IsNullOrEmpty(other);
-            if (taken && value.IsExpression)
+            // A value missing is given as any other: it is no expression to build on.
+            if (taken && value.IsExpression && value.Tree is MissingOperand)
+                value = default(Literal);
+            else if (taken && value.IsExpression)
             {
                 Build(editor, system, state, value, chosen);
                 return;

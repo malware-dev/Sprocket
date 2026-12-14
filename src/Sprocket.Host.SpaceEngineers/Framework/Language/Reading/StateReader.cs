@@ -208,7 +208,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
                 if (Kinds.Named(statement, value, Kinds.State) != null)
                 {
-                    trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, at)} is a state; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
+                    trouble.Say(statement, $"{ScriptQuotes.Spelled(statement, at)} is a state; a state starts as on, off, a number, a text, a duration or one of the system's choices.");
                     return false;
                 }
 
@@ -225,7 +225,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (!ScriptQuotes.Named(value))
             {
-                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
+                trouble.Say(statement, $"unexpected {ScriptQuotes.Spelled(statement, at)}; a state starts as on, off, a number, a text, a duration or one of the system's choices.");
                 return false;
             }
 
@@ -256,7 +256,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
 
             if (system.FindState(name) != null)
             {
-                trouble.Say(statement, $"'{name}' is a state; a state starts as on, off, a number, a text, a length of time or one of the system's choices.");
+                trouble.Say(statement, $"'{name}' is a state; a state starts as on, off, a number, a text, a duration or one of the system's choices.");
                 return false;
             }
 
@@ -331,7 +331,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Language.Reading
             type = "";
             start = Literal.Setting(setting);
             if (!SettingReader.Owe(statement, setting, system, held => held == SettingReader.Flag || State.IsBuiltInType(held) || system.HoldsChoices(held),
-                    "a flag, a number, a text, a length of time or a choice", trouble))
+                    "a flag, a number, a text, a duration or a choice", trouble))
                 return false;
 
             var kind = system.FindPart(setting).Setting;

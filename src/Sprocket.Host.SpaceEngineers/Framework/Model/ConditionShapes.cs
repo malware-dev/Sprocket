@@ -62,6 +62,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return when;
         }
 
+        /// <summary>
+        /// The condition that compares <paramref name="state" /> as <paramref name="test" /> compares its own, with a value
+        /// missing; it compares by is where <paramref name="state" />'s values have no order.
+        /// </summary>
+        public static Comparing Missing(StateTest test, State state)
+        {
+            var ordered = test.Relation != Relation.Is && test.Relation != Relation.IsNot;
+            return new Comparing(ordered && !state.IsOrdered ? Relation.Is : test.Relation, new StateOperand(state.Name), new MissingOperand());
+        }
+
         // The state or setting of a test compared with the expression it is compared with.
         static Comparing ComparingOf(StateTest test)
         {

@@ -203,7 +203,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 var press = Slots[i].Opens == null ? Why() : About(texts, Kind, Slots[i]);
                 _chips[i].Tip = EssentialTip.For(_chips[i].Tip, PartTips.Of(texts, world, Slots[i], texts.Codex.PartStepBlocks, press));
                 Part(i, Slots[i], world);
-                _chips[i].ShowSource(Slots[i], Locked.Length == 0, texts.ValueSourceAbout);
+                _chips[i].ShowSource(Slots[i], Locked.Length == 0, Slots[i].SourcesCondition ? texts.ConditionSourceAbout : texts.ValueSourceAbout);
             }
 
             _lead.Set(LookStates.Paused, IsOff);

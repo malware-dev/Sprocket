@@ -325,6 +325,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// <summary>Opens the picker a trigger was made in, on what starts it and what it does now, and puts the answer in its place.</summary>
         public void ChangeTrigger(AutomationSystem system, Trigger trigger, OpeningColumn opens)
         {
+            ChangeTrigger(system, trigger, opens, false);
+        }
+
+        /// <summary>Opens what starts <paramref name="trigger" /> to be changed as <see cref="ChangeTrigger(AutomationSystem, Trigger, OpeningColumn)" /> does, on making a new state where <paramref name="making" />.</summary>
+        public void ChangeTrigger(AutomationSystem system, Trigger trigger, OpeningColumn opens, bool making)
+        {
             var origin = _editor.Depth;
             var aim = new OutcomeColumn(_editor, system, trigger);
 
@@ -341,7 +347,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             }
 
             if (trigger is MomentTrigger || trigger is StateTrigger || trigger is ExpressionTrigger)
-                Watching(system, trigger, false, aim, origin, opens);
+                Watching(system, trigger, false, aim, origin, opens, making ? PickSource.States : (PickSource?)null, making);
         }
 
         /// <summary>
@@ -349,7 +355,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// on one of the logic system's states where it watches one, its first column's heading switching between those, and the
         /// slots the logic system already has; and puts the answer in its place.
         /// </summary>
-        void Watching(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin, OpeningColumn opens, PickSource? from = null)
+        void Watching(AutomationSystem system, Trigger was, bool fresh, OutcomeColumn aim, int origin, OpeningColumn opens, PickSource? from = null, bool making = false)
         {
             var kept = was as SignalTrigger;
             var keeps = !fresh && kept != null && !kept.IsWritten && system.IsBlueprint ? kept.Part : "";
@@ -363,7 +369,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                     page.Replacing = fresh ? null : (was as MomentTrigger)?.Sources;
                     return page;
                 },
-                () => OnState(system, was, fresh, aim, origin), null,
+                () =>
+                {
+                    var page = OnState(system, was, fresh, aim, origin);
+                    // Only the page the selector opens on is opened making a state.
+                    if (making)
+                        page.OpensNew();
+                    making = false;
+                    return page;
+                }, null,
                 () => OnExpression(system, was, fresh, aim, origin));
 
             var current = fresh ? (PickSource?)null : was is StateTrigger ? PickSource.States : was is ExpressionTrigger ? PickSource.Expression : PickSource.Blocks;

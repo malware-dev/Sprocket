@@ -498,7 +498,7 @@
   </data>
   <data name="Sprocket.Chrome.Done" xml:space="preserve">
     <value>Done</value>
-    <comment>Button at the right end of the editor's heading bar that finishes the screen, on a logic system's screen, a sequence's screen, the installation panel, a blueprint slot's screen and the picker. Also the button that closes the panel where a wait's length or a timer trigger's interval is given, keeping the length in it.</comment>
+    <comment>Button at the right end of the editor's heading bar that finishes the screen, on a logic system's screen, a sequence's screen, the installation panel, a blueprint slot's screen and the picker. Also the button that closes the panel where a wait's timespan or a timer trigger's interval is given, keeping the timespan in it.</comment>
   </data>
   <data name="Sprocket.Pick.AllShown" xml:space="preserve">
     <value>{count} blocks</value>
@@ -1562,31 +1562,31 @@
   </data>
   <data name="Sprocket.Rate.EveryTickCost" xml:space="preserve">
     <value>Sixty times a second is costly; worth it only where nothing slower will do.</value>
-    <comment>Caution in the length panel for how often an Every trigger runs, shown while the length is one tick.</comment>
+    <comment>Caution in the timespan panel for how often an Every trigger runs, shown while the timespan is one tick.</comment>
   </data>
   <data name="Sprocket.Rate.FastCost" xml:space="preserve">
     <value>Six times a second is still costly; try something slower first.</value>
-    <comment>Caution in the length panel for how often an Every trigger runs, shown while the length is two to ten ticks.</comment>
+    <comment>Caution in the timespan panel for how often an Every trigger runs, shown while the timespan is two to ten ticks.</comment>
   </data>
   <data name="Sprocket.Wait.InSeconds" xml:space="preserve">
     <value>seconds</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the option beside the number that gives the length in seconds; also beside the number of a length an action takes, among its options in the picker.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the option beside the number that gives the timespan in seconds; also beside the number of a timespan an action takes, among its options in the picker.</comment>
   </data>
   <data name="Sprocket.Wait.InTicks" xml:space="preserve">
     <value>ticks</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the option beside the number that gives the length in ticks; also beside the number of a length an action takes, among its options in the picker.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the option beside the number that gives the timespan in ticks; also beside the number of a timespan an action takes, among its options in the picker.</comment>
   </data>
   <data name="Sprocket.Wait.PickSeconds" xml:space="preserve">
     <value>{count} s</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): a button in the row of ready lengths, shown while the length is given in seconds; {count} is the number of seconds (0.5, 1, 2, 5, 10 or 30).</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): a button in the row of ready timespans, shown while the timespan is given in seconds; {count} is the number of seconds (0.5, 1, 2, 5, 10 or 30).</comment>
   </data>
   <data name="Sprocket.Wait.PickMinute" xml:space="preserve">
     <value>1 min</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the button in the row of ready lengths that gives 60 seconds, shown while the length is given in seconds.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the button in the row of ready timespans that gives 60 seconds, shown while the timespan is given in seconds.</comment>
   </data>
   <data name="Sprocket.Wait.PickTicks" xml:space="preserve">
     <value>{count} t</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): a button in the row of ready lengths, shown while the length is given in ticks; {count} is the number of ticks (1, 10, 30, 60, 100 or 300).</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): a button in the row of ready timespans, shown while the timespan is given in ticks; {count} is the number of ticks (1, 10, 30, 60, 100 or 300).</comment>
   </data>
   <data name="Sprocket.Time.JustNow" xml:space="preserve">
     <value>just now</value>
@@ -2015,6 +2015,10 @@
   <data name="Sprocket.Value.SourceAbout" xml:space="preserve">
     <value>Select a source for this value.</value>
     <comment>Tip on the link mark at the end of a value's row in a values panel, which opens the menu choosing where the value comes from.</comment>
+  </data>
+  <data name="Sprocket.Condition.SourceAbout" xml:space="preserve">
+    <value>Select what this condition checks.</value>
+    <comment>Tip on the link mark at the end of the part naming what an if or a when tests, a state or a condition written as an expression, which opens the menu choosing what the condition checks: blocks, a slot, a state or an expression.</comment>
   </data>
   <data name="Sprocket.Slot.Short" xml:space="preserve">
     <value>Short name</value>
@@ -3418,19 +3422,19 @@
   </data>
   <data name="Sprocket.Wait.AsTick" xml:space="preserve">
     <value>= 1 tick</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the length is given in seconds and comes to exactly one tick. Also the first line of the tooltip on a wait step's length or a timer's rate in a sentence.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the timespan is given in seconds and comes to exactly one tick. Also the first line of the tooltip on a wait step's timespan or a timer's rate in a sentence.</comment>
   </data>
   <data name="Sprocket.Wait.AsTicks" xml:space="preserve">
     <value>= {count} ticks</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the length is given in seconds; {count} is the same length in ticks. Also the first line of the tooltip on a wait step's length or a timer's rate in a sentence.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the timespan is given in seconds; {count} is the same timespan in ticks. Also the first line of the tooltip on a wait step's timespan or a timer's rate in a sentence.</comment>
   </data>
   <data name="Sprocket.Wait.AsSecond" xml:space="preserve">
     <value>= 1 second</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the length is given in ticks and comes to exactly one second. Also the first line of the tooltip on a wait step's length or a timer's rate in a sentence.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the timespan is given in ticks and comes to exactly one second. Also the first line of the tooltip on a wait step's timespan or a timer's rate in a sentence.</comment>
   </data>
   <data name="Sprocket.Wait.AsSeconds" xml:space="preserve">
     <value>= {count} seconds</value>
-    <comment>In the length panel (opened by pressing a wait step's length on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the length is given in ticks; {count} is the same length in seconds. Also the first line of the tooltip on a wait step's length or a timer's rate in a sentence.</comment>
+    <comment>In the timespan panel (opened by pressing a wait step's timespan on a sequence's screen or a timer trigger's rate on a logic system's screen, and part of the picker for a timer trigger): the line beneath the number while the timespan is given in ticks; {count} is the same timespan in seconds. Also the first line of the tooltip on a wait step's timespan or a timer's rate in a sentence.</comment>
   </data>
   <data name="Sprocket.Guide.RichText" xml:space="preserve">
     <value># Rich text

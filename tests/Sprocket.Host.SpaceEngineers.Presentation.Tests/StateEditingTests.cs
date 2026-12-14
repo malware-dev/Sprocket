@@ -176,13 +176,13 @@ public class StateEditingTests
         Assert.Equal("there", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).From);
     }
 
-    /// <summary>The selector opened on an if comparing a state of choices with another state holds that state in the value's field.</summary>
+    /// <summary>The selector opened from the link of an if comparing a state of choices with another state holds that state in the value's field.</summary>
     [Fact]
     public void TheSelectorOpensHoldingAChoicesStateTaken()
     {
         var screen = OnSequence(Head + "    sequence 1 {\n        if where == there then {\n        }\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        editor.StepRows()[0].Slots[0].Sources!.Execute();
         screen.Run(1);
         editor.ChooseSource(editor.Texts.PickSourceStates);
         screen.Run(2);
@@ -328,14 +328,89 @@ public class StateEditingTests
         Assert.IsType<SequencePage>(editor.Current);
     }
 
-    /// <summary>Changing an if on a state asks first which source, States marked, and Blocks offers the blocks instead.</summary>
+    /// <summary>
+    /// Pressing the state an if checks offers the logic system's states in a menu, the one it checks marked; another of the
+    /// same type is checked against the same value as one edit.
+    /// </summary>
+    [Fact]
+    public void AnIfsStateIsChosenFromAMenuUnderIt()
+    {
+        var screen = OnSequence(Head + "    sequence 1 {\n        if where == outside then {\n        }\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        Assert.IsType<SequencePage>(editor.Current);
+        Assert.Equal(new[] { "where", "there", "cycling", "", editor.Texts.PickNewState }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("where", editor.Screen.Default!.Text);
+
+        editor.PressAnswer("there");
+        screen.Run(1);
+        var test = Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test);
+        Assert.Equal("there", test.State);
+        Assert.Equal("outside", test.Value.Text);
+
+        editor.Screen.Undo!.Execute();
+        screen.Run(1);
+        Assert.Equal("where", Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test).State);
+    }
+
+    /// <summary>
+    /// A state of another type, chosen from the menu under the state an if checks, is checked against a value missing, and
+    /// its values are offered at once, none marked; one chosen there makes the if a test of that state again.
+    /// </summary>
+    [Fact]
+    public void AnIfOnAStateOfAnotherTypeChecksAValueMissing()
+    {
+        var screen = OnSequence(Head + "    sequence 1 {\n        if where == outside then {\n        }\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("cycling");
+        screen.Run(1);
+        var branch = Assert.IsType<If>(sequence.Steps[0]);
+        Assert.True(MissingParts.In(branch));
+        Assert.Equal("cycling == missing", Assert.IsType<ExpressionTest>(branch.Test).Condition.Written);
+        Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+
+        editor.PressAnswer("on");
+        screen.Run(1);
+        var test = Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test);
+        Assert.Equal("cycling", test.State);
+        Assert.True(test.Value.Flag);
+    }
+
+    /// <summary>A new state, chosen from the menu under the state an if checks, is made on the if's selector, which opens making it.</summary>
+    [Fact]
+    public void ANewStateIsCheckedFromTheMenu()
+    {
+        var screen = OnSequence(Head + "    sequence 1 {\n        if where == outside then {\n        }\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.PickNewState);
+        screen.Run(1);
+        Assert.Equal(editor.Texts.PickNewState, Chosen(screen));
+
+        Page(screen).Head.Fields[0].Text = "alarm";
+        Give(screen, "on");
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.True(screen.Editor.Program.Systems[0].FindState("alarm")!.IsFlag);
+        Assert.Equal("alarm", Assert.IsType<StateTest>(Assert.IsType<If>(sequence.Steps[0]).Test).State);
+    }
+
+    /// <summary>The link of an if on a state asks first which source, States marked, and Blocks offers the blocks instead.</summary>
     [Fact]
     public void AnIfOnAStateOpensOnStates()
     {
         var screen = OnSequence(Head + "    sequence 1 {\n        if where == inside then {\n        }\n    }\n}\n", out _);
         var editor = screen.Editor;
 
-        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        editor.StepRows()[0].Slots[0].Sources!.Execute();
         screen.Run(1);
         Assert.Contains(editor.Texts.PickSourceStates, editor.Answers());
 
@@ -377,9 +452,13 @@ public class StateEditingTests
         Assert.Equal("where", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).State);
     }
 
-    /// <summary>A state of another type, chosen from the menu under the state a step sets, is given its value on the picker that made the step.</summary>
+    /// <summary>
+    /// A state of another type, chosen from the menu under the state a step sets, is set to a value missing, and its values are
+    /// offered at once under the part saying it, none marked; one chosen there is set, and put away unchosen the value stays
+    /// missing, so the step is never carried out.
+    /// </summary>
     [Fact]
-    public void AStateOfAnotherTypeIsSetOnItsPicker()
+    public void AStateOfAnotherTypeIsSetToAValueMissing()
     {
         var screen = OnSequence(Setting, out var sequence);
         var editor = screen.Editor;
@@ -388,14 +467,44 @@ public class StateEditingTests
         screen.Run(1);
         editor.PressAnswer("cycling");
         screen.Run(1);
-        Assert.Equal("cycling", Chosen(screen));
-
-        Give(screen, "on");
-        editor.PressPrimary();
-        screen.Run(1);
+        Assert.IsType<SequencePage>(editor.Current);
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
         Assert.Equal("cycling", set.State);
+        Assert.IsType<MissingOperand>(set.Expression);
+        Assert.True(MissingParts.In(set));
+        Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+
+        editor.PressAnswer("on");
+        screen.Run(1);
+        set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Null(set.Expression);
         Assert.True(set.Value.Flag);
+
+        editor.Screen.Undo!.Execute();
+        screen.Run(1);
+        Assert.IsType<MissingOperand>(Assert.IsType<SetState>(Assert.Single(sequence.Steps)).Expression);
+    }
+
+    /// <summary>
+    /// A state holding a duration, chosen from the menu under the state a step sets in place of one of another type, is set to
+    /// a value missing, and the panel its value is given in opens at once.
+    /// </summary>
+    [Fact]
+    public void AStateHoldingADurationOpensItsPanelWhenChosen()
+    {
+        var screen = OnSequence("sprocket 3\n\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let cycling = off\n    let pause = 2s\n\n    sequence 1 {\n        set cycling to on\n    }\n}\n", out var sequence);
+        var editor = screen.Editor;
+
+        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("pause");
+        screen.Run(2);
+        var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Equal("pause", set.State);
+        Assert.IsType<MissingOperand>(set.Expression);
+        Assert.NotNull(Assert.IsType<SequencePage>(editor.Current).Giving);
     }
 
     /// <summary>A new state, chosen from the menu under the state a step sets, is made on the picker that made the step, which opens making it.</summary>
@@ -631,6 +740,100 @@ public class StateEditingTests
         editor.Screen.Undo!.Execute();
         screen.Run(1);
         Assert.Equal("outside", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Text);
+    }
+
+    /// <summary>
+    /// Pressing the state a when watches offers the logic system's states in a menu, the one it watches marked; another of the
+    /// same type is watched for the same value as one edit, and the link asks first which source.
+    /// </summary>
+    [Fact]
+    public void AWatchedStateIsChosenFromAMenuUnderIt()
+    {
+        var screen = OnSystem(Head + "    when where == outside then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts[0].Sources!.Execute();
+        screen.Run(1);
+        Assert.Contains(editor.Texts.PickSourceStates, editor.Answers());
+        editor.Unask();
+
+        editor.Triggers()[0].Starts[0].Opens!.Execute();
+        screen.Run(1);
+        Assert.Equal(new[] { "where", "there", "cycling", "", editor.Texts.PickNewState }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Equal("where", editor.Screen.Default!.Text);
+
+        editor.PressAnswer("there");
+        screen.Run(1);
+        var test = Assert.IsType<StateTrigger>(system.Triggers[0]).Test;
+        Assert.Equal("there", test.State);
+        Assert.Equal("outside", test.Value.Text);
+
+        editor.Screen.Undo!.Execute();
+        screen.Run(1);
+        Assert.Equal("where", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.State);
+    }
+
+    /// <summary>
+    /// A state of another type, chosen from the menu under the state a when watches, is watched for a value missing, and its
+    /// values are offered at once, none marked; one chosen there makes the trigger a when on that state again, running what it ran.
+    /// </summary>
+    [Fact]
+    public void AWhenOnAStateOfAnotherTypeWatchesForAValueMissing()
+    {
+        var screen = OnSystem(Head + "    when where == outside then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("cycling");
+        screen.Run(1);
+        Assert.True(MissingParts.In(system.Triggers[0]));
+        Assert.Equal("cycling == missing", Assert.IsType<ExpressionTrigger>(system.Triggers[0]).Condition.Written);
+        Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+
+        editor.PressAnswer("on");
+        screen.Run(1);
+        var watch = Assert.IsType<StateTrigger>(system.Triggers[0]);
+        Assert.Equal("cycling", watch.Test.State);
+        Assert.True(watch.Test.Value.Flag);
+        Assert.Equal(1, watch.Does!.Number);
+    }
+
+    /// <summary>The link of the state an if checks asks what the condition checks, and the link of the value it compares with asks where the value comes from, each saying so.</summary>
+    [Fact]
+    public void AnIfsLinksSayWhatTheyChoose()
+    {
+        var screen = OnSequence(Head + "    sequence 1 {\n        if where == outside then {\n        }\n    }\n}\n", out _);
+        var editor = screen.Editor;
+        screen.Run(1);
+
+        var row = editor.StepRows()[0];
+        Assert.True(row.Slots[0].SourcesCondition);
+        Assert.False(row.Slots[2].SourcesCondition);
+        Assert.StartsWith(editor.Texts.ConditionSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[0])).End.Tip!.Text);
+        Assert.StartsWith(editor.Texts.ValueSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[2])).End.Tip!.Text);
+    }
+
+    /// <summary>A new state, chosen from the menu under the state a when watches, is made on the trigger's selector, which opens making it.</summary>
+    [Fact]
+    public void ANewStateIsWatchedFromTheMenu()
+    {
+        var screen = OnSystem(Head + "    when where == outside then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.PickNewState);
+        screen.Run(1);
+        Assert.Equal(editor.Texts.PickNewState, Chosen(screen));
+
+        Page(screen).Head.Fields[0].Text = "alarm";
+        Give(screen, "on");
+        editor.PressPrimary();
+        screen.Run(1);
+        Assert.True(system.FindState("alarm")!.IsFlag);
+        Assert.Equal("alarm", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.State);
     }
 
     /// <summary>When state can watch a state made in its own picker, which is added with the trigger as one undo step.</summary>

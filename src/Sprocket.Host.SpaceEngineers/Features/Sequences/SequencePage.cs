@@ -777,7 +777,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>
         void Setting(StepRow row, SetState set)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set));
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set, made => () => Chip(made, ArgumentRole.NewValue), Asking));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
                 Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)),
@@ -787,8 +787,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
         void Tested(StepRow row, Step step, StateTest test)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, test, OpeningColumn.Blocks));
-            row.Slots.Add(new SystemStateSlot(test.State, opens));
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(step, test, made => () => Chip(made, ArgumentRole.Checked), Asking));
+            row.Slots.Add(new SystemStateSlot(test.State, opens) { Sources = Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, test, OpeningColumn.Blocks)), SourcesCondition = true });
             row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_sequence.System.FindState(test.State)?.IsOrdered == true),
                 Changes(CommandKind.StepSlot, () => _stepwork.RelateState(step, test)), ArgumentRole.Compared));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, test.State, test.Value, test.Other,

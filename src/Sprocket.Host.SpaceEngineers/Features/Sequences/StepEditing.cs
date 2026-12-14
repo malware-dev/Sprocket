@@ -307,20 +307,72 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// </summary>
         public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
         {
+            CompareState(step, test, test, part, asking, sourcing);
+        }
+
+        /// <summary>
+        /// Offers the values of the state <paramref name="test" /> checks, as <see cref="CompareState(Step, StateTest, Func{Element}, Action{ValuesQuestion}, bool)" />
+        /// does, for <paramref name="step" /> holding <paramref name="current" />, which the test chosen takes the place of.
+        /// </summary>
+        void CompareState(Step step, BranchTest current, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing)
+        {
             Action<Literal> chosen = value =>
             {
                 var now = test.Copy();
                 var other = SettingSources.Taken(value);
                 now.Value = other.Length == 0 ? value : default(Literal);
                 now.Other = other;
-                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, ConditionShapes.TestOf(_sequence.System, now)));
+                _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), current, ConditionShapes.TestOf(_sequence.System, now)));
             };
-            Action picks = () => EditTest(step, test, OpeningColumn.Arguments);
+            Action picks = () => EditTest(step, current, OpeningColumn.Arguments);
             if (sourcing)
                 StateValueQuestion.Sources(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking,
-                    () => CompareState(step, test, part, asking));
+                    () => CompareState(step, current, test, part, asking, false));
             else
                 StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking);
+        }
+
+        /// <summary>
+        /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="test" /> of
+        /// <paramref name="step" /> checks marked, and a new state last. Another state of the same type is checked against the
+        /// same value; one of another type against a value missing, whose panel or menu opens at once under what
+        /// <paramref name="part" /> finds for the step, handed to <paramref name="asking" /> where it is a panel. A new state is
+        /// made on the selector of the test.
+        /// </summary>
+        public void Restate(Step step, StateTest test, Func<Step, Func<Element>> part, Action<ValuesQuestion> asking)
+        {
+            var system = _sequence.System;
+            var held = system.FindState(test.State);
+            _editor.AskHere("");
+            foreach (var state in system.States)
+            {
+                var chosen = state;
+                _editor.AnswerName(chosen.Name, Symbols.State, delegate
+                {
+                    var index = _sequence.Steps.IndexOf(step);
+                    if (chosen.Name == test.State || index < 0 || (step as Branch)?.Test != test)
+                        return;
+
+                    if (held != null && (chosen.Type ?? "") == (held.Type ?? ""))
+                    {
+                        var now = test.Copy();
+                        now.State = chosen.Name;
+                        _editor.Do(_sequence, new SetTest(index, test, ConditionShapes.TestOf(system, now)));
+                        return;
+                    }
+
+                    var missing = ConditionShapes.Missing(test, chosen);
+                    var cleared = ConditionShapes.TestOf(system, missing);
+                    _editor.Do(_sequence, new SetTest(index, test, cleared));
+                    var shape = new StateTest { State = chosen.Name, Relation = missing.Relation };
+                    CompareState(step, cleared, shape, part(step), asking, false);
+                }, chosen.Name == test.State);
+            }
+
+            if (system.States.Count > 0)
+                _editor.AnswerRule();
+
+            _editor.Answer(_editor.Texts.PickNewState, () => EditTest(step, test, OpeningColumn.Blocks, true));
         }
 
         /// <summary>
@@ -393,10 +445,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
         /// <summary>
         /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="step" /> sets marked, and a
-        /// new state last. Another state of the same type is set to the same value; one of another type, or a new state, is
-        /// asked on the picker that made the step.
+        /// new state last. Another state of the same type is set to the same value; one of another type is set to a value
+        /// missing, whose panel or menu opens at once under what <paramref name="part" /> finds for the step, handed to
+        /// <paramref name="asking" /> where it is a panel. A new state is asked on the picker that made the step.
         /// </summary>
-        public void Restate(SetState step)
+        public void Restate(SetState step, Func<SetState, Func<Element>> part, Action<ValuesQuestion> asking)
         {
             var system = _sequence.System;
             var held = system.FindState(step.State);
@@ -417,7 +470,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                         return;
                     }
 
-                    ChangeSetState(step, new StateTest { State = name }, false);
+                    var at = _sequence.Steps.IndexOf(step);
+                    _editor.Do(_sequence, new ChangeSetState(at, step, new SetState { State = name, Expression = new MissingOperand() }));
+                    var cleared = _sequence.Steps[at] as SetState;
+                    if (cleared != null)
+                        SetStateTo(cleared, part(cleared), asking);
                 }, name == step.State);
             }
 
@@ -494,12 +551,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Opens the test of <paramref name="step" /> on the column <paramref name="opens" /> says, to be changed: on blocks or on a state, as it is now.</summary>
         public void EditTest(Step step, BranchTest test, OpeningColumn opens)
         {
+            EditTest(step, test, opens, false);
+        }
+
+        /// <summary>Opens the test of <paramref name="step" /> to be changed as <see cref="EditTest(Step, BranchTest, OpeningColumn)" /> does, on making a new state where <paramref name="making" />.</summary>
+        void EditTest(Step step, BranchTest test, OpeningColumn opens, bool making)
+        {
             var origin = _editor.Depth;
             Ask(step is If ? SentenceText.IfWord : SentenceText.OtherwiseIfWords, test, opens, (now, made) =>
             {
                 Do(made, new SetTest(_sequence.Steps.IndexOf(step), test, now));
                 _editor.UnwindTo(origin);
-            });
+            }, making ? PickSource.States : (PickSource?)null, making);
         }
 
         /// <summary>
@@ -507,11 +570,19 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// logic system's states where <paramref name="was" /> tests a state, or on the host's mods where it tests one, its first
         /// column's heading switching between them. <paramref name="chosen" /> is given the test made, and the state made for it where one was.
         /// </summary>
-        void Ask(string lead, BranchTest was, OpeningColumn opens, Action<BranchTest, NewState> chosen, PickSource? from = null)
+        void Ask(string lead, BranchTest was, OpeningColumn opens, Action<BranchTest, NewState> chosen, PickSource? from = null, bool making = false)
         {
             var source = new SourceSwitch(_editor,
                 slots => Sourced(TestPage(was as Comparison, opens, test => chosen(test, null), slots), slots, (was as Comparison)?.Targets),
-                () => StateTestPage(lead, was as StateTest, (test, made) => chosen(ConditionShapes.TestOf(_sequence.System, test), made)),
+                () =>
+                {
+                    var page = StateTestPage(lead, was as StateTest, (test, made) => chosen(ConditionShapes.TestOf(_sequence.System, test), made));
+                    // Only the page the selector opens on is opened making a state.
+                    if (making)
+                        page.OpensNew();
+                    making = false;
+                    return page;
+                },
                 // Checking for a mod is unfinished, so it is offered in developer mode where a mod has a namespace to check for, and to a test already checking one.
                 ChecksMods || was is HostTest
                     ? () => new ModsPage(_editor, lead, was as HostTest, test => chosen(test, null))

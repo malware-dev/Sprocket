@@ -1361,6 +1361,9 @@
   <data name="Sprocket.Value.SourceAbout" xml:space="preserve">
     <value>Velg en kilde for denne verdien.</value>
   </data>
+  <data name="Sprocket.Condition.SourceAbout" xml:space="preserve">
+    <value>Velg hva denne betingelsen sjekker.</value>
+  </data>
   <data name="Sprocket.Slot.Short" xml:space="preserve">
     <value>Kort navn</value>
   </data>
