@@ -48,7 +48,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         KeyedChildren<object, StepRow> _rows;
         DurationQuestion _duration;
         AbortQuestion _abort;
-        ValuesQuestion _values;
+        PartQuestion _values;
 
         /// <summary>The page of <paramref name="sequence" />, in the editor <paramref name="editor" />.</summary>
         public SequencePage(SprocketEditor editor, Sequence sequence) : base(editor)
@@ -62,6 +62,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>The id of the sequence the page shows.</summary>
         public int SequenceId => _sequence.Id;
 
+        /// <summary>The duration a state is set to or compared with being given, or null while none is.</summary>
+        public DurationQuestion StateDuration => (_values as DurationQuestion)?.IsOpen == true ? (DurationQuestion)_values : null;
+
         /// <summary>The panel a wait's duration is being given in, or null while none is open.</summary>
         public DurationPanel Durations => _duration != null && _duration.IsOpen ? _duration.Panel : null;
 
@@ -69,7 +72,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         public FieldSet Aborting => _abort != null && _abort.IsOpen ? _abort.Form : null;
 
         /// <summary>The panel a step's values are being given in, or null while none is open.</summary>
-        public ValuesQuestion Giving => _values != null && _values.IsOpen ? _values : null;
+        public ValuesQuestion Giving => _values != null && _values.IsOpen ? _values as ValuesQuestion : null;
 
         /// <summary>What the sequence is called: its name, or its number where it has none.</summary>
         public override string Title => SequenceText.Called(Editor.Texts, _sequence);
@@ -351,6 +354,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         Element Chip(Step step, ArgumentRole holds)
         {
             return Chip(step, slot => slot.Says(holds));
+        }
+
+        /// <summary>
+        /// Finds the chip of the first part of <paramref name="step" />'s row saying values that are <paramref name="holds" /> to
+        /// it, for a step just changed: the first time it is asked, the page is brought up to the program before it looks.
+        /// </summary>
+        Func<Element> Redrawn(Step step, ArgumentRole holds)
+        {
+            // Bringing the page up to date hangs any open panel again, which asks for this chip; once is enough.
+            var drawn = false;
+            return () =>
+            {
+                if (!drawn)
+                {
+                    drawn = true;
+                    Refresh();
+                }
+
+                return Chip(step, holds);
+            };
         }
 
         /// <summary>The chip of the first part of <paramref name="step" />'s row that <paramref name="wanted" /> takes, or null where its row shows none.</summary>
@@ -641,7 +664,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
                 var kept = branch.Test as StateTest;
                 if (kept != null)
-                    Tested(row, step, kept);
+                    Tested(row, step, kept, kept);
 
                 var host = branch.Test as HostTest;
                 if (host != null)
@@ -649,7 +672,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
                 // A condition that is an expression reads as it does, and opens its builder.
                 var worked = branch.Test as ExpressionTest;
-                if (worked != null)
+                // A state compared with a value not given yet reads as a test of the state, its value to be given.
+                var unfinished = worked == null ? null : ConditionShapes.Unfinished(_sequence.System, worked.Condition);
+                if (unfinished != null)
+                    Tested(row, step, worked, unfinished);
+                else if (worked != null)
                     row.Slots.Add(ArgumentsSlot.Testing(Shown(worked.Condition), Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.What)), worked.Condition,
                         Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, worked, OpeningColumn.Blocks))));
 
@@ -777,23 +804,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>Gives the row of a step setting one of the system's states its parts: the state, and what it is set to.</summary>
         void Setting(StepRow row, SetState set)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set, made => () => Chip(made, ArgumentRole.NewValue), Asking));
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(set, made => Redrawn(made, ArgumentRole.NewValue), Asking));
             row.Slots.Add(new SystemStateSlot(set.State, opens));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, set.State, set.Expression != null ? Literal.Worked(set.Expression) : set.Value, set.From,
                 Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking)),
                 Changes(CommandKind.StepSlot, () => _stepwork.SetStateTo(set, () => Chip(set, ArgumentRole.NewValue), Asking, true)), ArgumentRole.NewValue));
         }
 
-        /// <summary>Gives the row of an if, or of a branch, that tests one of the system's states the parts of its test.</summary>
-        void Tested(StepRow row, Step step, StateTest test)
+        /// <summary>
+        /// Gives the row of an if, or of a branch, that tests one of the system's states the parts of <paramref name="test" />,
+        /// each changing <paramref name="current" />, what the step tests.
+        /// </summary>
+        void Tested(StepRow row, Step step, BranchTest current, StateTest test)
         {
-            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(step, test, made => () => Chip(made, ArgumentRole.Checked), Asking));
-            row.Slots.Add(new SystemStateSlot(test.State, opens) { Sources = Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, test, OpeningColumn.Blocks)), SourcesCondition = true });
+            var opens = Changes(CommandKind.StepSlot, () => _stepwork.Restate(step, current, test, made => Redrawn(made, ArgumentRole.Checked), Asking));
+            row.Slots.Add(new SystemStateSlot(test.State, opens) { Sources = Changes(CommandKind.StepSlot, () => _stepwork.EditTest(step, current, OpeningColumn.Blocks)), SourcesCondition = true });
             row.Slots.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_sequence.System.FindState(test.State)?.IsOrdered == true),
-                Changes(CommandKind.StepSlot, () => _stepwork.RelateState(step, test)), ArgumentRole.Compared));
+                Changes(CommandKind.StepSlot, () => _stepwork.RelateState(step, current, test)), ArgumentRole.Compared));
             row.Slots.Add(StateValueQuestion.Part(_sequence.System, test.State, test.Value, test.Other,
-                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking)),
-                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, test, () => Chip(step, ArgumentRole.Checked), Asking, true)), ArgumentRole.Checked));
+                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, current, test, () => Chip(step, ArgumentRole.Checked), Asking, false)),
+                Changes(CommandKind.StepSlot, () => _stepwork.CompareState(step, current, test, () => Chip(step, ArgumentRole.Checked), Asking, true)), ArgumentRole.Checked));
         }
 
         /// <summary>A row for a step, whose opening words explain their term with the codex's page on it.</summary>
@@ -1127,7 +1157,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>Holds <paramref name="question" />, a panel just opened on a value, in place of any other, to hang until it closes.</summary>
-        void Asking(ValuesQuestion question)
+        void Asking(PartQuestion question)
         {
             if (_values != null && _values != question)
                 _values.Finish(true);

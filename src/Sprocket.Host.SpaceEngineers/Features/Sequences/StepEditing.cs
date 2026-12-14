@@ -269,8 +269,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             }, from);
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, the one <paramref name="test" /> makes marked, and changes the test to the one chosen as one edit.</summary>
-        public void RelateState(Step step, StateTest test)
+        /// <summary>
+        /// Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, the one
+        /// <paramref name="test" /> makes marked, and changes <paramref name="current" />, what <paramref name="step" /> tests,
+        /// to the test chosen as one edit.
+        /// </summary>
+        public void RelateState(Step step, BranchTest current, StateTest test)
         {
             _editor.AskHere("");
             var state = _sequence.System.FindState(test.State);
@@ -284,7 +288,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
                     var now = test.Copy();
                     now.Relation = relation;
-                    _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), test, now));
+                    _editor.Do(_sequence, new SetTest(_sequence.Steps.IndexOf(step), current, ConditionShapes.TestOf(_sequence.System, now)));
                 }, relation == test.Relation);
             }
         }
@@ -305,16 +309,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// from what <paramref name="part" /> finds; a number, text or duration is given in a panel handed to <paramref name="asking" />.
         /// Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
-        public void CompareState(Step step, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
+        public void CompareState(Step step, StateTest test, Func<Element> part, Action<PartQuestion> asking, bool sourcing = false)
         {
             CompareState(step, test, test, part, asking, sourcing);
         }
 
         /// <summary>
-        /// Offers the values of the state <paramref name="test" /> checks, as <see cref="CompareState(Step, StateTest, Func{Element}, Action{ValuesQuestion}, bool)" />
+        /// Offers the values of the state <paramref name="test" /> checks, as <see cref="CompareState(Step, StateTest, Func{Element}, Action{PartQuestion}, bool)" />
         /// does, for <paramref name="step" /> holding <paramref name="current" />, which the test chosen takes the place of.
         /// </summary>
-        void CompareState(Step step, BranchTest current, StateTest test, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing)
+        public void CompareState(Step step, BranchTest current, StateTest test, Func<Element> part, Action<PartQuestion> asking, bool sourcing)
         {
             Action<Literal> chosen = value =>
             {
@@ -334,12 +338,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
 
         /// <summary>
         /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="test" /> of
-        /// <paramref name="step" /> checks marked, and a new state last. Another state of the same type is checked against the
+        /// <paramref name="step" /> checks marked, and a new state last, changing <paramref name="current" />, what the step tests. Another state of the same type is checked against the
         /// same value; one of another type against a value missing, whose panel or menu opens at once under what
         /// <paramref name="part" /> finds for the step, handed to <paramref name="asking" /> where it is a panel. A new state is
         /// made on the selector of the test.
         /// </summary>
-        public void Restate(Step step, StateTest test, Func<Step, Func<Element>> part, Action<ValuesQuestion> asking)
+        public void Restate(Step step, BranchTest current, StateTest test, Func<Step, Func<Element>> part, Action<PartQuestion> asking)
         {
             var system = _sequence.System;
             var held = system.FindState(test.State);
@@ -350,21 +354,21 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 _editor.AnswerName(chosen.Name, Symbols.State, delegate
                 {
                     var index = _sequence.Steps.IndexOf(step);
-                    if (chosen.Name == test.State || index < 0 || (step as Branch)?.Test != test)
+                    if (chosen.Name == test.State || index < 0 || (step as Branch)?.Test != current)
                         return;
 
                     if (held != null && (chosen.Type ?? "") == (held.Type ?? ""))
                     {
                         var now = test.Copy();
                         now.State = chosen.Name;
-                        _editor.Do(_sequence, new SetTest(index, test, ConditionShapes.TestOf(system, now)));
+                        _editor.Do(_sequence, new SetTest(index, current, ConditionShapes.TestOf(system, now)));
                         return;
                     }
 
                     var missing = ConditionShapes.Missing(test, chosen);
                     var cleared = ConditionShapes.TestOf(system, missing);
-                    _editor.Do(_sequence, new SetTest(index, test, cleared));
-                    var shape = new StateTest { State = chosen.Name, Relation = missing.Relation };
+                    _editor.Do(_sequence, new SetTest(index, current, cleared));
+                    var shape = new StateTest { State = chosen.Name, Relation = missing.Relation, Value = Literal.Worked(new MissingOperand()) };
                     CompareState(step, cleared, shape, part(step), asking, false);
                 }, chosen.Name == test.State);
             }
@@ -372,7 +376,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (system.States.Count > 0)
                 _editor.AnswerRule();
 
-            _editor.Answer(_editor.Texts.PickNewState, () => EditTest(step, test, OpeningColumn.Blocks, true));
+            _editor.Answer(_editor.Texts.PickNewState, () => EditTest(step, current, OpeningColumn.Blocks, true));
         }
 
         /// <summary>
@@ -381,7 +385,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// setting is asked in a panel hung from what <paramref name="part" /> finds; a number, text or duration is given in a panel
         /// handed to <paramref name="asking" />. Where <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
-        public void SetStateTo(SetState step, Func<Element> part, Action<ValuesQuestion> asking, bool sourcing = false)
+        public void SetStateTo(SetState step, Func<Element> part, Action<PartQuestion> asking, bool sourcing = false)
         {
             var value = step.Expression != null ? Literal.Worked(step.Expression) : step.Value;
             if (sourcing)
@@ -449,7 +453,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// missing, whose panel or menu opens at once under what <paramref name="part" /> finds for the step, handed to
         /// <paramref name="asking" /> where it is a panel. A new state is asked on the picker that made the step.
         /// </summary>
-        public void Restate(SetState step, Func<SetState, Func<Element>> part, Action<ValuesQuestion> asking)
+        public void Restate(SetState step, Func<SetState, Func<Element>> part, Action<PartQuestion> asking)
         {
             var system = _sequence.System;
             var held = system.FindState(step.State);

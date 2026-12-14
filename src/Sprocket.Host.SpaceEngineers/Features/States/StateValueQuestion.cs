@@ -134,7 +134,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// opens the page it is built on.
         /// </summary>
         public static void Offer(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
-            Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking)
+            Action<Literal> chosen, Action picks, Action<PartQuestion> asking)
         {
             var state = system?.FindState(named);
             if (state == null)
@@ -145,11 +145,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
             var taken = string.IsNullOrEmpty(other);
             // A value missing is given as any other: it is no expression to build on.
-            if (taken && value.IsExpression && value.Tree is MissingOperand)
+            var missing = taken && value.IsExpression && value.Tree is MissingOperand;
+            if (missing)
                 value = default(Literal);
             else if (taken && value.IsExpression)
             {
                 Build(editor, system, state, value, chosen);
+                return;
+            }
+
+            if (state.Type == "duration")
+            {
+                asking(Timed(editor, system, state, value, other, missing, part, chosen));
                 return;
             }
 
@@ -159,12 +166,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 return;
             }
 
-            editor.AskHere("");
+            var under = part?.Invoke();
+            if (under != null)
+                editor.AskUnder("", under);
+            else
+                editor.AskHere("");
             foreach (var word in Words(system, state))
             {
                 Literal now;
                 Read(system, state, word, out now);
-                var marked = taken && now.Said == value.Said;
+                var marked = taken && !missing && now.Said == value.Said;
                 editor.Answer(word, delegate
                 {
                     if (!marked)
@@ -182,7 +193,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
         /// to <paramref name="asking" /> to hang.
         /// </summary>
         public static void Sources(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
-            Action<Literal> chosen, Action picks, Action<ValuesQuestion> asking, Action opens)
+            Action<Literal> chosen, Action picks, Action<PartQuestion> asking, Action opens)
         {
             var state = system?.FindState(named);
             if (state == null)
@@ -192,6 +203,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
             }
 
             var taken = string.IsNullOrEmpty(other);
+            if (state.Type == "duration")
+            {
+                var timed = Timed(editor, system, state, value, other, taken && value.IsExpression && value.Tree is MissingOperand, part, chosen);
+                asking(timed);
+                timed.Panel.AskSource();
+                return;
+            }
+
             if (state.IsBuiltIn)
             {
                 var panel = Given(editor, system, state, taken ? value : Of(other), part, chosen, Others(system, state));
@@ -217,6 +236,49 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 () => Build(editor, system, state, taken ? value : (Literal?)null, chosen), !taken || value.IsExpression,
                 Others(system, state), other ?? "", name => chosen(Of(name)),
                 () => asking(SettingSources.NewState(editor, system, type, start, part, name => chosen(Of(name)), delegate { })));
+        }
+
+        /// <summary>
+        /// Asks in the panel a duration is given in, hung from what <paramref name="part" /> finds, for the duration the state
+        /// <paramref name="state" /> of <paramref name="system" /> is set to or compared with, opening on <paramref name="now" />, on the
+        /// setting it is, on the starting value of the state <paramref name="other" /> it takes, or empty where it is
+        /// <paramref name="missing" />; <paramref name="chosen" /> is given the duration, setting, state or expression chosen.
+        /// </summary>
+        static DurationQuestion Timed(SprocketEditor editor, AutomationSystem system, State state, Literal now, string other, bool missing,
+            Func<Element> part, Action<Literal> chosen)
+        {
+            var start = now.Kind == ValueKind.Duration ? now.Duration : state.Start.Kind == ValueKind.Duration ? state.Start.Duration : Duration.OfSeconds(1);
+            if (!string.IsNullOrEmpty(other))
+                start = StateOperand.Starting(system, new StateOperand(other), start);
+
+            // The panel's own marks carry out the last two answers, so the question is made by the time either runs.
+            // ReSharper disable AccessToModifiedClosure, PossibleNullReferenceException
+            DurationQuestion question = null;
+            question = new DurationQuestion(editor, system, start, now.IsSetting ? now.Text : "", false, part,
+                (duration, setting, cancelled) =>
+                {
+                    if (cancelled)
+                        return;
+                    if (!string.IsNullOrEmpty(setting))
+                        chosen(Literal.Setting(setting));
+                    else if (duration.HasValue)
+                        chosen(Literal.Of(duration.Value));
+                },
+                () =>
+                {
+                    question.Finish(true);
+                    Build(editor, system, state, missing ? (Literal?)null : now, chosen);
+                },
+                name =>
+                {
+                    question.Finish(true);
+                    chosen(Of(name));
+                }, Others(system, state));
+            // ReSharper restore AccessToModifiedClosure, PossibleNullReferenceException
+            if (missing)
+                question.Panel.Clear();
+            question.Hang();
+            return question;
         }
 
         /// <summary>The value of the state <paramref name="other" />, as the expression reading it alone.</summary>

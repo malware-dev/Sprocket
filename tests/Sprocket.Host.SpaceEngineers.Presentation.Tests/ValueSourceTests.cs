@@ -37,9 +37,9 @@ public class ValueSourceTests
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        set pause to 3s\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
-        var giving = PressValue(screen);
+        var giving = PressDuration(screen);
 
-        giving.Form.MarkOf(0)!.Command!.Execute();
+        giving.Panel.AskSource();
         screen.Run(1);
         var settings = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueSetting).Within.Select(answer => answer.Text).ToList();
         Assert.Contains(settings, answer => answer.StartsWith("Delay"));
@@ -51,13 +51,13 @@ public class ValueSourceTests
         making.Done();
         screen.Run(1);
         Assert.Equal("", making.Why);
-        Assert.Equal("duration", sequence.System.FindPart(giving.Form.SettingAt(0))!.Setting);
+        Assert.Equal("duration", sequence.System.FindPart(giving.Panel.Setting)!.Setting);
 
-        giving.Form.MarkOf(0)!.Command!.Execute();
+        giving.Panel.AskSource();
         screen.Run(1);
         editor.PressAnswer(editor.Texts.ValueFixed);
         screen.Run(1);
-        giving.Form.MarkOf(0)!.Command!.Execute();
+        giving.Panel.AskSource();
         screen.Run(1);
         editor.PressAnswer(editor.Texts.ValueExpression);
         screen.Run(2);
@@ -203,7 +203,7 @@ public class ValueSourceTests
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        set pause to 3s\n    }\n}\n", out _);
         var editor = screen.Editor;
-        PressValue(screen).Form.MarkOf(0)!.Command!.Execute();
+        PressDuration(screen).Panel.AskSource();
         screen.Run(1);
 
         var delay = editor.Screen.Answers.Single(answer => answer.Text == editor.Texts.ValueSetting).Within.First();
@@ -736,7 +736,7 @@ public class ValueSourceTests
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        set pause to 3s\n    }\n}\n", out _);
         var editor = screen.Editor;
-        PressValue(screen).Form.MarkOf(0)!.Command!.Execute();
+        PressDuration(screen).Panel.AskSource();
         screen.Run(1);
         editor.PressAnswer(editor.Texts.ValueExpression);
         screen.Run(3);
@@ -755,7 +755,7 @@ public class ValueSourceTests
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    let fo = 2s\n\n    sequence 1 {\n        set fo to 3s\n    }\n}\n", out _);
         var editor = screen.Editor;
-        PressValue(screen).Form.MarkOf(0)!.Command!.Execute();
+        PressDuration(screen).Panel.AskSource();
         screen.Run(1);
         editor.PressAnswer(editor.Texts.ValueExpression);
         screen.Run(3);
@@ -837,6 +837,14 @@ public class ValueSourceTests
 
         var offered = Features.Selector.SourceSwitch.Options(texts, true, true, _ => null!, true).Single(option => option.Text == texts.ValueExpression);
         Assert.Equal(texts.Codex.ValueExpressionAbout, offered.About);
+    }
+
+    // Presses the value the first step sets a state holding a duration to, and returns the duration being given.
+    static DurationQuestion PressDuration(Screen screen)
+    {
+        screen.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(part => part.Holds == ArgumentRole.NewValue).Opens!.Execute();
+        screen.Run(1);
+        return Assert.IsType<SequencePage>(screen.Editor.Current).StateDuration!;
     }
 
     /// <summary>Presses the part of the first step's row saying the value it sets, and returns the panel it opens.</summary>

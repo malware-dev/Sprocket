@@ -2,6 +2,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using System;
+using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
 using Lumel.Input;
@@ -24,11 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// A panel opening on <paramref name="start" />, or on the setting <paramref name="setting" /> of <paramref name="system" /> where
         /// it is not empty, cautioning about cost where it is a <paramref name="rate" />, hung from what <paramref name="chip" /> finds,
         /// and <paramref name="answered" /> with the duration and the setting it closes on and whether it was put away; where <paramref name="expression" /> is given, the link mark offers an expression, which it is carried out for,
-        /// and where <paramref name="stated" /> is given, the value of each state of <paramref name="system" /> holding a duration, which it is given the name of.
+        /// and where <paramref name="stated" /> is given, the value of each of <paramref name="states" />, or of each state of <paramref name="system" /> holding a duration where
+        /// that is null, which it is given the name of.
         /// </summary>
         /// <remarks>A setting may give the duration only where <paramref name="system" /> is a blueprint; a state or an expression may in any.</remarks>
         public DurationQuestion(SprocketEditor editor, AutomationSystem system, Duration start, string setting, bool rate, Func<Element> chip,
-            Action<Duration?, string, bool> answered, Action expression = null, Action<string> stated = null)
+            Action<Duration?, string, bool> answered, Action expression = null, Action<string> stated = null, IList<string> states = null)
             : base(editor)
         {
             _answered = answered;
@@ -45,7 +47,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             _panel.Sourcing += mark => SettingSources.Offer(editor, system, type => type == "duration", _panel.Setting, _panel.Choose,
                 () => Making = SettingSources.New(editor, system, "duration", Literal.Of(_panel.Duration ?? Duration.OfSeconds(1)), () => mark,
                     made => _panel.Choose(made, SettingSources.Default(editor, system, made)), () => Making = null), expression, false,
-                stated == null ? null : SettingSources.Holding(system, "duration"), "", stated,
+                stated == null ? null : states ?? SettingSources.Holding(system, "duration"), "", stated,
                 stated == null ? null : (Action)(() => Making = SettingSources.NewState(editor, system, "duration", Literal.Of(_panel.Duration ?? Duration.OfSeconds(1)),
                     () => mark, stated, () => Making = null)));
             _panel.Submitted += Accept;

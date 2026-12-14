@@ -35,7 +35,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         readonly Func<string> _locked;
 
         DurationQuestion _rate;
-        ValuesQuestion _values;
+        PartQuestion _values;
+        Action _next;
 
         /// <summary>
         /// The Triggers tab of <paramref name="system" />, its lines and their categories in <paramref name="list" />, its changes
@@ -140,16 +141,24 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             row.Adds.Show(Adds(texts, made => _categories.Arranger.Placed(_keys, at, made)));
         }
 
+        /// <summary>The panel the duration a state is set to or compared with is being given in, or null while none is open.</summary>
+        public DurationPanel StateDuration => (_values as DurationQuestion)?.IsOpen == true ? ((DurationQuestion)_values).Panel : null;
+
         /// <summary>The panel a timer's rate is being given in, or null while none is open.</summary>
         public DurationPanel Rate => _rate != null && _rate.IsOpen ? _rate.Panel : null;
 
         /// <summary>The panel the values a trigger starts on are being given in, or null while none is open.</summary>
-        public ValuesQuestion Giving => _values != null && _values.IsOpen ? _values : null;
+        public ValuesQuestion Giving => _values != null && _values.IsOpen ? _values as ValuesQuestion : null;
 
         /// <summary>Keeps the rate's panel under the part it was opened from.</summary>
         /// <remarks>Called every tick.</remarks>
         public void Hang()
         {
+            // Asked here, once the page is built again after the edit that set it, so it hangs under the row as it now is.
+            var next = _next;
+            _next = null;
+            next?.Invoke();
+
             if (_rate != null)
                 _rate.Hang();
 
@@ -312,11 +321,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
 
             var watch = trigger as StateTrigger;
             if (watch != null)
-                Watched(row, watch);
+                Watched(row, watch, watch.Test);
 
-            // A condition that is an expression reads as it does, and opens its builder.
+            // A condition that is an expression reads as it does, and opens its builder; a state compared with a value not given
+            // yet reads as a when on the state, its value to be given.
             var expressed = trigger as ExpressionTrigger;
-            if (expressed != null)
+            var unfinished = expressed == null ? null : ConditionShapes.Unfinished(_system, expressed.Condition);
+            if (unfinished != null)
+                Watched(row, expressed, unfinished);
+            else if (expressed != null)
                 row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition, Starts(trigger, OpeningColumn.Blocks)));
 
             Doing(row, trigger);
@@ -335,27 +348,42 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             return trigger is WhenTrigger || trigger is StateTrigger || trigger is ExpressionTrigger ? TriggerKind.When : TriggerKind.Signal;
         }
 
-        /// <summary>Gives <paramref name="row" /> the parts of a when on one of the system's states: the state, how it compares, and with what.</summary>
-        void Watched(TriggerRow row, StateTrigger watch)
+        /// <summary>
+        /// Gives <paramref name="row" /> the parts of a when on one of the system's states: the state, how it compares, and with
+        /// what, as <paramref name="test" /> says, each changing <paramref name="current" />, the trigger the row is of.
+        /// </summary>
+        void Watched(TriggerRow row, Trigger current, StateTest test)
         {
-            var test = watch.Test;
-            var opens = _changes(CommandKind.OpenTrigger, () => Restate(watch));
-            row.Starts.Add(new SystemStateSlot(test.State, opens) { Sources = Starts(watch, OpeningColumn.Blocks), SourcesCondition = true });
+            var opens = _changes(CommandKind.OpenTrigger, () => Restate(current, test));
+            row.Starts.Add(new SystemStateSlot(test.State, opens) { Sources = Starts(current, OpeningColumn.Blocks), SourcesCondition = true });
             row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_system.FindState(test.State)?.IsOrdered == true),
-                _changes(CommandKind.OpenTrigger, () => RelateWatch(watch)), ArgumentRole.Compared));
+                _changes(CommandKind.OpenTrigger, () => RelateWatch(current, test)), ArgumentRole.Compared));
             row.Starts.Add(StateValueQuestion.Part(_system, test.State, test.Value, test.Other,
-                _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked))),
-                _changes(CommandKind.OpenTrigger, () => CompareWatch(watch, () => Chip(watch, ArgumentRole.Checked), true)), ArgumentRole.Checked));
+                _changes(CommandKind.OpenTrigger, () => CompareWatch(current, test, () => Chip(current, ArgumentRole.Checked), false)),
+                _changes(CommandKind.OpenTrigger, () => CompareWatch(current, test, () => Chip(current, ArgumentRole.Checked), true)), ArgumentRole.Checked));
         }
 
         /// <summary>
-        /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="watch" /> watches marked,
-        /// and a new state last. Another state of the same type is watched for the same value; one of another type for a value
-        /// missing, whose panel or menu opens at once. A new state is made on the selector of what starts the trigger.
+        /// Has <paramref name="current" /> start on <paramref name="now" />, as one edit: a when on a state has its test changed,
+        /// and any other trigger is replaced by the one <paramref name="now" /> is shaped as, running what it ran.
         /// </summary>
-        void Restate(StateTrigger watch)
+        void Rewatch(Trigger current, StateTest now)
         {
-            var test = watch.Test;
+            var watch = current as StateTrigger;
+            if (watch != null)
+                _editor.Starts.Rewatch(_system, watch, now);
+            else
+                _editor.Do(_system, new ChangeTrigger(current, ConditionShapes.TriggerOf(_system, now)));
+        }
+
+        /// <summary>
+        /// Offers the logic system's states in a menu under what was pressed, the one <paramref name="test" /> of
+        /// <paramref name="current" /> watches marked, and a new state last. Another state of the same type is watched for the
+        /// same value; one of another type for a value missing, whose panel or menu opens at once. A new state is made on the
+        /// selector of what starts the trigger.
+        /// </summary>
+        void Restate(Trigger current, StateTest test)
+        {
             var held = _system.FindState(test.State);
             _editor.AskHere("");
             foreach (var state in _system.States)
@@ -363,57 +391,35 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 var chosen = state;
                 _editor.AnswerName(chosen.Name, Symbols.State, delegate
                 {
-                    if (chosen.Name == test.State || _system.IndexOfTrigger(watch) < 0)
+                    if (chosen.Name == test.State || _system.IndexOfTrigger(current) < 0)
                         return;
 
                     if (held != null && (chosen.Type ?? "") == (held.Type ?? ""))
                     {
                         var now = test.Copy();
                         now.State = chosen.Name;
-                        _editor.Starts.Rewatch(_system, watch, now);
+                        Rewatch(current, now);
                         return;
                     }
 
                     var missing = ConditionShapes.Missing(test, chosen);
                     var cleared = ConditionShapes.TriggerOf(_system, new ExpressionTrigger(missing));
-                    _editor.Do(_system, new ChangeTrigger(watch, cleared));
-                    var shape = new StateTest { State = chosen.Name, Relation = missing.Relation };
-                    CompareWatch(cleared, shape, () => Chip(cleared, ArgumentRole.Checked), false);
+                    _editor.Do(_system, new ChangeTrigger(current, cleared));
+                    var shape = new StateTest { State = chosen.Name, Relation = missing.Relation, Value = Literal.Worked(new MissingOperand()) };
+                    _next = () => CompareWatch(cleared, shape, () => Chip(cleared, ArgumentRole.Checked), false);
                 }, chosen.Name == test.State);
             }
 
             if (_system.States.Count > 0)
                 _editor.AnswerRule();
 
-            _editor.Answer(_editor.Texts.PickNewState, () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks, true));
+            _editor.Answer(_editor.Texts.PickNewState, () => _editor.Starts.ChangeTrigger(_system, current, OpeningColumn.Blocks, true));
         }
 
         /// <summary>
-        /// Offers the values the state <paramref name="watch" /> watches can hold in a menu under the part pressed, and changes what
-        /// it starts on to the one chosen, the value of another state as that state's name; where <paramref name="sourcing" />, asks
-        /// instead where the value comes from.
-        /// </summary>
-        void CompareWatch(StateTrigger watch, Func<Element> part, bool sourcing = false)
-        {
-            var test = watch.Test;
-            Action<Literal> chosen = value =>
-            {
-                var now = test.Copy();
-                var other = SettingSources.Taken(value);
-                now.Value = other.Length == 0 ? value : default(Literal);
-                now.Other = other;
-                _editor.Starts.Rewatch(_system, watch, now);
-            };
-            Action picks = () => _editor.Starts.ChangeTrigger(_system, watch, OpeningColumn.Blocks);
-            if (sourcing)
-                StateValueQuestion.Sources(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking, () => CompareWatch(watch, part));
-            else
-                StateValueQuestion.Offer(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking);
-        }
-
-        /// <summary>
-        /// Offers the values of the state <paramref name="test" /> watches, for <paramref name="current" />, a trigger whose
-        /// test is not yet given, which the trigger chosen takes the place of.
+        /// Offers the values the state <paramref name="test" /> of <paramref name="current" /> watches can hold in a menu under the
+        /// part pressed, and has the trigger start on the one chosen, the value of another state as that state's name; where
+        /// <paramref name="sourcing" />, asks instead where the value comes from.
         /// </summary>
         void CompareWatch(Trigger current, StateTest test, Func<Element> part, bool sourcing)
         {
@@ -423,7 +429,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 var other = SettingSources.Taken(value);
                 now.Value = other.Length == 0 ? value : default(Literal);
                 now.Other = other;
-                _editor.Do(_system, new ChangeTrigger(current, ConditionShapes.TriggerOf(_system, now)));
+                Rewatch(current, now);
             };
             Action picks = () => _editor.Starts.ChangeTrigger(_system, current, OpeningColumn.Blocks);
             if (sourcing)
@@ -433,7 +439,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         }
 
         /// <summary>Holds <paramref name="question" />, a panel just opened on a value, in place of any other, to hang until it closes.</summary>
-        void Asking(ValuesQuestion question)
+        void Asking(PartQuestion question)
         {
             if (_values != null && _values != question)
                 _values.Finish(true);
@@ -441,24 +447,26 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             _values = question;
         }
 
-        /// <summary>Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, and changes what <paramref name="watch" /> starts on to the one chosen.</summary>
-        void RelateWatch(StateTrigger watch)
+        /// <summary>
+        /// Offers is and is not in a menu under the part pressed, and the orderings for a number or a duration, the one
+        /// <paramref name="test" /> makes marked, and has <paramref name="current" /> start on the one chosen.
+        /// </summary>
+        void RelateWatch(Trigger current, StateTest test)
         {
             _editor.AskHere("");
-            var state = _system.FindState(watch.Test.State);
+            var state = _system.FindState(test.State);
             foreach (var related in ComparisonQuestion.StateRelations(state != null && state.IsOrdered))
             {
                 var relation = related;
                 _editor.Answer(ComparisonQuestion.Said(relation), delegate
                 {
-                    var was = watch.Test;
-                    if (relation == was.Relation)
+                    if (relation == test.Relation)
                         return;
 
-                    var now = was.Copy();
+                    var now = test.Copy();
                     now.Relation = relation;
-                    _editor.Do(_system, new SetWatch(watch, was, now));
-                }, relation == watch.Test.Relation);
+                    Rewatch(current, now);
+                }, relation == test.Relation);
             }
         }
 

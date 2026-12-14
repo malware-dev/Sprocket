@@ -153,6 +153,19 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         /// <summary>Raised with the mark when where the duration comes from is to be chosen: a duration of its own, a setting, another state or an expression.</summary>
         public event Action<Element> Sourcing;
 
+        /// <summary>Empties the box, so the panel gives no duration until one is typed or picked.</summary>
+        public void Clear()
+        {
+            _box.Text = "";
+            Show();
+        }
+
+        /// <summary>Asks where the duration comes from, as pressing the link mark does.</summary>
+        public void AskSource()
+        {
+            Sourcing?.Invoke(_mark);
+        }
+
         /// <summary>Whether the duration may come from a setting, which gives it a mark to choose that by.</summary>
         public bool Sourced
         {

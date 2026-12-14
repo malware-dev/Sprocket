@@ -72,6 +72,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Model
             return new Comparing(ordered && !state.IsOrdered ? Relation.Is : test.Relation, new StateOperand(state.Name), new MissingOperand());
         }
 
+        /// <summary>
+        /// The test of a state of <paramref name="system" /> that <paramref name="condition" /> is where it compares the state
+        /// with a value missing, its value missing; null where it is anything else.
+        /// </summary>
+        public static StateTest Unfinished(AutomationSystem system, Expression condition)
+        {
+            var comparing = condition as Comparing;
+            var state = comparing?.Left as StateOperand;
+            if (state == null || !(comparing.Right is MissingOperand) || system?.FindState(state.Name) == null)
+                return null;
+
+            return new StateTest { State = state.Name, Relation = comparing.Relation, Value = Literal.Worked(comparing.Right) };
+        }
+
         // The state or setting of a test compared with the expression it is compared with.
         static Comparing ComparingOf(StateTest test)
         {

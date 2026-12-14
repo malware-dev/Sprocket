@@ -426,6 +426,11 @@ namespace Sprocket.Sim.Driving
         public static DurationPanel Durations(this SprocketEditor editor) =>
             (editor.Current as SequencePage)?.Durations ?? throw new InvalidOperationException($"no wait's duration is being given on '{editor.Screen.Title()}'.");
 
+        /// <summary>The panel the duration a state is set to or compared with is being given in, on the sequence's or logic system's page the editor is on.</summary>
+        public static DurationPanel StateDuration(this SprocketEditor editor) =>
+            (editor.Current as SequencePage)?.StateDuration?.Panel ?? (editor.Current as LogicSystemPage)?.StateDuration
+            ?? throw new InvalidOperationException($"no state's duration is being given on '{editor.Screen.Title()}'.");
+
         /// <summary>The panel the rate is given in on the timer's picker the editor is on.</summary>
         public static DurationPanel TimerRate(this SprocketEditor editor) =>
             (editor.Current as TimerPage)?.Rate ?? throw new InvalidOperationException($"'{editor.Screen.Title()}' is not a timer's picker.");

@@ -357,7 +357,8 @@ public class StateEditingTests
 
     /// <summary>
     /// A state of another type, chosen from the menu under the state an if checks, is checked against a value missing, and
-    /// its values are offered at once, none marked; one chosen there makes the if a test of that state again.
+    /// its values are offered at once, none marked; the row still reads as the state, how it compares and its value, and one
+    /// chosen there makes the if a test of that state again.
     /// </summary>
     [Fact]
     public void AnIfOnAStateOfAnotherTypeChecksAValueMissing()
@@ -373,7 +374,11 @@ public class StateEditingTests
         Assert.True(MissingParts.In(branch));
         Assert.Equal("cycling == missing", Assert.IsType<ExpressionTest>(branch.Test).Condition.Written);
         Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
-        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+        Assert.Null(editor.Screen.Default);
+        var row = editor.StepRows()[0];
+        Assert.Equal("cycling", Assert.IsType<SystemStateSlot>(row.Slots[0]).Name);
+        Assert.True(Assert.IsType<ArgumentsSlot>(row.Slots[1]).Says(ArgumentRole.Compared));
+        Assert.True(Assert.IsType<ArgumentsSlot>(row.Slots[2]).Says(ArgumentRole.Checked));
 
         editor.PressAnswer("on");
         screen.Run(1);
@@ -473,7 +478,7 @@ public class StateEditingTests
         Assert.IsType<MissingOperand>(set.Expression);
         Assert.True(MissingParts.In(set));
         Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
-        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+        Assert.Null(editor.Screen.Default);
 
         editor.PressAnswer("on");
         screen.Run(1);
@@ -488,7 +493,7 @@ public class StateEditingTests
 
     /// <summary>
     /// A state holding a duration, chosen from the menu under the state a step sets in place of one of another type, is set to
-    /// a value missing, and the panel its value is given in opens at once.
+    /// a value missing, and the panel a duration is given in opens at once, empty; the duration typed there is what it is set to.
     /// </summary>
     [Fact]
     public void AStateHoldingADurationOpensItsPanelWhenChosen()
@@ -504,7 +509,39 @@ public class StateEditingTests
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
         Assert.Equal("pause", set.State);
         Assert.IsType<MissingOperand>(set.Expression);
-        Assert.NotNull(Assert.IsType<SequencePage>(editor.Current).Giving);
+        Assert.Null(Assert.IsType<SequencePage>(editor.Current).Giving);
+        var panel = editor.StateDuration();
+        Assert.Null(panel.Duration);
+        screen.Run(1);
+        Assert.False(screen.Shows("120 ticks"));
+
+        panel.Box.Insert("5");
+        panel.Box.Submit!.Execute();
+        screen.Run(1);
+        set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
+        Assert.Null(set.Expression);
+        Assert.Equal(Duration.OfSeconds(5), set.Value.Duration);
+    }
+
+    /// <summary>A duration a when compares a state with opens, when pressed, the panel a duration is given in at once, on that duration.</summary>
+    [Fact]
+    public void AWatchedDurationOpensTheDurationPanel()
+    {
+        var screen = OnSystem("sprocket 3\n\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
+            + "    let pause = 2s\n\n    when pause == 3s then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts[2].Opens!.Execute();
+        screen.Run(1);
+        Assert.Null(Assert.IsType<LogicSystemPage>(editor.Current).Giving);
+        var panel = editor.StateDuration();
+        Assert.Equal(Duration.OfSeconds(3), panel.Duration);
+
+        panel.Box.SelectAll();
+        panel.Box.Insert("4");
+        panel.Box.Submit!.Execute();
+        screen.Run(1);
+        Assert.Equal(Duration.OfSeconds(4), Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Duration);
     }
 
     /// <summary>A new state, chosen from the menu under the state a step sets, is made on the picker that made the step, which opens making it.</summary>
@@ -775,7 +812,8 @@ public class StateEditingTests
 
     /// <summary>
     /// A state of another type, chosen from the menu under the state a when watches, is watched for a value missing, and its
-    /// values are offered at once, none marked; one chosen there makes the trigger a when on that state again, running what it ran.
+    /// values are offered at once, none marked; the row still reads as the state, how it compares and its value, and one chosen
+    /// there makes the trigger a when on that state again, running what it ran.
     /// </summary>
     [Fact]
     public void AWhenOnAStateOfAnotherTypeWatchesForAValueMissing()
@@ -790,7 +828,11 @@ public class StateEditingTests
         Assert.True(MissingParts.In(system.Triggers[0]));
         Assert.Equal("cycling == missing", Assert.IsType<ExpressionTrigger>(system.Triggers[0]).Condition.Written);
         Assert.Equal(new[] { "on", "off" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
-        Assert.DoesNotContain(editor.Screen.Answers, answer => answer.IsCurrent);
+        Assert.Null(editor.Screen.Default);
+        var starts = editor.Triggers()[0].Starts;
+        Assert.Equal("cycling", Assert.IsType<SystemStateSlot>(starts[0]).Name);
+        Assert.True(Assert.IsType<ArgumentsSlot>(starts[1]).Says(ArgumentRole.Compared));
+        Assert.True(Assert.IsType<ArgumentsSlot>(starts[2]).Says(ArgumentRole.Checked));
 
         editor.PressAnswer("on");
         screen.Run(1);
@@ -813,6 +855,26 @@ public class StateEditingTests
         Assert.False(row.Slots[2].SourcesCondition);
         Assert.StartsWith(editor.Texts.ConditionSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[0])).End.Tip!.Text);
         Assert.StartsWith(editor.Texts.ValueSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[2])).End.Tip!.Text);
+    }
+
+    /// <summary>A state of choices, chosen from the menu under the state a when watches in place of one that is on or off, offers its choices at once under the value's part, none marked.</summary>
+    [Fact]
+    public void AWhenSwitchedToAStateOfChoicesOffersItsChoices()
+    {
+        var screen = OnSystem(Head + "    when cycling == on then run 1\n\n    sequence 1 {\n    }\n}\n", out var system);
+        var editor = screen.Editor;
+
+        editor.Triggers()[0].Starts[0].Opens!.Execute();
+        screen.Run(1);
+        editor.PressAnswer("where");
+        screen.Run(1);
+        Assert.Equal("where == missing", Assert.IsType<ExpressionTrigger>(system.Triggers[0]).Condition.Written);
+        Assert.Equal(new[] { "inside", "outside" }, editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        Assert.Null(editor.Screen.Default);
+
+        editor.PressAnswer("outside");
+        screen.Run(1);
+        Assert.Equal("outside", Assert.IsType<StateTrigger>(system.Triggers[0]).Test.Value.Text);
     }
 
     /// <summary>A new state, chosen from the menu under the state a when watches, is made on the trigger's selector, which opens making it.</summary>

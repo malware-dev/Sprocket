@@ -83,6 +83,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
         /// <summary>The panel a timer's rate is being given in, or null while none is open.</summary>
         public DurationPanel Rate => _triggersWork?.Rate;
 
+        /// <summary>The panel the duration a state a trigger watches is compared with is being given in, or null while none is open.</summary>
+        public DurationPanel StateDuration => _triggersWork?.StateDuration;
+
         /// <summary>The panel values a trigger starts on or gives are being given in, or null while none is open.</summary>
         public ValuesQuestion Giving => _triggersWork?.Giving;
 
