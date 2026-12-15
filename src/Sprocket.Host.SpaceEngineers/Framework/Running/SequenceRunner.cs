@@ -992,6 +992,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <remarks>An act starts and the next line follows in the same tick, so acts overlap until an await.</remarks>
         void Advance()
         {
+            // A block a step changes may announce it at once; what waits on it is answered once the steps are done.
+            _rota.Occupy();
+            try
+            {
+                Proceed();
+            }
+            finally
+            {
+                _rota.Free();
+            }
+        }
+
+        /// <summary>Does the run's steps from the one it stands at, until one holds it, waits, or the run ends.</summary>
+        void Proceed()
+        {
             while (_memory.Step >= 0 && _memory.Step < _sequence.Steps.Count)
             {
                 var step = _sequence.Steps[_memory.Step];
@@ -1690,7 +1705,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 var said = acted.Bound.Trouble(acted.Entity.Block, acted.Seen);
                 if (said.Ends)
-                    return new SequenceFault(SequenceProblem.Stuck, step, said, acted.Entity.Name);
+                    return new SequenceFault(said.Fails ? SequenceProblem.Failed : SequenceProblem.Stuck, step, said, acted.Entity.Name);
             }
 
             return SequenceFault.None;

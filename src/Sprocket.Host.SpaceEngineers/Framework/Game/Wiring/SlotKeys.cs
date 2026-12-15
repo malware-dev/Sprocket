@@ -53,8 +53,20 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Wiring
             return stops ? $"{key}/stop" : key;
         }
 
-        /// <summary>Runs or stops what <paramref name="key" /> names, a block having fired one of the actions Sprocket put in it.</summary>
+        /// <summary>
+        /// Runs or stops what <paramref name="key" /> names, a block having fired one of the actions Sprocket put in it; on the
+        /// next tick where it comes while Sprocket is doing its own work.
+        /// </summary>
         public void Fire(string key)
+        {
+            if (_runner.Busy)
+                _runner.Defer(() => Press(key));
+            else
+                Press(key);
+        }
+
+        /// <summary>Runs or stops what <paramref name="key" /> names.</summary>
+        void Press(string key)
         {
             // A press can come before the first tick after a load, as a timer block's can, and finds what it starts all the same.
             if (_byKey.Count == 0)

@@ -1953,6 +1953,10 @@
     <value>En [![](mark:trigger)&amp;nbsp;utløser](Term.Trigger class=term) utløses når merge block slår to skip sammen til ett.</value>
     <comment>Codex entry on the block member "merges" of MergeBlock, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.MergeBlock.Unmerges" xml:space="preserve">
+    <value>En [![](mark:trigger)&amp;nbsp;utløser](Term.Trigger class=term) utløses når merge block slipper, så ett skip blir til to.</value>
+    <comment>Codex entry on the block member "unmerges" of MergeBlock, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.CryoChamber.Occupied" xml:space="preserve">
     <value>Oppfylt mens noen sover i blokken.</value>
     <comment>Codex entry on the block member "occupied" of CryoChamber, shown in the picker when it is chosen.</comment>
