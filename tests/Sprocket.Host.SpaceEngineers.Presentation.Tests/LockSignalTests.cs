@@ -2,11 +2,12 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Sim.Machine;
 using Xunit;
 using LandingGearMode = SpaceEngineers.Game.ModAPI.Ingame.LandingGearMode;
+using MergeState = SpaceEngineers.Game.ModAPI.Ingame.MergeState;
 using MyShipConnectorStatus = Sandbox.ModAPI.Ingame.MyShipConnectorStatus;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 
-/// <summary>A connector's and a magnetic plate's locking and unlocking start the sequences waiting on them.</summary>
+/// <summary>A connector's and a magnetic plate's locking and unlocking, and a merge block's merging and letting go, start the sequences waiting on them.</summary>
 public class LockSignalTests
 {
     /// <summary>A plate that locks starts what waits on "locks", and one that unlocks what waits on "unlocks".</summary>
@@ -31,6 +32,18 @@ public class LockSignalTests
         var connector = rig.Connector(60, "Dock Connector");
         connector.Lock(from);
         Starts(rig, "Dock Connector", signal, () => connector.Lock(to));
+    }
+
+    /// <summary>A merge block that merges starts what waits on "merges", and one that lets go what waits on "unmerges".</summary>
+    [Theory]
+    [InlineData("merges", MergeState.None, MergeState.Locked)]
+    [InlineData("unmerges", MergeState.Locked, MergeState.None)]
+    public void AMergeBlockStartsWhatWaitsOnIt(string signal, MergeState from, MergeState to)
+    {
+        var rig = Rig.Demo();
+        var merge = rig.MergeBlock(60, "Dock Merge");
+        merge.Merge(from);
+        Starts(rig, "Dock Merge", signal, () => merge.Merge(to));
     }
 
     /// <summary>

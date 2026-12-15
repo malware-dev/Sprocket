@@ -68,6 +68,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <summary>Whether the block says when what this reads may have changed.</summary>
         public bool Announced => Signal?.Announced ?? Own != null && Own.Announced;
 
+        /// <summary>Whether what this reads is answered as the block announces it, inside the game's own change.</summary>
+        public bool Immediate => Signal != null && Signal.Immediate;
+
         /// <summary>The flag that, while it reads true, rules out a change in what this reads; null where nothing does.</summary>
         public Reading RuledOutBy => Signal != null ? Signal.RuledOutBy : Own?.RuledOutBy;
 
