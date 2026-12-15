@@ -69,6 +69,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         bool _announced;
         bool _possible;
 
+        // Whether a block it watches answers it inside the game's own change, worked out as it is compiled.
+        bool _immediate;
+
         int _tick;
         Bindings _bindings;
 
@@ -242,10 +245,31 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 _rota.At(_shift, _tick + cadence);
         }
 
-        /// <summary>A block announced a change: looks on the next tick, which the world's fastest update does not hold back, as nothing repeats.</summary>
+        /// <summary>
+        /// A block announced a change: looks on the next tick, which the world's fastest update does not hold back, as nothing
+        /// repeats; or at once, for a moment the block answers inside the game's own change.
+        /// </summary>
+        /// <remarks>
+        /// A moment that can take the construct's power with it, such as a connector unlocking, is looked at while the
+        /// programmable block still works. Inside Sprocket's own work it waits for the next look like any other.
+        /// </remarks>
         void Heard()
         {
-            _rota.At(_shift, _tick + 1);
+            if (!_immediate || _rota.Busy)
+            {
+                _rota.At(_shift, _tick + 1);
+                return;
+            }
+
+            _rota.Occupy();
+            try
+            {
+                Look(_owner.CurrentTick);
+            }
+            finally
+            {
+                _rota.Free();
+            }
         }
 
         /// <summary>
@@ -270,6 +294,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _compiledNamespaces = HostNamespaces.Changes;
             Deafen();
             _generation++;
+            _immediate = false;
 
             _worked.Clear();
             _trigger.Worked(_worked);
@@ -334,6 +359,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 }
 
                 _listening.Add(listening);
+                if (probe.Immediate)
+                    _immediate = true;
             }
 
             _reads = reads;

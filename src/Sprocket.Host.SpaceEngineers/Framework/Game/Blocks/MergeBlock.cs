@@ -29,7 +29,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 .WithChange("becomes_ready_to_merge", "becomes ready to merge", "status", Literal.Name("ready-to-merge"))
                 .Announced().Reading("is ready to merge", "is not ready to merge")
                 .WithChange("merges", "merges", "status", Literal.Name("merged")).Announced()
-                .Reading("is merged", "is not merged");
+                .Reading("is merged", "is not merged")
+                .WithEvent("unmerges", State.Is(Literal.Name("merged")), SignalEdge.Falling, "unmerges").Announced().Immediate();
         }
 
         /// <summary>Told as the merge block's state changes, which the game raises on the server.</summary>
