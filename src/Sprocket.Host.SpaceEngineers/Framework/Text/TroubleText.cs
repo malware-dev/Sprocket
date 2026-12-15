@@ -67,12 +67,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         public static string Of(Texts texts, BlockTrouble trouble, string block)
         {
             var words = NamedText.Words(Of(texts, trouble));
-            if (string.IsNullOrEmpty(block) || words.Length == 0)
+            if (string.IsNullOrEmpty(block) || words.Length == 0 && !IsFailure(trouble.Cause))
                 return words;
 
             var named = NamedText.Name("block", MarkImages.Block, block);
+            // A mod's failure without words of its own, such as an action that threw, still says the block failed.
             if (IsMods(trouble.Cause))
-                return NamedText.Fill(IsFailure(trouble.Cause) ? texts.ProblemModFailed : texts.ProblemModSaid, named, NamedText.Inner("said", words));
+                return NamedText.Fill(IsFailure(trouble.Cause) ? texts.ProblemModFailed : texts.ProblemModSaid, named, NamedText.Inner("said", words)).TrimEnd();
 
             return NamedText.Fill(texts.ProblemBlockTrouble, named, NamedText.Inner("trouble", words));
         }

@@ -437,6 +437,12 @@ public sealed class Rig
         return Weld(new Clamp(id, name, Type<MyObjectBuilder_LandingGear>(), "LargeBlockSmallMagneticPlate", "Magnetic Plate"));
     }
 
+    /// <summary>A merge block, named, with nothing in reach, with the game's own type behind it.</summary>
+    public Joiner MergeBlock(long id, string name)
+    {
+        return Weld(new Joiner(id, name, Type<MyObjectBuilder_MergeBlock>(), "LargeShipMergeBlock", "Merge Block"));
+    }
+
     /// <summary>A door of the game's subtype <paramref name="subtype" />, named.</summary>
     public Door Door(long id, string name, string subtype)
     {

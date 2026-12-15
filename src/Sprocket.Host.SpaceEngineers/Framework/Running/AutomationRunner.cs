@@ -25,6 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly Bindings _bindings = new Bindings();
         readonly Rota _rota;
 
+        // Starts that came while Sprocket was doing its own work, done in the order they came on the next tick.
+        readonly List<Action> _deferred = new List<Action>();
+        readonly List<Action> _deferring = new List<Action>();
+        // Joins the rota only once a start is put off, so a runner that never puts one off takes no place on it.
+        Shift _later;
+
         readonly bool _runsRota;
 
         bool _reshaped = true;
@@ -342,12 +348,45 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
                 runner.Call(_bindings, CurrentTick, Live, byHand);
         }
 
+        /// <summary>Whether Sprocket is doing its own work, so that a start made as something happens waits for <see cref="Defer" />.</summary>
+        public bool Busy => _rota.Busy;
+
+        /// <summary>Has <paramref name="start" /> done on the next tick, for a start that came while Sprocket was <see cref="Busy" />.</summary>
+        /// <remarks>For a start made as something happens, such as a press or a mod's raise, so that no run starts inside another.</remarks>
+        public void Defer(Action start)
+        {
+            _deferred.Add(start);
+            if (_later == null)
+                _later = new Shift(_rota.Join(), Later);
+            _rota.At(_later, CurrentTick + 1);
+        }
+
+        /// <summary>Does the starts that came while Sprocket was doing its own work, in the order they came.</summary>
+        void Later(int tick)
+        {
+            _deferring.Clear();
+            _deferring.AddRange(_deferred);
+            _deferred.Clear();
+            foreach (var start in _deferring)
+                start();
+        }
+
         /// <summary>
         /// Runs or stops what waits on the moment <paramref name="key" /> a mod raised on the block <paramref name="entityId" />,
-        /// once for this raise, as a press of a button wired to it would.
+        /// once for this raise, as a press of a button wired to it would; on the next tick where it comes while Sprocket is
+        /// doing its own work.
         /// </summary>
         /// <remarks>Asked only as a mod raises, never on a tick; walks the systems' signal triggers.</remarks>
         public void Raised(long entityId, MemberKey key)
+        {
+            if (Busy)
+                Defer(() => Answer(entityId, key));
+            else
+                Answer(entityId, key);
+        }
+
+        /// <summary>Runs or stops what waits on the moment <paramref name="key" /> a mod raised on the block <paramref name="entityId" />.</summary>
+        void Answer(long entityId, MemberKey key)
         {
             RaisesWalked++;
             var systems = _automation.Systems;

@@ -77,7 +77,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             if (read == null)
                 return;
 
-            var value = Being(ModWire.Part<string>(member, SprocketWire.Type), member, read);
+            var value = Answer(ModWire.Part<string>(member, SprocketWire.Type), member, (on, given) => read(on));
             if (value == null)
                 return;
 
@@ -102,7 +102,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             if (ask == null)
                 return;
 
-            var value = Asking(ModWire.Part<string>(member, SprocketWire.Type), member, (on, given) => Asked(ask, on, ModFields.Read(options, given)));
+            var value = Answer(ModWire.Part<string>(member, SprocketWire.Type), member, (on, given) => ask(on, ModFields.Read(options, given)));
             if (value == null)
                 return;
 
@@ -125,7 +125,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             var options = ModWire.Part<Dictionary<string, object>[]>(member, SprocketWire.Options) ?? new Dictionary<string, object>[0];
             var action = OwnAction.Of<IMyTerminalBlock, object[]>(
                 given => ModFields.Read(options, given),
-                (on, given, seen) => Ran(run, on, given));
+                (on, given, seen) => Ran(run, on, given, seen),
+                trouble: Failed);
             kind.WithAction(Id(member), Name(member), action, ModFields.Asked(options, null, _members));
             ModFields.Ranged(kind, options);
             Placed(kind, from, member);
@@ -181,62 +182,91 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
                 kind.Measuring(gameId, unit);
         }
 
-        /// <summary>A value of Sprocket's own of the type word <paramref name="type" />, read through <paramref name="read" />; null for a type this Sprocket does not know.</summary>
-        OwnValue Being(string type, Dictionary<string, object> member, Func<IMyTerminalBlock, object> read)
+        /// <summary>
+        /// A value or function of Sprocket's own of the type word <paramref name="type" />, described by <paramref name="member" />,
+        /// read through <paramref name="read" /> with a step's values; no answer where the mod's read throws, and null for a type
+        /// this Sprocket does not know.
+        /// </summary>
+        /// <remarks>The first read of the member that throws is written to the game's log, with what the mod's exception says.</remarks>
+        OwnValue Answer(string type, Dictionary<string, object> member, Func<IMyTerminalBlock, IList<Literal>, object> read)
         {
+            ChoiceType choices = null;
+            string[] words = null;
+            Func<object, Literal> said;
             switch (type)
             {
                 case SprocketWire.TypeFlag:
-                    return OwnValue.Flag(Reading.Of<IMyTerminalBlock>(block => As(Read(read, block), false)));
+                    said = given => Literal.Of(As(given, false));
+                    break;
                 case SprocketWire.TypeReal:
-                    return OwnValue.Real<IMyTerminalBlock>(block => Number(Read(read, block)));
+                    said = given => Literal.Of(Number(given));
+                    break;
                 case SprocketWire.TypeInteger:
-                    return OwnValue.Integer<IMyTerminalBlock>(block => As(Read(read, block), 0L));
+                    said = given => Literal.Of(As(given, 0L));
+                    break;
                 case SprocketWire.TypeText:
-                    return OwnValue.Text<IMyTerminalBlock>(block => Read(read, block) as string ?? "");
+                    said = given => Literal.Of(given as string ?? "");
+                    break;
                 case SprocketWire.TypeColor:
-                    return OwnValue.Color<IMyTerminalBlock>(block => As(Read(read, block), Color.White));
+                    said = given =>
+                    {
+                        var color = As(given, Color.White);
+                        return Literal.Color(color.R, color.G, color.B, color.A);
+                    };
+                    break;
                 case SprocketWire.TypeDuration:
-                    return OwnValue.Length<IMyTerminalBlock>(block => Duration.OfSeconds(As(Read(read, block), TimeSpan.Zero).TotalSeconds));
+                    said = given => Literal.Of(Duration.OfSeconds(As(given, TimeSpan.Zero).TotalSeconds));
+                    break;
                 case SprocketWire.TypeChoice:
-                    string[] words;
-                    var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
+                    choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
                     if (choices == null)
                         return null;
 
-                    return OwnValue.OneOf<IMyTerminalBlock>(choices, block => Array.IndexOf(choices.Choices, Read(read, block) as string)).Saying(words);
+                    var among = choices.Choices;
+                    said = given => Literal.Of(Array.IndexOf(among, given as string));
+                    break;
                 default:
                     return null;
             }
+
+            var logged = false;
+            Func<IMyTerminalBlock, IList<Literal>, Literal> answered = (block, arguments) =>
+            {
+                try
+                {
+                    return said(read(block, arguments));
+                }
+                catch (Exception e)
+                {
+                    // A narrow catch: the read is another mod's code, and what it fails to give is no answer the player is shown.
+                    if (!logged)
+                        GameLog.Say($"A mod's value {Id(member)} on {block.CustomName} would not read: {e.Message}");
+                    logged = true;
+                    return Literal.NoAnswer;
+                }
+            };
+
+            Func<IList<Literal>, IList<Literal>> options = arguments => arguments;
+            return choices != null ? OwnValue.Answering(choices, options, answered).Saying(words) : OwnValue.Answering(KindOf(type), options, answered);
         }
 
-        /// <summary>A function of Sprocket's own of the type word <paramref name="type" />, described by <paramref name="member" />, read through <paramref name="ask" /> with a step's values; null for a type this Sprocket does not know.</summary>
-        OwnValue Asking(string type, Dictionary<string, object> member, Func<IMyTerminalBlock, IList<Literal>, object> ask)
+        /// <summary>The kind of value the type word <paramref name="type" /> names, of the types other than a choice.</summary>
+        static ValueKind KindOf(string type)
         {
-            Func<IList<Literal>, IList<Literal>> given = arguments => arguments;
             switch (type)
             {
                 case SprocketWire.TypeFlag:
-                    return OwnValue.Flag<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => As(ask(block, arguments), false));
+                    return ValueKind.Flag;
                 case SprocketWire.TypeReal:
-                    return OwnValue.Real<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => Number(ask(block, arguments)));
+                    return ValueKind.Real;
                 case SprocketWire.TypeInteger:
-                    return OwnValue.Integer<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => As(ask(block, arguments), 0L));
-                case SprocketWire.TypeText:
-                    return OwnValue.Text<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => ask(block, arguments) as string ?? "");
+                    return ValueKind.Integer;
                 case SprocketWire.TypeColor:
-                    return OwnValue.Color<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => As(ask(block, arguments), Color.White));
+                    return ValueKind.Color;
                 case SprocketWire.TypeDuration:
-                    return OwnValue.Length<IMyTerminalBlock, IList<Literal>>(given, (block, arguments) => Duration.OfSeconds(As(ask(block, arguments), TimeSpan.Zero).TotalSeconds));
-                case SprocketWire.TypeChoice:
-                    string[] words;
-                    var choices = _members.FindType(ModWire.Part<string>(member, SprocketWire.Of), out words);
-                    if (choices == null)
-                        return null;
-
-                    return OwnValue.OneOf<IMyTerminalBlock, IList<Literal>>(choices, given, (block, arguments) => Array.IndexOf(choices.Choices, ask(block, arguments) as string)).Saying(words);
+                    return ValueKind.Duration;
                 default:
-                    return null;
+                    return ValueKind.Text;
             }
         }
 
@@ -326,41 +356,27 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
             return unit.StartsWith("°", StringComparison.Ordinal) ? unit : " " + unit;
         }
 
-        /// <summary>What <paramref name="read" /> says of <paramref name="block" />, or null where it fails.</summary>
-        static object Read(Func<IMyTerminalBlock, object> read, IMyTerminalBlock block)
+        /// <summary>Has the mod do its action on <paramref name="block" /> with <paramref name="given" />, keeping in <paramref name="seen" /> whether it did.</summary>
+        static void Ran(Action<IMyTerminalBlock, object[]> run, IMyTerminalBlock block, object[] given, ReaderMemory seen)
         {
-            try
-            {
-                return read(block);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        static object Asked(Func<IMyTerminalBlock, object[], object> ask, IMyTerminalBlock block, object[] given)
-        {
-            try
-            {
-                return ask(block, given);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        static void Ran(Action<IMyTerminalBlock, object[]> run, IMyTerminalBlock block, object[] given)
-        {
+            seen.Frame = 0;
             try
             {
                 run(block, given);
+                seen.Number = 1;
             }
             catch (Exception e)
             {
+                // A narrow catch: the action is another mod's code, and its failing ends the run as the step's failure.
                 GameLog.Say($"A mod's action on {block.CustomName} failed: {e.Message}");
+                seen.Number = 0;
             }
+        }
+
+        /// <summary>The mod's action failing on <paramref name="block" />, which ends the run as a failed step, or nothing where it was done.</summary>
+        static BlockTrouble Failed(IMyTerminalBlock block, object[] given, ReaderMemory seen)
+        {
+            return seen.Seen && seen.Number <= 0 ? BlockTrouble.Failure(Cause.ModFailed, "") : BlockTrouble.None;
         }
 
         static void Safely(Action act, Dictionary<string, object> member)
