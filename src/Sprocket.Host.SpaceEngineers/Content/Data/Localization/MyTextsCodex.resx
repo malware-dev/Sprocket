@@ -604,10 +604,6 @@
     <value>The slot's name, as everyone filling in this [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) sees it.</value>
     <comment>Tooltip on the slot's name in the editor's heading bar on a slot's page. Pressing the name renames the slot.</comment>
   </data>
-  <data name="Sprocket.Blueprint.RequiredAbout" xml:space="preserve">
-    <value>Set whether an [![](mark:installation)&amp;nbsp;installation](Term.Installation class=term) of this [![](mark:logic-system)&amp;nbsp;logic system](Term.LogicSystem class=term) may leave this [slot](Term.Slot class=term) empty.</value>
-    <comment>Tooltip on the required/optional switch on a slot's page.</comment>
-  </data>
   <data name="Sprocket.Writing.OpenAbout" xml:space="preserve">
     <value>Write the whole text on a page of its own.</value>
     <comment>Tooltip on the Edit button at the right end of a step's field for text written over several lines.</comment>

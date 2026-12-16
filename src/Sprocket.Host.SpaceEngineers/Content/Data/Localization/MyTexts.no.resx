@@ -674,12 +674,6 @@
     <value>Formatering</value>
   </data>
 
-  <data name="Sprocket.Blueprint.Required" xml:space="preserve">
-    <value>påkrevd</value>
-  </data>
-  <data name="Sprocket.Blueprint.Optional" xml:space="preserve">
-    <value>valgfri</value>
-  </data>
   <data name="Sprocket.Blueprint.Filled" xml:space="preserve">
     <value>Alle plassene er fylt. Slå den på i overskriften.</value>
   </data>
@@ -2599,12 +2593,6 @@ En omvendt skråstrek foran et merke viser merket slik det er skrevet.
   </data>
   <data name="Sprocket.Change.Cadence" xml:space="preserve">
     <value>Endret intervallet til utløseren {thing} fra {was} til {now}</value>
-  </data>
-  <data name="Sprocket.Change.Optional" xml:space="preserve">
-    <value>Gjorde plassen {thing} valgfri</value>
-  </data>
-  <data name="Sprocket.Change.Required" xml:space="preserve">
-    <value>Gjorde plassen {thing} påkrevd</value>
   </data>
   <data name="Sprocket.Change.SlotType" xml:space="preserve">
     <value>Endret sorten til plassen {thing} fra {was} til {now}</value>

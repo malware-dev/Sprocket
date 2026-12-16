@@ -65,9 +65,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
         /// <summary>Answering a slot with the blocks chosen for it.</summary>
         FillPart,
 
-        /// <summary>Making a slot optional, or required again.</summary>
-        MakeOptional,
-
         /// <summary>Opening the choice of the type of block a slot takes.</summary>
         SlotType,
 

@@ -451,9 +451,6 @@
   <data name="Sprocket.Blueprint.NameBoxAbout" xml:space="preserve">
     <value>Navnet på plassen, slik alle som fyller ut dette [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) ser det.</value>
   </data>
-  <data name="Sprocket.Blueprint.RequiredAbout" xml:space="preserve">
-    <value>Angi om en [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) av dette [![](mark:logic-system)&amp;nbsp;logikksystemet](Term.LogicSystem class=term) kan la denne [plassen](Term.Slot class=term) stå tom.</value>
-  </data>
   <data name="Sprocket.Writing.OpenAbout" xml:space="preserve">
     <value>Skriv hele teksten på en egen side.</value>
   </data>

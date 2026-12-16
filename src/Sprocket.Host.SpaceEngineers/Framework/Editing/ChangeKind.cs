@@ -47,12 +47,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
         /// <summary>Changing how often it runs.</summary>
         Cadence,
 
-        /// <summary>Making a slot optional.</summary>
-        Optional,
-
-        /// <summary>Making a slot required.</summary>
-        Required,
-
         /// <summary>Changing the type of block a slot takes.</summary>
         SlotType,
 

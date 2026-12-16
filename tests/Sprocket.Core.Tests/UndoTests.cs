@@ -472,19 +472,12 @@ public class UndoTests
         Assert.Equal("inner", part.Id);
     }
 
-    [Fact]
-    public void MakingASlotOptionalReversesExactly()
-    {
-        var part = Slot(out var system);
-        RoundTrip(system, new SetOptional(part, true), () => part.Optional ? "optional" : "required");
-    }
-
     /// <summary>A step back over a slot the system no longer has is dropped rather than taken.</summary>
     [Fact]
     public void ASlotThatIsGoneCannotBeWalkedBack()
     {
         var part = Slot(out var system);
-        var edit = new SetOptional(part, true);
+        var edit = new AnnotatePart(part, "Opens onto the hangar.", ChangeKind.DescribeSlot);
         edit.Apply(system);
 
         var other = new Automation().AddSystem();
@@ -615,6 +608,5 @@ public class UndoTests
         Assert.False(new AnnotateSystem(system.Annotation, system.Annotation).Changes);
         Assert.False(new RenamePart(part, "inner").Changes);
         Assert.False(new AnnotatePart(part, part.Annotation, ChangeKind.DescribeSlot).Changes);
-        Assert.False(new SetOptional(part, false).Changes);
     }
 }
