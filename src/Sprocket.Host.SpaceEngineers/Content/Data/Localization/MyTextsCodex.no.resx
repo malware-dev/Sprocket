@@ -50,7 +50,7 @@
     <value>En ![](mark:action)&amp;nbsp;**handling** er noe en blokk kan gjøre, som å åpne en dør eller skyve ut et stempel.</value>
   </data>
   <data name="Sprocket.Term.Option" xml:space="preserve">
-    <value>Et **valg** er en verdi en [![](mark:action)&amp;nbsp;handling](Term.Action class=term) bruker, som posisjonen og farten til et stempel.</value>
+    <value>Et **valg** er en verdi en [![](mark:action)&amp;nbsp;handling](Term.Action class=term) bruker, som posisjonen og farten til et stempel. Noen er avanserte, som hva et steg gjør når det står fast: de stilles inn under ![](mark:advanced) på slutten av stegets rad, og steget nevner dem bare der de er endret.</value>
   </data>
   <data name="Sprocket.Term.Setting" xml:space="preserve">
     <value>En ![](mark:setting)&amp;nbsp;**innstilling** lar deg justere et logikksystem for hver [![](mark:installation)&amp;nbsp;installasjon](Term.Installation class=term) uten å endre stegene, for eksempel hvor lenge en luftsluse venter før den lukkes. Den vises på [installasjonspanelet](Term.InstallationPanel class=term) sammen med de andre plassene.</value>
@@ -273,6 +273,9 @@
   </data>
   <data name="Sprocket.Sequence.DeleteStep" xml:space="preserve">
     <value>Slett dette steget</value>
+  </data>
+  <data name="Sprocket.Sequence.AdvancedStep" xml:space="preserve">
+    <value>Endre de avanserte valgene for dette steget.</value>
   </data>
   <data name="Sprocket.Sequence.CopyStep" xml:space="preserve">
     <value>Dupliser dette steget.</value>

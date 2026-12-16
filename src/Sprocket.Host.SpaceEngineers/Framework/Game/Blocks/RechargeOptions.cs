@@ -32,6 +32,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
 
             field.Default = Wait;
             field.Quiet = Wait;
+            field.IsAdvanced = true;
             field.Lead = "and";
 
             return field;

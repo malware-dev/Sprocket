@@ -41,6 +41,12 @@ namespace Sprocket.Sim.Simulation
         {
         }
 
+        /// <summary>A frame of the editor on a block of <paramref name="rig" />'s construct holding <paramref name="holding" />.</summary>
+        public Offscreen(float windowWidth, float windowHeight, string holding, Rig rig)
+            : this(windowWidth, windowHeight, () => EditorScene.Holding(holding, rig), false)
+        {
+        }
+
         /// <summary>A frame of the editor on <paramref name="rig" />'s blocks, its letters measured with the game's own widths where <paramref name="gameFonts" /> and the game is installed.</summary>
         public Offscreen(float windowWidth, float windowHeight, Rig rig, bool gameFonts)
             : this(windowWidth, windowHeight, () => EditorScene.On(rig), gameFonts)

@@ -105,7 +105,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 Style = Styles.Source,
                 Symbol = Symbols.Link,
                 IsVisible = false,
-                Tip = CodexTip.For(null, texts.ValueSourceAbout, true),
+                Tip = EssentialTip.For(null, texts.ValueSourceAbout),
                 Command = new RelayCommand(() => Sourcing?.Invoke(_mark))
             }.As(out _mark));
             Children.Add(number);

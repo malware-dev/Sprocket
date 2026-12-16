@@ -713,8 +713,12 @@
     <comment>Under a slot's name in the first column of a selector, the Existing slot source chosen: how many blocks fill the slot in the installation shown, where that is not one. {count} is that number, which may be 0.</comment>
   </data>
   <data name="Sprocket.Pick.NewState" xml:space="preserve">
+    <value>New state…</value>
+    <comment>Choice at the end of the column of states in the picker that sets, tests or watches one of the logic system's states, and at the end of the menu of states under a state an if, a when or a step names: the step or trigger uses a new state made here.</comment>
+  </data>
+  <data name="Sprocket.Pick.NewStateHeading" xml:space="preserve">
     <value>A new state</value>
-    <comment>Choice at the end of the column of states in the picker that sets, tests or watches one of the logic system's states: the step or trigger uses a new state made here. Also the heading over the new state's name and starting value, shown in capitals.</comment>
+    <comment>Heading over the new state's name and starting value in the picker of states, shown in capitals.</comment>
   </data>
   <data name="Sprocket.Pick.NewType" xml:space="preserve">
     <value>A new state type</value>
@@ -2018,7 +2022,11 @@
   </data>
   <data name="Sprocket.Condition.SourceAbout" xml:space="preserve">
     <value>Select what this condition checks.</value>
-    <comment>Tip on the link mark at the end of the part naming what an if or a when tests, a state or a condition written as an expression, which opens the menu choosing what the condition checks: blocks, a slot, a state or an expression.</comment>
+    <comment>Tip on the link mark at the end of the part naming what an if or a when tests, its blocks, a state or a condition written as an expression, which opens the menu choosing what the condition checks: blocks, a slot, a state or an expression.</comment>
+  </data>
+  <data name="Sprocket.Blocks.SourceAbout" xml:space="preserve">
+    <value>Select where the blocks come from.</value>
+    <comment>Tip on the link mark at the end of the part naming the blocks a step or a trigger works on, which opens the menu choosing where they come from: blocks selected, or a slot the logic system has.</comment>
   </data>
   <data name="Sprocket.Slot.Short" xml:space="preserve">
     <value>Short name</value>

@@ -383,7 +383,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             var current = fresh ? (PickSource?)null : was is StateTrigger ? PickSource.States : was is ExpressionTrigger ? PickSource.Expression : PickSource.Blocks;
 
             // Only the part naming what it watches asks which source; any other opens on the one it has.
-            source.Open(from ?? (opens == OpeningColumn.Blocks ? null : current), current);
+            source.Open(from ?? (opens == OpeningColumn.Sources ? null : current), current);
         }
 
         /// <summary>

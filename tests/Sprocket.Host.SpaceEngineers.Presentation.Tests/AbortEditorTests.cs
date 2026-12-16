@@ -221,7 +221,8 @@ public class AbortEditorTests
 
         editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Last().Opens!.Execute();
         screen.Run(2);
-        Assert.NotNull(Assert.IsType<SequencePage>(editor.Current).Aborting);
+        Assert.Null(Assert.IsType<SequencePage>(editor.Current).Aborting);
+        Assert.True(editor.HasAnswer("problem"), "the levels are not offered");
     }
 
     /// <summary>Shift+Escape on an abort's open panel stores what it says, as Done would.</summary>
@@ -252,8 +253,8 @@ public class AbortEditorTests
         var editor = screen.Editor;
         screen.Run(2);
 
-        // The level opens the panel; the message, calculated, opens its expression page.
-        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Last().Opens!.Execute();
+        // The message's link opens the panel; the message itself, calculated, opens its expression page.
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First().Sources!.Execute();
         screen.Run(2);
 
         var chip = Assert.IsType<SequencePage>(editor.Current).Aborting!.ExpressionAt(0)!;

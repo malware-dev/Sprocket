@@ -150,7 +150,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 }
 
                 Part(_starts[i], i, Starts[i], world);
-                _starts[i].ShowSource(Starts[i], Locked.Length == 0, Starts[i].SourcesCondition ? texts.ConditionSourceAbout : texts.ValueSourceAbout);
+                _starts[i].ShowSource(Starts[i], Locked.Length == 0, Starts[i].SourcesAbout(texts));
             }
 
             for (var i = 0; i < Does.Count; i++)

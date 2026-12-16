@@ -15,11 +15,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         RichText _problem;
         Glyph _leadWaits;
         RichText _lead;
+        Glyph _advanced;
         Glyph _duplicate;
         Glyph _pause;
         Glyph _delete;
 
-        /// <summary>Makes the grip and the step's number, the sentence, the pause and the bin.</summary>
+        /// <summary>Makes the grip and the step's number, the sentence, the advanced options, the copy, the pause and the bin.</summary>
         void CreateView()
         {
             Base.Spacing = Gaps.Parts;
@@ -55,6 +56,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 }
             });
 
+            Children.Add(new Glyph { Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f) }.As(out _advanced));
             Children.Add(new Glyph { Symbol = Symbols.Duplicate, Style = Styles.Icon, Placement = FixedSize.Size(32f, 32f) }.As(out _duplicate));
             Children.Add(new Glyph { Symbol = Symbols.Pause, Style = Styles.Holds, Placement = FixedSize.Size(32f, 32f) }.As(out _pause));
 

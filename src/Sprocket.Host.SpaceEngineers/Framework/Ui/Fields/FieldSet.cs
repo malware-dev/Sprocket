@@ -7,6 +7,7 @@ using Sprocket.Host.SpaceEngineers.Framework.Model.Expressions;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,8 +71,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Raised when Enter is pressed in a field, which is finishing the form.</summary>
         public event Action Submitted;
 
-        /// <summary>Raised with the field when the slots a value names are to be chosen on a selector.</summary>
-        public event Action<SlotsField> Selects;
+        /// <summary>Raised with the field when the slots a value names are to be chosen on a selector, and whether to ask first where they come from.</summary>
+        public event Action<SlotsField, bool> Selects;
 
         /// <summary>Raised with the field when text written over several lines is to be written on a page of its own.</summary>
         public event Action<LinesField> Opens;
@@ -710,8 +711,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
             if (field.TakesSlots)
             {
-                var slots = new SlotsField(texts.PickSelectSlots, MarkText.OfSlot(false, HostTypes.Named(field.SlotsHold))) { Label = field.Name ?? "" };
-                slots.Selecting += selecting => Selects?.Invoke(selecting);
+                var slots = new SlotsField(texts.PickSelectSlots, MarkText.OfSlot(false, HostTypes.Named(field.SlotsHold)), texts.BlocksSourceAbout) { Label = field.Name ?? "" };
+                slots.Selecting += (selecting, asks) => Selects?.Invoke(selecting, asks);
                 return slots;
             }
 
@@ -802,7 +803,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
 
             var chip = new SettingChip { IsVisible = false };
             var expression = new Chip { Style = Styles.HeldExpression, Trims = true, IsVisible = false, Tip = CodexTip.For(null, _language.Codex.ValueExpressionHeldAbout, true) };
-            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = CodexTip.For(null, _language.ValueSourceAbout, true) };
+            var mark = new Glyph { Style = Styles.Source, Symbol = Symbols.Link, Tip = EssentialTip.For(null, _language.ValueSourceAbout) };
             // A state alone is a source as a setting is, so pressing it asks where the value comes from.
             expression.Command = new RelayCommand(delegate
             {

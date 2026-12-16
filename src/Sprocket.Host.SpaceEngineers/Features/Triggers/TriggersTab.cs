@@ -184,13 +184,17 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (_rate != null)
                 _rate.Finish(false);
 
-            // A rate that is an expression is changed on the page the expression is built on, which has its words; one that is
-            // a state alone is given a duration of its own in place of it.
+            // A rate that is an expression is changed on the page the expression is built on, which has its words; one that a
+            // setting or a state alone gives offers the others.
             if (every.IntervalExpression != null && !(every.IntervalExpression is StateOperand))
             {
                 BuildRate(every);
                 return;
             }
+
+            var now = SettingSources.Given(every.IntervalSetting, every.IntervalExpression);
+            if (SettingSources.Choose(_editor, _system, "duration", now, Literal.Of(every.Interval), () => RateChip(every), built => Rated(every, built), made => _values = made))
+                return;
 
             Pace(every);
         }
@@ -227,7 +231,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// </summary>
         void Pace(EveryTrigger every)
         {
-            _rate = new DurationQuestion(_editor, _system, StateOperand.Starting(_system, every.IntervalExpression, every.Interval), every.IntervalSetting, true, () => RateChip(every),
+            _rate = new DurationQuestion(_editor, _system, DurationQuestion.Starting(_system, every.IntervalSetting, StateOperand.Starting(_system, every.IntervalExpression, every.Interval)), null, true, () => RateChip(every),
                 (interval, setting, cancelled) =>
                 {
                     if (cancelled || setting.Length == 0 && !interval.HasValue || _system.IndexOfTrigger(every) < 0)
@@ -308,7 +312,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 if (watching != null && slotted)
                     row.Starts.Add(Reading(watching, TestShape.Of(watching.Quantifier, false, true, true), false));
 
-                row.Starts.Add(new EntitiesSlot(blocks, moment.Sources, all, MarkText.OfSlots(_system, moment.Sources), Starts(trigger, OpeningColumn.Blocks)));
+                row.Starts.Add(new EntitiesSlot(blocks, moment.Sources, all, MarkText.OfSlots(_system, moment.Sources), Starts(trigger, OpeningColumn.Blocks))
+                {
+                    Sources = Starts(trigger, OpeningColumn.Sources),
+                    SourcesAsk = SourceQuestion.Blocks
+                });
                 row.Starts.Add(new EventSlot(Happening(moment), Starts(trigger, OpeningColumn.What), all && (slotted || blocks.Count > 1)));
             }
 
@@ -330,7 +338,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (unfinished != null)
                 Watched(row, expressed, unfinished);
             else if (expressed != null)
-                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition, Starts(trigger, OpeningColumn.Blocks)));
+                row.Starts.Add(ArgumentsSlot.Testing(Shown(expressed.Condition), Starts(trigger, OpeningColumn.What), expressed.Condition, Starts(trigger, OpeningColumn.Sources)));
 
             Doing(row, trigger);
 
@@ -355,7 +363,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         void Watched(TriggerRow row, Trigger current, StateTest test)
         {
             var opens = _changes(CommandKind.OpenTrigger, () => Restate(current, test));
-            row.Starts.Add(new SystemStateSlot(test.State, opens) { Sources = Starts(current, OpeningColumn.Blocks), SourcesCondition = true });
+            row.Starts.Add(new SystemStateSlot(test.State, opens) { Sources = Starts(current, OpeningColumn.Sources), SourcesAsk = SourceQuestion.Condition });
             row.Starts.Add(new ArgumentsSlot(new[] { ComparisonQuestion.Of(test.Relation) }, ComparisonQuestion.StateFields(_system.FindState(test.State)?.IsOrdered == true),
                 _changes(CommandKind.OpenTrigger, () => RelateWatch(current, test)), ArgumentRole.Compared));
             row.Starts.Add(StateValueQuestion.Part(_system, test.State, test.Value, test.Other,
@@ -433,7 +441,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             };
             Action picks = () => _editor.Starts.ChangeTrigger(_system, current, OpeningColumn.Blocks);
             if (sourcing)
-                StateValueQuestion.Sources(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking, () => CompareWatch(current, test, part, false));
+                StateValueQuestion.Sources(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking);
             else
                 StateValueQuestion.Offer(_editor, _system, test.State, test.Value, test.Other, part, chosen, picks, Asking);
         }
@@ -486,7 +494,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
                 ArgumentsSlot.Each(taking, when.Arguments, parameters, _changes(CommandKind.OpenTrigger, () => Compare(when, parameters, ArgumentRole.ReadWith)),
                     ArgumentRole.ReadWith, field => Sourcing(when, parameters, field, ArgumentRole.ReadWith), (field, values) => Rebuilding(when, parameters, field, values));
             shape.Lay(row.Starts, reading, new ActionSlot(value, Starts(when, OpeningColumn.What)),
-                new EntitiesSlot(blocks, when.Sources, shape.JoinsAll, MarkText.OfSlots(_system, when.Sources), Starts(when, OpeningColumn.Blocks)), taking);
+                new EntitiesSlot(blocks, when.Sources, shape.JoinsAll, MarkText.OfSlots(_system, when.Sources), Starts(when, OpeningColumn.Blocks))
+                {
+                    Sources = Starts(when, OpeningColumn.Sources),
+                    SourcesAsk = SourceQuestion.Condition
+                }, taking);
             if (value == null)
                 return;
 
@@ -513,7 +525,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             return _changes(CommandKind.OpenTrigger, () =>
             {
                 var apply = Restarting(when, holds);
-                ValuesQuestion.Source(_editor, _system, fields, Given(when, holds), field, () => Chip(when, holds), () => Compare(when, fields, holds),
+                ValuesQuestion.Source(_editor, _system, fields, Given(when, holds), field, () => Chip(when, holds),
                     (values, cancelled) =>
                     {
                         if (!cancelled)
@@ -529,8 +541,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         /// </summary>
         ICommand Rebuilding(WhenTrigger when, List<Field> fields, Field field, IList<Literal> values)
         {
-            if (fields.Count < 2 || !ValuesQuestion.IsBuilt(values))
+            if (fields.Count < 2)
                 return null;
+
+            if (!ValuesQuestion.IsBuilt(values))
+            {
+                var choosing = ValuesQuestion.Choosing(_editor, _system, fields, when.Arguments, field, values, () => Chip(when, ArgumentRole.ReadWith),
+                    Restarting(when, ArgumentRole.ReadWith), Asking);
+                return choosing == null ? null : _changes(CommandKind.OpenTrigger, choosing);
+            }
 
             return _changes(CommandKind.OpenTrigger, () =>
             {
@@ -572,10 +591,13 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
         {
             var given = Given(when, holds);
             var apply = Restarting(when, holds);
+            if (ValuesQuestion.Sourced(_editor, _system, fields, given, () => Chip(when, holds), apply, Asking))
+                return;
+
             if (ValuesQuestion.Opens(_editor, _system, fields, given, apply))
                 return;
 
-            if (ValuesQuestion.Chooses(fields))
+            if (ValuesQuestion.Chooses(fields, given))
             {
                 _editor.Starts.ChangeTrigger(_system, when, OpeningColumn.Arguments);
                 return;

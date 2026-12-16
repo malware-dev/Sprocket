@@ -65,7 +65,7 @@
     <comment>Codex page on "Action", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Option" xml:space="preserve">
-    <value>An **option** is a value an [![](mark:action)&amp;nbsp;action](Term.Action class=term) takes, like a piston's position and speed.</value>
+    <value>An **option** is a value an [![](mark:action)&amp;nbsp;action](Term.Action class=term) takes, like a piston's position and speed. Some are advanced, such as what a step does when it is stuck: they're set under ![](mark:advanced) at the end of the step's row, and the step says them only where they're changed.</value>
     <comment>Codex page on "Option", shown in a tip. It says what the term is, naming it in bold with its mark where it has one.</comment>
   </data>
   <data name="Sprocket.Term.Setting" xml:space="preserve">
@@ -363,6 +363,10 @@
   <data name="Sprocket.Sequence.DeleteStep" xml:space="preserve">
     <value>Delete this step</value>
     <comment>Tooltip on the bin at the end of a step's row on a sequence's screen.</comment>
+  </data>
+  <data name="Sprocket.Sequence.AdvancedStep" xml:space="preserve">
+    <value>Change the advanced options of this step.</value>
+    <comment>Tooltip on the advanced options mark of a step's row on a sequence's screen, shown where its action has any, such as what a step moving items does when it is stuck. Pressing it opens a panel of those options.</comment>
   </data>
   <data name="Sprocket.Sequence.CopyStep" xml:space="preserve">
     <value>Duplicate this step.</value>

@@ -47,8 +47,11 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 (field as SlotsField)?.ReadNamesBy(Named);
         }
 
-        /// <summary>Opens the selector of the first field in <paramref name="strip" /> that takes slots, which finishes the pick through <paramref name="finish" />; whether there is one.</summary>
-        public bool SelectFirst(PickStrip strip, ICommand finish)
+        /// <summary>
+        /// Opens the selector of the first field in <paramref name="strip" /> that takes slots, which finishes the pick through
+        /// <paramref name="finish" />, asking first where they come from where <paramref name="asks" />; whether there is one.
+        /// </summary>
+        public bool SelectFirst(PickStrip strip, ICommand finish, bool asks)
         {
             if (strip.Arguments == null)
                 return false;
@@ -59,7 +62,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 if (slots == null)
                     continue;
 
-                Select(slots, finish);
+                Select(slots, finish, asks);
                 return true;
             }
 
@@ -67,11 +70,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         }
 
         /// <summary>
-        /// Opens the selector for what <paramref name="field" /> names, of blocks or of the slots the logic system has, on what
-        /// it holds. What is chosen is only remembered, by the names of its blocks or slots, until the pick is finished, which
-        /// <paramref name="finish" /> does at once where there is one.
+        /// Opens the selector for what <paramref name="field" /> names on what it holds: of blocks, or, where
+        /// <paramref name="asks" />, of blocks or of the slots the logic system has, asked first in a menu. What is chosen is
+        /// only remembered, by the names of its blocks or slots, until the pick is finished, which <paramref name="finish" />
+        /// does at once where there is one.
         /// </summary>
-        public void Select(SlotsField field, ICommand finish)
+        public void Select(SlotsField field, ICommand finish, bool asks)
         {
             if (_editor.Current != _page || System == null)
                 return;
@@ -97,7 +101,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                 Replacing = _replaces,
                 Avoiding = avoiding
             }, null);
-            source.Ask(null);
+            source.Open(asks ? (PickSource?)null : PickSource.Blocks, PickSource.Blocks);
         }
 
         /// <summary>The slots <paramref name="said" /> names, comma by comma.</summary>

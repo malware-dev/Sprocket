@@ -243,6 +243,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// </summary>
         public string Limit { get; set; }
 
+        /// <summary>The column this opened on, the part of the sentence that was pressed.</summary>
+        public OpeningColumn OpensOn => _opens;
+
         /// <summary>What each value the chosen action takes wants, one field each, and empty where it takes none.</summary>
         public IList<Field> Fields => _arguments.Wanted();
 
@@ -303,7 +306,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         IList<string> PickedSlots => Slots != null ? Slots.Picked : NoSlots;
 
         /// <summary>The stage whose box takes the keyboard when its page is first shown, or minus one where none does.</summary>
-        int Opens => _opens == OpeningColumn.Blocks ? 0 : _opens == OpeningColumn.What ? 1 : -1;
+        int Opens => _opens == OpeningColumn.Blocks || _opens == OpeningColumn.Sources ? 0 : _opens == OpeningColumn.What ? 1 : -1;
 
         /// <summary>What is chosen as the program names it: the one slot, where a toolbar a person presses is chosen.</summary>
         MemberKey AnswerId => _picked.Slot == null ? _picked.Member : _picked.Member.WithId(_picked.Slot.EventId);
@@ -519,7 +522,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
             _strip.Show();
             _strip.Arrive(Opens, Editor.Input);
 
-            if (_opens == OpeningColumn.Target)
+            if (_opens == OpeningColumn.Target || _opens == OpeningColumn.TargetSources)
                 SelectTarget();
 
         }
@@ -529,7 +532,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         {
             if (!_selectedTarget)
             {
-                _selectedTarget = _arguments.Target.SelectFirst(_strip, _finish);
+                _selectedTarget = _arguments.Target.SelectFirst(_strip, _finish, _opens == OpeningColumn.TargetSources);
                 return;
             }
 

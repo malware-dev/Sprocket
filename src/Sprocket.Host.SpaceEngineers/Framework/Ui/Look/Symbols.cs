@@ -144,6 +144,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
         /// <summary>Two horizontal sliders: a setting, a value chosen for each installation.</summary>
         public const string Setting = "=";
 
+        /// <summary>A gear: an action's advanced options, how it behaves rather than what it works with.</summary>
+        public const string AdvancedOptions = "@";
+
         /// <summary>The news: what each release of Sprocket brought.</summary>
         public const string News = "*";
 

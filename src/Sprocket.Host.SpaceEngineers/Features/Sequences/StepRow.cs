@@ -73,6 +73,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         /// <summary>What copying it does, or null while it cannot be copied.</summary>
         public ICommand Copies { get; set; }
 
+        /// <summary>What pressing its advanced options does, or null where its action has none, which shows no mark.</summary>
+        public ICommand Advanced { get; set; }
+
+        /// <summary>The mark its advanced options are pressed on, which their panel hangs under.</summary>
+        public Element AdvancedMark => _advanced;
+
         /// <summary>Why nothing on it can be changed, said over everything that would change it; empty while it can.</summary>
         public string Locked { get; set; } = "";
 
@@ -203,7 +209,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
                 var press = Slots[i].Opens == null ? Why() : About(texts, Kind, Slots[i]);
                 _chips[i].Tip = EssentialTip.For(_chips[i].Tip, PartTips.Of(texts, world, Slots[i], texts.Codex.PartStepBlocks, press));
                 Part(i, Slots[i], world);
-                _chips[i].ShowSource(Slots[i], Locked.Length == 0, Slots[i].SourcesCondition ? texts.ConditionSourceAbout : texts.ValueSourceAbout);
+                _chips[i].ShowSource(Slots[i], Locked.Length == 0, Slots[i].SourcesAbout(texts));
             }
 
             _lead.Set(LookStates.Paused, IsOff);
@@ -217,6 +223,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var fixedInPlace = branch && Kind != StepKind.OtherwiseIf;
             _grip.Base.Color = fixedInPlace ? Palette.None : _grip.CanDrag ? Palette.Faint : Palette.Dim;
             _grip.Tip = EssentialTip.For(_grip.Tip, _grip.CanDrag ? texts.Codex.SequenceDragStep : Why());
+            _advanced.Symbol = Advanced == null ? "" : Symbols.AdvancedOptions;
+            _advanced.Command = Advanced;
+            _advanced.Tip = Advanced == null ? null : EssentialTip.For(_advanced.Tip, texts.Codex.SequenceAdvancedStep);
             _duplicate.Command = Copies;
             _duplicate.IsEnabled = Copies != null;
             _duplicate.Tip = EssentialTip.For(_duplicate.Tip, Copies != null ? texts.Codex.SequenceCopyStep : Why());

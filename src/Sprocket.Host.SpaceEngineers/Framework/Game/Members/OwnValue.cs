@@ -371,6 +371,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
             field.Choices = ChoiceTypes.NoAnswer;
             field.Default = "stop";
             field.Quiet = "stop";
+            field.IsAdvanced = true;
             field.Lead = "or";
             field.MayBeLeftOut = true;
             return field;

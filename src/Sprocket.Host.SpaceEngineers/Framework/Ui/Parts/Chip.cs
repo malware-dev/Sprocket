@@ -1,6 +1,7 @@
 using Sprocket.Host.SpaceEngineers.Framework.Text;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Shell;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System.Collections.Generic;
 using Lumel;
 using Lumel.Controls;
@@ -202,7 +203,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public void ShowSource(SentenceSlot part, bool editable, string about)
         {
             End.IsVisible = editable && part.Sources != null;
-            End.Tip = CodexTip.For(End.Tip, about, true);
+            End.Tip = EssentialTip.For(End.Tip, about);
         }
 
         /// <inheritdoc />

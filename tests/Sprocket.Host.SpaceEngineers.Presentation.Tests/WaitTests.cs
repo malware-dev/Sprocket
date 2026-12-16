@@ -111,24 +111,29 @@ public class WaitTests
     }
 
     /// <summary>
-    /// A wait that takes a setting says the setting, and its panel opens on the setting; a fixed value chosen under the mark and
-    /// a duration given take the setting's place, as one change, and undo gives it back.
+    /// A wait that takes a setting says the setting, and pressing it offers the settings of its type; a fixed value chosen under
+    /// its link and a duration given take the setting's place, as one change, and undo gives it back.
     /// </summary>
     [Fact]
     public void AWaitsSettingIsShownAndAFixedDurationTakesItsPlace()
     {
         var sim = Pausing("wait Pause", out var system, out var sequence);
         var wait = Assert.IsType<Wait>(Assert.Single(sequence.Steps));
-        Assert.Equal("Pause", sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Setting);
+        var part = sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single();
+        Assert.Equal("Pause", part.Setting);
 
-        sim.Editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        part.Opens!.Execute();
         sim.Tick();
-        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Durations!;
-        Assert.Equal("Pause", panel.Setting);
-        panel.Mark.Command!.Execute();
+        Assert.Null(Assert.IsType<SequencePage>(sim.Editor.Current).Durations);
+        Assert.Equal("Pause", sim.Editor.Screen.Default!.Text);
+        Assert.True(sim.Editor.HasAnswer(sim.Editor.Texts.ValueNewSetting), "the settings are not offered");
+        sim.Editor.Unask();
+
+        part.Sources!.Execute();
         sim.Tick();
         sim.Editor.PressAnswer(sim.Editor.Texts.ValueFixed);
         sim.Tick();
+        var panel = Assert.IsType<SequencePage>(sim.Editor.Current).Durations!;
         panel.Box.SelectAll();
         panel.Box.Insert("3");
         panel.Box.Submit!.Execute();

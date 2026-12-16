@@ -180,12 +180,12 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>
-        /// The source a selector changing something opens on at once: <paramref name="current" />, where the part pressed,
-        /// opening <paramref name="opens" />, is not the one naming what it is about; null, to ask which, where it is.
+        /// The source a selector changing something opens on at once: <paramref name="current" />, or null, to ask which, where
+        /// the link of where it comes from was pressed, opening <paramref name="opens" />.
         /// </summary>
         static PickSource? Sourcing(OpeningColumn opens, PickSource? current)
         {
-            return opens == OpeningColumn.Blocks ? null : current;
+            return opens == OpeningColumn.Sources ? null : current;
         }
 
         /// <summary>
@@ -330,8 +330,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             };
             Action picks = () => EditTest(step, current, OpeningColumn.Arguments);
             if (sourcing)
-                StateValueQuestion.Sources(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking,
-                    () => CompareState(step, current, test, part, asking, false));
+                StateValueQuestion.Sources(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking);
             else
                 StateValueQuestion.Offer(_editor, _sequence.System, test.State, test.Value, test.Other, part, chosen, picks, asking);
         }
@@ -390,7 +389,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var value = step.Expression != null ? Literal.Worked(step.Expression) : step.Value;
             if (sourcing)
                 StateValueQuestion.Sources(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
-                    () => ChangeSetState(step), asking, () => SetStateTo(step, part, asking));
+                    () => ChangeSetState(step), asking);
             else
                 StateValueQuestion.Offer(_editor, _sequence.System, step.State, value, step.From, part, chosen => SetStateTo(step, chosen),
                     () => ChangeSetState(step), asking);

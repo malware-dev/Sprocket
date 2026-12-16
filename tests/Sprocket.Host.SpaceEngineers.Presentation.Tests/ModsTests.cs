@@ -166,8 +166,6 @@ public class ModsTests : IDisposable
         var slot = Assert.IsType<HostSlot>(Assert.Single(editor.StepRows()[0].Slots));
         slot.Opens!.Execute();
         screen.Run(2);
-        editor.ChooseSource(editor.Texts.PickSourceMods);
-        screen.Run(2);
 
         var page = Assert.IsType<ModsPage>(editor.Current);
         Assert.Equal(editor.Texts.PickSourceMods, editor.Source());
@@ -187,14 +185,14 @@ public class ModsTests : IDisposable
         Assert.Single(sequence.Steps.OfType<If>());
     }
 
-    /// <summary>Choosing another source on an existing test of the host replaces it with a test of blocks.</summary>
+    /// <summary>Choosing blocks under the link of an existing test of the host replaces it with a test of blocks.</summary>
     [Fact]
     public void AnExistingTestCanBecomeATestOfBlocks()
     {
         var screen = OnSequence(Head + "    sequence 1 {\n        if gearbox.lifts is installed then {\n        }\n    }\n}\n", out _);
         var editor = screen.Editor;
 
-        editor.StepRows()[0].Slots[0].Opens!.Execute();
+        editor.StepRows()[0].Slots[0].Sources!.Execute();
         screen.Run(2);
         editor.ChooseSource(editor.Texts.PickSourceBlocks);
         screen.Run(2);
@@ -211,8 +209,6 @@ public class ModsTests : IDisposable
         var editor = screen.Editor;
 
         editor.StepRows()[0].Slots[0].Opens!.Execute();
-        screen.Run(2);
-        editor.ChooseSource(editor.Texts.PickSourceMods);
         screen.Run(2);
 
         var page = Assert.IsType<ModsPage>(editor.Current);

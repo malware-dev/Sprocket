@@ -22,6 +22,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly Action<Duration?, string, bool> _answered;
 
         /// <summary>
+        /// The duration a fixed one given in place of the setting <paramref name="setting" /> of <paramref name="system" /> starts
+        /// from: the setting's default where it holds a duration, <paramref name="start" /> otherwise.
+        /// </summary>
+        public static Duration Starting(AutomationSystem system, string setting, Duration start)
+        {
+            var held = string.IsNullOrEmpty(setting) ? null : system?.FindPart(setting);
+            return held != null && held.HasDefault && held.Default.Kind == ValueKind.Duration ? held.Default.Duration : start;
+        }
+
+        /// <summary>
         /// A panel opening on <paramref name="start" />, or on the setting <paramref name="setting" /> of <paramref name="system" /> where
         /// it is not empty, cautioning about cost where it is a <paramref name="rate" />, hung from what <paramref name="chip" /> finds,
         /// and <paramref name="answered" /> with the duration and the setting it closes on and whether it was put away; where <paramref name="expression" /> is given, the link mark offers an expression, which it is carried out for,
@@ -35,11 +45,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         {
             _answered = answered;
 
-            // A duration that a setting gives is opened on the setting's default, which a fixed duration chosen instead starts from.
-            var held = string.IsNullOrEmpty(setting) ? null : system?.FindPart(setting);
-            if (held != null && held.HasDefault && held.Default.Kind == ValueKind.Duration)
-                start = held.Default.Duration;
-
+            start = Starting(system, setting, start);
             _panel = new DurationPanel(editor.Texts, editor.Input, start) { Cautions = rate, Sourced = system != null };
             if (!string.IsNullOrEmpty(setting) && _panel.Sourced)
                 _panel.Choose(setting, SettingSources.Default(editor, system, setting));

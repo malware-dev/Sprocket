@@ -244,13 +244,13 @@ public class ValueSourceTests
         Assert.Equal(new[] { "on", "off" }, editor.Answers().ToArray());
 
         var given = new List<Literal>();
-        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, field, () => null!, () => { },
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Of(true) }, field, () => null!,
             (values, _) => given.AddRange(values), _ => { });
         Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
         editor.PressAnswer("Armed");
         Assert.Equal(Literal.Setting("Armed"), Assert.Single(given));
 
-        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Setting("Armed") }, field, () => null!, () => { }, (_, _) => { }, _ => { });
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Setting("Armed") }, field, () => null!, (_, _) => { }, _ => { });
         var armed = editor.Screen.Answers.Single(answer => answer.Text == texts.ValueSetting).Within.Single(answer => answer.Text == "Armed");
         Assert.Same(armed, editor.Screen.Default);
         Assert.Equal(Symbols.Setting, armed.Mark);
@@ -289,7 +289,7 @@ public class ValueSourceTests
         Assert.Equal(new[] { "on", "off", EntityAction.Toggle }, editor.Answers().ToArray());
 
         ValuesQuestion? making = null;
-        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, field, () => null!, () => { },
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name(EntityAction.Toggle) }, field, () => null!,
             (_, _) => { }, made => making = made);
         Assert.Equal(new[] { texts.ValueFixed, texts.ValueSetting, texts.ValueState, texts.ValueExpression }, editor.Answers().ToArray());
 
@@ -333,7 +333,7 @@ public class ValueSourceTests
         Assert.Equal(new[] { "open", "closed", "opening", "closing" }, editor.Answers().ToArray());
 
         ValuesQuestion? making = null;
-        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name("closed") }, field, () => null!, () => { },
+        ValuesQuestion.Source(editor, sequence.System, new[] { field }, new[] { Literal.Name("closed") }, field, () => null!,
             (_, _) => { }, made => making = made);
         var answers = editor.Answers().ToArray();
         Assert.Contains(texts.ValueSetting, answers);
@@ -466,15 +466,24 @@ public class ValueSourceTests
     }
 
     /// <summary>
-    /// A wait lasting as long as a state, pressed, opens the panel its duration is given in, on the state's starting duration; a
-    /// duration given there takes the state's place.
+    /// A wait lasting as long as a state, pressed, offers the states that hold a duration; a fixed value chosen under its link
+    /// opens the panel its duration is given in, on the state's starting duration, and a duration given there takes the state's place.
     /// </summary>
     [Fact]
     public void AWaitLastingAsLongAsAStateOpensOnTheStatesDuration()
     {
         var screen = StateEditingTests.OnSequence(Blueprint + "    sequence 1 {\n        wait pause\n    }\n}\n", out var sequence);
         var editor = screen.Editor;
-        editor.StepRows()[0].Slots.OfType<DurationSlot>().Single().Opens!.Execute();
+        var part = editor.StepRows()[0].Slots.OfType<DurationSlot>().Single();
+        part.Opens!.Execute();
+        screen.Run(2);
+        Assert.Equal("pause", editor.Screen.Default!.Text);
+        Assert.True(editor.HasAnswer(editor.Texts.ValueNewState), "the states are not offered");
+        editor.Unask();
+
+        part.Sources!.Execute();
+        screen.Run(2);
+        editor.PressAnswer(editor.Texts.ValueFixed);
         screen.Run(2);
         Assert.Equal(Duration.OfSeconds(2), Assert.IsType<SequencePage>(editor.Current).Durations!.Duration);
 

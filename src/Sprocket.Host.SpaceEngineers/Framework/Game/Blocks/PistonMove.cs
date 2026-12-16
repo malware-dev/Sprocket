@@ -54,6 +54,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             field.Choices = ChoiceTypes.SpeedSplit;
             field.Default = Each;
             field.Quiet = Each;
+            field.IsAdvanced = true;
             field.MayBeLeftOut = true;
             return field;
         }

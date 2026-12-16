@@ -135,6 +135,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             field.Choices = ChoiceTypes.WhenStuck;
             field.Default = "hold";
             field.Quiet = "hold";
+            field.IsAdvanced = true;
             field.Lead = "or";
             field.MayBeLeftOut = true;
             return field;

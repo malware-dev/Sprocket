@@ -1,4 +1,5 @@
 using Sprocket.Host.SpaceEngineers.Features.Selector;
+using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
@@ -6,6 +7,10 @@ using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Sim.Machine;
+using Lumel;
+using Lumel.Controls;
+using Lumel.Layout;
+using Lumel.Windows;
 using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
@@ -209,6 +214,87 @@ public class MoveItemsScreenTests
         Assert.Equal("inventory slot 2", screen.Editor.Screen.Title());
     }
 
+    /// <summary>
+    /// What the step does when it is stuck is an advanced option: the panel of its values leaves it out, and the mark at the
+    /// end of its row gives it alone, in a panel as wide as it needs, lined up with the mark's right edge, its words in a line;
+    /// changed, the sentence says it, and pressing those words opens the same panel, which keeps its width while it is changed.
+    /// </summary>
+    [Fact]
+    public void WhenStuckIsAnAdvancedOption()
+    {
+        Finished(out var screen, out var system);
+        var editor = screen.Editor;
+        var page = Assert.IsType<SequencePage>(editor.Current);
+        var act = (Act)system.Sequences[0].Steps.First(step => (step as Act)?.ActionId == InventoryType.MoveItems);
+        var row = editor.StepRows()[0];
+
+        row.Slots.OfType<ArgumentsSlot>().First(slot => slot.Says(ArgumentRole.Options)).Opens!.Execute();
+        screen.Run(2);
+        Assert.DoesNotContain(page.Giving!.Form.Fields, field => field.Text == "hold" || field.Text == "move on");
+        page.Giving.Finish(true);
+        screen.Run(2);
+
+        Assert.NotNull(row.Advanced);
+        Assert.Null(editor.StepRows().Skip(1).FirstOrDefault()?.Advanced);
+        row.Advanced!.Execute();
+        screen.Run(2);
+        Assert.Equal(PopupEdge.Right, page.Giving!.Window.Edge);
+        var advanced = Assert.Single(page.Giving.Form.Fields);
+        var opened = page.Giving.Window.Bounds.Width;
+        Assert.True(opened < Sizes.Popup, $"{opened} wide");
+        var line = Assert.IsType<HStack>(((Element)advanced).GetVisualChild(0));
+        line.Children.OfType<Button>().Single(button => button.Text == "move on").Command!.Execute();
+        screen.Run(1);
+        Assert.Equal("move on", advanced.Text);
+        Assert.IsType<FixedSize>(page.Giving.Window.Content!.Placement);
+        Assert.Equal(opened, page.Giving.Window.Bounds.Width);
+        page.Giving.Done();
+        screen.Run(4);
+
+        Assert.Equal(InventoryType.MoveOn, act.Arguments.Last().Text);
+        var said = editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().Single(slot => slot.Filled!.Contains("move on"));
+        said.Opens!.Execute();
+        screen.Run(2);
+        Assert.Single(page.Giving!.Form.Fields);
+    }
+
+    /// <summary>The link at the end of the target asks where its blocks come from, as the source's does, and an existing slot opens the selector on the slots.</summary>
+    [Fact]
+    public void TheTargetsLinkOffersAnExistingSlot()
+    {
+        var target = Finished(out var screen, out _);
+        var editor = screen.Editor;
+        var row = editor.StepRows()[0];
+        Assert.StartsWith(editor.Texts.BlocksSourceAbout, Assert.IsType<Chip>(row.ChipOf(target)).End.Tip!.Text);
+
+        target.Sources!.Execute();
+        screen.Run(2);
+        Assert.Contains(editor.Texts.PickSourceBlocks, editor.Answers());
+        editor.ChooseSource(editor.Texts.PickSourceSlots);
+        screen.Run(2);
+
+        Assert.True(Assert.IsType<PickPage>(editor.Current).ListsSlots);
+    }
+
+    /// <summary>The target's chip in the selector's options has the same link, asking where its blocks come from.</summary>
+    [Fact]
+    public void TheTargetsChipInTheSelectorHasTheLink()
+    {
+        var screen = Picking(out _);
+        var editor = screen.Editor;
+        var chip = Assert.IsType<Chip>(((SlotsField)editor.Pick().Arguments!.Form.Fields[0]).Keyboard);
+        Assert.True(chip.End.IsVisible);
+        Assert.StartsWith(editor.Texts.BlocksSourceAbout, chip.End.Tip!.Text);
+
+        chip.End.Command!.Execute();
+        screen.Run(2);
+        Assert.Contains(editor.Texts.PickSourceBlocks, editor.Answers());
+        editor.ChooseSource(editor.Texts.PickSourceSlots);
+        screen.Run(2);
+
+        Assert.True(Assert.IsType<PickPage>(editor.Current).ListsSlots);
+    }
+
     /// <summary>Pressing the target opens its selector on what it holds, as pressing the source does; nothing changed, nothing is made.</summary>
     [Fact]
     public void PressingTheTargetOpensItsSelector()
@@ -217,8 +303,6 @@ public class MoveItemsScreenTests
         var slots = system.Parts.Count;
 
         target.Opens!.Execute();
-        screen.Run(1);
-        screen.Editor.ChooseSource(screen.Editor.Texts.PickSourceBlocks);
         screen.Run(3);
 
         Assert.Equal("inventory slot 2", screen.Editor.Screen.Title());
@@ -273,8 +357,6 @@ public class MoveItemsScreenTests
         var target = Finished(out var screen, out _);
 
         target.Opens!.Execute();
-        screen.Run(1);
-        screen.Editor.ChooseSource(screen.Editor.Texts.PickSourceBlocks);
         screen.Run(3);
         screen.Editor.Back();
         screen.Run(4);
@@ -283,8 +365,6 @@ public class MoveItemsScreenTests
         Assert.Equal(new[] { "inventory slot 2" }, Target(screen).Slots);
 
         screen.Editor.StepRows()[0].Slots.OfType<EntitiesSlot>().Single(slot => !slot.IsOption).Opens!.Execute();
-        screen.Run(1);
-        screen.Editor.ChooseSource(screen.Editor.Texts.PickSourceBlocks);
         screen.Run(3);
         screen.Editor.Back();
         screen.Run(4);

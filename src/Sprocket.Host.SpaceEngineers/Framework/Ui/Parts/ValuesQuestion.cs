@@ -29,6 +29,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         readonly Label _why;
         readonly Label _hint;
         readonly VStack _hintRoom;
+        readonly VStack _panel;
+        bool _settled;
         readonly Button _useDefault;
         Action _defaulted;
         readonly Action<List<Literal>, bool> _answered;
@@ -57,17 +59,29 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             arranged?.Invoke(_form);
             _form.Show(fields, filled, Offered(editor, fields), texts);
             Given(fields, given);
-            _form.Sourcing += Source;
-            _form.Expressing += at => SettingSources.Rebuild(Editor, _system, _form, at, Built);
+            _form.Sourcing += (at, mark) =>
+            {
+                Settle();
+                Source(at, mark);
+            };
+            _form.Expressing += at =>
+            {
+                Settle();
+                SettingSources.Rebuild(Editor, _system, _form, at, Built);
+            };
             _form.Submitted += Done;
-            _form.Edited += () => Explain(_form.Wrong);
+            _form.Edited += () =>
+            {
+                Settle();
+                Explain(_form.Wrong);
+            };
 
             Hangs(new Popup
             {
                 Style = Styles.Panel,
                 Content = new VStack
                 {
-                    Placement = FixedSize.Width(Sizes.Popup),
+                    Placement = MaxSize.Width(Sizes.Popup),
                     Base = { Spacing = Gaps.Items },
                     Children =
                     {
@@ -85,23 +99,145 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                             }
                         }
                     }
-                }
+                }.As(out _panel)
             }, part, true);
         }
 
-        /// <summary>
-        /// Whether any of <paramref name="fields" /> is given on a screen of its own: slots, chosen on a selector, or text written
-        /// over several lines. Values like those are given in the selector, not in a panel.
-        /// </summary>
-        public static bool Chooses(IList<Field> fields)
+        /// <summary>Holds the panel at the width it opened at, so nothing said or changed in it afterward resizes it.</summary>
+        void Settle()
         {
+            if (_settled || _panel.Bounds.Width <= 0f)
+                return;
+
+            _settled = true;
+            _panel.Placement = FixedSize.Width(_panel.Bounds.Width);
+        }
+
+        /// <summary>
+        /// Whether any of <paramref name="fields" />, holding <paramref name="given" />, is given on a screen of its own: slots, chosen
+        /// on a selector, or text written over several lines that no setting gives. Values like those are given in the selector, not
+        /// in a panel.
+        /// </summary>
+        public static bool Chooses(IList<Field> fields, IList<Literal> given)
+        {
+            var at = 0;
             foreach (var field in fields)
             {
-                if (field.TakesSlots || field.Edits == FieldEditor.Lines)
+                if (field.TakesSlots || field.Edits == FieldEditor.Lines && !(at < given.Count && given[at].IsSetting))
                     return true;
+
+                at += field.Covers;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Where <paramref name="fields" /> ask for one value that <paramref name="given" /> holds as a setting or a state alone, offers
+        /// the others of its type under the part just pressed, <paramref name="give" /> given the value chosen and a new one's panel
+        /// hung from <paramref name="part" /> and handed to <paramref name="making" />; answers whether it did.
+        /// </summary>
+        public static bool Sourced(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Func<Element> part,
+            Action<List<Literal>> give, Action<ValuesQuestion> making)
+        {
+            if (fields.Count != 1 || fields[0].Covers != 1 || given.Count == 0)
+                return false;
+
+            return SettingSources.Choose(editor, system, SettingTypes.Of(fields[0]), given[0], Plain(fields[0]), part, value => give(new List<Literal> { value }), making);
+        }
+
+        /// <summary>
+        /// The press of the part saying <paramref name="values" /> for <paramref name="field" />, one of <paramref name="fields" />
+        /// holding <paramref name="given" />, where they are one setting or one state alone among several values: the others of its
+        /// type offered under it, <paramref name="give" /> given every value with the one chosen in its place. Null otherwise.
+        /// </summary>
+        public static Action Choosing(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Field field,
+            IList<Literal> values, Func<Element> part, Action<List<Literal>> give, Action<ValuesQuestion> making)
+        {
+            if (values.Count != 1 || !values[0].IsSetting && SettingSources.Taken(values[0]).Length == 0)
+                return null;
+
+            return () => SettingSources.Choose(editor, system, SettingTypes.Of(field), values[0], Plain(field), part, value => give(In(fields, given, field, value)), making);
+        }
+
+        /// <summary>What a new setting or state in place of the value <paramref name="field" /> asks for starts at: the field's default, as one of its type.</summary>
+        static Literal Plain(Field field) => SettingSources.Read(SettingTypes.Of(field), field.Default ?? "");
+
+        /// <summary>The values of <paramref name="fields" />, <paramref name="given" /> with <paramref name="value" /> in the place of <paramref name="field" />.</summary>
+        static List<Literal> In(IList<Field> fields, IList<Literal> given, Field field, Literal value)
+        {
+            var values = new List<Literal>(given);
+            var place = 0;
+            foreach (var each in fields)
+            {
+                if (each.Name == field.Name)
+                    break;
+
+                place += each.Covers;
+            }
+
+            while (values.Count <= place)
+                values.Add(Literal.Of(""));
+
+            values[place] = value;
+            return values;
+        }
+
+        /// <summary>
+        /// Puts into <paramref name="kept" /> the <paramref name="fields" /> a panel gives, those <paramref name="asks" /> says it
+        /// asks for, and into <paramref name="keptGiven" /> what they hold of <paramref name="given" />.
+        /// </summary>
+        public static void Apart(IList<Field> fields, IList<Literal> given, Func<Field, bool> asks, List<Field> kept, List<Literal> keptGiven)
+        {
+            var at = 0;
+            foreach (var field in fields)
+            {
+                if (asks(field))
+                {
+                    kept.Add(field);
+                    for (var c = 0; c < field.Covers && at + c < given.Count; c++)
+                        keptGiven.Add(given[at + c]);
+                }
+
+                at += field.Covers;
+            }
+        }
+
+        /// <summary>Whether a step's panel of values asks for <paramref name="field" />: neither slots, which parts of their own give, nor an advanced option.</summary>
+        public static bool Values(Field field) => !field.TakesSlots && !field.IsAdvanced;
+
+        /// <summary>Whether a step's panel of advanced options asks for <paramref name="field" />.</summary>
+        public static bool Advanced(Field field) => field.IsAdvanced;
+
+        /// <summary>
+        /// The values of every one of <paramref name="fields" />: <paramref name="answered" /> for those <paramref name="asks" />
+        /// says a panel asked for, and what <paramref name="given" /> holds for the rest; a value nothing gives is empty, and
+        /// left out where only values nothing gives follow it.
+        /// </summary>
+        public static List<Literal> Together(IList<Field> fields, IList<Literal> given, Func<Field, bool> asks, IList<Literal> answered)
+        {
+            var values = new List<Literal>();
+            var at = 0;
+            var taken = 0;
+            var said = 0;
+            foreach (var field in fields)
+            {
+                for (var c = 0; c < field.Covers; c++)
+                {
+                    if (asks(field) ? taken < answered.Count : at + c < given.Count)
+                        said = values.Count + 1;
+
+                    if (!asks(field))
+                        values.Add(at + c < given.Count ? given[at + c] : Literal.Of(""));
+                    else
+                        values.Add(taken < answered.Count ? answered[taken++] : Literal.Of(""));
+                }
+
+                at += field.Covers;
+            }
+
+            values.RemoveRange(said, values.Count - said);
+            return values;
         }
 
         /// <summary>Whether <paramref name="fields" /> ask for one value, chosen among words, which a menu of those words gives rather than a panel.</summary>
@@ -170,13 +306,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Asks under the part pressed where the value <paramref name="field" /> asks for comes from, the source it has now marked:
-        /// a fixed value, which <paramref name="opens" /> is carried out for, or a setting, a state or an expression. Where
-        /// <paramref name="fields" /> are a choice of words alone, the menu answers <paramref name="answered" /> with the value
-        /// chosen; otherwise the panel giving them is handed to <paramref name="making" />, hung from <paramref name="part" />, and
+        /// a fixed value, or a setting, a state or an expression. Where <paramref name="fields" /> are a choice of words alone, the
+        /// menu answers <paramref name="answered" /> with the value chosen, a fixed value offering the words; otherwise the panel giving them is handed to <paramref name="making" />, hung from <paramref name="part" />, and
         /// asks from the mark of <paramref name="field" />.
         /// </summary>
         public static void Source(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Field field, Func<Element> part,
-            Action opens, Action<List<Literal>, bool> answered, Action<ValuesQuestion> making)
+            Action<List<Literal>, bool> answered, Action<ValuesQuestion> making)
         {
             if (!IsWordChoice(fields))
             {
@@ -199,7 +334,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 (chose, said) =>
                 {
                     if (chose.Length == 0)
-                        opens();
+                        Offer(editor, fields, given, word => answered(FieldSet.Read(word, fields), false));
                     else if (chose != setting)
                         sourced(Literal.Setting(chose));
                 },

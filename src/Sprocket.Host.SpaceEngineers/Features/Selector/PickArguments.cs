@@ -279,7 +279,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
                         SettingSources.Rebuild(_editor, slotted, arguments.Form, at);
                 };
 
-                arguments.Form.Selects += field => Target.Select(field, null);
+                arguments.Form.Selects += (field, asks) => Target.Select(field, null, asks);
                 arguments.Form.Opens += lines =>
                 {
                     if (_editor.Current == _page)

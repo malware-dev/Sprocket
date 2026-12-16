@@ -256,29 +256,29 @@ public class ValuesPanelTests
     }
 
     /// <summary>
-    /// New setting… under a value a setting gives starts the new setting's default at the value's own default, as it starts at the
-    /// value under a fixed one, never at the setting's name, so Done makes it at once.
+    /// Pressing a value a setting gives offers the other settings at once, and New setting… there starts the new setting's default
+    /// at the value's own default, as it starts at the value under a fixed one, never at the setting's name, so Done makes it at once.
     /// </summary>
     [Fact]
     public void ANewSettingInPlaceOfASettingStartsAtThePlainDefault()
     {
-        var sim = Arm(out var system, out _, "setting(Reach)");
+        var sim = Arm(out var system, out var sequence, "setting(Reach)");
         var page = Assert.IsType<SequencePage>(sim.Editor.Current);
-        var form = page.Giving!.Form;
-        Assert.Equal("Reach", form.SettingAt(0));
+        Assert.Null(page.Giving);
+        Assert.True(sim.Editor.HasAnswer("Reach"), "the other settings are not offered");
 
-        form.MarkOf(0)!.Command!.Execute();
-        sim.Tick();
         sim.Editor.PressAnswer(sim.Editor.Texts.ValueNewSetting);
         sim.Tick();
-        var making = page.Giving!.Making!;
+        var making = Assert.IsAssignableFrom<ValuesQuestion>(sim.Editor.Panels.Topmost());
         Assert.DoesNotContain("Reach", making.Form.ValueAt(2));
         making.Done();
         sim.Tick();
 
         Assert.Equal("", making.Why);
         var made = system.FindPart(sim.Editor.Texts.SettingNumbered)!;
-        Assert.Equal(made.Id, form.SettingAt(0));
+        var move = Assert.IsAssignableFrom<Act>(Assert.Single(sequence.Steps));
+        Assert.True(move.Arguments[0].IsSetting);
+        Assert.Equal(made.Id, move.Arguments[0].Text);
     }
 
     /// <summary>A new setting whose default is left empty is one every installation must choose.</summary>
@@ -425,13 +425,97 @@ public class ValuesPanelTests
         Assert.Equal(0.5, move.Arguments[1].Real, 3);
     }
 
-    /// <summary>Slots, chosen on a selector, and text written over several lines are given on a screen of their own, never in a panel.</summary>
+    /// <summary>
+    /// Slots, chosen on a selector, and text written over several lines are given on a screen of their own, never in a panel; text a
+    /// setting gives is given in the panel, as any value a setting gives.
+    /// </summary>
     [Fact]
     public void ValuesChosenOnAScreenOfTheirOwnAreNotPanelled()
     {
-        Assert.False(ValuesQuestion.Chooses(new[] { Field.Called("speed") }));
-        Assert.True(ValuesQuestion.Chooses(new[] { Field.Called("speed"), Field.TakingSlots("doors", null!) }));
-        Assert.True(ValuesQuestion.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }));
+        var none = new Literal[0];
+        Assert.False(ValuesQuestion.Chooses(new[] { Field.Called("speed") }, none));
+        Assert.True(ValuesQuestion.Chooses(new[] { Field.Called("speed"), Field.TakingSlots("doors", null!) }, none));
+        Assert.True(ValuesQuestion.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, none));
+        Assert.False(ValuesQuestion.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, new[] { Literal.Setting("Message") }));
+    }
+
+    /// <summary>Pressing how much a move takes gives its values in the panel, and the slots it moves to stay as they were.</summary>
+    [Fact]
+    public void AMovesValuesAreGivenInThePanelAndItsSlotsStay()
+    {
+        const string program = @"sprocket 3
+
+let cargo1 = block 'CargoContainer/LargeBlockLargeContainer' [ 5, ""Cargo"" ]
+let refinery1 = block 'Refinery/LargeRefinery' [ 7, ""Refinery"" ]
+
+system blueprint ""4f739dd7-7258-4165-b562-d13b22f56316"" as Moving
+{
+    required slot source expects sprocket.inventory
+    required slot target expects sprocket.inventory
+
+    sequence 1 as Move {
+        call sprocket.move_items([ target ], ""Ingot/Iron"", 100, 0) on [ source ]
+    }
+}
+
+instance 1 of Moving {
+    source = [ sprocket.get_inventory(1) on [ cargo1 ] ]
+    target = [ sprocket.get_inventory(1) on [ refinery1 ] ]
+}
+";
+        var rig = new Rig();
+        rig.Cargo(5, "Cargo");
+        rig.Refinery(7, "Refinery");
+        var screen = Screen.Holding(program, rig);
+        var editor = screen.Editor;
+        var system = editor.Program.Systems[0];
+        system.Enabled = false;
+        editor.Program.Edited();
+        var page = new SequencePage(editor, system.Sequences[0]);
+        editor.Push(page);
+        screen.Run(5);
+
+        editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First(part => part.Holds == ArgumentRole.Options).Opens!.Execute();
+        screen.Run(2);
+        var giving = page.Giving!;
+        Assert.DoesNotContain(giving.Form.Fields, field => field is SlotsField);
+        giving.Form.Fields[1].Text = "5";
+        giving.Done();
+        screen.Run(2);
+
+        var move = Assert.IsAssignableFrom<Act>(Assert.Single(system.Sequences[0].Steps));
+        Assert.Equal(new[] { "target" }, move.Arguments[0].Names);
+        Assert.Equal("Ingot/Iron", move.Arguments[1].Text);
+        Assert.Equal(5, move.Arguments[2].Number, 3);
+    }
+
+    /// <summary>
+    /// The values a panel gives leave out the slots a step names and its advanced options, and are put back among them in
+    /// their places; the panel of advanced options gives those alone.
+    /// </summary>
+    [Fact]
+    public void APanelsValuesGoBackAmongTheSlotsAndAdvancedOptions()
+    {
+        var stuck = Field.Among("when stuck", new[] { "move on", "hold" }, new[] { "move on", "hold" });
+        stuck.IsAdvanced = true;
+        var fields = new[] { Field.TakingSlots("to", null!), Field.Called("item"), Field.Called("how much"), stuck };
+        var given = new[] { Literal.Of("target"), Literal.Of("Ingot/Iron"), Literal.Of("100"), Literal.Name("move on") };
+        var kept = new List<Field>();
+        var keptGiven = new List<Literal>();
+
+        ValuesQuestion.Apart(fields, given, ValuesQuestion.Values, kept, keptGiven);
+        var together = ValuesQuestion.Together(fields, given, ValuesQuestion.Values, new[] { Literal.Of("Ore/Stone"), Literal.Of("5") });
+
+        Assert.Equal(new[] { "item", "how much" }, kept.Select(field => field.Name));
+        Assert.Equal(new[] { "Ingot/Iron", "100" }, keptGiven.Select(value => value.Text));
+        Assert.Equal(new[] { "target", "Ore/Stone", "5", "move on" }, together.Select(value => value.Text));
+
+        var advanced = new List<Field>();
+        ValuesQuestion.Apart(fields, given, ValuesQuestion.Advanced, advanced, new List<Literal>());
+        var held = ValuesQuestion.Together(fields, given, ValuesQuestion.Advanced, new[] { Literal.Name("hold") });
+
+        Assert.Equal(new[] { "when stuck" }, advanced.Select(field => field.Name));
+        Assert.Equal(new[] { "target", "Ingot/Iron", "100", "hold" }, held.Select(value => value.Text));
     }
 
     /// <summary>A sequence whose one step sets the airlock light's falloff to 2, shown on its page.</summary>

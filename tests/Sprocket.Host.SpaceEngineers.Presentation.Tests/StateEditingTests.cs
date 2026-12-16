@@ -309,7 +309,7 @@ public class StateEditingTests
         var editor = screen.Editor;
 
         var row = editor.StepRows()[0];
-        row.Slots.OfType<EntitiesSlot>().Single().Opens!.Execute();
+        row.Slots.OfType<EntitiesSlot>().Single().Sources!.Execute();
         screen.Run(1);
         Assert.Contains(editor.Texts.PickSourceBlocks, editor.Answers());
 
@@ -616,8 +616,8 @@ public class StateEditingTests
     }
 
     /// <summary>
-    /// A state set to another state's value has that state's name for its value, and the menu of its link marks that state
-    /// among the states; a word chosen from the menu under the value sets the state to it.
+    /// A state set to another state's value has that state's name for its value, pressing it offers the states, and the menu of
+    /// its link marks that state among the states; a word given as a fixed value under the link sets the state to it.
     /// </summary>
     [Fact]
     public void AValueTakenFromAnotherStateIsMarkedInItsLinksMenu()
@@ -636,6 +636,12 @@ public class StateEditingTests
         editor.Unask();
         row.Slots[1].Opens!.Execute();
         screen.Run(1);
+        OffersStates(editor, "there");
+        editor.Unask();
+        row.Slots[1].Sources!.Execute();
+        screen.Run(1);
+        editor.PressAnswer(editor.Texts.ValueFixed);
+        screen.Run(1);
         editor.PressAnswer("inside");
         screen.Run(1);
         var set = Assert.IsType<SetState>(Assert.Single(sequence.Steps));
@@ -643,9 +649,9 @@ public class StateEditingTests
         Assert.Equal("", set.From);
     }
 
-    /// <summary>A number state set to its own value has that value given in its panel, hung under the state's name, as any number state's.</summary>
+    /// <summary>A number state set to its own value offers, pressed, the states that hold a number, itself marked.</summary>
     [Fact]
-    public void ANumberStateSetToItsOwnValueOpensItsPanel()
+    public void ANumberStateSetToItsOwnValueOffersTheStates()
     {
         const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
@@ -663,16 +669,14 @@ public class StateEditingTests
         screen.Scene.Press(point, 1);
         screen.Run(2);
 
-        var giving = Assert.IsType<SequencePage>(editor.Current).Giving;
-        Assert.NotNull(giving);
-        Assert.True(giving.Window.IsOpen, "the panel was not hung");
-        HoldsState(giving, "state 1");
+        Assert.Null(Assert.IsType<SequencePage>(editor.Current).Giving);
+        OffersStates(editor, "state 1");
         Assert.Equal("state 1", Assert.IsType<SetState>(Assert.Single(sequence.Steps)).From);
     }
 
-    /// <summary>The value an if compares a number state with, taken from another state, is given in its panel, hung under that state's name.</summary>
+    /// <summary>The value an if compares a number state with, taken from another state, offers, pressed, the states that hold a number.</summary>
     [Fact]
-    public void AnIfComparingANumberStateWithAnotherOpensItsPanel()
+    public void AnIfComparingANumberStateWithAnotherOffersTheStates()
     {
         const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
@@ -688,15 +692,13 @@ public class StateEditingTests
         editor.StepRows()[0].Slots.OfType<SystemStateSlot>().Single(part => part.Name == "limit").Opens!.Execute();
         screen.Run(2);
 
-        var giving = Assert.IsType<SequencePage>(editor.Current).Giving;
-        Assert.NotNull(giving);
-        Assert.True(giving.Window.IsOpen, "the panel was not hung");
-        HoldsState(giving, "limit");
+        Assert.Null(Assert.IsType<SequencePage>(editor.Current).Giving);
+        OffersStates(editor, "limit");
     }
 
-    /// <summary>The value a when compares a number state with, taken from another state, is given in its panel, hung under that state's name.</summary>
+    /// <summary>The value a when compares a number state with, taken from another state, offers, pressed, the states that hold a number.</summary>
     [Fact]
-    public void AWhenComparingANumberStateWithAnotherOpensItsPanel()
+    public void AWhenComparingANumberStateWithAnotherOffersTheStates()
     {
         const string program = "sprocket 3\n\n"
             + "system \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Airlock\n{\n"
@@ -710,10 +712,8 @@ public class StateEditingTests
         editor.Triggers()[0].Starts.OfType<SystemStateSlot>().Single(part => part.Name == "limit").Opens!.Execute();
         screen.Run(2);
 
-        var giving = Assert.IsType<LogicSystemPage>(editor.Current).Giving;
-        Assert.NotNull(giving);
-        Assert.True(giving.Window.IsOpen, "the panel was not hung");
-        HoldsState(giving, "limit");
+        Assert.Null(Assert.IsType<LogicSystemPage>(editor.Current).Giving);
+        OffersStates(editor, "limit");
     }
 
     /// <summary>
@@ -851,8 +851,8 @@ public class StateEditingTests
         screen.Run(1);
 
         var row = editor.StepRows()[0];
-        Assert.True(row.Slots[0].SourcesCondition);
-        Assert.False(row.Slots[2].SourcesCondition);
+        Assert.Equal(SourceQuestion.Condition, row.Slots[0].SourcesAsk);
+        Assert.Equal(SourceQuestion.Value, row.Slots[2].SourcesAsk);
         Assert.StartsWith(editor.Texts.ConditionSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[0])).End.Tip!.Text);
         Assert.StartsWith(editor.Texts.ValueSourceAbout, Assert.IsType<Chip>(row.ChipOf(row.Slots[2])).End.Tip!.Text);
     }
@@ -1522,6 +1522,14 @@ public class StateEditingTests
 
         Assert.True(name.IsRenaming, "the box was put away");
         Assert.NotNull(system.FindState("there"));
+    }
+
+    /// <summary>Asserts that the menu standing offers the states, <paramref name="marked" /> marked, and a new one.</summary>
+    internal static void OffersStates(SprocketEditor editor, string marked)
+    {
+        Assert.Equal(marked, editor.Screen.Default!.Text);
+        Assert.Equal(Symbols.State, editor.Screen.Default!.Mark);
+        Assert.True(editor.HasAnswer(editor.Texts.ValueNewState), "no new state is offered");
     }
 
     /// <summary>Asserts the one value <paramref name="giving" /> asks for holds the value of the state <paramref name="name" />, shown as that state's name under its mark.</summary>

@@ -14,6 +14,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
     /// <summary>A value that is one of a few words: a line of them, pressing the one wanted, where the line fits, and a list of them where it does not.</summary>
     public class WordsField : Container, IField
     {
+        // A layout sums its widths in floats, so the room a row hands the line can fall short of what the line asked by a rounding error.
+        const float Slack = 0.5f;
+
         readonly List<string> _words = new List<string>();
         readonly List<Button> _buttons = new List<Button>();
         readonly HStack _line;
@@ -122,21 +125,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
                 Give(word);
         }
 
-        /// <summary>As wide as the list and as tall as the taller form, whichever ends up showing.</summary>
+        /// <summary>As wide as the line where the line fits the room given, as wide as the narrower form where it does not, and as tall as the taller form.</summary>
         /// <remarks>Measured only when something above it asks the layout again, never while it is drawn.</remarks>
         protected override Vector2 MeasureContent(IGraphics g, Vector2 available)
         {
             _line.Measure(g, new Vector2(Unbounded, available.Y));
             _list.Measure(g, available);
 
-            return new Vector2(Math.Min(_line.DesiredSize.X, _list.DesiredSize.X),
+            var line = _line.DesiredSize.X;
+            return new Vector2(line <= available.X ? line : Math.Min(line, _list.DesiredSize.X),
                 Math.Max(_line.DesiredSize.Y, _list.DesiredSize.Y));
         }
 
         /// <summary>The line where it fits the room it was given, and the list where it does not, against the right and level in the middle.</summary>
         protected override void ArrangeContent(RectangleF bounds)
         {
-            _folded = _line.DesiredSize.X > bounds.Width;
+            _folded = _line.DesiredSize.X > bounds.Width + Slack;
 
             var shown = Shown;
             var wide = Math.Min(shown.DesiredSize.X, bounds.Width);

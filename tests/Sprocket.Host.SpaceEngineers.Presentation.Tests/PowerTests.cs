@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Sequences;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
@@ -59,8 +60,8 @@ public class PowerTests
     }
 
     /// <summary>
-    /// Whether a recharge waits is chosen between its own two words, and its link offers the sources an on or off value has, a
-    /// fixed value first, as any other option's does.
+    /// Whether a recharge waits is an advanced option: said, it opens the panel of advanced options holding it alone, and its
+    /// link offers the sources an on or off value has, a fixed value first, as any other option's does.
     /// </summary>
     [Fact]
     public void ARechargesWaitingOffersTheSourcesOfAnOnOrOff()
@@ -76,9 +77,11 @@ public class PowerTests
         var waits = row.Slots.OfType<Framework.Ui.Parts.ArgumentsSlot>().Single(part => part.Holds == Framework.Ui.Parts.ArgumentRole.Options);
         waits.Opens!.Execute();
         screen.Run(1);
-        Assert.Equal(new[] { "wait", "move on" }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());
+        var page = Assert.IsType<SequencePage>(screen.Editor.Current);
+        Assert.Single(page.Giving!.Form.Fields);
 
-        screen.Editor.Unask();
+        page.Giving.Finish(true);
+        screen.Run(1);
         waits.Sources!.Execute();
         screen.Run(1);
         Assert.Equal(new[] { screen.Editor.Texts.ValueFixed, screen.Editor.Texts.ValueSetting, screen.Editor.Texts.ValueState, screen.Editor.Texts.ValueExpression }, screen.Editor.Screen.Answers.Select(answer => answer.Text).ToArray());

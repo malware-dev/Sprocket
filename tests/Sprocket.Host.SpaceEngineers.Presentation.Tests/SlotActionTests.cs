@@ -1,3 +1,4 @@
+using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Slots;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Sim.Machine;
@@ -61,6 +62,33 @@ public class SlotActionTests
         Assert.Contains(editor.Texts.Codex.PartSlotEmpty, tip);
     }
 
+    /// <summary>The link at the end of a step's blocks asks where they come from, and an existing slot opens the selector on the slots.</summary>
+    [Fact]
+    public void AStepsBlocksLinkOffersAnExistingSlot()
+    {
+        var screen = Screen.On(Rig.Demo());
+        var editor = screen.Editor;
+        editor.NewButtonSystem("Airlock");
+        screen.Run(2);
+        editor.PressAdd("task");
+        screen.Run(2);
+        editor.PressBlock("Airlock Inner Door");
+        editor.PressChoice("open");
+        editor.PressPrimary();
+        screen.Run(2);
+
+        var row = editor.StepRows()[0];
+        var part = row.Slots.OfType<EntitiesSlot>().Single();
+        Assert.StartsWith(editor.Texts.BlocksSourceAbout, Assert.IsType<Chip>(row.ChipOf(part)).End.Tip!.Text);
+        part.Sources!.Execute();
+        screen.Run(1);
+        Assert.Contains(editor.Texts.PickSourceBlocks, editor.Answers());
+        editor.ChooseSource(editor.Texts.PickSourceSlots);
+        screen.Run(2);
+
+        Assert.True(Assert.IsType<PickPage>(editor.Current).ListsSlots);
+    }
+
     /// <summary>A step's one slot is renamed in the picker's heading, wherever its system names it, and the pick goes on with the new name.</summary>
     [Fact]
     public void TheOneSlotAPickComesToIsRenamedInTheHeading()
@@ -78,8 +106,6 @@ public class SlotActionTests
         var act = editor.Program.Sequences[0].Steps.OfType<Framework.Model.Act>().First();
 
         editor.StepRows()[0].Slots.OfType<EntitiesSlot>().Single().Opens!.Execute();
-        screen.Run(1);
-        editor.ChooseSource(editor.Texts.PickSourceBlocks);
         screen.Run(3);
         editor.Screen.Heading[0].Renames!("Inner door");
         screen.Run(3);

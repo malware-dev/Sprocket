@@ -42,11 +42,6 @@ public class OpeningTests
         var screen = Screen.Fresh(ARadiusStep.Split(' '));
 
         PressStep(screen, part);
-
-        // The step's blocks are what it is about, so pressing them asks first which source.
-        if (column == 0)
-            screen.Editor.ChooseSource(screen.Editor.Texts.PickSourceBlocks);
-
         screen.Do("type", typed);
 
         Assert.Equal(typed, Stage(screen, column).NarrowText);
@@ -87,7 +82,7 @@ public class OpeningTests
             + "press step press task press Blocks… 400 404 press open 1394 72";
 
         // The step's blocks, then the outer door pressed twice.
-        var screen = Screen.Fresh((anOpenStep + " 270 187 press Blocks… tick 2 double 138 553 tick 2").Split(' '));
+        var screen = Screen.Fresh((anOpenStep + " 270 187 tick 2 double 138 553 tick 2").Split(' '));
 
         Assert.Equal("Sequence 1", screen.Editor.Screen.Title());
         var system = screen.Editor.Program.Systems[0];

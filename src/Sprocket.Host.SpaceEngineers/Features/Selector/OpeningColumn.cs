@@ -19,6 +19,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector
         /// <summary>The selector of the slots an option names, as the part naming them stands for; the pick finishes with what is selected there.</summary>
         Target,
 
+        /// <summary>
+        /// The selector of the slots an option names, asked first in a menu where they come from, as the link at the end of the
+        /// part naming them is pressed; the pick finishes with what is selected there.
+        /// </summary>
+        TargetSources,
+
+        /// <summary>
+        /// Where it comes from, asked in a menu before the selector of the source chosen opens on its blocks, as the link standing
+        /// for that is pressed.
+        /// </summary>
+        Sources,
+
         /// <summary>No column in particular, where the part pressed stands for one with nothing to type into.</summary>
         Nothing
     }

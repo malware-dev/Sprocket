@@ -281,7 +281,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 _rows = new KeyedChildren<string, PickRow>(_states.Rows, Row);
 
                 _define = new StageColumn(_strip.Width, false, null, texts);
-                _define.Title = texts.PickNewState;
+                _define.Title = texts.PickNewStateHeading;
                 _value = new StageColumn(_strip.Width, false, null, texts);
                 _value.Title = _sets ? texts.PickStateSetTo : _aim == null ? texts.PickStateCheck : texts.PickStateWatch;
                 _newState = new NewStateForm(Editor, _system, () => Editor.Current == this);

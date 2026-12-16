@@ -98,7 +98,10 @@ public class RateTests
         Assert.Equal(Duration.OfSeconds(1), every.Interval);
     }
 
-    /// <summary>A repeat that comes round at a setting's rate says the setting; a fixed value chosen under the mark and a rate given take the setting's place, and undo gives it back.</summary>
+    /// <summary>
+    /// A repeat that comes round at a setting's rate says the setting, and pressing it offers the settings of its type; a fixed
+    /// value chosen under its link and a rate given take the setting's place, and undo gives it back.
+    /// </summary>
     [Fact]
     public void ARatesSettingIsShownAndAFixedRateTakesItsPlace()
     {
@@ -113,12 +116,15 @@ public class RateTests
 
         screen.Editor.PressWhen(0);
         screen.Run(2);
-        var rate = screen.Editor.RateDurations();
-        Assert.Equal("Pace", rate.Setting);
-        rate.Mark.Command!.Execute();
+        Assert.Equal("Pace", screen.Editor.Screen.Default!.Text);
+        Assert.True(screen.Editor.HasAnswer(screen.Editor.Texts.ValueNewSetting), "the settings are not offered");
+        screen.Editor.Unask();
+
+        screen.Editor.Triggers()[0].Starts[0].Sources!.Execute();
         screen.Run(2);
         screen.Editor.PressAnswer(screen.Editor.Texts.ValueFixed);
         screen.Run(2);
+        var rate = screen.Editor.RateDurations();
         rate.Give("1", false);
         rate.Box.Submit!.Execute();
         screen.Run(2);

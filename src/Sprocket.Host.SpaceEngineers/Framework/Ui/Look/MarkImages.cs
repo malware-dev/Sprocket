@@ -68,6 +68,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Look
             { Prefix + "pause", Symbols.Pause },
             { Prefix + "delete", Symbols.Delete },
             { Prefix + "duplicate", Symbols.Duplicate },
+            { Prefix + "advanced", Symbols.AdvancedOptions },
             { Prefix + "rename", Symbols.Pencil },
             { Prefix + "undo", Symbols.Undo },
             { Prefix + "redo", Symbols.Redo },

@@ -1,5 +1,6 @@
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Look;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Tips;
 using System;
 using System.Collections.Generic;
 using Lumel;
@@ -17,14 +18,21 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         Func<string, List<string>> _read = Split;
         string _text = "";
 
-        /// <summary>A chip that says <paramref name="unselected" /> until slots are given and then names them under <paramref name="mark" />, and raises <see cref="Selecting" /> when pressed.</summary>
-        public SlotsField(string unselected, string mark)
+        /// <summary>
+        /// A chip that says <paramref name="unselected" /> until slots are given and then names them under <paramref name="mark" />,
+        /// and raises <see cref="Selecting" /> when pressed, its link at the end asking where they come from under the tip
+        /// <paramref name="sourceAbout" />.
+        /// </summary>
+        public SlotsField(string unselected, string mark, string sourceAbout)
         {
             _unselected = unselected;
             _mark = mark;
             Align = Align.Right;
             _select = new Chip { Focusable = true };
             _select.Command = new RelayCommand(Select);
+            _select.End.Command = new RelayCommand(() => Selecting?.Invoke(this, true));
+            _select.End.Tip = EssentialTip.For(null, sourceAbout);
+            _select.End.IsVisible = true;
             Children.Add(_select);
             Text = "";
         }
@@ -32,8 +40,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>What heads the selector it opens.</summary>
         public string Label { get; set; } = "";
 
-        /// <summary>Raised when somebody asks to choose the slots.</summary>
-        public event Action<SlotsField> Selecting;
+        /// <summary>Raised when somebody asks to choose the slots, with whether to ask first where they come from.</summary>
+        public event Action<SlotsField, bool> Selecting;
 
         /// <inheritdoc />
         public event Action Edited;
@@ -82,7 +90,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// <summary>Asks to choose the slots, as pressing the button does.</summary>
         public void Select()
         {
-            Selecting?.Invoke(this);
+            Selecting?.Invoke(this, false);
         }
 
         /// <summary>Holds the slots <paramref name="names" />, as somebody having chosen them.</summary>

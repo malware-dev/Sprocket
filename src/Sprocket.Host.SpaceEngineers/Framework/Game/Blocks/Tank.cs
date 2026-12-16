@@ -98,6 +98,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
                 new[] { Literal.Of(true).Said, Literal.Of(false).Said });
             field.Default = "until full";
             field.Quiet = "until full";
+            field.IsAdvanced = true;
             return field;
         }
 

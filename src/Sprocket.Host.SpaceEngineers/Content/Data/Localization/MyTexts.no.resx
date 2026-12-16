@@ -543,6 +543,9 @@
     <value>{count} blokker i denne installasjonen</value>
   </data>
   <data name="Sprocket.Pick.NewState" xml:space="preserve">
+    <value>Ny tilstand…</value>
+  </data>
+  <data name="Sprocket.Pick.NewStateHeading" xml:space="preserve">
     <value>En ny tilstand</value>
   </data>
   <data name="Sprocket.Pick.NewType" xml:space="preserve">
@@ -1363,6 +1366,9 @@
   </data>
   <data name="Sprocket.Condition.SourceAbout" xml:space="preserve">
     <value>Velg hva denne betingelsen sjekker.</value>
+  </data>
+  <data name="Sprocket.Blocks.SourceAbout" xml:space="preserve">
+    <value>Velg hvor blokkene kommer fra.</value>
   </data>
   <data name="Sprocket.Slot.Short" xml:space="preserve">
     <value>Kort navn</value>

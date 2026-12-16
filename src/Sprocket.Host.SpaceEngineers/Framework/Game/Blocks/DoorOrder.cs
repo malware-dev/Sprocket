@@ -29,6 +29,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             var field = Field.Among("force", new[] { Normal, Forced }, new[] { Literal.Of(false).Said, Literal.Of(true).Said });
             field.Default = Normal;
             field.Quiet = Normal;
+            field.IsAdvanced = true;
             field.MayBeLeftOut = true;
 
             return field;

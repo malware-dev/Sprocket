@@ -122,6 +122,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Fields
         /// </summary>
         public string Quiet;
 
+        /// <summary>
+        /// Whether it is one of an action's advanced options: how the action behaves rather than what it works with, given on a
+        /// panel of their own rather than with the step's other values.
+        /// </summary>
+        public bool IsAdvanced;
+
         /// <summary>What the field is about, said where it is filled in, or null for nothing more than its name.</summary>
         public string About;
 

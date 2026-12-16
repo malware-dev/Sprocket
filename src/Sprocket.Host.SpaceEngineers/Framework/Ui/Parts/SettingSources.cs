@@ -82,6 +82,76 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
                 editor.Answer(texts.ValueExpression, texts.Codex.ValueExpressionAbout, expression,expressed && state.Length == 0);
         }
 
+        /// <summary>
+        /// What gives a value that <paramref name="setting" /> gives where it is not empty, and <paramref name="expression" />
+        /// otherwise: the setting, the expression, or an empty value of its own where neither is given.
+        /// </summary>
+        public static Literal Given(string setting, Expression expression)
+        {
+            return !string.IsNullOrEmpty(setting) ? Literal.Setting(setting) : expression != null ? Literal.Worked(expression) : default(Literal);
+        }
+
+        /// <summary>
+        /// Where <paramref name="now" /> is given by a setting or by a state alone, offers under the part just pressed the others of
+        /// <paramref name="system" /> that hold <paramref name="type" />, the one giving it marked, and after a line a new one, made in
+        /// a panel hung from <paramref name="part" />, starting at <paramref name="start" />, and handed to <paramref name="making" />; <paramref name="chosen" /> is given the
+        /// value of the one chosen other than it. Answers whether it offered them; a value of its own or an expression is not offered.
+        /// </summary>
+        public static bool Choose(SprocketEditor editor, AutomationSystem system, string type, Literal now, Literal start, Func<Element> part,
+            Action<Literal> chosen, Action<ValuesQuestion> making)
+        {
+            var setting = now.IsSetting ? now.Text : "";
+            var state = Taken(now);
+            if (system == null || type == null || setting.Length == 0 && state.Length == 0)
+                return false;
+
+            var texts = editor.Texts;
+            editor.AskHere("");
+            if (setting.Length > 0)
+            {
+                var parts = new List<Part>(system.Parts);
+                parts.AddRange(editor.Current.SettingsMade);
+                foreach (var each in parts)
+                {
+                    if (!each.IsSetting || !SettingTypes.Fits(type, each.Setting))
+                        continue;
+
+                    var name = each.Id;
+                    editor.AnswerName(name, Symbols.Setting, delegate
+                    {
+                        if (name != setting)
+                            chosen(Literal.Setting(name));
+                    }, name == setting);
+                }
+
+                editor.AnswerRule();
+                editor.Answer(texts.ValueNewSetting, () => making(New(editor, system, type, start, part, made => chosen(Literal.Setting(made)), delegate { })), false);
+                return true;
+            }
+
+            var states = Holding(system, type);
+            foreach (var made in editor.Current.StatesMade)
+            {
+                if (SettingTypes.Fits(type, made.IsFlag ? "flag" : made.Type) && !states.Contains(made.Name))
+                    states.Add(made.Name);
+            }
+
+            foreach (var name in states)
+            {
+                var taken = name;
+                editor.AnswerName(taken, Symbols.State, delegate
+                {
+                    if (taken != state)
+                        chosen(Literal.Worked(new StateOperand(taken)));
+                }, taken == state);
+            }
+
+            editor.AnswerRule();
+            editor.Answer(texts.ValueNewState,
+                () => making(NewState(editor, system, type, start, part, name => chosen(Literal.Worked(new StateOperand(name))), delegate { })), false);
+            return true;
+        }
+
         /// <summary>The states of <paramref name="system" /> whose value may stand where a value of <paramref name="type" /> is asked for, in the order they are written.</summary>
         public static List<string> Holding(AutomationSystem system, string type)
         {

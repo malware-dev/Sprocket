@@ -299,7 +299,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
             {
                 _condition = tree,
                 Sources = sources,
-                SourcesCondition = true
+                SourcesAsk = SourceQuestion.Condition
             };
         }
 
@@ -323,16 +323,16 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
         /// <summary>
         /// Puts on <paramref name="line" /> the parts of an abort, as <see cref="Aborting(string, string, string, AbortLevel, ICommand, Expression)" />
-        /// says it: its message, pressed to <paramref name="saying" /> where that is given, its link to <paramref name="sources" />,
-        /// and its level, each a part of its own; or "silently", which stands where a message would and so is pressed the same.
+        /// says it: its message, with its link to <paramref name="sources" />, and its level, each a part of its own, pressed to what
+        /// <paramref name="pressing" /> gives for its field and values, or to <paramref name="opens" /> where that is null; or
+        /// "silently", which stands where a message would and so is pressed the same.
         /// </summary>
         public static void Aborting(IList<SentenceSlot> line, string message, string setting, string expression, AbortLevel level, ICommand opens,
-            ICommand sources, ICommand saying, Expression tree = null)
+            ICommand sources, Func<Field, IList<Literal>, ICommand> pressing, Expression tree = null)
         {
             var whole = Aborting(message, setting, expression, level, opens, tree);
             // The message, or the "silently" standing for it, is the one field not chosen among words; the fields share a name.
-            Each(line, whole._arguments, whole._fields, opens, ArgumentRole.Aborts, field => field.Words == null ? sources : null,
-                (field, values) => field.Words == null ? saying : null);
+            Each(line, whole._arguments, whole._fields, opens, ArgumentRole.Aborts, field => field.Words == null ? sources : null, pressing);
         }
 
         /// <summary>

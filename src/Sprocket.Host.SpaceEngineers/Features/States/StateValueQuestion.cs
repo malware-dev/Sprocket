@@ -154,6 +154,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 return;
             }
 
+            if (SettingSources.Choose(editor, system, state.IsFlag ? "flag" : state.Type, taken ? value : Of(other), First(system, state), part, chosen, made => asking(made)))
+                return;
+
             if (state.Type == "duration")
             {
                 asking(Timed(editor, system, state, value, other, missing, part, chosen));
@@ -186,14 +189,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>
         /// Asks under the part pressed where the value the state <paramref name="named" /> of <paramref name="system" /> is given or
-        /// compared with comes from, the source it has now marked: a fixed value, which <paramref name="opens" /> is carried out for,
+        /// compared with comes from, the source it has now marked: a fixed value, offered as the state's own values are,
         /// then in a blueprint a setting, the value of another state, and an expression. <paramref name="chosen" /> is given the
         /// source chosen, the value of another state as the expression reading it alone; <paramref name="picks" /> opens the selector
         /// where the state is not the system's. A state holding a number, a text or a duration asks from the mark of its panel, handed
         /// to <paramref name="asking" /> to hang.
         /// </summary>
         public static void Sources(SprocketEditor editor, AutomationSystem system, string named, Literal value, string other, Func<Element> part,
-            Action<Literal> chosen, Action picks, Action<PartQuestion> asking, Action opens)
+            Action<Literal> chosen, Action picks, Action<PartQuestion> asking)
         {
             var state = system?.FindState(named);
             if (state == null)
@@ -228,7 +231,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
                 (chose, said) =>
                 {
                     if (chose.Length == 0)
-                        opens();
+                        Offer(editor, system, named, taken && !value.IsExpression && !value.IsSetting ? value : Literal.Worked(new MissingOperand()), "", part, chosen, picks, asking);
                     else if (chose != setting)
                         chosen(Literal.Setting(chose));
                 },
@@ -283,6 +286,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.States
 
         /// <summary>The value of the state <paramref name="other" />, as the expression reading it alone.</summary>
         public static Literal Of(string other) => Literal.Worked(new StateOperand(other));
+
+        /// <summary>The first value <paramref name="state" /> of <paramref name="system" /> offers, or a plain value of its type where it offers no words.</summary>
+        static Literal First(AutomationSystem system, State state)
+        {
+            var words = Words(system, state);
+            var type = state.IsFlag ? "flag" : state.Type;
+            Literal first;
+            return words.Count > 0 && Read(system, state, words[0], out first) ? first : SettingSources.Read(type, "");
+        }
 
         /// <summary>Opens the page the value of <paramref name="state" /> is built on as an expression, from <paramref name="start" /> where there is one, and gives <paramref name="chosen" /> what it is done with.</summary>
         static void Build(SprocketEditor editor, AutomationSystem system, State state, Literal? start, Action<Literal> chosen)
