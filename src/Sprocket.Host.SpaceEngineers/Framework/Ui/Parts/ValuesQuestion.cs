@@ -114,25 +114,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>
-        /// Whether any of <paramref name="fields" />, holding <paramref name="given" />, is given on a screen of its own: slots, chosen
-        /// on a selector, or text written over several lines that no setting gives. Values like those are given in the selector, not
-        /// in a panel.
-        /// </summary>
-        public static bool Chooses(IList<Field> fields, IList<Literal> given)
-        {
-            var at = 0;
-            foreach (var field in fields)
-            {
-                if (field.TakesSlots || field.Edits == FieldEditor.Lines && !(at < given.Count && given[at].IsSetting))
-                    return true;
-
-                at += field.Covers;
-            }
-
-            return false;
-        }
-
-        /// <summary>
         /// Where <paramref name="fields" /> ask for one value that <paramref name="given" /> holds as a setting or a state alone, offers
         /// the others of its type under the part just pressed, <paramref name="give" /> given the value chosen and a new one's panel
         /// hung from <paramref name="part" /> and handed to <paramref name="making" />; answers whether it did.
@@ -184,73 +165,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         }
 
         /// <summary>
-        /// Puts into <paramref name="kept" /> the <paramref name="fields" /> a panel gives, those <paramref name="asks" /> says it
-        /// asks for, and into <paramref name="keptGiven" /> what they hold of <paramref name="given" />.
-        /// </summary>
-        public static void Apart(IList<Field> fields, IList<Literal> given, Func<Field, bool> asks, List<Field> kept, List<Literal> keptGiven)
-        {
-            var at = 0;
-            foreach (var field in fields)
-            {
-                if (asks(field))
-                {
-                    kept.Add(field);
-                    for (var c = 0; c < field.Covers && at + c < given.Count; c++)
-                        keptGiven.Add(given[at + c]);
-                }
-
-                at += field.Covers;
-            }
-        }
-
-        /// <summary>Whether a step's panel of values asks for <paramref name="field" />: neither slots, which parts of their own give, nor an advanced option.</summary>
-        public static bool Values(Field field) => !field.TakesSlots && !field.IsAdvanced;
-
-        /// <summary>Whether a step's panel of advanced options asks for <paramref name="field" />.</summary>
-        public static bool Advanced(Field field) => field.IsAdvanced;
-
-        /// <summary>
-        /// The values of every one of <paramref name="fields" />: <paramref name="answered" /> for those <paramref name="asks" />
-        /// says a panel asked for, and what <paramref name="given" /> holds for the rest; a value nothing gives is empty, and
-        /// left out where only values nothing gives follow it.
-        /// </summary>
-        public static List<Literal> Together(IList<Field> fields, IList<Literal> given, Func<Field, bool> asks, IList<Literal> answered)
-        {
-            var values = new List<Literal>();
-            var at = 0;
-            var taken = 0;
-            var said = 0;
-            foreach (var field in fields)
-            {
-                for (var c = 0; c < field.Covers; c++)
-                {
-                    if (asks(field) ? taken < answered.Count : at + c < given.Count)
-                        said = values.Count + 1;
-
-                    if (!asks(field))
-                        values.Add(at + c < given.Count ? given[at + c] : Literal.Of(""));
-                    else
-                        values.Add(taken < answered.Count ? answered[taken++] : Literal.Of(""));
-                }
-
-                at += field.Covers;
-            }
-
-            values.RemoveRange(said, values.Count - said);
-            return values;
-        }
-
-        /// <summary>Whether <paramref name="fields" /> ask for one value, chosen among words, which a menu of those words gives rather than a panel.</summary>
-        public static bool IsWordChoice(IList<Field> fields) => fields.Count == 1 && fields[0].Edits == FieldEditor.Chosen && fields[0].Words != null;
-
-        /// <summary>
         /// Where <paramref name="fields" /> ask for one value, chosen among words, offers those words in a menu under the part
         /// pressed, the one <paramref name="given" /> holds marked, as a state's values are offered, and answers whether it did.
         /// <paramref name="chosen" /> is given another word chosen, written as a line of values, as the panel would answer.
         /// </summary>
         public static bool Offer(SprocketEditor editor, IList<Field> fields, IList<Literal> given, Action<string> chosen)
         {
-            if (!IsWordChoice(fields))
+            if (!FieldValues.IsWordChoice(fields))
                 return false;
 
             var field = fields[0];
@@ -272,9 +193,6 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
 
             return true;
         }
-
-        /// <summary>Whether <paramref name="values" />, said by one part, are one expression other than a state alone, which the page it is built on changes.</summary>
-        public static bool IsBuilt(IList<Literal> values) => values.Count == 1 && values[0].IsExpression && !(values[0].Tree is StateOperand);
 
         /// <summary>
         /// Opens the panel giving <paramref name="fields" />, opening on <paramref name="given" />, hung from <paramref name="part" />
@@ -313,7 +231,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Parts
         public static void Source(SprocketEditor editor, AutomationSystem system, IList<Field> fields, IList<Literal> given, Field field, Func<Element> part,
             Action<List<Literal>, bool> answered, Action<ValuesQuestion> making)
         {
-            if (!IsWordChoice(fields))
+            if (!FieldValues.IsWordChoice(fields))
             {
                 var panel = new ValuesQuestion(editor, system, fields, given, part, answered);
                 making(panel);

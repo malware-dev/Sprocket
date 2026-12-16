@@ -433,10 +433,10 @@ public class ValuesPanelTests
     public void ValuesChosenOnAScreenOfTheirOwnAreNotPanelled()
     {
         var none = new Literal[0];
-        Assert.False(ValuesQuestion.Chooses(new[] { Field.Called("speed") }, none));
-        Assert.True(ValuesQuestion.Chooses(new[] { Field.Called("speed"), Field.TakingSlots("doors", null!) }, none));
-        Assert.True(ValuesQuestion.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, none));
-        Assert.False(ValuesQuestion.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, new[] { Literal.Setting("Message") }));
+        Assert.False(FieldValues.Chooses(new[] { Field.Called("speed") }, none));
+        Assert.True(FieldValues.Chooses(new[] { Field.Called("speed"), Field.TakingSlots("doors", null!) }, none));
+        Assert.True(FieldValues.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, none));
+        Assert.False(FieldValues.Chooses(new[] { new Field { Name = "text", Edits = FieldEditor.Lines } }, new[] { Literal.Setting("Message") }));
     }
 
     /// <summary>Pressing how much a move takes gives its values in the panel, and the slots it moves to stay as they were.</summary>
@@ -503,16 +503,16 @@ instance 1 of Moving {
         var kept = new List<Field>();
         var keptGiven = new List<Literal>();
 
-        ValuesQuestion.Apart(fields, given, ValuesQuestion.Values, kept, keptGiven);
-        var together = ValuesQuestion.Together(fields, given, ValuesQuestion.Values, new[] { Literal.Of("Ore/Stone"), Literal.Of("5") });
+        FieldValues.Apart(fields, given, FieldValues.Values, kept, keptGiven);
+        var together = FieldValues.Together(fields, given, FieldValues.Values, new[] { Literal.Of("Ore/Stone"), Literal.Of("5") });
 
         Assert.Equal(new[] { "item", "how much" }, kept.Select(field => field.Name));
         Assert.Equal(new[] { "Ingot/Iron", "100" }, keptGiven.Select(value => value.Text));
         Assert.Equal(new[] { "target", "Ore/Stone", "5", "move on" }, together.Select(value => value.Text));
 
         var advanced = new List<Field>();
-        ValuesQuestion.Apart(fields, given, ValuesQuestion.Advanced, advanced, new List<Literal>());
-        var held = ValuesQuestion.Together(fields, given, ValuesQuestion.Advanced, new[] { Literal.Name("hold") });
+        FieldValues.Apart(fields, given, FieldValues.Advanced, advanced, new List<Literal>());
+        var held = FieldValues.Together(fields, given, FieldValues.Advanced, new[] { Literal.Name("hold") });
 
         Assert.Equal(new[] { "when stuck" }, advanced.Select(field => field.Name));
         Assert.Equal(new[] { "target", "Ingot/Iron", "100", "hold" }, held.Select(value => value.Text));

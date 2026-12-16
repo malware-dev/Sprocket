@@ -756,7 +756,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             var fields = new List<Field>();
             chosen.Fields(fields, Vocabulary.Terminals(Editor.World, blocks));
             var holds = act.Sets ? ArgumentRole.NewValue : ArgumentRole.Options;
-            if (fields.Exists(ValuesQuestion.Advanced))
+            if (fields.Exists(FieldValues.Advanced))
                 row.Advanced = Changes(CommandKind.StepSlot, () => Advance(act, fields));
             ArgumentsSlot.Lay(row.Slots, entities, chosen.Join, act.Arguments, fields, Changes(CommandKind.StepSlot, () => Give(act, fields, holds)), holds,
                 names => new EntitiesSlot(Editor.Blocks(_sequence.System, names), names, true, MarkText.OfSlots(_sequence.System, names),
@@ -783,7 +783,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (fields.Count < 2)
                 return null;
 
-            if (ValuesQuestion.IsBuilt(values))
+            if (FieldValues.IsBuilt(values))
                 return Changes(CommandKind.StepSlot, () => _stepwork.Repaired(act, () => ValuesQuestion.Rebuild(Editor, _sequence.System, fields, act.Arguments, field,
                     () => Chip(act, holds), Answered(act, fields), Asking)));
 
@@ -1040,16 +1040,16 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var given = new List<Literal>();
             var asked = new List<Field>();
-            ValuesQuestion.Apart(fields, act.Arguments, ValuesQuestion.Values, asked, given);
-            Action<List<Literal>, bool> answered = (values, cancelled) => Answered(act, fields)(ValuesQuestion.Together(fields, act.Arguments, ValuesQuestion.Values, values), cancelled);
+            FieldValues.Apart(fields, act.Arguments, FieldValues.Values, asked, given);
+            Action<List<Literal>, bool> answered = (values, cancelled) => Answered(act, fields)(FieldValues.Together(fields, act.Arguments, FieldValues.Values, values), cancelled);
 
             if (ValuesQuestion.Sourced(Editor, _sequence.System, asked, given, () => Chip(act, holds), values => answered(values, false), Asking))
                 return;
 
-            if (ValuesQuestion.Opens(Editor, _sequence.System, asked, given, values => _stepwork.Closed(act, ValuesQuestion.Together(fields, act.Arguments, ValuesQuestion.Values, values), false)))
+            if (ValuesQuestion.Opens(Editor, _sequence.System, asked, given, values => _stepwork.Closed(act, FieldValues.Together(fields, act.Arguments, FieldValues.Values, values), false)))
                 return;
 
-            if (ValuesQuestion.Chooses(asked, given))
+            if (FieldValues.Chooses(asked, given))
             {
                 _stepwork.EditStep(act, OpeningColumn.Arguments);
                 return;
@@ -1076,9 +1076,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         {
             var given = new List<Literal>();
             var asked = new List<Field>();
-            ValuesQuestion.Apart(fields, act.Arguments, ValuesQuestion.Advanced, asked, given);
+            FieldValues.Apart(fields, act.Arguments, FieldValues.Advanced, asked, given);
             Action<List<Literal>, bool> answered = (values, cancelled) =>
-                Answered(act, fields)(ValuesQuestion.Together(fields, act.Arguments, ValuesQuestion.Advanced, values), cancelled);
+                Answered(act, fields)(FieldValues.Together(fields, act.Arguments, FieldValues.Advanced, values), cancelled);
 
             _stepwork.Repaired(act, delegate
             {
@@ -1150,7 +1150,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (fields.Count < 2)
                 return null;
 
-            if (!ValuesQuestion.IsBuilt(values))
+            if (!FieldValues.IsBuilt(values))
             {
                 var choosing = ValuesQuestion.Choosing(Editor, _sequence.System, fields, test.Arguments, field, values, () => Chip(step, ArgumentRole.ReadWith),
                     Retesting(step, test, ArgumentRole.ReadWith), Asking);
@@ -1200,7 +1200,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
             if (ValuesQuestion.Opens(Editor, _sequence.System, fields, given, apply))
                 return;
 
-            if (ValuesQuestion.Chooses(fields, given))
+            if (FieldValues.Chooses(fields, given))
             {
                 _stepwork.EditTest(step, test, OpeningColumn.Arguments);
                 return;

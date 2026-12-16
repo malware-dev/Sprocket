@@ -544,7 +544,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (fields.Count < 2)
                 return null;
 
-            if (!ValuesQuestion.IsBuilt(values))
+            if (!FieldValues.IsBuilt(values))
             {
                 var choosing = ValuesQuestion.Choosing(_editor, _system, fields, when.Arguments, field, values, () => Chip(when, ArgumentRole.ReadWith),
                     Restarting(when, ArgumentRole.ReadWith), Asking);
@@ -597,7 +597,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Triggers
             if (ValuesQuestion.Opens(_editor, _system, fields, given, apply))
                 return;
 
-            if (ValuesQuestion.Chooses(fields, given))
+            if (FieldValues.Chooses(fields, given))
             {
                 _editor.Starts.ChangeTrigger(_system, when, OpeningColumn.Arguments);
                 return;

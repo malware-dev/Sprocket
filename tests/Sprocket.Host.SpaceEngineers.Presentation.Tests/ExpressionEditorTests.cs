@@ -5,6 +5,7 @@ using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Language.Writing;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
+using Sprocket.Host.SpaceEngineers.Framework.Ui.Fields;
 using Sprocket.Host.SpaceEngineers.Framework.Ui.Parts;
 using Sprocket.Sim.Machine;
 using Xunit;
@@ -231,7 +232,7 @@ public class ExpressionEditorTests
     // several values opens the expression page instead.
     static void OpenValues(Simulation sim)
     {
-        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First(part => !ValuesQuestion.IsBuilt(part.Arguments)).Opens!.Execute();
+        sim.Editor.StepRows()[0].Slots.OfType<ArgumentsSlot>().First(part => !FieldValues.IsBuilt(part.Arguments)).Opens!.Execute();
         sim.Tick();
     }
 
