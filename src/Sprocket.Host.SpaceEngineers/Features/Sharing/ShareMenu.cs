@@ -16,11 +16,14 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
         readonly Menu _menu;
         ShareOffer _offer;
 
-        /// <summary>A menu hanging under <paramref name="anchor" />, offering nothing until it is given an offer.</summary>
+        /// <summary>
+        /// A menu hanging under <paramref name="anchor" />, offering nothing until it is given an offer; its right edge under the
+        /// anchor's, since a share mark stands at the right end of its row.
+        /// </summary>
         public ShareMenu(SprocketEditor editor, Element anchor)
         {
             _editor = editor;
-            _menu = new Menu { Style = Styles.Menu, Anchor = anchor, Side = PopupSide.Bottom, Base = { Gap = 4f } };
+            _menu = new Menu { Style = Styles.Menu, Anchor = anchor, Side = PopupSide.Bottom, Edge = PopupEdge.Right, Base = { Gap = 4f } };
             Toggles = new RelayCommand(Toggle);
         }
 

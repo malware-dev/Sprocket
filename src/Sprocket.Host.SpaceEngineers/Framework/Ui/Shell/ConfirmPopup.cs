@@ -18,9 +18,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
             CreateView();
         }
 
-        /// <summary>Asks <paramref name="question" /> under <paramref name="anchor" />, offering <paramref name="answers" /> with <paramref name="taken" /> as the one Enter takes.</summary>
+        /// <summary>
+        /// Asks <paramref name="question" /> under <paramref name="anchor" />, lined up with its <paramref name="edge" />, offering
+        /// <paramref name="answers" /> with <paramref name="taken" /> as the one Enter takes.
+        /// </summary>
         /// <remarks>The question is markdown-lite, or a template filled from <paramref name="arguments" /> where they are given.</remarks>
-        public void Ask(string question, Arguments arguments, IList<ChoiceEntry> answers, ChoiceEntry taken, Element anchor,
+        public void Ask(string question, Arguments arguments, IList<ChoiceEntry> answers, ChoiceEntry taken, Element anchor, PopupEdge edge,
             WindowLayer layer)
         {
             var asks = !string.IsNullOrEmpty(question);
@@ -33,6 +36,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Ui.Shell
 
             Fill(this, answers, taken);
             Anchor = anchor;
+            Edge = edge;
             layer.Open(this);
         }
 

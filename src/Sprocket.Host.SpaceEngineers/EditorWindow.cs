@@ -525,6 +525,12 @@ namespace Sprocket.Host.SpaceEngineers
             return at ?? pressed;
         }
 
+        /// <summary>Whether <paramref name="control" /> is one of the heading's controls standing against its right edge, every one after the title.</summary>
+        bool StandsRight(Element control)
+        {
+            return control.Parent == _back.Parent && control != _back && control != _title;
+        }
+
         /// <summary>Notes what a press is about to reach, under which a question it raises hangs.</summary>
         void PressReaching(Element target)
         {
@@ -596,7 +602,9 @@ namespace Sprocket.Host.SpaceEngineers
             _hanging = screen.QuestionIsHere && under != null;
             if (_hanging)
             {
-                _confirm.Ask(screen.Question, screen.QuestionArguments, screen.Answers, screen.Default, HangsUnder(under), _workspace.Windows);
+                var hangs = HangsUnder(under);
+                _confirm.Ask(screen.Question, screen.QuestionArguments, screen.Answers, screen.Default, hangs, StandsRight(hangs) ? PopupEdge.Right : PopupEdge.Left,
+                    _workspace.Windows);
                 return;
             }
 
