@@ -191,6 +191,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Editing
                 case ChangeKind.ListedOn: return texts.ChangeListedOn;
                 case ChangeKind.Trigger: return texts.ChangeTrigger;
                 case ChangeKind.Cadence: return texts.ChangeCadence;
+                case ChangeKind.Optional: return texts.ChangeOptional;
+                case ChangeKind.Required: return texts.ChangeRequired;
                 case ChangeKind.SlotType: return texts.ChangeSlotType;
                 case ChangeKind.Wait: return texts.ChangeWait;
                 case ChangeKind.PauseStep: return texts.ChangePauseStep;
