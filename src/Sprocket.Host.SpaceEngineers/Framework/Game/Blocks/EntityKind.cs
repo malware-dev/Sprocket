@@ -238,6 +238,17 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             return this;
         }
 
+        /// <summary>Says the signal added last, which the block announces, is answered inside the game's own change - see <see cref="EntityEvent.Immediate" />.</summary>
+        public EntityKind Immediate()
+        {
+            var signal = _events[_events.Count - 1];
+            if (_value != null || !signal.Announced)
+                throw new InvalidOperationException("Only a signal the block announces is answered inside the game's own change.");
+
+            signal.Hasten();
+            return this;
+        }
+
         /// <summary>Says the value or signal added last is looked for on a cadence, and <paramref name="reason" /> why: the game announces neither it nor anything that rules it out.</summary>
         public EntityKind Looked(string reason)
         {

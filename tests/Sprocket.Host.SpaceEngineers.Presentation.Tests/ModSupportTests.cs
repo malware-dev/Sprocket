@@ -4,6 +4,7 @@ using VRage;
 using VRage.Utils;
 using VRage.Game.ModAPI;
 using VRageMath;
+using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Blocks;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Grids;
@@ -411,6 +412,108 @@ public class ModSupportTests
             sim.Tick();
 
         Assert.Equal(2, chimed);
+    }
+
+    /// <summary>
+    /// A signal a mod raises from an action a step has it do starts what waits on it once that step's sequence has done its
+    /// steps, not in the middle of them.
+    /// </summary>
+    [Fact]
+    public void ARaiseByAStepStartsWhatWaitsOnItAfterTheSteps()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+        var done = new List<string>();
+        var sim = Simulation.On(rig);
+        Registered(sim.Kinds.Mods, true, api =>
+        {
+            var lights = api.Block(Type(light)).InGroup(SprocketGroup.Behavior);
+            var gains = lights.DefineSignal("gains_grip").Named("gains grip", "The field touches the ground.");
+            lights.Action("grip", block => gains.Raise(block)).Named("grip", "Grips.");
+            lights.Action("chime", _ => done.Add("chime")).Named("chime", "Chimes.");
+            lights.Action("mark", _ => done.Add("mark")).Named("mark", "Marks.");
+        }, unitOf: _ => sim.Unit);
+
+        sim.Editor.NewButtonSystem("Glow");
+        sim.Tick();
+        Step(sim, "grip");
+        Step(sim, "mark");
+        sim.Editor.GoToRoot();
+        sim.Tick();
+        sim.Editor.Push(new LogicSystemPage(sim.Editor, sim.Editor.Program.Systems[0]));
+        sim.Tick();
+        sim.Editor.PressStart(SentenceText.WhenWord);
+        sim.Editor.PressBlock("Glow Light");
+        sim.Editor.PressChoice("gains grip");
+        sim.Editor.PressPrimary();
+        sim.Tick();
+        Step(sim, "chime");
+        Pressed(sim);
+
+        Assert.Equal(new[] { "mark", "chime" }, done);
+    }
+
+    /// <summary>A mod's value or function whose read throws has no answer, rather than the default of its type.</summary>
+    [Fact]
+    public void AValueThatWillNotReadHasNoAnswer()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+        var sim = Simulation.On(rig);
+        Registered(sim.Kinds.Mods, true, api =>
+        {
+            var lights = api.Block(Type(light)).InGroup(SprocketGroup.Appearance);
+            lights.Flag("lit", _ => throw new InvalidOperationException("broken")).Named("lit", "Lit.").Reading("is lit", "is dark");
+            lights.Real("lift", _ => throw new InvalidOperationException("broken")).Named("lift", "Lift.");
+            lights.Flag("lit_at", Option.Real("distance"), (_, _) => throw new InvalidOperationException("broken")).Named("lit at", "Lit at.").Reading("is lit at", "is dark at");
+        });
+
+        var kind = sim.Kinds.For(light.Block);
+        foreach (var id in new[] { "lit", "lift", "lit_at" })
+        {
+            var own = kind.Actions.Single(action => action.Id == id).OwnValue;
+            var given = id == "lit_at" ? new[] { Literal.Of(5.0) } : new Literal[0];
+            Assert.Equal(ValueKind.NoAnswer, own.Gauge(light.Block, given, own.Remembers ? new ReaderMemory() : null).Read().Kind);
+        }
+    }
+
+    /// <summary>A mod's action that throws ends the run as the step's failure, and nothing after it runs.</summary>
+    [Fact]
+    public void AnActionThatThrowsEndsTheRunAsAFailure()
+    {
+        var rig = Rig.Demo();
+        var light = rig.Light(40, "Glow Light");
+        var chimed = 0;
+        var sim = Simulation.On(rig);
+        Registered(sim.Kinds.Mods, true, api =>
+        {
+            var lights = api.Block(Type(light)).InGroup(SprocketGroup.Behavior);
+            lights.Action("break", _ => throw new InvalidOperationException("broken")).Named("break", "Breaks.");
+            lights.Action("chime", _ => chimed++).Named("chime", "Chimes.");
+        });
+
+        sim.Editor.NewButtonSystem("Glow");
+        sim.Tick();
+        Step(sim, "break");
+        Step(sim, "chime");
+        Pressed(sim);
+
+        Assert.Equal(0, chimed);
+        var sequence = sim.Unit.Program.Systems[0].Sequences[0];
+        var fault = SequenceSummary.Fault(sim.Runner.Get(sequence));
+        Assert.Equal(SequenceProblem.Failed, fault.Problem);
+        Assert.StartsWith("[Glow Light]{.block} failed\\.", SequenceText.Problem(new Texts(), fault, sequence));
+    }
+
+    /// <summary>Adds a step to the sequence open, doing the action <paramref name="action" /> of the light Glow Light.</summary>
+    static void Step(Simulation sim, string action)
+    {
+        sim.Editor.PressAdd("task");
+        sim.Editor.PressBlock("Glow Light");
+        sim.Tick();
+        sim.Editor.PressChoice(action);
+        sim.Editor.PressPrimary();
+        sim.Tick();
     }
 
     /// <summary>A sequence waiting on a raised signal costs the rota nothing while it is not raised: no more shifts than the same sequence started by a button, which nothing watches either.</summary>

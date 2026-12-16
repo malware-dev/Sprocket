@@ -2272,6 +2272,10 @@
     <value>Fires a [![](mark:trigger)&amp;nbsp;trigger](Term.Trigger class=term) when the merge block joins two ships into one.</value>
     <comment>Codex entry on the block member "merges" of MergeBlock, shown in the picker when it is chosen.</comment>
   </data>
+  <data name="Sprocket.Member.MergeBlock.Unmerges" xml:space="preserve">
+    <value>Fires a [![](mark:trigger)&amp;nbsp;trigger](Term.Trigger class=term) when the merge block lets go, parting one ship into two.</value>
+    <comment>Codex entry on the block member "unmerges" of MergeBlock, shown in the picker when it is chosen.</comment>
+  </data>
   <data name="Sprocket.Member.CryoChamber.Occupied" xml:space="preserve">
     <value>Met while somebody sleeps in the block.</value>
     <comment>Codex entry on the block member "occupied" of CryoChamber, shown in the picker when it is chosen.</comment>

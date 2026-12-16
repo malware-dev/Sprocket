@@ -80,6 +80,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         /// <summary>Whether the block says when this may have happened, so it is looked for then rather than only on a cadence.</summary>
         public bool Announced { get; private set; }
 
+        /// <summary>Whether a trigger waiting on this is looked at as the block announces it, inside the game's own change, rather than later in the tick.</summary>
+        /// <remarks>For a moment that can take the construct's power with it, such as a connector unlocking from the grid that powered it.</remarks>
+        public bool Immediate { get; private set; }
+
         /// <summary>The flag that, while it reads true, rules this moment out, so the block need not be looked at then; null where nothing does.</summary>
         public Reading RuledOutBy { get; private set; }
 
@@ -177,6 +181,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
         public void Announce()
         {
             Announced = true;
+        }
+
+        /// <summary>Says a trigger waiting on this is looked at as the block announces it.</summary>
+        public void Hasten()
+        {
+            Immediate = true;
         }
 
         /// <summary>Says <paramref name="flag" />, while it reads true, rules this moment out.</summary>

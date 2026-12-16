@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Sim.Fakes;
 using Sandbox.ModAPI;
 using VRage.ObjectBuilders;
@@ -6,7 +8,7 @@ using MyShipConnectorStatus = Sandbox.ModAPI.Ingame.MyShipConnectorStatus;
 
 namespace Sprocket.Sim.Machine;
 
-/// <summary>A connector on the rig, which a test locks and unlocks as the game would, with nothing on the other side.</summary>
+/// <summary>A connector on the rig, which a test or a step locks and unlocks as the game would, with nothing on the other side.</summary>
 /// <remarks>Announces each change of its status through <c>IsConnectedChanged</c>, as the game does.</remarks>
 public sealed class Coupling : Fitting
 {
@@ -29,6 +31,19 @@ public sealed class Coupling : Fitting
             .Does("remove_DetachFinished", () => null);
 
         Fit(connector);
+        Offering("Lock", "Lock");
+        Offering("Unlock", "Unlock");
+    }
+
+    /// <inheritdoc />
+    public override void Perform(string actionId, IList<Literal> arguments)
+    {
+        if (actionId == "Lock")
+            Lock(MyShipConnectorStatus.Connected);
+        else if (actionId == "Unlock")
+            Lock(MyShipConnectorStatus.Connectable);
+
+        base.Perform(actionId, arguments);
     }
 
     /// <summary>Puts the connector in <paramref name="status" />, announcing the change as the game does.</summary>

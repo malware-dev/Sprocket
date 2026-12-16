@@ -32,6 +32,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         int _begun;
         bool _started;
         int _count;
+        int _busy;
 
         /// <summary>The tick being run, or the last one run; before the first, the tick it was begun at.</summary>
         public int Now => _started ? _last : _begun;
@@ -50,6 +51,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             var place = _next;
             _next = (_next + 1) % Hundred;
             return place;
+        }
+
+        /// <summary>Whether Sprocket is doing its own work on the world: a turn of the rota, or a run doing its steps.</summary>
+        /// <remarks>A block's announcement that comes meanwhile is answered on a later look, so no run starts inside another.</remarks>
+        public bool Busy => _busy > 0;
+
+        /// <summary>Marks the start of Sprocket's own work outside a turn, which <see cref="Free" /> ends.</summary>
+        public void Occupy()
+        {
+            _busy++;
+        }
+
+        /// <summary>Marks the end of work begun with <see cref="Occupy" />.</summary>
+        public void Free()
+        {
+            _busy--;
         }
 
         /// <summary>How many shifts have been done, all told.</summary>
@@ -165,10 +182,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
             _started = true;
 
-            while (_last < tick)
+            _busy++;
+            try
             {
-                _last++;
-                Turn(_last);
+                while (_last < tick)
+                {
+                    _last++;
+                    Turn(_last);
+                }
+            }
+            finally
+            {
+                _busy--;
             }
         }
 

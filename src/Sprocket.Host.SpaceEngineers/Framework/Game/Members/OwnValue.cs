@@ -501,6 +501,26 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Members
                 (block, given, seen) => Literal.Of(text(block, given) ?? ""));
         }
 
+        /// <summary>
+        /// A value of the kind <paramref name="kind" /> read off a <typeparamref name="T" /> as a whole literal, which may be no
+        /// answer, with options read into a <typeparamref name="TOptions" />.
+        /// </summary>
+        public static OwnValue Answering<T, TOptions>(ValueKind kind, Func<IList<Literal>, TOptions> options, Func<T, TOptions, Literal> read)
+            where T : class
+        {
+            return new TypedOwnValue<T, TOptions>(kind, None, false, options, (block, given, seen) => read(block, given));
+        }
+
+        /// <summary>
+        /// One of the choices of <paramref name="type" /> read off a <typeparamref name="T" /> as a whole literal holding its
+        /// position, which may be no answer, with options read into a <typeparamref name="TOptions" />.
+        /// </summary>
+        public static OwnValue Answering<T, TOptions>(ChoiceType type, Func<IList<Literal>, TOptions> options, Func<T, TOptions, Literal> read)
+            where T : class
+        {
+            return Of(type, new TypedOwnValue<T, TOptions>(ValueKind.Name, type.Choices, false, options, (block, given, seen) => read(block, given)));
+        }
+
         static object Nothing(IList<Literal> arguments)
         {
             return null;
