@@ -17,14 +17,16 @@ namespace Sprocket.GameTests
     /// The dedicated server plugin that runs a game test once the world is ready, then stops the server. It reads the scenarios'
     /// blueprints from the folder SPROCKET_GAMETEST_BLUEPRINTS and writes its report to SPROCKET_GAMETEST_REPORT; without both it does nothing.
     /// With SPROCKET_GAMETEST_PHASE set to reload it runs the tests of a world an earlier run saved; set to joined, it stands in for
-    /// the other players while a client joined to it runs its tests (Run-JoinedTests.ps1); otherwise it runs every test and saves
-    /// the world for that run.
+    /// the other players while a client joined to it runs its tests (Run-JoinedTests.ps1); otherwise it runs the tests
+    /// SPROCKET_SERVERTEST_ONLY names, comma-separated, or every test where it names none, and saves the world for that run.
     /// </summary>
     public sealed class ServerTestPlugin : IPlugin
     {
         GameTestReport _report;
         IEnumerator<int> _steps;
         int _waiting;
+        string[] _only;
+        readonly HashSet<string> _played = new HashSet<string>();
 
         /// <inheritdoc />
         public void Init(object gameInstance)
@@ -35,6 +37,8 @@ namespace Sprocket.GameTests
                 return;
 
             _report = new GameTestReport(report);
+            var only = Environment.GetEnvironmentVariable("SPROCKET_SERVERTEST_ONLY");
+            _only = string.IsNullOrEmpty(only) ? null : only.Split(',');
             var phase = Environment.GetEnvironmentVariable("SPROCKET_GAMETEST_PHASE");
             _steps = phase == "reload" ? Reloaded() : phase == "joined" ? Joined(blueprints) : Steps(blueprints);
         }
@@ -88,7 +92,7 @@ namespace Sprocket.GameTests
 
             // Side by side, each construct at its own place, so the suite takes as long as its longest test, and Sprocket runs
             // every one of their logic systems at once.
-            var together = Together(new Dictionary<string, IEnumerator<int>>
+            var together = Together(Wanted(new Dictionary<string, IEnumerator<int>>
             {
                 ["stock watch"] = new StockWatchGameTest(blueprints, _report).Run(),
                 ["move items"] = new MoveItemsGameTest(blueprints, _report).Run(),
@@ -109,25 +113,49 @@ namespace Sprocket.GameTests
                 ["dock unlocks"] = new DockUnlocksGameTest(blueprints, _report).Run(),
                 ["text count"] = new TextCountGameTest(blueprints, _report).Run(),
                 ["altitude"] = new AltitudeGameTest(blueprints, _report).Run(),
-                ["farm"] = new FarmGameTest(blueprints, _report).Run()
-            });
+                ["farm"] = new FarmGameTest(blueprints, _report).Run(),
+                ["trigger values"] = new TriggerValuesGameTest(blueprints, _report).Run()
+            }));
             while (together.MoveNext())
                 yield return together.Current;
 
             // Each alone, after the rest: a script run into the game's instruction limit holds up the whole server, a turret
             // aims at whatever is in its range, and the wheel test's gravity field reaches 75 m round it and it switches the
             // world's gravity drives on while it runs.
-            var alone = new[] { new ScriptLimitGameTest(blueprints, _report).Run(), new TurretControllerGameTest(_report).Run(), new WheelHeightGameTest(_report).Run() };
-            foreach (var test in alone)
+            var alone = Wanted(new Dictionary<string, IEnumerator<int>>
+            {
+                ["script limit"] = new ScriptLimitGameTest(blueprints, _report).Run(),
+                ["turret controller"] = new TurretControllerGameTest(_report).Run(),
+                ["wheel height"] = new WheelHeightGameTest(_report).Run()
+            });
+            foreach (var test in alone.Values)
             {
                 while (test.MoveNext())
                     yield return test.Current;
             }
 
+            // A name that matches no test is a test not played, which would otherwise read as passed.
+            foreach (var name in _only ?? new string[0])
+            {
+                if (!_played.Contains(name))
+                    _report.Fail("run", $"no test is called \"{name}\"");
+            }
+
             // The world as the tests left it, for the run that loads it (OldAirlockReloadGameTest). The save is written in the
             // background, so it is given time to finish before the server ends.
+            if (_only != null && !_played.Contains("old airlock"))
+                yield break;
+
             MyAPIGateway.Session.Save();
             yield return 20 * PluginUpdates.PerSecond;
+        }
+
+        /// <summary>The tests of <paramref name="tests" /> that SPROCKET_SERVERTEST_ONLY names, or all of them where it names none.</summary>
+        Dictionary<string, IEnumerator<int>> Wanted(Dictionary<string, IEnumerator<int>> tests)
+        {
+            var wanted = _only == null ? tests : tests.Where(test => Array.IndexOf(_only, test.Key) >= 0).ToDictionary(test => test.Key, test => test.Value);
+            _played.UnionWith(wanted.Keys);
+            return wanted;
         }
 
         /// <summary>

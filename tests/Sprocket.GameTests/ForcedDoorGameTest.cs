@@ -18,6 +18,7 @@ namespace Sprocket.GameTests
         readonly GameTestReport _report;
         readonly List<string> _closed = new List<string>();
         int _reopened;
+        bool _arrived;
         int _thirds;
 
         /// <summary>The test on the scenario's blueprint in <paramref name="blueprints" />, answering into <paramref name="report" />.</summary>
@@ -58,18 +59,23 @@ namespace Sprocket.GameTests
             while (first.MoveNext())
                 yield return first.Current;
 
+            // A door can read as open in a frame before the game raises OnDoorOpened, and a close in that frame means the event
+            // never comes (measured on the dedicated server); a forced door is let go as the game says it arrived. Heard from the
+            // second closing on, since the door may arrive while that closing is still being watched.
+            door.OnDoorOpened += Arrived;
             var second = Reverse(door);
             while (second.MoveNext())
                 yield return second.Current;
 
-            watch = Until(() => door.Status == DoorStatus.Open);
+            watch = Until(() => _arrived);
             while (watch.MoveNext())
                 yield return watch.Current;
 
             _report.Check("a forced door closed twice as it opens", _reopened == 2 && door.Status == DoorStatus.Open,
                 $"{_reopened} of 2 closings were turned back ({string.Join(", ", _closed)}), and {Waited} after the second it is {door.Status} at {door.OpenRatio:0.##} open");
 
-            // Arrived, it is let go as it says so: closed from outside on the update it is seen open, it stays closed.
+            // Arrived, it is let go as it says so: closed from outside on the update after it says so, it stays closed.
+            door.OnDoorOpened -= Arrived;
             door.CloseDoor();
             yield return 3 * PluginUpdates.PerSecond;
             _report.Check("a forced door let go once open", door.Status == DoorStatus.Closed,
@@ -86,6 +92,11 @@ namespace Sprocket.GameTests
             yield return 3 * PluginUpdates.PerSecond;
             _report.Check("a forced door let go when switched off", opening == DoorStatus.Opening && door.Status == DoorStatus.Closed,
                 $"it was {opening} when switched off, and 3 s after being switched on and closed it is {door.Status} at {door.OpenRatio:0.##} open");
+        }
+
+        void Arrived(IMyDoor door)
+        {
+            _arrived = true;
         }
 
         string Waited => $"{_thirds / 3.0:0.#} s";

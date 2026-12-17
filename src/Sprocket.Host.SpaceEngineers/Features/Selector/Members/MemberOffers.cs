@@ -145,14 +145,15 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Members
                     _slotted.Add(false);
                 }
 
-                // A number on the blocks can start something as it comes to compare as asked: the states already come as
-                // moments, so numbers alone are listed.
+                // A value on the blocks can start something as it comes to compare as asked. A value whose changes come as
+                // moments is started by those, and a total is taken of numbers alone.
                 if (!_signalsOnly)
                 {
                     var actions = Vocabulary.ActionsOf(_editor.World, selection);
                     foreach (var action in actions)
                     {
-                        if (!action.IsStatus && (action.OwnValue != null || (action.Sets && Lists(action))) && Number(action))
+                        if (!action.IsStatus && (action.OwnValue != null || (action.Sets && Lists(action)))
+                            && (Number(action) || !totals && !ComesAsMoments(action, events)))
                             Read(action, Values);
                     }
                 }
@@ -201,6 +202,18 @@ namespace Sprocket.Host.SpaceEngineers.Features.Selector.Members
         public static bool Number(EntityAction value)
         {
             return value != null && (value.Holds == ValueKind.Integer || value.Holds == ValueKind.Real);
+        }
+
+        /// <summary>Whether one of <paramref name="events" /> is a change of the value <paramref name="value" />.</summary>
+        static bool ComesAsMoments(EntityAction value, List<EntityEvent> events)
+        {
+            foreach (var entityEvent in events)
+            {
+                if (entityEvent.Value == value.Id && entityEvent.Namespace == value.Namespace)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>What a test can read of the blocks, in the view now showing.</summary>
