@@ -298,7 +298,7 @@ public class WatchedNumberTests
         var lamp = rig.Light(31, "Lamp");
         lamp.Enabled = false;
         var sim = Simulation.On(rig);
-        var program = "sprocket " + ScriptFormat.Version + "\n\n"
+        var program = ScriptFormat.Line + "\n\n"
             + "let plot = block 'FunctionalBlock/LargeBlockFarmPlot' [ 30, \"Farm Plot\" ]\n"
             + "let lamp = block 'InteriorLight/LargeBlockLight_1corner' [ 31, \"Lamp\" ]\n\n"
             + "system \"6b1d0e2f-3a4c-4f8e-9d7b-5c2a1e0f9b38\" as Farm\n{\n"
