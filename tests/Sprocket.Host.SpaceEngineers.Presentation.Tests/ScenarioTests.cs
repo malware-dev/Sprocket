@@ -159,6 +159,29 @@ public class ScenarioTests
         Assert.Equal("Batch: 45", scenario.BatchPanel.Text);
     }
 
+    /// <summary>A trigger on the plot's growth writes as a plant is planted and again as the plot is emptied, and one on its custom data as it is written.</summary>
+    [Fact]
+    public void TriggersStartOnGrowthAndCustomData()
+    {
+        var scenario = new TriggerValues();
+        var sim = scenario.Build(BlockDefinitions.FromGame()).Sim;
+        Run(sim);
+        Assert.Equal("", scenario.GrowthPanel.Text);
+        Assert.Equal("", scenario.DataPanel.Text);
+
+        scenario.Plot.Planted = true;
+        Run(sim);
+        Assert.Equal(TriggerValues.Planted, scenario.GrowthPanel.Text);
+
+        scenario.Plot.Planted = false;
+        Run(sim);
+        Assert.Equal(TriggerValues.Emptied, scenario.GrowthPanel.Text);
+
+        scenario.Plot.CustomData = TriggerValues.Go;
+        Run(sim);
+        Assert.Equal(TriggerValues.Go, scenario.DataPanel.Text);
+    }
+
     /// <summary>The kept count's first logic system is kept to its programmable block, and its second is listed everywhere.</summary>
     [Fact]
     public void TheKeptCountKeepsOneSystemToItsBlock()
