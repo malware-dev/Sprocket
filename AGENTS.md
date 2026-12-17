@@ -163,6 +163,8 @@ file.
   promises; a test that restates one line of a screen is not added.
 - `tests/Sprocket.GameTests` runs inside the game and on a dedicated server through its `Run-*.ps1` scripts, whose
   headers say what each needs. `dotnet test` does not run it.
+- While working, a game run plays only the tests the question is about. The whole game suite runs once, at the end of
+  a piece of work, as the full `./tools/Test.ps1` run does.
 
 ## Commits
 

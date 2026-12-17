@@ -7,8 +7,9 @@
        up to date, its record of the item marked current by Mal.SeWorkbench, so the local build is what runs.
     4. Puts back the clean test world, writes the scenarios' blueprints, and starts the server with the plugin, which saves the
        world once its tests are done.
-    5. Starts the server again on that save, with the plugin running the tests of a reloaded world.
-    6. Prints both reports, and checks the server's copy is still the build. The exit code is 0 when every check in both passed.
+    5. Starts the server again on that save, with the plugin running the tests of a reloaded world, where every test plays or
+       'old airlock' is among -Only.
+    6. Prints the reports, and checks the server's copy is still the build. The exit code is 0 when every check passed.
 
     The server's instance (its config, clean world template and Workshop downloads) is in -Instance and is never the
     server set up for playing.
@@ -22,12 +23,17 @@ param(
     [string]$Instance = 'E:\Data\sprocket-ds-test',
     [string]$Server = 'E:\Steam\steamapps\common\SpaceEngineersDedicatedServer',
     [string]$Branch = 'steamctg',
-    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count', 'Sprocket Altitude', 'Sprocket Farm'),
+    [string[]]$Scenarios = @('Sprocket Stock Watch', 'Sprocket Move Items', 'Sprocket Move Amounts', 'Sprocket Inventory Readings', 'Sprocket Refinery Moves', 'Sprocket Piston Status', 'Sprocket Script Limit', 'Sprocket Forced Door', 'Sprocket Old Airlock', 'Sprocket Dock Unlocks', 'Sprocket Text Count', 'Sprocket Altitude', 'Sprocket Farm', 'Sprocket Trigger Values'),
     [int]$TimeoutSeconds = 600,
+    # The tests to play, by the names ServerTestPlugin gives them, such as 'forced door' and 'trigger values'; every test where
+    # none is named. The reloaded world plays only where 'old airlock' is among them, whose save it reads.
+    [string[]]$Only = @(),
     # The machine's test lease and the tool that puts the build over the server's copy of the mod.
     [string]$Workbench = 'D:\Space Engineers\Tools\Mal.SeWorkbench\Binaries\Mal.SeWorkbench.exe'
 )
 $ErrorActionPreference = 'Stop'
+# Names given as one comma-separated word, as powershell -File passes them, count as the names they hold.
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $repo = Resolve-Path "$PSScriptRoot\..\.."
 $work = Join-Path $Instance 'run'
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -81,6 +87,7 @@ $report = Join-Path $work 'report.txt'
 Remove-Item $report -ErrorAction SilentlyContinue
 $env:SPROCKET_GAMETEST_BLUEPRINTS = $blueprints
 $env:SPROCKET_GAMETEST_REPORT = $report
+if ($Only.Count -gt 0) { $env:SPROCKET_SERVERTEST_ONLY = $Only -join ',' }
 $plugin = "$repo\tests\Sprocket.GameTests\bin\Debug\net48\Sprocket.GameTests.dll"
 $exe = Join-Path $Server 'DedicatedServer64\SpaceEngineersDedicated.exe'
 $began = Get-Date
@@ -93,21 +100,25 @@ if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
 # 5. The saved world loaded again.
 $reloaded = Join-Path $work 'report-reload.txt'
 Remove-Item $reloaded -ErrorAction SilentlyContinue
-$env:SPROCKET_GAMETEST_REPORT = $reloaded
-$env:SPROCKET_GAMETEST_PHASE = 'reload'
-$process = Start-Process $exe -ArgumentList '-console', '-path', "`"$Instance`"", '-plugin', "`"$plugin`"" -WorkingDirectory (Split-Path $exe) -WindowStyle Minimized -PassThru
-if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-    Stop-Process -Id $process.Id -Force
-    "The reloaded server did not finish within $TimeoutSeconds s."
+$reloads = $Only.Count -eq 0 -or $Only -contains 'old airlock'
+if ($reloads) {
+    $env:SPROCKET_GAMETEST_REPORT = $reloaded
+    $env:SPROCKET_GAMETEST_PHASE = 'reload'
+    $process = Start-Process $exe -ArgumentList '-console', '-path', "`"$Instance`"", '-plugin', "`"$plugin`"" -WorkingDirectory (Split-Path $exe) -WindowStyle Minimized -PassThru
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+        Stop-Process -Id $process.Id -Force
+        "The reloaded server did not finish within $TimeoutSeconds s."
+    }
+    Remove-Item Env:SPROCKET_GAMETEST_PHASE
 }
-Remove-Item Env:SPROCKET_GAMETEST_PHASE
+if ($Only.Count -gt 0) { Remove-Item Env:SPROCKET_SERVERTEST_ONLY }
 
 # 6. The reports, and whether they are of the build the run put over the server's copy.
 & $Workbench server-mod --check --instance $Instance --item 3807234771 --from $packed.FullName | Out-Null
 $clean = $LASTEXITCODE -eq 0
 if (-not $clean) { "The server's copy of Sprocket is not the build (server-mod --check $LASTEXITCODE), so it ran the wrong mod." }
 '{0:n0} s, branch {1}' -f ((Get-Date) - $began).TotalSeconds, $installed
-foreach ($one in $report, $reloaded) {
+foreach ($one in @($report) + @($reloaded | Where-Object { $reloads })) {
     if (Test-Path $one) { Get-Content $one } else { "No report was written to $one." }
     if (-not ((Test-Path $one) -and (Select-String $one -Pattern '^finished .*, 0 failed$' -Quiet))) { $clean = $false }
 }
