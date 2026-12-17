@@ -55,6 +55,8 @@ public class LanguageCostTests
 
         text += "let seat = block 'Cockpit/LargeBlockCockpitSeat' [ 3000 ]\n";
 
+        text += "let plot = block 'FunctionalBlock/LargeBlockFarmPlot' [ 4000 ]\n";
+
         return text + "\nsystem \"3f2a9c1e-7b4d-4e8a-9f61-2c5d8e0b7a43\" as Works\n{\n"
             + "    let cycling = off\n"
             + "    let count = 0\n"
@@ -74,6 +76,7 @@ public class LanguageCostTests
             ship.Door(1000 + i, "Door " + i);
         ship.Rig.TextPanel(2000, "Panel");
         ship.Rig.Cockpit(3000, "Seat");
+        ship.Rig.FarmPlot(4000, "Plot");
 
         program = new Automation();
         Assert.Equal("", ProgramReader.Load(Program(line, steps), program, Store));
@@ -204,6 +207,8 @@ public class LanguageCostTests
     [InlineData("when altitude on [ seat ] < 1500 then run 1")]
     [InlineData("when max altitude on [ seat ] < 1500 then run 1")]
     [InlineData("when altitude on [ seat ] < 1500 or cycling then run 1")]
+    [InlineData("when any sprocket.growth on [ plot ] == ready then run 1")]
+    [InlineData("when any sprocket.text_shown on [ panel ] == \"Shut\" then run 1")]
     public void AWatchingTriggerAllocatesNothing(string line)
     {
         line = line.Replace("DOORS", Named());

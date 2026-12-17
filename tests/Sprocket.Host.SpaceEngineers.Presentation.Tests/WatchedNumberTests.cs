@@ -2,6 +2,8 @@ using Sprocket.Host.SpaceEngineers.Features.LogicSystems;
 using Sprocket.Host.SpaceEngineers.Features.Selector;
 using Sprocket.Host.SpaceEngineers.Features.Triggers;
 using Sprocket.Host.SpaceEngineers.Framework.Game.Members;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Format;
+using Sprocket.Host.SpaceEngineers.Framework.Language.Reading;
 using Sprocket.Host.SpaceEngineers.Framework.Model;
 using Sprocket.Host.SpaceEngineers.Framework.Running;
 using Sprocket.Host.SpaceEngineers.Framework.Text;
@@ -16,7 +18,7 @@ using Xunit;
 
 namespace Sprocket.Host.SpaceEngineers.Presentation.Tests;
 
-/// <summary>A trigger that starts something as a number on its blocks comes to compare as it says.</summary>
+/// <summary>A trigger that starts something as a value on its blocks comes to compare as it says.</summary>
 public class WatchedNumberTests
 {
     /// <summary>
@@ -227,6 +229,93 @@ public class WatchedNumberTests
         var wrong = SequenceSummary.Checked(rig.Editor.World, rig.Editor.Runner.Bindings, sequence, system.First);
         Assert.Equal(SequenceProblem.Mistyped, wrong.Problem);
         Assert.Equal("This trigger's by doesn't fit.", NamedText.Plain(SequenceText.Problem(rig.Editor.Texts, wrong, sequence)));
+    }
+
+    /// <summary>A value whose changes come as no moments, such as a farm plot's growth, is offered to start a trigger, and its choices are compared.</summary>
+    [Fact]
+    public void AValueWithNoMomentsCanStartATrigger()
+    {
+        var rig = Rig.Demo();
+        rig.FarmPlot(30, "Farm Plot");
+        var sim = Simulation.On(rig);
+        sim.Editor.NewSystem("Farm");
+        sim.Editor.PressStart(SentenceText.WhenWord);
+        sim.Editor.PressBlock("Farm Plot");
+        sim.Tick();
+
+        var values = sim.Editor.Pick().Stages[1].Entries().Where(entry => !entry.IsHeading).Select(entry => entry.Text).ToList();
+        Assert.Contains("growth", values);
+        Assert.Contains("turns on", values);
+        Assert.DoesNotContain("power", values);
+
+        sim.Editor.Pick().Stages[1].Entries().First(entry => entry.Text == "growth" && !entry.IsHeading).Pick(HeldModifier.Alone, 1);
+        sim.Tick();
+        var stage = sim.Editor.Pick().Arguments!.Form.Fields.OfType<ListField>().Single();
+        ((IInputTarget)stage).Text('r');
+        sim.Tick();
+        Assert.Equal("ready", stage.Text);
+        sim.Editor.PressPrimary();
+        sim.Tick();
+
+        var when = Assert.IsType<WhenTrigger>(sim.Editor.Program.Systems[0].Triggers[0]);
+        Assert.Equal(Relation.Is, when.Relation);
+        Assert.Equal("ready", when.Value.Said);
+    }
+
+    /// <summary>While a sum or an average is asked for, a trigger offers numbers alone, so a value of words is not offered.</summary>
+    [Fact]
+    public void ASumOffersNoValueOfWords()
+    {
+        var rig = Rig.Demo();
+        rig.FarmPlot(30, "Farm Plot");
+        rig.FarmPlot(31, "Farm Plot 2");
+        var sim = Simulation.On(rig);
+        sim.Editor.NewSystem("Farm");
+        sim.Editor.PressStart(SentenceText.WhenWord);
+        sim.Editor.PressBlock("Farm Plot");
+        sim.Tick();
+        sim.Editor.TickBlock("Farm Plot 2");
+        sim.Tick();
+
+        var reads = sim.Editor.Pick().Stages[0].Options.OfType<ListField>().Single();
+        while (reads.Text != "the sum of")
+        {
+            ((IInputTarget)reads).Text('t');
+            sim.Tick();
+        }
+
+        var values = sim.Editor.Pick().Stages[1].Entries().Where(entry => !entry.IsHeading).Select(entry => entry.Text).ToList();
+        Assert.Contains("crop amount", values);
+        Assert.DoesNotContain("growth", values);
+    }
+
+    /// <summary>A trigger on a farm plot's growth runs its sequence as the plant comes to be ready, the game raising no event for it.</summary>
+    [Fact]
+    public void ATriggerOnGrowthRunsAsThePlantIsReady()
+    {
+        var rig = Rig.Demo();
+        var plot = rig.FarmPlot(30, "Farm Plot");
+        var lamp = rig.Light(31, "Lamp");
+        lamp.Enabled = false;
+        var sim = Simulation.On(rig);
+        var program = "sprocket " + ScriptFormat.Version + "\n\n"
+            + "let plot = block 'FunctionalBlock/LargeBlockFarmPlot' [ 30, \"Farm Plot\" ]\n"
+            + "let lamp = block 'InteriorLight/LargeBlockLight_1corner' [ 31, \"Lamp\" ]\n\n"
+            + "system \"6b1d0e2f-3a4c-4f8e-9d7b-5c2a1e0f9b38\" as Farm\n{\n"
+            + "    when any sprocket.growth on [ plot ] == ready then run 1\n\n"
+            + "    sequence 1 {\n        set sprocket.power on [ lamp ] to on\n    }\n}\n";
+        Assert.Equal("", ProgramReader.Load(program, sim.Editor.Program, sim.World.Values));
+        sim.Editor.Program.Edited();
+        sim.Editor.SwitchSystem(sim.Editor.Program.Systems[0], true);
+        plot.Planted = true;
+        for (var i = 0; i < 120; i++)
+            sim.Tick();
+        Assert.False(lamp.Enabled, "the plant is growing, not ready");
+
+        plot.Grown = true;
+        for (var i = 0; i < 120; i++)
+            sim.Tick();
+        Assert.True(lamp.Enabled);
     }
 
     /// <summary>A new logic system's trigger picker, with both of the airlock's lights picked and read as <paramref name="reading" /> says.</summary>
