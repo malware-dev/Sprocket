@@ -41,9 +41,15 @@ public class ResumeTests
         /// <summary>What the program itself would not read, which must be nothing.</summary>
         public string Trouble = "";
 
-        int _frame;
+        long _frame;
 
         public GridWorld World => Rig.World;
+
+        /// <summary>The tick the runner was last given.</summary>
+        public long Frame => _frame;
+
+        /// <summary>Puts the clock at <paramref name="frame" />, which the next tick follows.</summary>
+        public void StandAt(long frame) => _frame = frame;
 
         public List<string> Log => Rig.Rig.Log;
 
@@ -372,6 +378,109 @@ public class ResumeTests
 
         Assert.Equal(left, a.State.WaitTicks + 1);
     }
+
+    /// <summary>A wait ends on its time on a clock past 32 bits, as it does on any other.</summary>
+    [Fact]
+    public void AWaitEndsOnAClockPastThirtyTwoBits()
+    {
+        var a = Build();
+        a.Program.Sequences[0].Steps.Insert(0, new Wait(90));
+        a.StandAt(int.MaxValue - 40L);
+        a.Tick(3);
+        a.Press();
+        a.Tick(80);
+
+        Assert.DoesNotContain("Inner Door:close", a.Log);
+
+        a.Tick(20);
+
+        Assert.Contains("Inner Door:close", a.Log);
+    }
+
+    /// <summary>
+    /// A wait saved while the clock was 32 bits and had gone negative ends on its time after a load, with what was left of
+    /// it when the world was saved.
+    /// </summary>
+    [Fact]
+    public void AWaitSavedOnANegativeThirtyTwoBitClockEndsAfterALoad()
+    {
+        var a = Build();
+        a.Program.Sequences[0].Steps.Insert(0, new Wait(90));
+        a.Tick(3);
+        a.Press();
+        a.Tick(10);
+        Assert.True(a.State.IsWaiting);
+        var left = a.State.WaitTicks;
+        var state = a.Save();
+
+        // The world as the 32-bit clock wrote it, on a clock gone negative.
+        var loaded = Narrowed(a, state, -2111179044, null);
+
+        Assert.Equal("", a.Reload(ProgramWriter.Save(a.Program, a.World.Values), loaded));
+        a.Log.Clear();
+        a.Tick(left - 10);
+
+        Assert.DoesNotContain("Inner Door:close", a.Log);
+
+        a.Tick(20);
+
+        Assert.Contains("Inner Door:close", a.Log);
+    }
+
+    /// <summary>
+    /// A wait the 32-bit clock pinned before it wrapped, and so never reached, ends after a load: no later than its whole
+    /// length, here at once, since its time had passed.
+    /// </summary>
+    [Fact]
+    public void AWaitPinnedBeforeTheThirtyTwoBitClockWrappedEndsAfterALoad()
+    {
+        var a = Build();
+        a.Program.Sequences[0].Steps.Insert(0, new Wait(90));
+        a.Tick(3);
+        a.Press();
+        a.Tick(10);
+        Assert.True(a.State.IsWaiting);
+        var state = a.Save();
+
+        // Saved a hundred ticks after the wrap, with the wait pinned twenty ticks before it.
+        var loaded = Narrowed(a, state, int.MinValue + 100, int.MaxValue - 20);
+
+        Assert.Equal("", a.Reload(ProgramWriter.Save(a.Program, a.World.Values), loaded));
+        a.Log.Clear();
+        a.Tick(5);
+
+        Assert.Contains("Inner Door:close", a.Log);
+    }
+
+    /// <summary>
+    /// What <paramref name="a" /> saved in <paramref name="state" />, as the 32-bit clock wrote it standing at
+    /// <paramref name="clock" />, its wait pinned to <paramref name="pinned" /> where one is given, loaded by this build.
+    /// </summary>
+    static Saved Narrowed(Airlock a, Saved state, int clock, int? pinned)
+    {
+        var by = clock - a.Frame;
+        var construct = Binary.Unpack<ConstructMemory>(state.Memory);
+        construct.Storage = 7;
+        foreach (var run in construct.Runs)
+        {
+            run.WaitUntilInt32 = pinned ?? Narrowed(run.WaitUntil, by);
+            run.LookedInt32 = Narrowed(run.Looked, by);
+            run.HoldSinceInt32 = Narrowed(run.HoldSince, by);
+            run.LastFiredInt32 = Narrowed(run.LastFired, by);
+            run.LastSkippedInt32 = Narrowed(run.LastSkipped, by);
+            run.ConflictsAtInt32 = Narrowed(run.ConflictsAt, by);
+        }
+
+        var world = new WorldMemory { ClockInt32 = clock };
+        world.Constructs.Add(construct);
+        var memories = new Memories(Binary);
+        memories.Read(Binary.Pack(world), 0);
+        a.StandAt(memories.Now(0));
+        return new Saved(state.Switches, Binary.Pack(memories.Claim(7)));
+    }
+
+    /// <summary>A tick moved by <paramref name="by" /> as the 32-bit clock stored it, wrapping as it did, minus one staying the mark it is.</summary>
+    static int Narrowed(long tick, long by) => tick == -1 ? -1 : unchecked((int)(tick + by));
 
     /// <summary>
     /// A run of a step that no longer exists is dropped, not resumed.

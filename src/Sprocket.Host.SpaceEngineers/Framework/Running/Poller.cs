@@ -72,7 +72,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         // Whether a block it watches answers it inside the game's own change, worked out as it is compiled.
         bool _immediate;
 
-        int _tick;
+        long _tick;
         Bindings _bindings;
 
         /// <summary>A watch on <paramref name="trigger" /> of <paramref name="system" />, on <paramref name="instance" />, remembering in <paramref name="memory" />.</summary>
@@ -215,7 +215,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _scope.Forget();
         }
 
-        void Look(int tick)
+        void Look(long tick)
         {
             _tick = tick;
             _bindings = _owner.Current;

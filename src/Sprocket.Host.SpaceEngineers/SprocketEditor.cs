@@ -300,11 +300,11 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>The ticks the runner has counted.</summary>
-        public int CurrentTick => _runner.CurrentTick;
+        public long CurrentTick => _runner.CurrentTick;
 
         /// <summary>Brings the screen up to date for frame <paramref name="tick" />, which the host counts.</summary>
         /// <remarks>Called only while a screen is open.</remarks>
-        public void Tick(int tick)
+        public void Tick(long tick)
         {
             Stamp();
 

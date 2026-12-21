@@ -36,9 +36,9 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         }
 
         /// <summary>Draws every screen that moves, and leaves the rota once none does.</summary>
-        void Move(int tick)
+        void Move(long tick)
         {
-            _loop.Run(tick);
+            _loop.Run(unchecked((int)tick));
             if (_loop.IsBusy)
                 return;
 

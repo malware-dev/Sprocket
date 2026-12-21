@@ -59,8 +59,8 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         bool _laid;
         bool _unsent;
         int _from;
-        int _slideAt = -1;
-        int _pulseAt = -1;
+        long _slideAt = -1;
+        long _pulseAt = -1;
 
         ConstructStatus _status;
         ConstructStatus _drawnOf;
@@ -216,8 +216,10 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         }
 
         /// <inheritdoc />
-        public bool Frame(List<MySprite> output, int tick)
+        /// <remarks>Timed by Sprocket's clock, which the slide and the pulse began on, rather than by the 32-bit tick the loop passes.</remarks>
+        public bool Frame(List<MySprite> output, int frame)
         {
+            var tick = SprocketSession.Tick;
             var look = _picture.Look;
             look.Slid = 1f;
             if (_slideAt >= 0 && tick - _slideAt < Sliding)

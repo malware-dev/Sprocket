@@ -16,7 +16,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         Dictionary<long, int> _keptFound = new Dictionary<long, int>();
         List<StatusItem> _items = new List<StatusItem>();
         List<StatusItem> _found = new List<StatusItem>();
-        int _now;
+        long _now;
         int _systems;
         int _troubled;
 
@@ -64,7 +64,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         }
 
         /// <summary>Starts working out how the construct's automation stands at tick <paramref name="now" />, each program on it to be included and the look ended.</summary>
-        public void Begin(int now)
+        public void Begin(long now)
         {
             _found.Clear();
             _keptFound.Clear();

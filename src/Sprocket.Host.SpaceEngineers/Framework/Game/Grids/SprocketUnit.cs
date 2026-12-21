@@ -194,7 +194,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         }
 
         /// <summary>Brings this up to date with its construct and program on <paramref name="tick" />, before anything else due on it.</summary>
-        void Pass(int tick)
+        void Pass(long tick)
         {
             Bring();
             _runner.Prepare();
@@ -256,7 +256,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         public ConstructMemory Memory => _memory;
 
         /// <summary>Starts its clock at <paramref name="now" />, Sprocket's tick as it is made, so anything before its first tick is told the time.</summary>
-        public void Begin(int now)
+        public void Begin(long now)
         {
             _runner.Begin(now);
         }
@@ -465,7 +465,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
 
         /// <summary>Brings a copy up to the game's frame <paramref name="frame" />, its rota being one nothing runs.</summary>
         /// <remarks>Every tick, for a copy only: one exists while somebody has its screen open.</remarks>
-        public void Tick(int frame)
+        public void Tick(long frame)
         {
             Bring();
             _runner.Tick(frame);
@@ -477,7 +477,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         /// is open, and stirs this for the next tick, since what is done on an open screen, such as a resume, changes whether
         /// the automation runs without saying so.
         /// </remarks>
-        public void Show(int frame)
+        public void Show(long frame)
         {
             if (!Showing || _editor == null)
                 return;

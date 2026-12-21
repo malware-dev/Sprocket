@@ -45,11 +45,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
             if (flow < 0f)
                 return false;
 
-            int frame = seen.Now;
+            long frame = seen.Now;
             if (frame < 0)
                 return false;
 
-            int last = seen.Frame;
+            long last = seen.Frame;
             if (flow > Trickle || (seen.Seen && frame < last))
                 last = frame;
             else if (!seen.Seen)

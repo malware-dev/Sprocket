@@ -48,7 +48,7 @@ public class RotaTests
     public void ASkippedTickIsStillRun()
     {
         var rota = new Rota();
-        var ran = new List<int>();
+        var ran = new List<long>();
         rota.Every(new Shift(7, ran.Add), Rota.Ten);
         var deadline = new Shift(0, ran.Add);
         rota.At(deadline, 25);
@@ -65,7 +65,7 @@ public class RotaTests
     public void ADeadlineIsMetOnItsTickAndOnlyOnce()
     {
         var rota = new Rota();
-        var ran = new List<int>();
+        var ran = new List<long>();
         rota.Run(0);
         rota.At(new Shift(3, ran.Add), 250);
 

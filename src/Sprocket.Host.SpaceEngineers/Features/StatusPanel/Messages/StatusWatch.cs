@@ -21,7 +21,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel.Messages
         public const int Unseen = 300;
 
         readonly Rota _rota;
-        readonly Func<int> _now;
+        readonly Func<long> _now;
         readonly Func<long, List<SprocketUnit>, string> _find;
         readonly Func<ulong, bool> _connected;
         readonly Shift _shift;
@@ -46,7 +46,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel.Messages
         {
             public readonly ConstructStatus Status = new ConstructStatus();
             public readonly List<Action> Panels = new List<Action>();
-            public int Seen;
+            public long Seen;
             public int Taken = -1;
         }
 
@@ -55,7 +55,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel.Messages
         /// automation with <paramref name="find" />, which fills its units and answers its name, or null where the construct
         /// is gone, and asks <paramref name="connected" /> whether a client is still there.
         /// </summary>
-        public StatusWatch(Rota rota, Func<int> now, Func<long, List<SprocketUnit>, string> find, Func<ulong, bool> connected)
+        public StatusWatch(Rota rota, Func<long> now, Func<long, List<SprocketUnit>, string> find, Func<ulong, bool> connected)
         {
             _rota = rota;
             _now = now;
@@ -170,7 +170,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel.Messages
         /// and taken by a host's own panels, and a client that has gone is forgotten; on any machine, a construct no panel has
         /// shown for <see cref="Unseen" /> ticks is let go.
         /// </summary>
-        void Turn(int tick)
+        void Turn(long tick)
         {
             _done.Clear();
             foreach (var pair in _served)

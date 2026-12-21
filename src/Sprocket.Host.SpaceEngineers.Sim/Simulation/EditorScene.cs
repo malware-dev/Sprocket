@@ -212,7 +212,7 @@ namespace Sprocket.Sim.Simulation
         }
 
         /// <summary>The frame the ship is on, which the screen is timed by.</summary>
-        public int CurrentTick => _ship.Editor.CurrentTick;
+        public long CurrentTick => _ship.Editor.CurrentTick;
 
         /// <summary>Advances the ship one frame. The clock is the window's, as it is the game's in the mod.</summary>
         public void Tick()

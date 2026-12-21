@@ -107,7 +107,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>Works out the acts the run is held for, which listens to every block among them that says when it gets there.</summary>
         /// <remarks>Once, on the first tick after a run is taken up from what the world remembered; looks at nothing and moves nothing on.</remarks>
-        void Listen(int tick)
+        void Listen(long tick)
         {
             _bindings = _owner.Current;
             foreach (var step in _memory.Outstanding)
@@ -276,12 +276,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
                 // From the runner's clock, since nothing looks at a run between the start of a wait and its end.
                 var left = _memory.WaitUntil - _owner.CurrentTick;
-                return left > 0 ? left : 0;
+                return left > 0 ? (int)Math.Min(left, int.MaxValue) : 0;
             }
         }
 
         /// <summary>The tick the last run started on.</summary>
-        public int LastFiredTick
+        public long LastFiredTick
         {
             get { return _memory.LastFired; }
             private set { _memory.LastFired = value; }
@@ -305,7 +305,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>The tick the trigger last fired while the sequence was already running.</summary>
-        public int LastSkippedTick
+        public long LastSkippedTick
         {
             get { return _memory.LastSkipped; }
             private set { _memory.LastSkipped = value; }
@@ -347,7 +347,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Takes the run a step further: done when what it is waiting on is due.</summary>
-        void Continued(int tick)
+        void Continued(long tick)
         {
             Enter(tick);
             if (!IsRunning)
@@ -384,7 +384,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Schedule();
         }
 
-        void Enter(int tick)
+        void Enter(long tick)
         {
             _memory.Looked = tick;
             // Held for the tick rather than passed down, because every step of a tick wants it. Both entry points
@@ -479,7 +479,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// Refused, and counted, where the machine has no power, where the sequence is switched off, or where a slot it needs
         /// is empty, whoever asks.
         /// </remarks>
-        public void Call(Bindings bindings, int tick, bool live = true,
+        public void Call(Bindings bindings, long tick, bool live = true,
             bool byHand = false)
         {
             _bindings = bindings;
@@ -522,7 +522,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Counts a call refused for <paramref name="why" />, which is kept as the reason of the last.</summary>
-        void Refuse(int tick, RunRefusal why)
+        void Refuse(long tick, RunRefusal why)
         {
             RefusedCount++;
             _memory.RefusedFor = (int)why;
@@ -551,7 +551,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// A switched-off sequence, or one waiting for a slot to be filled, lets its own trigger go by uncounted; one already
         /// running counts it as skipped.
         /// </remarks>
-        public void Triggered(Bindings bindings, int tick)
+        public void Triggered(Bindings bindings, long tick)
         {
             _bindings = bindings;
             _memory.Looked = tick;
@@ -765,7 +765,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// instead, and <paramref name="waits" /> says whether one still runs its finally, which this run waits for.
         /// </summary>
         /// <remarks>Asked only as a run is asked to start; walks the system's sequences only where this one is in a group.</remarks>
-        bool Held(int tick, out bool waits)
+        bool Held(long tick, out bool waits)
         {
             waits = false;
             var name = _sequence.Group;
@@ -869,7 +869,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// </summary>
         public Sequence HeldBy { get; private set; }
 
-        void Start(int tick, RunStart how, bool waits)
+        void Start(long tick, RunStart how, bool waits)
         {
             HeldBy = null;
             _owner.Log?.Started(this, tick, how);

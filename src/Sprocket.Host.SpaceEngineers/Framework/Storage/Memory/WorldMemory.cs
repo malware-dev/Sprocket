@@ -8,9 +8,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
     [ProtoContract]
     public sealed class WorldMemory
     {
-        /// <summary>Sprocket's clock when the world was saved, which it carries on from after a load.</summary>
+        /// <summary>Sprocket's clock when the world was saved, which it carries on from after a load, or minus one in a save written while the clock was 32 bits.</summary>
+        [ProtoMember(7, IsRequired = true)]
+        public long Clock { get; set; } = -1;
+
+        /// <summary>What <see cref="Clock" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
         [ProtoMember(1)]
-        public int Clock { get; set; }
+        public int ClockInt32 { get; set; }
 
         /// <summary>Each construct's runtime state, filed under the block storing its automation.</summary>
         [ProtoMember(2)]

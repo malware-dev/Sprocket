@@ -72,7 +72,7 @@ namespace Sprocket.Sim.Simulation
             _device.SafeArea = new RectangleF((windowWidth - safeWidth) / 2f, 0f, safeWidth, windowHeight);
             _device.ViewportSize = new Vector2(windowWidth, windowHeight);
 
-            _graphics = new ScreenSpaceGraphics(_device, MyScreenSpaceLayer.AboveHud, SprocketContent.Instance.ImagesFor(_device), () => _scene?.CurrentTick ?? 0);
+            _graphics = new ScreenSpaceGraphics(_device, MyScreenSpaceLayer.AboveHud, SprocketContent.Instance.ImagesFor(_device), () => unchecked((int)(_scene?.CurrentTick ?? 0)));
             _scene = scene();
         }
 

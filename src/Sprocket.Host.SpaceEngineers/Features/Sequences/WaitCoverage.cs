@@ -27,7 +27,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>The ring's color at <paramref name="tick" /> while something is lit, and none while nothing is.</summary>
-        public Color Glow(int tick)
+        public Color Glow(long tick)
         {
             return _hot < 0 ? Palette.None : Pulse(tick);
         }
@@ -137,7 +137,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sequences
         }
 
         /// <summary>The ring's color at <paramref name="tick" />, brightening and fading once a second.</summary>
-        static Color Pulse(int tick)
+        static Color Pulse(long tick)
         {
             var phase = tick % PulseTicks * MathHelper.TwoPi / PulseTicks;
             return Palette.Link * (0.6f - 0.4f * (float)Math.Cos(phase));
