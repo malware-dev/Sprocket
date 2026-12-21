@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
     public sealed class Probe
     {
         Probe(GridEntity entity, Gauge gauge, Relation relation, Literal operand, EntityEvent signal, EntityAction own, ReadingMemory kept,
-            Func<int> clock)
+            Func<long> clock)
         {
             Entity = entity;
             Gauge = gauge;
@@ -85,7 +85,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// <paramref name="facet" />, the first where it names none.
         /// </remarks>
         public static Probe Of(GridEntity entity, MemberKey key, IList<Literal> arguments, Quantifier quantifier,
-            Relation relation, Literal value, ReadingMemory kept = null, Func<int> clock = null, int facet = 0)
+            Relation relation, Literal value, ReadingMemory kept = null, Func<long> clock = null, int facet = 0)
         {
             if (entity == null)
                 return null;
@@ -153,7 +153,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// it is; null where the block has no such value or does not take those arguments.
         /// </summary>
         /// <remarks>A value of a type the host provides reads the facet numbered <paramref name="facet" />. Made as a step reaches it, never on a tick.</remarks>
-        public static Probe Reading(GridEntity entity, MemberKey key, IList<Literal> arguments, Func<int> clock, int facet = 0)
+        public static Probe Reading(GridEntity entity, MemberKey key, IList<Literal> arguments, Func<long> clock, int facet = 0)
         {
             if (entity == null)
                 return null;
@@ -208,7 +208,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// signal watched, as <paramref name="gauge" /> says, made and kept there where it holds none; a fresh one where nothing
         /// keeps it; told the tick by <paramref name="clock" />.
         /// </summary>
-        static ReaderMemory Remembered(ReadingMemory kept, bool gauge, Func<int> clock)
+        static ReaderMemory Remembered(ReadingMemory kept, bool gauge, Func<long> clock)
         {
             if (kept == null)
                 return new ReaderMemory { Clock = clock };
@@ -233,7 +233,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// The signal <paramref name="key" /> names as <paramref name="entity" /> sends it,
         /// watched for by Sprocket; null where the block sends no such signal, or one only a toolbar sends.
         /// </summary>
-        public static Probe Watching(GridEntity entity, MemberKey key, ReadingMemory kept = null, Func<int> clock = null)
+        public static Probe Watching(GridEntity entity, MemberKey key, ReadingMemory kept = null, Func<long> clock = null)
         {
             if (entity == null)
                 return null;

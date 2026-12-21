@@ -43,12 +43,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
         /// <summary>The construct's memory, packed: the runs, triggers, owners, pause and versions waiting that the copy shows.</summary>
         public string Memory;
 
+        /// <summary>Sprocket's clock on the server as it answers, which the ticks in <see cref="Memory" /> are on.</summary>
+        public long Clock;
+
         /// <summary>How many bytes <paramref name="grant" /> takes on the wire.</summary>
         public static int SizeOf(ref EditGrant grant)
         {
             return sizeof(long) + sizeof(int) + ByteData.SizeOfString(grant.Holder)
                 + ByteData.SizeOfString(grant.Program) + ByteData.SizeOfString(grant.State) + ByteData.SizeOfString(grant.Settings)
-                + ByteData.SizeOfString(grant.RecentColors) + ByteData.SizeOfString(grant.Memory);
+                + ByteData.SizeOfString(grant.RecentColors) + ByteData.SizeOfString(grant.Memory) + sizeof(long);
         }
 
         /// <summary>Writes <paramref name="grant" /> at <paramref name="offset" />, and answers how many bytes it took.</summary>
@@ -63,6 +66,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
             ByteData.WriteString(grant.Settings, data, ref offset);
             ByteData.WriteString(grant.RecentColors, data, ref offset);
             ByteData.WriteString(grant.Memory, data, ref offset);
+            ByteData.Write(grant.Clock, data, ref offset);
             return offset - start;
         }
 
@@ -87,6 +91,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
             ByteData.TryReadString(data, ref offset, out grant.Settings);
             ByteData.TryReadString(data, ref offset, out grant.RecentColors);
             ByteData.TryReadString(data, ref offset, out grant.Memory);
+            ByteData.TryReadInt64(data, ref offset, out grant.Clock);
             return offset - start;
         }
     }

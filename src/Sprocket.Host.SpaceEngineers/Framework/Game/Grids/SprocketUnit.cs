@@ -40,6 +40,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
 
         readonly bool _copy;
 
+        /// <summary>How far the clock a copy's memory is on stands ahead of this machine's; nought for anything but a copy.</summary>
+        long _ahead;
+
         readonly BlockKinds _kinds;
 
         readonly GridWorld _world;
@@ -194,7 +197,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         }
 
         /// <summary>Brings this up to date with its construct and program on <paramref name="tick" />, before anything else due on it.</summary>
-        void Pass(int tick)
+        void Pass(long tick)
         {
             Bring();
             _runner.Prepare();
@@ -256,7 +259,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         public ConstructMemory Memory => _memory;
 
         /// <summary>Starts its clock at <paramref name="now" />, Sprocket's tick as it is made, so anything before its first tick is told the time.</summary>
-        public void Begin(int now)
+        public void Begin(long now)
         {
             _runner.Begin(now);
         }
@@ -463,12 +466,22 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
             _keys.Fire(key);
         }
 
-        /// <summary>Brings a copy up to the game's frame <paramref name="frame" />, its rota being one nothing runs.</summary>
+        /// <summary>Brings a copy up to <paramref name="frame" />, on the clock of the machine it follows, its rota being one nothing runs.</summary>
         /// <remarks>Every tick, for a copy only: one exists while somebody has its screen open.</remarks>
-        public void Tick(int frame)
+        public void Tick(long frame)
         {
             Bring();
-            _runner.Tick(frame);
+            _runner.Tick(frame + _ahead);
+        }
+
+        /// <summary>
+        /// Has a copy count on from <paramref name="clock" />, the clock of the machine whose memory it holds, which stood there
+        /// as this machine's clock stood at <paramref name="now" />.
+        /// </summary>
+        /// <remarks>A server lends a client a copy of a construct whose ticks are on the server's clock, which a client's does not keep.</remarks>
+        public void Follow(long clock, long now)
+        {
+            _ahead = clock - now;
         }
 
         /// <summary>Brings an open screen up to the frame <paramref name="frame" />, after the rota has run its sequences for it.</summary>
@@ -477,12 +490,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         /// is open, and stirs this for the next tick, since what is done on an open screen, such as a resume, changes whether
         /// the automation runs without saying so.
         /// </remarks>
-        public void Show(int frame)
+        public void Show(long frame)
         {
             if (!Showing || _editor == null)
                 return;
 
-            _editor.Tick(frame);
+            _editor.Tick(frame + _ahead);
             Stir();
         }
 

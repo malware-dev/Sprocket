@@ -9,7 +9,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
     {
         readonly int _every;
 
-        int _last;
+        long _last;
 
         /// <summary>Something done at most once every <paramref name="every" /> ticks, due at once.</summary>
         public Interval(int every)
@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// Whether enough has passed to do it again, and says so only once per turn.
         /// </summary>
         /// <remarks>Asking moves the clock, so ask once per pass and hold the answer.</remarks>
-        public bool Due(int now)
+        public bool Due(long now)
         {
             if (now - _last < _every && now >= _last)
                 return false;

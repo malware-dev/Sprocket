@@ -17,7 +17,8 @@ namespace Sprocket.GameTests
     /// The dedicated server plugin that runs a game test once the world is ready, then stops the server. It reads the scenarios'
     /// blueprints from the folder SPROCKET_GAMETEST_BLUEPRINTS and writes its report to SPROCKET_GAMETEST_REPORT; without both it does nothing.
     /// With SPROCKET_GAMETEST_PHASE set to reload it runs the tests of a world an earlier run saved; set to joined, it stands in for
-    /// the other players while a client joined to it runs its tests (Run-JoinedTests.ps1); otherwise it runs the tests
+    /// the other players while a client joined to it runs its tests (Run-JoinedTests.ps1); set to before and then after, it runs
+    /// the two halves of LongDelayGameTest, on the published build and on this one (Run-ConversionTests.ps1); otherwise it runs the tests
     /// SPROCKET_SERVERTEST_ONLY names, comma-separated, or every test where it names none, and saves the world for that run.
     /// </summary>
     public sealed class ServerTestPlugin : IPlugin
@@ -40,7 +41,11 @@ namespace Sprocket.GameTests
             var only = Environment.GetEnvironmentVariable("SPROCKET_SERVERTEST_ONLY");
             _only = string.IsNullOrEmpty(only) ? null : only.Split(',');
             var phase = Environment.GetEnvironmentVariable("SPROCKET_GAMETEST_PHASE");
-            _steps = phase == "reload" ? Reloaded() : phase == "joined" ? Joined(blueprints) : Steps(blueprints);
+            _steps = phase == "reload" ? Reloaded()
+                : phase == "joined" ? Joined(blueprints)
+                : phase == "before" ? Later(2, new LongDelayGameTest(blueprints, report, _report).Before())
+                : phase == "after" ? Later(5, new LongDelayGameTest(blueprints, report, _report).After())
+                : Steps(blueprints);
         }
 
         /// <inheritdoc />
@@ -89,6 +94,7 @@ namespace Sprocket.GameTests
         {
             // Two seconds of a running world before anything is pasted into it.
             yield return 2 * PluginUpdates.PerSecond;
+            SprocketClock.Check(_report, "a new world", SprocketClock.Tick(), 2);
 
             // Side by side, each construct at its own place, so the suite takes as long as its longest test, and Sprocket runs
             // every one of their logic systems at once.
@@ -355,10 +361,19 @@ namespace Sprocket.GameTests
             return string.Join(" | ", block.Storage?.Values.Where(value => !value.StartsWith("sprocket ")) ?? Enumerable.Empty<string>());
         }
 
+        /// <summary><paramref name="test" />'s steps, after <paramref name="seconds" /> of a running world for Sprocket to take up what it loaded.</summary>
+        static IEnumerator<int> Later(int seconds, IEnumerator<int> test)
+        {
+            yield return seconds * PluginUpdates.PerSecond;
+            while (test.MoveNext())
+                yield return test.Current;
+        }
+
         IEnumerator<int> Reloaded()
         {
             // Five seconds of a running world, for Sprocket to take up the constructs it loaded.
             yield return 5 * PluginUpdates.PerSecond;
+            SprocketClock.Check(_report, "a reloaded world", SprocketClock.Tick(), 2);
 
             var test = new OldAirlockReloadGameTest(_report).Run();
             while (test.MoveNext())

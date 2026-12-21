@@ -182,7 +182,7 @@ public class BlueprintSharesTests
 
         var saved = memories.Write(0, new List<ConstructMemory>());
         var back = new Memories(new ProtoBinary());
-        back.Read(saved, 0);
+        back.Read(saved, 0, 0);
         var kept = new BlueprintShares(back.Shares, back.Barred, back.Player, (_, _) => true, new Values(), () => 0);
 
         var share = kept.All.Single();

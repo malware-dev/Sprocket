@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
         readonly Func<long, PlayerMemory> _player;
         readonly Func<long, long, bool> _sameFaction;
         readonly Values _values;
-        readonly Func<int> _now;
+        readonly Func<long> _now;
 
         /// <summary>
         /// The shares in <paramref name="shares" /> and the barred players in <paramref name="barred" />, changed in place,
@@ -28,7 +28,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.Sharing
         /// </summary>
         /// <remarks>A share whose blueprint no longer reads is dropped, as nothing could show or use it.</remarks>
         public BlueprintShares(List<SharedBlueprint> shares, List<long> barred, Func<long, PlayerMemory> player,
-            Func<long, long, bool> sameFaction, Values values, Func<int> now)
+            Func<long, long, bool> sameFaction, Values values, Func<long> now)
         {
             _shares = shares;
             _barred = barred;

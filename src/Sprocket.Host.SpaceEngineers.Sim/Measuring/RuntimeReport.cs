@@ -311,7 +311,7 @@ public static class RuntimeReport
     }
 
     /// <summary>What the tick after <paramref name="change" /> costs, on average over many, each with ticks between.</summary>
-    static Spent Changed(Ship sim, Rig rig, ref int frame, Action change)
+    static Spent Changed(Ship sim, Rig rig, ref long frame, Action change)
     {
         const int changes = 50;
         var clock = new Stopwatch();
@@ -354,7 +354,7 @@ public static class RuntimeReport
     }
 
     /// <summary>A tick of the world: the rig moves where the doors are to, then the session ticks.</summary>
-    static void Step(Ship sim, Rig rig, ref int frame, bool running, bool started)
+    static void Step(Ship sim, Rig rig, ref long frame, bool running, bool started)
     {
         if (running)
             rig.Tick();
@@ -388,7 +388,7 @@ public static class RuntimeReport
     /// but the first construct's where one is wanted.
     /// </summary>
     /// <remarks>A program read from storage takes a button slot it finds empty as one cleared by hand, and never writes it.</remarks>
-    static int Quiet(Ship sim, bool showing)
+    static long Quiet(Ship sim, bool showing)
     {
         var frame = sim.Now;
         foreach (var unit in sim.Roster.All)

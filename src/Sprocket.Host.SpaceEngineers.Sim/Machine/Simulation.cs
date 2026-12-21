@@ -183,12 +183,12 @@ public sealed class Simulation
         _rota = new Rota();
         _kinds = new BlockKinds();
         _frame = 0;
-        _memories.Read(_worldFolder.Has(Memories.File) ? _worldFolder.Read(Memories.File) : null, _frame);
+        _memories.Read(_worldFolder.Has(Memories.File) ? _worldFolder.Read(Memories.File) : null, _frame, 0);
         Adopt();
     }
 
     /// <summary>Sprocket's clock: the harness's frame carried on from where the world was saved, as the session keeps it.</summary>
-    public int Now => _memories.Now(_frame);
+    public long Now => _memories.Now(_frame);
 
     /// <summary>The Sprocket the construct carries.</summary>
     public SprocketUnit Unit

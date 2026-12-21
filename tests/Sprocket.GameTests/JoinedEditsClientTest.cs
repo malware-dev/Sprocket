@@ -60,6 +60,11 @@ namespace Sprocket.GameTests
             while (open.MoveNext())
                 yield return open.Current;
             var editor = Home();
+
+            // #128: the lent copy counts on the server's clock, which a joined client's own does not keep. A few seconds' leeway
+            // for the time the lend took on the wire.
+            if (editor != null)
+                SprocketClock.Check(_report, "the copy a joined client is lent", editor.CurrentTick, 300);
             if (editor == null || !editor.Press(System) || !editor.Press("Sequences") || !editor.Press("Sequence 1") || !editor.Add(AddAwait))
             {
                 _report.Fail("joined edit", editor == null ? "the editor did not open on the lent copy" : $"could not add an await; the page offers {editor.Buttons()}");
