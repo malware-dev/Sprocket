@@ -32,7 +32,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public List<long> Blocked { get; set; } = new List<long>();
 
         /// <summary>Sprocket's clock when the player last opened the library.</summary>
+        [ProtoMember(8)]
+        public long SawShares { get; set; }
+
+        /// <summary>What <see cref="SawShares" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
         [ProtoMember(7)]
-        public int SawShares { get; set; }
+        public int SawSharesInt32 { get; set; }
     }
 }

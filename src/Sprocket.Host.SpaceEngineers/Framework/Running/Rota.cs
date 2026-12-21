@@ -28,18 +28,18 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly List<Shift> _due = new List<Shift>();
 
         int _next;
-        int _last;
-        int _begun;
+        long _last;
+        long _begun;
         bool _started;
         int _count;
         int _busy;
 
         /// <summary>The tick being run, or the last one run; before the first, the tick it was begun at.</summary>
-        public int Now => _started ? _last : _begun;
+        public long Now => _started ? _last : _begun;
 
         /// <summary>Says the world stands at <paramref name="tick" /> before its first tick is run.</summary>
         /// <remarks>Ignored once a tick has run, since the rota's clock is then its own.</remarks>
-        public void Begin(int tick)
+        public void Begin(long tick)
         {
             if (!_started)
                 _begun = tick;
@@ -99,7 +99,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Looks at a shift once, on the given tick, or on the next one run if that has passed.</summary>
-        public void At(Shift shift, int tick)
+        public void At(Shift shift, long tick)
         {
             Leave(shift);
             shift.Once = true;
@@ -171,7 +171,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Does everything due from the tick after the last one run up to this one.</summary>
-        public void Run(int tick)
+        public void Run(long tick)
         {
             // A world begun, a counter that went backwards, or a gap longer than a whole turn: a
             // hundred ticks visit every list once, which is all a gap of any length can owe.
@@ -198,7 +198,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Does what is due on one tick.</summary>
-        void Turn(int tick)
+        void Turn(long tick)
         {
             _due.Clear();
             Gather(_first);
@@ -243,9 +243,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             _count++;
         }
 
-        static int Place(int tick, int period)
+        static int Place(long tick, int period)
         {
-            var at = tick % period;
+            var at = (int)(tick % period);
             return at < 0 ? at + period : at;
         }
 

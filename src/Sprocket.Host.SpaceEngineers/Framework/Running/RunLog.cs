@@ -28,7 +28,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>A trigger of <paramref name="system" /> fired on <paramref name="instance" />.</summary>
-        public void Fired(AutomationSystem system, Trigger trigger, SystemInstance instance, int tick)
+        public void Fired(AutomationSystem system, Trigger trigger, SystemInstance instance, long tick)
         {
             Begin(tick).Append(", ");
             System(system, instance);
@@ -37,7 +37,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> started: by its trigger, by hand, or called by a sequence or a button.</summary>
-        public void Started(SequenceRunner run, int tick, RunStart how)
+        public void Started(SequenceRunner run, long tick, RunStart how)
         {
             Of(run, tick).Append("started");
             switch (how)
@@ -57,7 +57,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> was asked to start and did not, for the reason <paramref name="why" /> gives.</summary>
-        public void Refused(SequenceRunner run, int tick, RunRefusal why)
+        public void Refused(SequenceRunner run, long tick, RunRefusal why)
         {
             Of(run, tick).Append("did not start: ");
             switch (why)
@@ -89,14 +89,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> reached <paramref name="step" />.</summary>
-        public void Entered(SequenceRunner run, int tick, int step)
+        public void Entered(SequenceRunner run, long tick, int step)
         {
             Numbered(Of(run, tick), step).Append(": ").Append(Script(run.Sequence.Steps[step]));
             End();
         }
 
         /// <summary><paramref name="run" /> did the act at <paramref name="step" />, on each of its blocks.</summary>
-        public void Acted(SequenceRunner run, int tick, int step, CompiledAct compiled)
+        public void Acted(SequenceRunner run, long tick, int step, CompiledAct compiled)
         {
             Numbered(Of(run, tick), step).Append(" asked ");
             if (compiled.Acts.Count == 0)
@@ -126,7 +126,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> tested the if or otherwise-if at <paramref name="step" />: what each block read, and whether it held.</summary>
-        public void Tested(SequenceRunner run, int tick, int step, CompiledTest tested, bool held)
+        public void Tested(SequenceRunner run, long tick, int step, CompiledTest tested, bool held)
         {
             Numbered(Of(run, tick), step).Append(held ? " holds:" : " does not hold:");
             if (tested.Reads.Count == 0)
@@ -145,14 +145,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> waits at <paramref name="step" /> until <paramref name="until" />.</summary>
-        public void Waiting(SequenceRunner run, int tick, int step, int until)
+        public void Waiting(SequenceRunner run, long tick, int step, long until)
         {
             Numbered(Of(run, tick), step).Append(" waits until tick ").Append(until.ToString(CultureInfo.InvariantCulture));
             End();
         }
 
         /// <summary><paramref name="run" /> is held at the await at <paramref name="step" />, for the steps and the sequences it waits on.</summary>
-        public void Holding(SequenceRunner run, int tick, int step, RunMemory memory)
+        public void Holding(SequenceRunner run, long tick, int step, RunMemory memory)
         {
             Numbered(Of(run, tick), step).Append(" waits for");
             if (memory.Outstanding.Count == 0 && memory.Started.Count == 0)
@@ -168,7 +168,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> was held at the await at <paramref name="step" /> since <paramref name="since" />, and goes on.</summary>
-        public void Held(SequenceRunner run, int tick, int step, int since)
+        public void Held(SequenceRunner run, long tick, int step, long since)
         {
             Numbered(Of(run, tick), step).Append(" done waiting, after ").Append((tick - since).ToString(CultureInfo.InvariantCulture))
                 .Append(" ticks");
@@ -176,14 +176,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> went on into its catch or finally, which starts at <paramref name="step" />.</summary>
-        public void Handling(SequenceRunner run, int tick, int step)
+        public void Handling(SequenceRunner run, long tick, int step)
         {
             Numbered(Of(run, tick), step).Append(run.Sequence.Steps[step] is Catch ? " catch" : " finally");
             End();
         }
 
         /// <summary><paramref name="run" /> ended at a step it could not do, or was stopped by a block sent the other way, as <paramref name="fault" /> says.</summary>
-        public void Faulted(SequenceRunner run, int tick, SequenceFault fault)
+        public void Faulted(SequenceRunner run, long tick, SequenceFault fault)
         {
             Of(run, tick);
             if (fault.Step >= 0)
@@ -204,14 +204,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary><paramref name="run" /> did its last step.</summary>
-        public void Finished(SequenceRunner run, int tick)
+        public void Finished(SequenceRunner run, long tick)
         {
             Of(run, tick).Append("finished");
             End();
         }
 
         /// <summary><paramref name="run" /> was stopped at <paramref name="step" /> by <paramref name="by" />, sequence <paramref name="from" /> where a sequence did.</summary>
-        public void Stopped(SequenceRunner run, int tick, int step, StopCause by, int from)
+        public void Stopped(SequenceRunner run, long tick, int step, StopCause by, int from)
         {
             Numbered(Of(run, tick).Append("stopped at "), step).Append(" by ");
             switch (by)
@@ -234,14 +234,14 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>The start of a line: the tick and the programmable block running the automation.</summary>
-        StringBuilder Begin(int tick)
+        StringBuilder Begin(long tick)
         {
             _line.Clear().Append("tick ").Append(tick.ToString(CultureInfo.InvariantCulture)).Append(", \"").Append(_host()).Append('"');
             return _line;
         }
 
         /// <summary>The start of a line about <paramref name="run" />: the tick, the programmable block running the automation, the logic system and its installation, and the sequence.</summary>
-        StringBuilder Of(SequenceRunner run, int tick)
+        StringBuilder Of(SequenceRunner run, long tick)
         {
             Begin(tick).Append(", ");
             var sequence = run.Sequence;

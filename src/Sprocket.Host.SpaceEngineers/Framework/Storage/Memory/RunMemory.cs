@@ -37,16 +37,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public int WaitTicks { get; set; }
 
         /// <summary>The tick the wait at the current step ends on, or minus one before it is pinned.</summary>
-        [ProtoMember(8, IsRequired = true)]
-        public int WaitUntil { get; set; } = -1;
+        [ProtoMember(34, IsRequired = true)]
+        public long WaitUntil { get; set; } = -1;
+
+        /// <summary>What <see cref="WaitUntil" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
+        [ProtoMember(8)]
+        public int WaitUntilInt32 { get; set; }
 
         /// <summary>Whether an await is being looked at.</summary>
         [ProtoMember(9)]
         public bool Holding { get; set; }
 
         /// <summary>The tick the await began on.</summary>
+        [ProtoMember(35)]
+        public long HoldSince { get; set; }
+
+        /// <summary>What <see cref="HoldSince" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
         [ProtoMember(10)]
-        public int HoldSince { get; set; }
+        public int HoldSinceInt32 { get; set; }
 
         /// <summary>How many ticks the await was expected to take, or negative where nothing could say.</summary>
         [ProtoMember(11)]
@@ -73,8 +81,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public FaultMemory Met { get; set; }
 
         /// <summary>The tick the last run started on, or minus one.</summary>
-        [ProtoMember(18, IsRequired = true)]
-        public int LastFired { get; set; } = -1;
+        [ProtoMember(36, IsRequired = true)]
+        public long LastFired { get; set; } = -1;
+
+        /// <summary>What <see cref="LastFired" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
+        [ProtoMember(18)]
+        public int LastFiredInt32 { get; set; }
 
         /// <summary>How many runs have started.</summary>
         [ProtoMember(19)]
@@ -85,8 +97,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public int Skipped { get; set; }
 
         /// <summary>The tick its trigger last fired while it was already running, or minus one.</summary>
-        [ProtoMember(21, IsRequired = true)]
-        public int LastSkipped { get; set; } = -1;
+        [ProtoMember(37, IsRequired = true)]
+        public long LastSkipped { get; set; } = -1;
+
+        /// <summary>What <see cref="LastSkipped" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
+        [ProtoMember(21)]
+        public int LastSkippedInt32 { get; set; }
 
         /// <summary>How often something called it while it could not run.</summary>
         [ProtoMember(22)]
@@ -109,16 +125,24 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public List<ActMemory> Acts { get; set; } = new List<ActMemory>();
 
         /// <summary>The tick conflicts were last looked for, or the mark of never.</summary>
-        [ProtoMember(26, IsRequired = true)]
-        public int ConflictsAt { get; set; }
+        [ProtoMember(38, IsRequired = true)]
+        public long ConflictsAt { get; set; }
+
+        /// <summary>What <see cref="ConflictsAt" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
+        [ProtoMember(26)]
+        public int ConflictsAtInt32 { get; set; }
 
         /// <summary>Where its next step is looked at, on the rota.</summary>
         [ProtoMember(28)]
         public ShiftMemory Busy { get; set; }
 
         /// <summary>The tick it was last looked at on, which what is left of a wait is counted from.</summary>
+        [ProtoMember(39)]
+        public long Looked { get; set; }
+
+        /// <summary>What <see cref="Looked" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
         [ProtoMember(29)]
-        public int Looked { get; set; }
+        public int LookedInt32 { get; set; }
 
         /// <summary>What the program said was wrong with it when it was last checked, or null.</summary>
         [ProtoMember(30)]

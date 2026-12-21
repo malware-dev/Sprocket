@@ -14,7 +14,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
 
         /// <summary>Works out how the automation of <paramref name="units" /> on the construct called <paramref name="name" /> stands at tick <paramref name="now" />, where anything about it has changed since it was last looked at.</summary>
         /// <remarks>Costs a sum over the units each time, and a lookup per sequence on each installation only when something changed.</remarks>
-        public void Look(List<SprocketUnit> units, string name, int now)
+        public void Look(List<SprocketUnit> units, string name, long now)
         {
             var stamp = Stamp(units);
             if (stamp == _stamp && Same(units) && name == Status.Construct && Status.Heard)

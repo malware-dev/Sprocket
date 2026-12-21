@@ -28,6 +28,9 @@ namespace Sprocket.GameTests
             _editor = editor;
         }
 
+        /// <summary>The tick the editor shows its automation at, on the clock of the machine whose memory it holds.</summary>
+        public long CurrentTick => (long)((dynamic)_editor).CurrentTick;
+
         /// <summary>The editor of the construct <paramref name="block" /> keeps its automation in, or null where Sprocket has none for it.</summary>
         public static InGameEditor? Of(IMyTerminalBlock block)
         {

@@ -24,7 +24,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
         }
 
         /// <summary>How long ago <paramref name="ticksAgo" /> ticks is, or empty for a time that has not come.</summary>
-        public string Said(int ticksAgo)
+        public string Said(long ticksAgo)
         {
             if (ticksAgo < 0)
                 return "";
@@ -42,7 +42,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Text
 
             var minutes = seconds / 60;
             if (minutes < 60)
-                return Minutes()[minutes];
+                return Minutes()[(int)minutes];
 
             return _texts.TimeHourAgo;
         }

@@ -656,7 +656,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.LogicSystems
             };
         }
 
-        void Live(StatusRow row, Sequence sequence, int tick)
+        void Live(StatusRow row, Sequence sequence, long tick)
         {
             var running = SequenceSummary.Live(Editor.Runner, sequence);
 
