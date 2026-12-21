@@ -349,7 +349,7 @@ namespace Sprocket.Host.SpaceEngineers
             SignalAction.Begin(_texts, _presses.Pressed);
 
             _handover = new Handover(Found, Given, Refused, Foreign, Changed, Stored, Player, () => Asked.Written(),
-                Settled, written => Rule(Settings.Of(written)));
+                Settled, written => Rule(Settings.Of(written)), Frame);
             _constructs = new Constructs(_roster);
             _motion = new ScreenMotion(_rota);
             _watch = new StatusWatch(_rota, Frame, _constructs.Of, Connected);
@@ -431,7 +431,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>The server lending this client a Sprocket, which opens the editor on a copy of it.</summary>
-        void Given(long id, string program, string state, string memory)
+        void Given(long id, string program, string state, string memory, long clock)
         {
             var block = MyAPIGateway.Entities == null
                 ? null
@@ -457,6 +457,7 @@ namespace Sprocket.Host.SpaceEngineers
             _restedProgram = null;
             _copy = copy;
             _copyOf = id;
+            copy.Follow(clock, Frame());
             _handover.Remember(id, copy);
 
             if (again)
@@ -703,7 +704,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>The server turning this client down, which says so or, where somebody else is editing it, opens it to look at.</summary>
-        void Refused(long id, string holder, string program, string state, string memory)
+        void Refused(long id, string holder, string program, string state, string memory, long clock)
         {
             var block = MyAPIGateway.Entities == null
                 ? null
@@ -715,7 +716,7 @@ namespace Sprocket.Host.SpaceEngineers
                 return;
             }
 
-            Look(block, holder, program, state, memory);
+            Look(block, holder, program, state, memory, clock);
         }
 
         /// <summary>Tells the player that the automation on <paramref name="id" />'s construct belongs to its owners.</summary>
@@ -728,8 +729,8 @@ namespace Sprocket.Host.SpaceEngineers
             TerminalNotice.Show(_workspace, _texts.TerminalForeign, arguments, _texts.TerminalOk);
         }
 
-        /// <summary>Opens the editor on a copy to look at while <paramref name="holder" /> edits the real one.</summary>
-        void Look(IMyTerminalBlock block, string holder, string program, string state, string memory)
+        /// <summary>Opens the editor on a copy to look at while <paramref name="holder" /> edits the real one, its memory on the server's <paramref name="clock" />.</summary>
+        void Look(IMyTerminalBlock block, string holder, string program, string state, string memory, long clock)
         {
             if (_copy != null)
                 _copy.Dispose();
@@ -738,6 +739,7 @@ namespace Sprocket.Host.SpaceEngineers
             var copy = SprocketUnit.Copy(block, Asked, _kinds, _texts, _memories.Binary, program, state, memory);
             copy.Editor.Habits = HabitsFor(id);
             copy.Editor.Holder = holder;
+            copy.Follow(clock, Frame());
             _copy = copy;
             _copyOf = id;
 
@@ -808,7 +810,7 @@ namespace Sprocket.Host.SpaceEngineers
                 string program;
                 string state;
                 unit.Written(out program, out state);
-                _current.Look(block, holder, program, state, unit.Remembered());
+                _current.Look(block, holder, program, state, unit.Remembered(), _current.Frame());
                 return;
             }
 

@@ -59,6 +59,8 @@ public class HandoverTests : IDisposable
         public string State = "";
         public string Switches = "";
         public string Memory = "";
+        public long Clock;
+        public long Clocked;
 
         /// <summary>The settings this end runs the world by, written as one text, where it is the server.</summary>
         public string Served = new Settings(false).Written();
@@ -92,15 +94,17 @@ public class HandoverTests : IDisposable
         _wire.As(peer, () =>
         {
             made = new Handover(find,
-                (block, program, state, memory) =>
+                (block, program, state, memory, clock) =>
                 {
+                    heard.Clock = clock;
                     heard.Given.Add(block.ToString());
                     heard.Program = program;
                     heard.State = state;
                     heard.Memory = memory;
                 },
-                (_, holder, program, state, memory) =>
+                (_, holder, program, state, memory, clock) =>
                 {
+                    heard.Clock = clock;
                     heard.Refused.Add(holder);
                     heard.Program = program;
                     heard.State = state;
@@ -120,7 +124,7 @@ public class HandoverTests : IDisposable
                 {
                     heard.Ruled.Add(ruled);
                     heard.Served = ruled;
-                });
+                }, () => heard.Clocked);
 
             made.Listen(Framework.Network.Handover.Carry(NetworkChannel.Create("Sprocket.HandoverTests")).Build());
         });
@@ -555,6 +559,57 @@ public class HandoverTests : IDisposable
         _wire.Settle();
 
         Assert.Equal(new[] { "" }, heard.Refused);
+    }
+
+    /// <summary>A lend carries the server's clock, which the ticks of the construct's memory are on.</summary>
+    [Fact]
+    public void ALendCarriesTheServersClock()
+    {
+        _atServer.Clocked = 5_000_000_000_000L;
+        var anna = _wire.Client("Anna");
+        var heard = new Heard();
+        var hers = Client(anna, heard);
+
+        _wire.As(anna, () => hers.Ask(_block, "Anna"));
+        _wire.Settle();
+
+        Assert.Single(heard.Given);
+        Assert.Equal(5_000_000_000_000L, heard.Clock);
+    }
+
+    /// <summary>A refusal while somebody holds the Sprocket carries the server's clock too, for the copy to look at.</summary>
+    [Fact]
+    public void ARefusalCarriesTheServersClock()
+    {
+        _atServer.Clocked = 5_000_000_000_000L;
+        var anna = _wire.Client("Anna");
+        var bert = _wire.Client("Bert");
+        var annas = Client(anna, new Heard());
+        var heard = new Heard();
+        var berts = Client(bert, heard);
+
+        _wire.As(anna, () => annas.Ask(_block, "Anna"));
+        _wire.Settle();
+        _wire.As(bert, () => berts.Ask(_block, "Bert"));
+        _wire.Settle();
+
+        Assert.Equal(new[] { "Anna" }, heard.Refused);
+        Assert.Equal(5_000_000_000_000L, heard.Clock);
+    }
+
+    /// <summary>A copy following the server's clock counts on from it, however far the client's own clock is behind.</summary>
+    [Fact]
+    public void ACopyCountsOnFromTheServersClock()
+    {
+        var (anna, _, copy) = Lent();
+
+        _wire.As(anna, () =>
+        {
+            copy.Follow(5_000_000_000_000L, 10);
+            copy.Tick(12);
+        });
+
+        Assert.Equal(5_000_000_000_002L, copy.Runner.CurrentTick);
     }
 
     /// <summary>Anna holding the Sprocket, with the copy she was lent.</summary>

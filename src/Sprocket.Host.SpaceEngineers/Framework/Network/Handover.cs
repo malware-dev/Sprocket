@@ -20,8 +20,8 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
     public sealed class Handover
     {
         readonly Func<long, SprocketUnit> _find;
-        readonly Action<long, string, string, string> _given;
-        readonly Action<long, string, string, string, string> _refused;
+        readonly Action<long, string, string, string, long> _given;
+        readonly Action<long, string, string, string, string, long> _refused;
         readonly Action<long> _foreign;
         readonly Action<long, string, string> _changed;
         readonly Action<long, string, string> _stored;
@@ -29,6 +29,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
         readonly Func<string> _settings;
         readonly Action<string> _settled;
         readonly Action<string> _ruled;
+        readonly Func<long> _clock;
 
         readonly Dictionary<long, Sent> _sent = new Dictionary<long, Sent>();
 
@@ -60,9 +61,13 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
         /// where it is a client.
         /// </summary>
         /// <param name="find">The Sprocket a block carries, by entity id, made where it has none; or null.</param>
-        /// <param name="given">A claim answered: the block, the program and what is switched off.</param>
+        /// <param name="given">
+        /// A claim answered: the block, the program, what is switched off, the construct's memory and the server's clock its
+        /// ticks are on.
+        /// </param>
         /// <param name="refused">
-        /// A claim turned down: the block, who holds it or empty, and the program and switches where somebody holds it.
+        /// A claim turned down: the block, who holds it or empty, and the program, switches and memory where somebody holds it,
+        /// with the server's clock.
         /// </param>
         /// <param name="foreign">A claim turned down because the one who asked is none of the construct's big owners: the block.</param>
         /// <param name="changed">On the server, the holder's program and switches after a change of theirs.</param>
@@ -71,10 +76,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
         /// <param name="settings">On the server, the settings the world runs by, written as one text.</param>
         /// <param name="settled">On a client, the server's settings arriving, which it takes as its own.</param>
         /// <param name="ruled">On the server, settings an admin's client proposed, which it takes and stores before telling every client.</param>
-        public Handover(Func<long, SprocketUnit> find, Action<long, string, string, string> given,
-            Action<long, string, string, string, string> refused, Action<long> foreign, Action<long, string, string> changed,
+        /// <param name="clock">On the server, Sprocket's clock, which a lent construct's memory is on.</param>
+        public Handover(Func<long, SprocketUnit> find, Action<long, string, string, string, long> given,
+            Action<long, string, string, string, string, long> refused, Action<long> foreign, Action<long, string, string> changed,
             Action<long, string, string> stored, Func<long, PlayerMemory> player, Func<string> settings, Action<string> settled,
-            Action<string> ruled)
+            Action<string> ruled, Func<long> clock)
         {
             _find = find;
             _given = given;
@@ -86,6 +92,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
             _settings = settings;
             _settled = settled;
             _ruled = ruled;
+            _clock = clock;
         }
 
         /// <summary>Registers what a handover sends on the channel being built, and answers the builder.</summary>
@@ -327,7 +334,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
             var identity = Identity(sender);
             var grant = new EditGrant
             {
-                Block = lent, Holder = "", Program = "", State = "", Settings = _settings()
+                Block = lent, Holder = "", Program = "", State = "", Settings = _settings(), Clock = _clock()
             };
             var asker = _player(identity);
             grant.Ticks = asker.Ticks;
@@ -386,12 +393,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Network
             if (grant.Given)
             {
                 GameLog.Say($"the server lent block {grant.Block}, {grant.Program.Length} characters of program");
-                _given(grant.Block, grant.Program, grant.State, grant.Memory);
+                _given(grant.Block, grant.Program, grant.State, grant.Memory, grant.Clock);
             }
             else
             {
                 GameLog.Say($"the server refused block {grant.Block}{(grant.Holder.Length > 0 ? $": {grant.Holder} holds it" : ": nobody can have it")}");
-                _refused(grant.Block, grant.Holder, grant.Program, grant.State, grant.Memory);
+                _refused(grant.Block, grant.Holder, grant.Program, grant.State, grant.Memory, grant.Clock);
             }
         }
 
