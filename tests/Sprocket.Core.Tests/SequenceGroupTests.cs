@@ -308,7 +308,7 @@ public class SequenceGroupTests
         runner.States.Settle();
         var packed = new Memories(new ProtoBinary()).Write(100, new List<ConstructMemory> { program.Memory });
         var loaded = new Memories(new ProtoBinary());
-        loaded.Read(packed, 100);
+        loaded.Read(packed, 100, 0);
         var again = new Automation { Memory = loaded.Claim(42) };
         Assert.Equal("", ProgramReader.Load(text, again, Store));
         var rerun = new AutomationRunner(again, new Rigged().World);
