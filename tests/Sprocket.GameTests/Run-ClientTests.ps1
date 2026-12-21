@@ -103,7 +103,7 @@ if ($session) {
 
 $blueprints = Join-Path $work 'blueprints'
 foreach ($scenario in $Scenarios) {
-    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -- --blueprint $scenario $blueprints | Out-Null
+    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -p:MdkBuildConfiguration=none -- --blueprint $scenario $blueprints | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The blueprint for '$scenario' was not written." }
 }
 
