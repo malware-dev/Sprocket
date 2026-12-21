@@ -25,13 +25,13 @@ namespace Sprocket.GameTests
         /// <summary>The test's steps, each yielding the plugin updates to wait before the next.</summary>
         public IEnumerator<int> Run()
         {
-            var blocks = Named();
-            var door = Block<IMyDoor>(blocks, "Old Door");
-            var piston = Block<IMyPistonBase>(blocks, "Old Piston");
-            var button = Block<MyButtonPanel>(blocks, "Cycle Button");
-            var cycled = Block<IMyFunctionalBlock>(blocks, "Cycled");
-            var opened = Block<IMyFunctionalBlock>(blocks, "Opened");
-            var automation = Block<IMyTerminalBlock>(blocks, "Old Automation");
+            var blocks = WorldBlocks.Named();
+            var door = WorldBlocks.Block<IMyDoor>(blocks, "Old Door");
+            var piston = WorldBlocks.Block<IMyPistonBase>(blocks, "Old Piston");
+            var button = WorldBlocks.Block<MyButtonPanel>(blocks, "Cycle Button");
+            var cycled = WorldBlocks.Block<IMyFunctionalBlock>(blocks, "Cycled");
+            var opened = WorldBlocks.Block<IMyFunctionalBlock>(blocks, "Opened");
+            var automation = WorldBlocks.Block<IMyTerminalBlock>(blocks, "Old Automation");
             if (door == null || piston == null || button == null || cycled == null || opened == null || automation == null)
             {
                 _report.Fail("reloaded airlock", "a block of the old airlock is missing from the saved world");
@@ -59,32 +59,6 @@ namespace Sprocket.GameTests
                 $"after {_thirds / 3.0:0.#} s Old Door is {door.Status}, Old Piston at {piston.CurrentPosition:0.##} m, Cycled is {Said(cycled)} and Opened {Said(opened)}");
         }
 
-        /// <summary>Every terminal block in the world, by its name.</summary>
-        static Dictionary<string, IMyTerminalBlock> Named()
-        {
-            var named = new Dictionary<string, IMyTerminalBlock>();
-            var grids = new HashSet<IMyEntity>();
-            MyAPIGateway.Entities.GetEntities(grids, entity => entity is IMyCubeGrid);
-            var blocks = new List<IMySlimBlock>();
-            foreach (IMyCubeGrid grid in grids)
-            {
-                blocks.Clear();
-                grid.GetBlocks(blocks, slim => slim.FatBlock is IMyTerminalBlock);
-                foreach (var slim in blocks)
-                {
-                    var block = (IMyTerminalBlock)slim.FatBlock;
-                    named[block.CustomName] = block;
-                }
-            }
-
-            return named;
-        }
-
-        static T Block<T>(Dictionary<string, IMyTerminalBlock> named, string name) where T : class
-        {
-            IMyTerminalBlock block;
-            return named.TryGetValue(name, out block) ? block as T : null;
-        }
 
         static string Said(IMyFunctionalBlock light) => light.Enabled ? "on" : "off";
     }

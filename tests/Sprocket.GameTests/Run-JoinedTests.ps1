@@ -95,13 +95,13 @@ try {
     Get-ChildItem $world | Remove-Item -Recurse -Force
     Copy-Item (Join-Path $Instance 'WorldTemplate\*') $world -Recurse
     $blueprints = Join-Path $work 'blueprints'
-    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -- --blueprint 'Sprocket Kept Count' $blueprints | Out-Null
+    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -p:MdkBuildConfiguration=none -- --blueprint 'Sprocket Kept Count' $blueprints | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The blueprint for 'Sprocket Kept Count' was not written." }
-    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -- --blueprint 'Sprocket Status Pages' $blueprints | Out-Null
+    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -p:MdkBuildConfiguration=none -- --blueprint 'Sprocket Status Pages' $blueprints | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The blueprint for 'Sprocket Status Pages' was not written." }
-    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -- --blueprint 'Sprocket Forced Door' $blueprints | Out-Null
+    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -p:MdkBuildConfiguration=none -- --blueprint 'Sprocket Forced Door' $blueprints | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The blueprint for 'Sprocket Forced Door' was not written." }
-    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -- --blueprint 'Sprocket Cockpit Press' $blueprints | Out-Null
+    dotnet run --project "$repo\src\Sprocket.Host.SpaceEngineers.Sim" -p:MdkBuildConfiguration=none -- --blueprint 'Sprocket Cockpit Press' $blueprints | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "The blueprint for 'Sprocket Cockpit Press' was not written." }
 
     # A folder both machines write to, for the client to ask the server to switch a logic system, and the server to answer.

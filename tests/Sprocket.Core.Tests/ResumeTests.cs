@@ -425,6 +425,15 @@ public class ResumeTests
         a.Tick(20);
 
         Assert.Contains("Inner Door:close", a.Log);
+
+        // The run done, the button pressed again runs it again, its wait as long as it says.
+        a.Tick(200);
+        a.Log.Clear();
+        a.Press();
+        a.Tick(80);
+        Assert.DoesNotContain("Inner Door:close", a.Log);
+        a.Tick(40);
+        Assert.Contains("Inner Door:close", a.Log);
     }
 
     /// <summary>
