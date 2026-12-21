@@ -474,7 +474,7 @@ public class ResumeTests
         var world = new WorldMemory { ClockInt32 = clock };
         world.Constructs.Add(construct);
         var memories = new Memories(Binary);
-        memories.Read(Binary.Pack(world), 0);
+        memories.Read(Binary.Pack(world), 0, 0);
         a.StandAt(memories.Now(0));
         return new Saved(state.Switches, Binary.Pack(memories.Claim(7)));
     }

@@ -8,21 +8,58 @@ namespace Sprocket.Tests;
 /// <summary>What the world remembers of the runtime is read whole as it loads, and what will not read is started afresh.</summary>
 public class MemoriesTests
 {
-    /// <summary>A state that will not read says why, gives a fresh memory, and the next save writes over it.</summary>
+    /// <summary>A state that will not read says why, gives a fresh memory on a clock started from the game's time, and the next save writes over it.</summary>
     [Fact]
     public void AStateThatWillNotReadStartsAfresh()
     {
         var memories = new Memories(new ProtoBinary());
 
-        memories.Read("this is no state", 100);
+        memories.Read("this is no state", 100, 5000);
 
         Assert.Contains("would not read, and starts afresh", memories.Trouble);
         Assert.Empty(memories.Claim(42).Runs);
-        Assert.Equal(100, memories.Now(100));
+        Assert.Equal(5000, memories.Now(100));
 
-        var written = memories.Write(100, new List<ConstructMemory>());
+        var written = memories.Write(110, new List<ConstructMemory>());
         Assert.NotEqual("this is no state", written);
-        Assert.Equal(100, new ProtoBinary().Unpack<WorldMemory>(written).Clock);
+        Assert.Equal(5010, new ProtoBinary().Unpack<WorldMemory>(written).Clock);
+    }
+
+    /// <summary>A world with no clock stored starts it from the game's time.</summary>
+    [Fact]
+    public void AWorldWithNoClockStartsItFromTheGameTime()
+    {
+        var memories = new Memories(new ProtoBinary());
+
+        memories.Read(null, 30, 7_000_000_000L);
+
+        Assert.Equal(7_000_000_000L, memories.Now(30));
+        Assert.Equal(7_000_000_001L, memories.Now(31));
+    }
+
+    /// <summary>A save from the 32-bit clock comes back on a clock started from the game's time, its ticks as far from it as they were.</summary>
+    [Fact]
+    public void AnOldSaveComesBackOnTheGameTime()
+    {
+        var binary = new ProtoBinary();
+        var construct = new ConstructMemory { Storage = Storage };
+        construct.Runs.Add(new RunMemory
+        {
+            LookedInt32 = 990, LastFiredInt32 = 900, LastSkippedInt32 = -1, WaitUntilInt32 = 5000, WaitTicks = 300,
+            Busy = new ShiftMemory { Once = true }
+        });
+        var world = new WorldMemory { ClockInt32 = 1000 };
+        world.Constructs.Add(construct);
+
+        var memories = new Memories(binary);
+        memories.Read(binary.Pack(world), 0, 7_000_000_000L);
+
+        var claimed = memories.Claim(Storage).Runs[0];
+        Assert.Equal(7_000_000_000L, memories.Now(0));
+        Assert.Equal(7_000_000_000L - 10, claimed.Looked);
+        Assert.Equal(7_000_000_000L - 100, claimed.LastFired);
+        Assert.Equal(7_000_000_000L + 300, claimed.WaitUntil);
+        Assert.Equal(7_000_000_000L + 1, claimed.Busy.At);
     }
 
     /// <summary>The clock counts on through the game's frame counter wrapping past its 32 bits, one tick a frame.</summary>
@@ -30,7 +67,7 @@ public class MemoriesTests
     public void TheClockCountsOnAcrossTheGameCounterWrapping()
     {
         var memories = new Memories(new ProtoBinary());
-        memories.Read(null, int.MaxValue - 1);
+        memories.Read(null, int.MaxValue - 1, 0);
         var start = memories.Now(int.MaxValue - 1);
 
         Assert.Equal(start + 1, memories.Now(int.MaxValue));
@@ -43,7 +80,7 @@ public class MemoriesTests
     public void TheClockNeverGoesBack()
     {
         var memories = new Memories(new ProtoBinary());
-        memories.Read(null, 100);
+        memories.Read(null, 100, 100);
 
         Assert.Equal(150, memories.Now(150));
         Assert.Equal(150, memories.Now(40));
@@ -58,7 +95,7 @@ public class MemoriesTests
         var saved = binary.Pack(new WorldMemory { Clock = 5_000_000_000L });
 
         var memories = new Memories(binary);
-        memories.Read(saved, 7);
+        memories.Read(saved, 7, 0);
 
         Assert.Equal(5_000_000_000L, memories.Now(7));
         Assert.Equal(5_000_000_010L, memories.Now(17));
@@ -122,7 +159,7 @@ public class MemoriesTests
         world.Shares.Add(new SharedBlueprint { Sharer = 5, ChangedInt32 = 900 });
 
         var memories = new Memories(binary);
-        memories.Read(binary.Pack(world), 0);
+        memories.Read(binary.Pack(world), 0, 0);
         var now = memories.Now(0);
         var claimed = memories.Claim(Storage).Watches[0];
 
@@ -172,7 +209,7 @@ public class MemoriesTests
         world.Constructs.Add(construct);
 
         var memories = new Memories(binary);
-        memories.Read(binary.Pack(world), 0);
+        memories.Read(binary.Pack(world), 0, 0);
         Assert.Equal("", memories.Trouble);
         return memories;
     }

@@ -183,7 +183,7 @@ public sealed class Simulation
         _rota = new Rota();
         _kinds = new BlockKinds();
         _frame = 0;
-        _memories.Read(_worldFolder.Has(Memories.File) ? _worldFolder.Read(Memories.File) : null, _frame);
+        _memories.Read(_worldFolder.Has(Memories.File) ? _worldFolder.Read(Memories.File) : null, _frame, 0);
         Adopt();
     }
 

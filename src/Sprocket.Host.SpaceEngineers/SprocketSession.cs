@@ -300,7 +300,7 @@ namespace Sprocket.Host.SpaceEngineers
             _carrier = found;
             _carries = true;
 
-            _memories.Read(_carried.Has(Memories.File) ? _carried.Read(Memories.File) : null, GameFrame());
+            _memories.Read(_carried.Has(Memories.File) ? _carried.Read(Memories.File) : null, GameFrame(), GameTime());
             if (_memories.Trouble.Length > 0)
                 GameLog.Say(_memories.Trouble);
         }
@@ -928,6 +928,12 @@ namespace Sprocket.Host.SpaceEngineers
         static int GameFrame()
         {
             return MyAPIGateway.Session == null ? 0 : MyAPIGateway.Session.GameplayFrameCounter;
+        }
+
+        /// <summary>The game's time counted in its update steps, which moves one a frame, stops while paused, and is saved with the world.</summary>
+        static long GameTime()
+        {
+            return MyAPIGateway.Session == null ? 0 : MyAPIGateway.Session.GameDateTime.Ticks / (TimeSpan.TicksPerMillisecond * MyEngineConstants.UPDATE_STEP_SIZE_IN_MILLISECONDS);
         }
 
         /// <summary>Whether the player with <paramref name="id" /> is connected to this server.</summary>
