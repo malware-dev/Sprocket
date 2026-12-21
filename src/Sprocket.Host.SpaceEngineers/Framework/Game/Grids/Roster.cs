@@ -31,11 +31,11 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
         readonly Texts _texts;
         readonly Memories _memories;
         readonly Backups _backups;
-        readonly Func<int> _frame;
+        readonly Func<long> _frame;
         readonly Action<Action> _later;
 
         /// <summary>An empty roster; <paramref name="later" /> runs what must wait for the game to finish its current event.</summary>
-        public Roster(Func<Settings> settings, Rota rota, BlockKinds kinds, Texts texts, Memories memories, Backups backups, Func<int> frame,
+        public Roster(Func<Settings> settings, Rota rota, BlockKinds kinds, Texts texts, Memories memories, Backups backups, Func<long> frame,
             Action<Action> later)
         {
             _settings = settings;
@@ -151,7 +151,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Grids
 
         /// <summary>Runs the world's rota, which brings each Sprocket up to date where it changed, then brings each open screen up to date.</summary>
         /// <remarks>Every tick: the rota is the one thing on it, and visits only what is due.</remarks>
-        public void Tick(int frame)
+        public void Tick(long frame)
         {
             _rota.Run(frame);
 

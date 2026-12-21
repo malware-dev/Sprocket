@@ -11,15 +11,15 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
     public sealed class Shift
     {
         /// <summary>A shift at <paramref name="place" /> in the turn, doing <paramref name="due" /> when it comes round, remembering nothing.</summary>
-        public Shift(int place, Action<int> due)
+        public Shift(int place, Action<long> due)
         {
             Place = place;
             Due = due;
-            Ran = int.MinValue;
+            Ran = long.MinValue;
         }
 
         /// <summary>A shift whose place and standing on the rota are stored in <paramref name="stored" />, doing <paramref name="due" /> when it comes round.</summary>
-        public Shift(ShiftMemory stored, Action<int> due) : this(stored.Place, due)
+        public Shift(ShiftMemory stored, Action<long> due) : this(stored.Place, due)
         {
             Stored = stored;
         }
@@ -37,7 +37,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         public int Place { get; private set; }
 
         /// <summary>What is done when this comes round, told the tick it is being done on.</summary>
-        public Action<int> Due { get; private set; }
+        public Action<long> Due { get; private set; }
 
         /// <summary>Whether this is on the rota at all.</summary>
         public bool Listed => List != null;
@@ -52,9 +52,9 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         public bool Once;
 
         /// <summary>The tick a shift done once falls due on.</summary>
-        public int At;
+        public long At;
 
         /// <summary>The tick this was last done on, so nothing moved during a tick is done twice in it.</summary>
-        public int Ran;
+        public long Ran;
     }
 }

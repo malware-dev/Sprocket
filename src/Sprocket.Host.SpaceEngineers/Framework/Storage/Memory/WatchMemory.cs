@@ -25,8 +25,12 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Storage.Memory
         public int All { get; set; } = -1;
 
         /// <summary>The tick a timer last fell due on, or minus one before its first look.</summary>
-        [ProtoMember(5, IsRequired = true)]
-        public int Due { get; set; } = -1;
+        [ProtoMember(10, IsRequired = true)]
+        public long Due { get; set; } = -1;
+
+        /// <summary>What <see cref="Due" /> held in a save written while the clock was 32 bits; taken up once at load and never written.</summary>
+        [ProtoMember(5)]
+        public int DueInt32 { get; set; }
 
         /// <summary>How many times it has fired.</summary>
         [ProtoMember(6)]

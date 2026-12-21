@@ -179,7 +179,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>The tick Sprocket's clock is on, which a screen's motion is timed by.</summary>
-        public static int Tick => _current == null ? 0 : _current.Frame();
+        public static long Tick => _current == null ? 0 : _current.Frame();
 
         /// <summary>Draws <paramref name="surface" /> every other tick while something on it moves.</summary>
         /// <remarks>On a client, for as long as the motion lasts; the loop is on the rota only while a screen moves.</remarks>
@@ -586,7 +586,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>Asks the server, once after loading, whether anything changed while this machine's player was away.</summary>
-        void Greet(int tick)
+        void Greet(long tick)
         {
             if (MyAPIGateway.Multiplayer == null || !MyAPIGateway.Multiplayer.MultiplayerActive || MyAPIGateway.Session?.Player == null)
                 return;
@@ -882,7 +882,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>Everything Sprocket does on the tick <paramref name="frame" />.</summary>
-        void Update(int frame)
+        void Update(long frame)
         {
             // A copy with a holder is only being looked at, and sends nothing.
             if (_copy != null)
@@ -901,7 +901,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>Takes back what is lent to players who have gone, and looks again later while anything is still lent.</summary>
-        void Reclaim(int tick)
+        void Reclaim(long tick)
         {
             _handover.Reclaim(Connected);
             if (_handover.Lending)
@@ -917,7 +917,7 @@ namespace Sprocket.Host.SpaceEngineers
         }
 
         /// <summary>Sprocket's clock, which the rota counts in: the game's frame carried on from where the world was saved.</summary>
-        int Frame()
+        long Frame()
         {
             return _memories.Now(GameFrame());
         }

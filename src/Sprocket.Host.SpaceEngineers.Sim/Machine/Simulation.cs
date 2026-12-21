@@ -188,7 +188,7 @@ public sealed class Simulation
     }
 
     /// <summary>Sprocket's clock: the harness's frame carried on from where the world was saved, as the session keeps it.</summary>
-    public int Now => _memories.Now(_frame);
+    public long Now => _memories.Now(_frame);
 
     /// <summary>The Sprocket the construct carries.</summary>
     public SprocketUnit Unit

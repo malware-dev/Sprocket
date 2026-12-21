@@ -86,7 +86,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
             Rest();
         }
 
-        void Look(int tick)
+        void Look(long tick)
         {
             for (var i = _held.Count - 1; i >= 0; i--)
             {

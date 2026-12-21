@@ -37,7 +37,7 @@ namespace Sprocket.Host.SpaceEngineers.Features.StatusPanel
         public SequenceFault Fault;
 
         /// <summary>The tick it first wanted looking at, so the newest is shown first among its level.</summary>
-        public int Since;
+        public long Since;
 
         /// <summary>Whether <paramref name="other" /> is the same installation wanting looking at for the same reason.</summary>
         public bool Same(StatusItem other)

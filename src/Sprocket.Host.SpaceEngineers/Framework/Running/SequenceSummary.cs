@@ -191,7 +191,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Ticks since it last ran, or -1 if it never has.</summary>
-        public static int TicksSinceRun(SequenceRunner state, int tick)
+        public static long TicksSinceRun(SequenceRunner state, long tick)
         {
             if (state == null || state.LastFiredTick < 0)
                 return -1;

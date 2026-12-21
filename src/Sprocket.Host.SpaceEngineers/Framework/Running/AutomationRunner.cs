@@ -34,7 +34,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         readonly bool _runsRota;
 
         bool _reshaped = true;
-        int _told = int.MinValue;
+        long _told = long.MinValue;
         int _setting;
 
         // Each when on the state a set writes, and whether it held before the set: a pair of lists for each depth of sets
@@ -83,10 +83,10 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         /// A runner on the world's rota reads the rota's clock; a copy, whose rota nothing runs, is told the tick by whatever
         /// ticks it.
         /// </remarks>
-        public int CurrentTick => Math.Max(_told, _rota.Now);
+        public long CurrentTick => Math.Max(_told, _rota.Now);
 
         /// <summary>Sprocket's clock as the readers of blocks are given it, which tells them the tick they read on.</summary>
-        public Func<int> Clock { get; }
+        public Func<long> Clock { get; }
 
         /// <summary>
         /// What the program's declarations currently point at.
@@ -128,7 +128,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
 
         /// <summary>Advances everything to the given frame.</summary>
         /// <remarks>For a runner whose rota nothing else runs; one on the world's rota is brought up to date by <see cref="Prepare" />.</remarks>
-        public void Tick(int tick)
+        public void Tick(long tick)
         {
             _told = tick;
 
@@ -144,7 +144,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Starts the clock at <paramref name="tick" />, which is where a world just loaded stands before its first tick.</summary>
-        public void Begin(int tick)
+        public void Begin(long tick)
         {
             _told = tick;
             _rota.Begin(tick);
@@ -362,7 +362,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Running
         }
 
         /// <summary>Does the starts that came while Sprocket was doing its own work, in the order they came.</summary>
-        void Later(int tick)
+        void Later(long tick)
         {
             _deferring.Clear();
             _deferring.AddRange(_deferred);

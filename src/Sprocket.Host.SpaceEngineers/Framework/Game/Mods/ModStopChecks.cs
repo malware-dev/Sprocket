@@ -39,7 +39,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
         }
 
         /// <summary>Logs each task due by <paramref name="tick" /> that has not said it stopped, and waits for the next.</summary>
-        void Due(int tick)
+        void Due(long tick)
         {
             while (_due.Count > 0 && _due[0].Due <= tick)
             {
@@ -56,7 +56,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Mods
         /// <summary>One stopped task to look at.</summary>
         sealed class Check
         {
-            public int Due;
+            public long Due;
             public Func<bool> Stopped;
             public string What;
         }

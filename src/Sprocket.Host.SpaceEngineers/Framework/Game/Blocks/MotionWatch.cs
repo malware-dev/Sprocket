@@ -19,7 +19,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <summary>Starts the watch afresh at <paramref name="at" />, for a block that has just been told to move.</summary>
         public static void Began(float at, ReaderMemory seen)
         {
-            int frame = seen.Now;
+            long frame = seen.Now;
             if (frame < 0)
                 return;
 
@@ -30,7 +30,7 @@ namespace Sprocket.Host.SpaceEngineers.Framework.Game.Blocks
         /// <summary>Whether the block, standing at <paramref name="at" />, has moved within the beat, and so is moving rather than held.</summary>
         public static bool Moving(float at, ReaderMemory seen)
         {
-            int frame = seen.Now;
+            long frame = seen.Now;
             if (frame < 0)
                 return true;
 
