@@ -11,12 +11,12 @@ namespace Sprocket.GameTests
     /// <summary>
     /// Testing row "A script over its instruction limit", run in the real game on the Sprocket Script Limit blueprint: a run of a
     /// script that loops without end stops the sequence at the run and is written in the log, and the game keeps running; a run
-    /// of a script that returns at once goes on to the next step.
+    /// of a script that returns at once hands it the step's argument and goes on to the next step.
     /// </summary>
     public sealed class ScriptLimitGameTest
     {
         const string Looping = "public void Main(string argument) { while (true) { } }";
-        const string Plain = "public void Main(string argument) { }";
+        const string Plain = "public void Main(string argument) { Me.CustomData += \"[\" + argument + \"]\"; }";
 
         readonly string _blueprint;
         readonly GameTestReport _report;
@@ -46,6 +46,7 @@ namespace Sprocket.GameTests
 
             looping.ProgramData = Looping;
             plain.ProgramData = Plain;
+            plain.CustomData = "";
             loopingRan.Enabled = false;
             plainRan.Enabled = false;
             yield return 5 * PluginUpdates.PerSecond;
@@ -54,6 +55,7 @@ namespace Sprocket.GameTests
             plainButton.ActivateButton(0);
             yield return 2 * PluginUpdates.PerSecond;
             _report.Check("a run of a script that returns", plainRan.Enabled, $"Plain Ran is {(plainRan.Enabled ? "on" : "off")}");
+            _report.Check("the argument a script is run with", plain.CustomData == "[go]", $"run with \"go\", Plain Script was handed {(plain.CustomData == "" ? "nothing" : plain.CustomData)}");
 
             loopingButton.ActivateButton(0);
             yield return 2 * PluginUpdates.PerSecond;
